@@ -142,7 +142,7 @@ if(P){
  el('date').max=new Date(end).toISOString().slice(0,10);el('date').value=state.date
  el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
 }
-if(Y)feature.innerHTML='<div id="steps" aria-label="年度章节"></div><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div>'
+if(Y)feature.innerHTML='<div id="steps" aria-label="年度章节"></div><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div><details id="year-history" class="fold"><summary>回看过往年度</summary><div id="year-cards"></div></details>'
 if(B)feature.innerHTML='<p id="cue"></p>'
 
 function calcPetDays(){
@@ -151,12 +151,27 @@ function calcPetDays(){
  return '相伴第 '+Math.max(1,1+d)+' 天'
 }
 
+function renderYearHistory(){
+ if(!Y||!el('year-cards'))return
+ const box=el('year-cards');box.replaceChildren()
+ const years=Object.entries(state.years).filter(([,answers])=>answers.some(x=>x.trim())).sort(([a],[b])=>Number(b)-Number(a))
+ if(!years.length){box.textContent='完成一年的回答后，这里会留下回看入口。';return}
+ years.forEach(([year,answers])=>{
+  const card=document.createElement('div');card.className='year-card'
+  const title=document.createElement('b');title.textContent=year+' 年'
+  const count=document.createElement('span');count.textContent='已写 '+answers.filter(x=>x.trim()).length+' / 8'
+  const key=document.createElement('p');key.textContent=answers[0]?.trim()?('“'+answers[0].trim()+'”'):'还没有年度关键词'
+  const open=btn('打开这一年',()=>{state.years[state.year]=state.answers;state.year=Number(year);state.answers=state.years[state.year]||Array(8).fill('');el('yr').value=year;step=Math.max(0,state.answers.findIndex(x=>!x.trim()));draw();notify('已切换至 '+year+' 年。')})
+  card.append(title,count,key,open);box.append(card)
+ })
+}
 function sync(){
  if(F)compare()
  if(P)el('days').textContent=calcPetDays()
  if(B)el('cue').textContent=groups[tab][0]+'提示：'+prompts[tab]
  if(Y){
   state.years[state.year]=state.answers
+  renderYearHistory()
   const wrap=el('steps')
   if(wrap.children.length!==qs.length){
    wrap.replaceChildren()

@@ -249,6 +249,12 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
 .year-card span,.year-card p{font-size:12px;color:var(--muted)}
 .year-card p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .year-card button{font-size:12px}
+.story-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.story-meta input{min-width:0;width:100%}
+.story-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+#notes span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.cue-box button{margin-top:10px}
+@media(max-width:480px){.story-meta{grid-template-columns:minmax(0,1fr)}}
 .custom-achievement{margin-top:14px;padding-top:14px;border-top:1px solid rgba(181,88,52,.2)}
 .custom-achievement label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 .custom-achievement input{flex:1;min-width:0}

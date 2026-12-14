@@ -249,6 +249,12 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
 .year-card span,.year-card p{font-size:12px;color:var(--muted)}
 .year-card p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .year-card button{font-size:12px}
+.story-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.story-meta input{min-width:0;width:100%}
+.story-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+#notes span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.cue-box button{margin-top:10px}
+@media(max-width:480px){.story-meta{grid-template-columns:minmax(0,1fr)}}
 .custom-achievement{margin-top:14px;padding-top:14px;border-top:1px solid rgba(181,88,52,.2)}
 .custom-achievement label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 .custom-achievement input{flex:1;min-width:0}
@@ -324,7 +330,14 @@ let coverImg                      =null,pendingMerge    =null,lastRemovedNote   
 const groups=data.split('\n').map(s=>s.split(' ')),qs=data.split('|'),all=groups.flatMap(g=>g.slice(1))
 const chapterNames=['关键词','最想重温','给你力量','第一次','最难一关','小小快乐','感谢自己','留给明年']
 const hints=['如果今年是一部电影，你会给它取什么名字？','想想那天的天气、地点，或一个声音。','可以是一位朋友，也可以是过去的自己。','第一次独自去的地方，或第一次学会的菜。','可以只写一件小插曲，或写「留给自己」。','哪件事让你在回家的路上笑了？','哪怕只是学会按时吃饭，也值得写下来。','给明年的自己留一个能在周末实现的小约定。']
-const prompts=['那时家里谁最常用它？你还记得什么声音？','放学后通常和谁一起玩？在哪条街？','家里添第一件新物件，是谁挑的？','有没有一次等电话或等信的经历？','当时最想拍给谁看的画面是什么？']
+const prompts=[
+ ['听收音机时，一家人围坐在哪儿？谁最爱调台？','买粮时谁保管粮票？还记得粮店门口的气味吗？','看露天电影时，谁帮你搬凳子占座？'],
+ ['放学后通常和谁一起玩？在哪条街？','那时回家前最期待的一件小事是什么？','你还记得那条路上有什么店或味道？'],
+ ['家里添第一件新物件，是谁挑的？','它到家那天，家里发生了什么？','后来它陪你们度过了哪段日子？'],
+ ['有没有一次等电话或等信的经历？','那次消息最后是谁带回来的？','现在回想起来，你最想告诉当时的谁？'],
+ ['当时最想拍给谁看的画面是什么？','照片里没有拍到的那个人是谁？','如果现在重拍一次，你会站在哪里？']
+]
+let cueIndex=0
 
 const btn=(label       ,fn                ,active=false)=>{
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
@@ -461,8 +474,15 @@ if(P){
  }
 }
 if(Y)feature.innerHTML='<div id="steps" aria-label="年度章节"></div><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div><details id="year-history" class="fold"><summary>回看过往年度</summary><div id="year-cards"></div></details>'
-if(B)feature.innerHTML='<p id="cue"></p>'
+if(B)feature.innerHTML='<div class="cue-box"><p id="cue"></p><button type="button" id="next-cue" class="ghost-btn">换个问法</button></div>'
 
+function refreshCue(){
+ const questions=prompts[tab]
+ const topics=groups[tab].slice(1).filter(x=>state.items.includes(x))
+ const topic=topics[Math.floor(cueIndex/3)%Math.max(1,topics.length)]
+ el('cue').textContent=groups[tab][0]+' · '+(topic?['说起「'+topic+'」，你最先想到谁？','那天你们在哪里？周围有什么声音？','如果能回到那一刻，你想再说一句什么？']:questions)[cueIndex%3]
+}
+if(B)el('next-cue').onclick=()=>{cueIndex++;refreshCue()}
 function calcPetDays(){
  if(!state.date)return ''
  const d=Math.round((Date.parse(el('date').max)-Date.parse(state.date))/86400000)
@@ -506,7 +526,7 @@ function renderCustomPet(){
 function sync(){
  if(F)compare()
  if(P){el('days').textContent=calcPetDays();renderCustomPet()}
- if(B)el('cue').textContent=groups[tab][0]+'提示：'+prompts[tab]
+ if(B)refreshCue()
  if(Y){
   state.years[state.year]=state.answers
   renderYearHistory()
@@ -534,6 +554,7 @@ function sync(){
 
 function draw(){
  const box=el('editor');box.replaceChildren()
+
  if(Y){
   box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
   const t=$('textarea')
@@ -555,7 +576,7 @@ function draw(){
   box.innerHTML='<nav class="tabs" aria-label="分类切换"></nav><div class="tools-bar" id="tools"></div><section class="item-grid"></section>'
   const nav=$('.tabs'),grid=$('.item-grid'),tools=el('tools')
   const items=query?all.filter(x=>x.includes(query)):groups[tab].slice(1)
-  groups.forEach((g,i)=>nav.append(btn(g[0],()=>{tab=i;query='';if(F)el('find').value='';draw()},!query&&i===tab)))
+  groups.forEach((g,i)=>nav.append(btn(g[0],()=>{tab=i;query='';cueIndex=0;if(F)el('find').value='';draw()},!query&&i===tab)))
   const updateAllBtn=()=>{
    const b=tools.querySelector('button')
    if(!b)return
@@ -601,7 +622,7 @@ function file(name       ,text       ){download('data:text/plain;charset=utf-8,'
 
 if(B){
  el('more-card').hidden=false
- add('more','<h2>一家人接着写</h2><p class="desc">写下一段口述往事留在书页里；也可以把明文接力文件发给家人轮流补写。</p><div class="story-inputs"><input type="text" id="author" maxlength="12" aria-label="讲述人" placeholder="讲述人（如：外婆、爸爸）"><textarea id="note" rows="3" maxlength="500" aria-label="家庭故事" placeholder="那时候，家里第一台黑白电视摆在堂屋……"></textarea><div class="row"><button type="button" id="put" class="primary">写进家书</button></div></div><div id="notes"></div><details class="fold"><summary>家人接力（导出 / 合并文件）</summary><p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">导出 JSON 发给家人，对方导入补写后再发回即可自动去重合并。文件为明文，请仅私下传递。</p><div class="relay-tools"><button type="button" id="send" class="ghost-btn">导出接力文件</button><label class="upload">合并家人文件<input hidden type="file" id="read" accept=".json"></label></div></details>')
+ add('more','<h2>一家人接着写</h2><p class="desc">写下一段口述往事留在书页里；也可以把明文接力文件发给家人轮流补写。</p><div class="story-inputs"><div class="story-meta"><input type="text" id="author" maxlength="12" aria-label="讲述人" placeholder="讲述人（如：外婆、爸爸）"><input type="text" id="place" maxlength="18" aria-label="地点" placeholder="地点（如：老家堂屋）"></div><textarea id="note" rows="3" maxlength="500" aria-label="家庭故事" placeholder="那时候，家里第一台黑白电视摆在堂屋……"></textarea><div class="row"><button type="button" id="put" class="primary">写进家书</button></div></div><div id="notes"></div><details class="fold"><summary>家人接力（导出 / 合并文件）</summary><p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">导出 JSON 发给家人，对方导入补写后再发回即可自动去重合并。文件为明文，请仅私下传递。</p><div class="relay-tools"><button type="button" id="send" class="ghost-btn">导出接力文件</button><label class="upload">合并家人文件<input hidden type="file" id="read" accept=".json"></label></div></details>')
  function renderNotes(){
   el('notes').replaceChildren()
   state.notes.forEach((x,i)=>{
@@ -620,8 +641,8 @@ if(B){
  el('put').onclick=()=>{
   const txt=el('note').value.trim()
   if(!txt){notify('请先写一段故事再添加。');el('note').focus();return}
-  state.notes=[...new Set([...state.notes,(el('author').value.trim()||'家人')+'说：'+txt])]
-  el('note').value='';renderNotes();notify('已记入家庭故事。')
+  const speaker=el('author').value.trim()||'家人',place=el('place').value.trim();state.notes=[...new Set([...state.notes,(place?'['+place+'] ':'')+speaker+'说：'+txt])]
+  el('note').value='';el('place').value='';renderNotes();notify('已记入家庭故事。')
  }
  el('send').onclick=()=>{
   file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes}))
@@ -638,7 +659,7 @@ if(B){
   if(!f)return
   try{
    const obj=JSON.parse(await f.text())
-   if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every((x    )=>all.includes(x))||!obj.notes.every((x    )=>typeof x==='string'&&x.length<=520))throw Error()
+   if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every((x    )=>all.includes(x))||!obj.notes.every((x    )=>typeof x==='string'&&x.length<=535))throw Error()
    if(state.name&&obj.name&&state.name!==obj.name){
     pendingMerge=obj
     notify('文件中的家庭名为「'+obj.name+'」，与当前不同，仍要合并吗？','确认合并',()=>{if(pendingMerge){applyMerge(pendingMerge);pendingMerge=null}})

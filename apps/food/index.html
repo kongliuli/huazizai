@@ -249,6 +249,11 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
 .year-card span,.year-card p{font-size:12px;color:var(--muted)}
 .year-card p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .year-card button{font-size:12px}
+.custom-achievement{margin-top:14px;padding-top:14px;border-top:1px solid rgba(181,88,52,.2)}
+.custom-achievement label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.custom-achievement input{flex:1;min-width:0}
+.custom-pet-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid rgba(40,34,26,.1);font-size:13px}
+.custom-pet-row button{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -310,7 +315,7 @@ Object.entries({bg,paper,ink,a}).forEach(([k,v])=>document.body.style.setPropert
 el('brand').textContent=brand
 el('intro').textContent=desc
 
-let state={date:'',years:{}                           ,name:'',items:[]            ,answers:Array(8).fill(''),notes:[]            ,year:2026}
+let state={date:'',years:{}                           ,name:'',items:[]            ,custom:[]            ,answers:Array(8).fill(''),notes:[]            ,year:2026}
 try{Object.assign(state,JSON.parse(localStorage.getItem(kind+'-v1')||'{}'))}catch{}
 if(Y&&state.years[state.year])state.answers=state.years[state.year]
 let tab=0,query='',photos                   =[],step=0,lastTrigger                 =null
@@ -405,7 +410,7 @@ function showPics(){
 
 function rank(){
  if(Y)return state.year+' 年 · 已写 '+state.answers.filter(x=>x.trim()).length+' / 8'
- if(!F)return (state.name.trim()||(P?'我家毛孩子':'我们家'))+' · '+state.items.length+(P?' 枚爪印':' 段记忆')
+ if(!F)return (state.name.trim()||(P?'我家毛孩子':'我们家'))+' · '+(state.items.length+(P?state.custom.length:0))+(P?' 枚爪印':' 段记忆')
  if(!state.items.length)return '尚未落箸'
  const nums=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length)
  return state.items.length===100?'百味大满贯':Math.min(...nums)>=5?'五味全能王':['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家'][nums.indexOf(Math.max(...nums))]
@@ -441,10 +446,19 @@ function compare(){
 }
 
 if(P){
- feature.innerHTML='<div class="pet-bar"><label>相遇纪念日 <input type="date" id="date"></label><p id="days" aria-live="polite"></p></div>'
+ feature.innerHTML='<div class="pet-bar"><div class="custom-achievement"><label for="custom-pet">专属爪印 · 最多 8 件，每件 24 字</label><div class="row"><input id="custom-pet" maxlength="24" placeholder="例如：一起看过流星"><button type="button" id="add-pet">加入图鉴</button></div><div id="custom-list" aria-live="polite"></div></div><label>相遇纪念日 <input type="date" id="date"></label><p id="days" aria-live="polite"></p></div>'
  const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
  el('date').max=new Date(end).toISOString().slice(0,10);el('date').value=state.date
  el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
+ el('add-pet').onclick=()=>{
+  const input=el('custom-pet'),value=input.value.trim()
+  if(!value)return notify('先写下一个想留住的瞬间。')
+  if(value.length>24)return notify('这段成就请控制在 24 个字以内。')
+  if(all.includes(value))return notify('这件事在固定清单里，直接勾选即可。')
+  if(state.custom.length>=8)return notify('这张海报已有 8 件专属爪印，可以先移除一件再添加。')
+  if(state.custom.includes(value))return notify('这件事已经在图鉴里了。')
+  state.custom.push(value);input.value='';sync()
+ }
 }
 if(Y)feature.innerHTML='<div id="steps" aria-label="年度章节"></div><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div><details id="year-history" class="fold"><summary>回看过往年度</summary><div id="year-cards"></div></details>'
 if(B)feature.innerHTML='<p id="cue"></p>'
@@ -465,13 +479,33 @@ function renderYearHistory(){
   const title=document.createElement('b');title.textContent=year+' 年'
   const count=document.createElement('span');count.textContent='已写 '+answers.filter(x=>x.trim()).length+' / 8'
   const key=document.createElement('p');key.textContent=answers[0]?.trim()?('“'+answers[0].trim()+'”'):'还没有年度关键词'
-  const open=btn('打开这一年',()=>{state.years[state.year]=state.answers;state.year=Number(year);state.answers=state.years[state.year]||Array(8).fill('');el('yr').value=year;step=Math.max(0,state.answers.findIndex(x=>!x.trim()));draw();notify('已切换至 '+year+' 年。')})
+  const open=btn('打开这一年',()=>{
+   if(String(state.year)===year)return
+   el('yr').value=year
+   el('yr').dispatchEvent(new Event('change'))
+  })
+  open.disabled=String(state.year)===year
   card.append(title,count,key,open);box.append(card)
+ })
+}
+function renderCustomPet(){
+ if(!P||!el('custom-list'))return
+ const box=el('custom-list');box.replaceChildren()
+ state.custom.forEach((item,i)=>{
+  const row=document.createElement('div');row.className='custom-pet-row'
+  const text=document.createElement('span');text.textContent='✦ '+item
+  const remove=btn('移除',()=>{
+   state.custom.splice(i,1);sync()
+   notify('已移除这枚爪印。','撤销',()=>{
+    if(state.custom.length<8&&!state.custom.includes(item)){state.custom.splice(i,0,item);sync()}
+   })
+  })
+  row.append(text,remove);box.append(row)
  })
 }
 function sync(){
  if(F)compare()
- if(P)el('days').textContent=calcPetDays()
+ if(P){el('days').textContent=calcPetDays();renderCustomPet()}
  if(B)el('cue').textContent=groups[tab][0]+'提示：'+prompts[tab]
  if(Y){
   state.years[state.year]=state.answers
@@ -492,7 +526,7 @@ function sync(){
  }
  try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
  el('tag').textContent=rank()
- const n=state.items.length,j=state.answers.filter(x=>x.trim()).length
+ const n=state.items.length+(P?state.custom.length:0),j=state.answers.filter(x=>x.trim()).length
  el('count').textContent=F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
  el('make').disabled=Y?j<8:!n
  renderPoster(el('preview-canvas'))
@@ -687,7 +721,9 @@ function renderPoster(out                  ){
   g.fillText('已品尝 '+state.items.length+' / 100 道风味',tx,442,520)
  }else if(P){
   g.fillText(calcPetDays()||'记下与毛孩子相伴的闪光瞬间',tx,394,520)
-  g.fillText('已盖下 '+state.items.length+' 枚纪念爪印',tx,442,520)
+  const total=state.items.length+state.custom.length
+  const award=state.custom.length?'独家故事主角':total?'快乐收藏家':''
+  g.fillText(award?award+' · '+total+' 枚爪印':'一起留下第一枚爪印',tx,442,520)
  }else if(B){
   g.fillText('已勾起 '+state.items.length+' 段年代记忆',tx,394,520)
   g.fillText(state.notes.length?'已收录 '+state.notes.length+' 则家庭口述':'一家人的时光档案',tx,442,520)
@@ -733,20 +769,27 @@ function renderPoster(out                  ){
    pos+=stepH
   })
  }else{
-  const picked=all.filter(x=>state.items.includes(x))
+  const picked=(P?[...all.filter(x=>state.items.includes(x)),...state.custom]:all.filter(x=>state.items.includes(x)))
   if(!picked.length){
    g.fillStyle=sub;g.font='400 30px "Songti SC",SimSun,serif'
    g.fillText('在右侧点选条目，这里会实时为你排版落印。',96,pos+40)
   }else if(P){
-   const cols=2,cellW=(W-184-20)/cols,cellH=Math.min(92,(1310-pos)/Math.max(1,Math.ceil(picked.length/cols)))
-   picked.slice(0,16).forEach((x,i)=>{
-    const cx=92+(i%cols)*(cellW+20),cy=pos+Math.floor(i/cols)*cellH
-    g.fillStyle='rgba(181,88,52,.08)';g.fillRect(cx,cy-30,cellW,cellH-14)
-    g.strokeStyle='rgba(181,88,52,.28)';g.lineWidth=1.5;g.strokeRect(cx,cy-30,cellW,cellH-14)
-    g.fillStyle=hi;g.beginPath();g.arc(cx+26,cy+(cellH-44)/2,8,0,Math.PI*2);g.fill()
-    g.fillStyle=fg;g.font='600 30px "Microsoft YaHei UI",sans-serif'
-    g.fillText(x,cx+48,cy+(cellH-44)/2+10,cellW-64)
-   })
+   const cols=state.items.length>12?3:2
+   const rows=state.custom.length+Math.ceil(state.items.length/cols)
+   const pitch=Math.min(80,(1320-pos)/rows)
+   const size=Math.min(30,Math.floor(pitch*.78))
+   const left=92, width=W-184
+   function stamp(text       ,row       ,col       ,columns       ){
+    const x=left+col*(width+12)/columns,y=pos-12+row*pitch
+    const w=(width+12)/columns-12,h=pitch-4
+    g.fillStyle=columns===1?'rgba(181,88,52,.14)':'rgba(181,88,52,.06)'
+    g.fillRect(x,y,w,h)
+    g.fillStyle=hi;g.beginPath();g.arc(x+16,y+h/2,4,0,Math.PI*2);g.fill()
+    g.fillStyle=fg;g.font='600 '+size+'px "Microsoft YaHei UI",sans-serif'
+    g.fillText(text,x+30,y+h/2+size*.34,w-40)
+   }
+   state.custom.forEach((x,i)=>stamp(x,i,0,1))
+   picked.slice(0,state.items.length).forEach((x,i)=>stamp(x,state.custom.length+Math.floor(i/cols),i%cols,cols))
   }else{
    const cols=F?(picked.length>48?4:3):3,colW=(W-184)/cols,rows=Math.ceil(picked.length/cols)
    const topY=pos+14

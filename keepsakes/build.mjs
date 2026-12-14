@@ -34,7 +34,8 @@ if(new Set(food.split('\n').flatMap(g=>g.split(' ').slice(1))).size!==100)throw 
 for(const config of configs){
  const path=target??'../apps/'+config[1]
  mkdirSync(path,{recursive:true})
- const extension=config[1]==='food'?'\n'+stripTypeScriptTypes(readFileSync('dinner.ts','utf8')).replace(/[ \t]+$/gm,''):''
+ const moduleFile={food:'dinner.ts',book:'memoir.ts'}[config[1]]
+ const extension=moduleFile?'\n'+stripTypeScriptTypes(readFileSync(moduleFile,'utf8')).replace(/[ \t]+$/gm,''):''
  // Local file URLs cannot safely share image pixels with an exportable canvas.
  const cover='data:image/jpeg;base64,'+readFileSync('../exhibit/'+config[1]+'-small.jpg').toString('base64')
  const template=standalone?base

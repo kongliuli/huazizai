@@ -39,9 +39,10 @@ function mountBackup(){
   if(P){
    const {activePet,pets}=data
    if(!Number.isInteger(activePet)||!Array.isArray(pets)||!pets[activePet])throw Error()
-   const safe=pets.map(({name,date,items,custom})=>{
-    if(!string(name,12)||!string(date,10)||(date&&new Date(date).toISOString().slice(0,10)!==date)||!validItems(items)||!Array.isArray(custom)||custom.length>8||!custom.every(x=>string(x,24)&&x.trim()&&!all.includes(x))||new Set(custom).size!==custom.length)throw Error()
-    return {name,date,items,custom}
+   const safe=pets.map(({name,date,items,custom,milestones=[]})=>{
+    if(!string(name,12)||!string(date,10)||(date&&new Date(date).toISOString().slice(0,10)!==date)||!validItems(items)||!Array.isArray(custom)||custom.length>8||!Array.isArray(milestones)||!milestones.every((x:any)=>x&&string(x.date,10)&&new Date(x.date).toISOString().slice(0,10)===x.date&&string(x.text,28)&&x.text.trim())||!custom.every(x=>string(x,24)&&x.trim()&&!all.includes(x))||new Set(custom).size!==custom.length)throw Error()
+    const ordered=milestones.map(({date,text})=>({date,text})).sort((a,b)=>a.date.localeCompare(b.date))
+    return {name,date,items,custom,milestones:ordered}
    })
    return {pets:safe,activePet,...safe[activePet]}
   }

@@ -8,8 +8,16 @@ el('intro').textContent=desc
 
 
 let photoRevision=0
-let state={pets:[] as {name:string,date:string,items:string[],custom:string[]}[],activePet:0,date:'',years:{} as Record<string,string[]>,name:'',items:[] as string[],custom:[] as string[],answers:Array(8).fill(''),notes:[] as string[],year:2026}
+let state={pets:[] as {name:string,date:string,items:string[],custom:string[],milestones:{date:string,text:string}[]}[],activePet:0,milestones:[] as {date:string,text:string}[],date:'',years:{} as Record<string,string[]>,name:'',items:[] as string[],custom:[] as string[],answers:Array(8).fill(''),notes:[] as string[],year:2026}
 try{Object.assign(state,JSON.parse(localStorage.getItem(kind+'-v1')||'{}'))}catch{}
+if(P){
+ state.milestones=Array.isArray(state.milestones)?state.milestones:[]
+ state.pets=Array.isArray(state.pets)?state.pets.map((pet:any)=>({...pet,milestones:Array.isArray(pet.milestones)?pet.milestones:[]})):[]
+ if(!state.pets.length)state.pets=[{name:state.name||'',date:state.date||'',items:state.items||[],custom:state.custom||[],milestones:state.milestones}]
+ const active=state.pets[state.activePet]||state.pets[0]
+ state.activePet=state.pets.indexOf(active)
+ state.name=active.name;state.date=active.date;state.items=[...active.items];state.custom=[...active.custom];state.milestones=[...active.milestones]
+}
 if(Y&&state.years[state.year])state.answers=state.years[state.year]
 let tab=0,query='',photos:HTMLImageElement[]=[],step=0,lastTrigger:HTMLElement|null=null
 let coverImg:HTMLImageElement|null=null,pendingMerge:any=null,lastRemovedNote:{idx:number,text:string}|null=null
@@ -149,7 +157,7 @@ function compare(){
 }
 
 function petSnapshot(){
- return {name:state.name,date:state.date,items:[...state.items],custom:[...state.custom]}
+ return {name:state.name,date:state.date,items:[...state.items],custom:[...state.custom],milestones:[...state.milestones]}
 }
 function savePet(){
  state.pets[state.activePet]=petSnapshot()
@@ -167,7 +175,8 @@ function switchPet(index:number){
  photoRevision++
  photos=[];showPics()
  state.activePet=index
- state.items=[...pet.items];state.custom=[...pet.custom]
+ state.items=[...pet.items];state.custom=[...pet.custom];state.milestones=[...pet.milestones]
+ el('mile-text').value='';el('mile-date').value=''
  el('nick').value=state.name=pet.name
  el('date').value=state.date=pet.date
  el('custom-pet').value=''
@@ -179,15 +188,25 @@ if(P){
  add('extra','<div class="row" style="width:100%"><select id="pet-select" aria-label="宠物档案" style="max-width:100%;min-width:0;flex:1"></select><button id="new-pet" type="button">＋ 新建档案</button></div><small>每只毛孩子独立保存。切换时清空临时照片和未加入的文字。</small>')
  el('pet-select').onchange=()=>switchPet(Number(el('pet-select').value))
  el('new-pet').onclick=()=>{
-  const empty=state.pets.findIndex(pet=>!pet.name.trim()&&!pet.date&&!pet.items.length&&!pet.custom.length)
+  const empty=state.pets.findIndex(pet=>!pet.name.trim()&&!pet.date&&!pet.items.length&&!pet.custom.length&&!pet.milestones.length)
   if(empty===state.activePet){el('nick').focus();notify('当前是空白档案，直接填写名字即可。');return}
-  if(empty<0)state.pets.push({name:'',date:'',items:[],custom:[]})
+  if(empty<0)state.pets.push({name:'',date:'',items:[],custom:[],milestones:[]})
   switchPet(empty<0?state.pets.length-1:empty)
   el('nick').focus()
  }
  const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
  el('date').max=new Date(end).toISOString().slice(0,10);el('date').value=state.date
  el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
+ add('feature','<div class="milestone"><h3>成长时间线</h3><p>写下值得记住的一天，按日期排列。时间线仅保存在档案和备份中，不印在成就海报上。</p><div class="row"><input type="date" id="mile-date" aria-label="里程日期"><input id="mile-text" maxlength="28" aria-label="里程事件" placeholder="第一次去海边"><button type="button" id="add-mile">记下这一天</button></div><div id="mile-list" aria-live="polite"></div></div>')
+ el('mile-date').min='0001-01-01'
+ el('mile-date').max=el('date').max
+ el('add-mile').onclick=()=>{
+  const date=el('mile-date').value,text=el('mile-text').value.trim()
+  if(!date||!el('mile-date').validity.valid)return notify('先选择里程日期。')
+  if(!text)return notify('写下这一天发生的事。')
+  if(state.milestones.some(x=>x.date===date&&x.text===text))return notify('这条里程已经记录过了。')
+  state.milestones.push({date,text});state.milestones.sort((a,b)=>a.date.localeCompare(b.date));el('mile-date').value='';el('mile-text').value='';sync()
+ }
  el('add-pet').onclick=()=>{
   const input=el('custom-pet'),value=input.value.trim()
   if(!value)return notify('先写下一个想留住的瞬间。')
@@ -233,6 +252,23 @@ function renderYearHistory(){
   card.append(title,count,key,open);box.append(card)
  })
 }
+function renderMilestones(){
+ if(!P||!el('mile-list'))return
+ const box=el('mile-list');box.replaceChildren()
+ state.milestones.forEach((item,i)=>{
+  const row=document.createElement('div');row.className='mile-row'
+  const text=document.createElement('span');text.textContent=item.date+' · '+item.text
+  const rm=btn('移除',()=>{
+   const owner=state.activePet
+   state.milestones.splice(i,1);sync()
+   notify('已移除这段记录。','撤销',()=>{
+    if(owner!==state.activePet||state.milestones.some(x=>x.date===item.date&&x.text===item.text))return
+    state.milestones.push(item);state.milestones.sort((a,b)=>a.date.localeCompare(b.date));sync()
+   })
+  })
+  row.append(text,rm);box.append(row)
+ })
+}
 function renderCustomPet(){
  if(!P||!el('custom-list'))return
  const box=el('custom-list');box.replaceChildren()
@@ -251,7 +287,7 @@ function renderCustomPet(){
 }
 function sync(){
  if(F)compare()
- if(P){savePet();el('days').textContent=calcPetDays();renderCustomPet()}
+ if(P){savePet();el('days').textContent=calcPetDays();renderCustomPet();renderMilestones()}
  if(B)refreshCue()
  if(Y){
   state.years[state.year]=state.answers

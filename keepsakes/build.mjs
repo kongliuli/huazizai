@@ -19,6 +19,9 @@ const configs=[
 ['家庭回忆录','book','#f5f3e9 #d6e4cf #213e36 #256252','一家人的时光','和家人聊聊，这些老物件和往事还记得吗？',family]]
 import {readFileSync,writeFileSync} from 'node:fs'
 import {stripTypeScriptTypes} from 'node:module'
+import {createHash} from 'node:crypto'
+// F1 菜单码依赖 100 道菜单的固定顺序。菜单变更时需同步升级协议。
+if(createHash('sha256').update(food).digest('hex')!=='c17ea02f74b91790de526182505772e77ca7305ec64c0160d802f2b18c672878')throw Error('菜单变动需先升级 F1 菜单码并兼容旧顺序')
 import {mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
@@ -27,6 +30,7 @@ if(new Set(food.split('\n').flatMap(g=>g.split(' ').slice(1))).size!==100)throw 
 for(const config of configs){
  const path='../apps/'+config[1]
  mkdirSync(path,{recursive:true})
- const html=base.replaceAll('NAME',config[0]).replace('CODE',()=>code.replace('CONFIG',JSON.stringify(config)))
+ const extension=config[1]==='food'?'\n'+stripTypeScriptTypes(readFileSync('dinner.ts','utf8')):''
+ const html=base.replaceAll('NAME',config[0]).replace('CODE',()=>code.replace('CONFIG',JSON.stringify(config))+extension)
  writeFileSync(path+'/index.html',html)
 }

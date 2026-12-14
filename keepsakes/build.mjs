@@ -35,7 +35,7 @@ const backup=stripTypeScriptTypes(readFileSync('backup.ts','utf8')).replace(/[ \
 for(const config of configs){
  const path=target??'../apps/'+config[1]
  mkdirSync(path,{recursive:true})
- const moduleFile={food:'dinner.ts',book:'memoir.ts',year:'annual.ts'}[config[1]]
+ const moduleFile={food:'dinner.ts',book:'memoir.ts',year:'annual.ts',pet:'album.ts'}[config[1]]
  const extension=moduleFile?'\n'+stripTypeScriptTypes(readFileSync(moduleFile,'utf8')).replace(/[ \t]+$/gm,''):''
  // Local file URLs cannot safely share image pixels with an exportable canvas.
  const cover='data:image/jpeg;base64,'+readFileSync('../exhibit/'+config[1]+'-small.jpg').toString('base64')

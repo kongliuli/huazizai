@@ -35,11 +35,12 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
    if p.locator('#note').count():
     assert '00年代' in p.inner_text('#cue')
     p.fill('#note','故事');p.click('#put')
+    p.locator('#more details summary').click()
     with p.expect_download() as dl:p.click('#send')
-    dl.value.save_as(str(Path(tmp)/'test.json'));p.on('dialog',lambda d:d.accept());p.set_input_files('#read',str(Path(tmp)/'test.json'));assert p.locator('#notes p').count()==1
+    dl.value.save_as(str(Path(tmp)/'test.json'));p.on('dialog',lambda d:d.accept());p.set_input_files('#read',str(Path(tmp)/'test.json'));p.get_by_text('合并完成，已自动去除重复项。',exact=True).wait_for();assert p.locator('#notes p span').all_text_contents()==['家人说：故事']
   if p.locator('#photo').count():
    p.screenshot(path=str(Path(tmp)/'photo.png'));p.set_input_files('#photo',str(Path(tmp)/'photo.png'));p.wait_for_selector('#pics img')
-  p.click('#make')
+  p.click('#make');p.wait_for_selector('dialog[open]')
   with p.expect_download() as dl:p.click('#save')
   assert dl.value.path().read_bytes()[16:24]==bytes.fromhex('00000438000005a0')
   p.reload();assert p.is_enabled('#make')

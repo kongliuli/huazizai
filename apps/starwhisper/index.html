@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>星语 StarWhisper · 塔罗灵感与灵感签</title>
+<meta content="暗黑星盘美学塔罗灵感小工具，支持单张灵感与圣三角牌阵、3D翻牌仪式、结构化心理投射解读及 3:4 高清灵感签海报导出。" name="description"/>
+<meta content="星语 StarWhisper · 塔罗灵感与灵感签" property="og:title"/>
+<meta content="静心默念你的困惑，抽取今日灵感，生成专属 3:4 塔罗灵感签。" property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<link href="./styles.css" rel="stylesheet"/>
+<meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+<body data-step="question">
+
+<div aria-hidden="true" class="celestial-backdrop">
+<div class="celestial-grid"></div>
+<div class="celestial-aura"></div>
+<div class="stardust-field">
+<span class="star-mote m1"></span>
+<span class="star-mote m2"></span>
+<span class="star-mote m3"></span>
+<span class="star-mote m4"></span>
+<span class="star-mote m5"></span>
+<span class="star-mote m6"></span>
+<span class="star-mote m7"></span>
+<span class="star-mote m8"></span>
+</div>
+</div>
+
+<div aria-hidden="true" class="stage-veil" id="stage-veil"></div>
+
+<header class="theater-header">
+<div class="header-inner">
+<a aria-label="星语 StarWhisper 返回首页" class="brand-wordmark" href="#top" id="brand-home-link">
+<span class="brand-zh">星语</span>
+<span aria-hidden="true" class="brand-sep">·</span>
+<span class="brand-en">StarWhisper</span>
+</a>
+<nav aria-label="仪式幕次" class="ritual-steps">
+<span class="step-item is-active" data-nav-step="question">静心</span>
+<span aria-hidden="true" class="step-divider">·</span>
+<span class="step-item" data-nav-step="draw">抽牌</span>
+<span aria-hidden="true" class="step-divider">·</span>
+<span class="step-item" data-nav-step="reading">启示</span>
+<span aria-hidden="true" class="step-divider">·</span>
+<span class="step-item" data-nav-step="poster">落签</span>
+</nav>
+<div class="header-action">
+
+<button class="btn-ghost-sm" hidden="" id="header-reset-btn" type="button">
+            重回星盘
+          </button>
+<button aria-label="本机记录" class="header-archive history-icon-btn" id="open-history-btn" title="本机记录" type="button">
+<svg aria-hidden="true" fill="none" height="17" stroke="currentColor" stroke-width="1.45" viewbox="0 0 22 22" width="17">
+<circle cx="11" cy="11" r="7.4"></circle>
+<path d="M11 6.8 V11.2 L14.1 13" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M3.6 7.4 A8.2 8.2 0 0 1 6.2 4.4" stroke-linecap="round"></path>
+</svg>
+<span class="history-count-dot" hidden="" id="header-history-count">0</span>
+</button>
+
+</div>
+</div>
+</header>
+<main class="theater-stage" id="top">
+
+<section aria-labelledby="step1-title" class="theater-view is-active" id="step-question">
+<div class="altar-stage">
+
+<div aria-hidden="true" class="astrolabe-emblem">
+<svg class="astrolabe-svg" viewbox="0 0 280 280">
+<defs>
+<radialgradient cx="50%" cy="50%" id="astrolabeGlow" r="50%">
+<stop offset="0%" stop-color="#EBD3A0" stop-opacity="0.22"></stop>
+<stop offset="55%" stop-color="#D8B878" stop-opacity="0.05"></stop>
+<stop offset="100%" stop-color="#D8B878" stop-opacity="0"></stop>
+</radialgradient>
+</defs>
+<circle cx="140" cy="140" fill="url(#astrolabeGlow)" r="134"></circle>
+<g class="ring-slow">
+<circle cx="140" cy="140" fill="none" r="126" stroke="rgba(216,184,120,0.34)" stroke-width="0.9"></circle>
+<circle cx="140" cy="140" fill="none" r="117" stroke="rgba(216,184,120,0.16)" stroke-dasharray="2 6" stroke-width="0.7"></circle>
+<line stroke="rgba(235,211,160,0.72)" stroke-width="1" x1="140" x2="140" y1="10" y2="23"></line>
+<line stroke="rgba(235,211,160,0.72)" stroke-width="1" x1="140" x2="140" y1="257" y2="270"></line>
+<line stroke="rgba(235,211,160,0.72)" stroke-width="1" x1="10" x2="23" y1="140" y2="140"></line>
+<line stroke="rgba(235,211,160,0.72)" stroke-width="1" x1="257" x2="270" y1="140" y2="140"></line>
+<line stroke="rgba(216,184,120,0.45)" stroke-width="0.9" x1="48" x2="57" y1="48" y2="57"></line>
+<line stroke="rgba(216,184,120,0.45)" stroke-width="0.9" x1="232" x2="223" y1="48" y2="57"></line>
+<line stroke="rgba(216,184,120,0.45)" stroke-width="0.9" x1="48" x2="57" y1="232" y2="223"></line>
+<line stroke="rgba(216,184,120,0.45)" stroke-width="0.9" x1="232" x2="223" y1="232" y2="223"></line>
+<circle cx="140" cy="14" fill="#F2DFB6" r="2.2"></circle>
+</g>
+<g class="ring-reverse">
+<circle cx="140" cy="140" fill="none" r="90" stroke="rgba(216,184,120,0.38)" stroke-width="0.9"></circle>
+<polygon fill="none" points="140,54 214,183 66,183" stroke="rgba(216,184,120,0.24)" stroke-width="0.8"></polygon>
+<polygon fill="none" points="140,226 214,97 66,97" stroke="rgba(216,184,120,0.18)" stroke-width="0.8"></polygon>
+</g>
+<circle cx="140" cy="140" fill="none" r="46" stroke="rgba(235,211,160,0.52)" stroke-width="1"></circle>
+<path d="M140 96 L146 134 L184 140 L146 146 L140 184 L134 146 L96 140 L134 134 Z" fill="rgba(235,211,160,0.22)" stroke="#F2DFB6" stroke-width="1.15"></path>
+<circle cx="140" cy="140" fill="#F5E4BE" r="4"></circle>
+</svg>
+</div>
+<h1 class="altar-title" id="step1-title">
+<span class="title-phrase">静心默念你的困惑，</span><span class="title-phrase">抽取今日灵感</span>
+</h1>
+
+<div class="inscription-stage">
+<label class="sr-only" for="question-input">默念并输入你想探索的困惑</label>
+<div class="inscription-line-wrap">
+<input autocomplete="off" class="inscription-input" id="question-input" maxlength="40" placeholder="默念此刻心事…" type="text"/>
+<span aria-live="polite" class="inscription-counter" hidden="" id="char-counter">0 / 40</span>
+<span aria-hidden="true" class="inscription-glow-rule"></span>
+</div>
+<p class="field-hint" hidden="" id="question-error" role="alert">
+              先写一句心事，或点选下方主题
+            </p>
+</div>
+
+<div aria-label="快捷心事主题" class="whisper-constellation" role="group">
+<button class="tag-btn" data-tag="近期暧昧" type="button">近期暧昧</button>
+<button class="tag-btn" data-tag="事业转机" type="button">事业转机</button>
+<button class="tag-btn" data-tag="本周能量" type="button">本周能量</button>
+<button class="tag-btn" data-tag="心里那个人" type="button">心里那个人</button>
+<button class="tag-btn" data-tag="内耗解药" type="button">内耗解药</button>
+<button class="tag-btn" data-tag="财运灵感" type="button">财运灵感</button>
+</div>
+
+<div class="altar-controls-row">
+<div class="altar-switchers-stack">
+<div aria-label="选择牌阵模式" class="dial-switcher" role="radiogroup">
+<button aria-checked="true" class="mode-option is-selected" data-mode="single" role="radio" type="button">
+<span class="mode-title">单张 · 今日指引</span>
+<span class="mode-sub">22 张大阿尔卡那</span>
+</button>
+<button aria-checked="false" class="mode-option" data-mode="trinity" role="radio" type="button">
+<span class="mode-title">三张 · 圣三角</span>
+<span class="mode-sub" id="trinity-status-sub">78 张完整牌组</span>
+
+</button>
+</div>
+</div>
+<button class="btn-primary-gold btn-invoke" id="enter-spread-btn" type="button">
+              进入牌阵
+            </button>
+<button class="altar-history-link" data-testid="altar-history-btn" id="altar-history-btn" type="button">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.4" viewbox="0 0 18 18" width="14">
+<circle cx="9" cy="9" r="6.4"></circle>
+<path d="M9 5.5 V9.2 L11.7 10.8" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span id="altar-history-label">本机记录</span>
+</button>
+</div><label class="reading-privacy"><input id="save-private" type="checkbox"/> 在本机保存这次提问与追问</label><p class="reading-note">本地解读 · 仅供娱乐　/　分享图默认隐去问题</p>
+</div>
+</section>
+
+<section aria-labelledby="step2-title" class="theater-view" hidden="" id="step-draw">
+<div class="draw-header">
+<p class="draw-echo-whisper" id="draw-question-echo"></p>
+<div class="draw-title-row">
+<h2 class="stage-title" id="step2-title">凭直觉轻触一张与你有感应的牌</h2>
+<span aria-live="polite" class="draw-progress-meta" id="draw-progress-text">0 / 1</span>
+</div>
+</div>
+
+<div aria-label="已抽牌位" class="slots-stage" data-testid="card-slots" id="card-slots"></div>
+
+<div class="deck-theatre" id="deck-theatre">
+<button aria-label="向左浏览牌阵" class="icon-nav-btn deck-arrow-left" id="deck-scroll-left" type="button">
+<svg fill="none" height="16" stroke="currentColor" stroke-width="1.6" viewbox="0 0 20 20" width="16">
+<path d="M12.5 4.5L7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<div class="fan-viewport" id="fan-viewport">
+<div aria-label="22张塔罗牌背牌阵" class="fan-track" data-testid="fan-track" id="fan-track" role="list"></div>
+</div>
+<button aria-label="向右浏览牌阵" class="icon-nav-btn deck-arrow-right" id="deck-scroll-right" type="button">
+<svg fill="none" height="16" stroke="currentColor" stroke-width="1.6" viewbox="0 0 20 20" width="16">
+<path d="M7.5 4.5L13 10l-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+
+<div class="draw-footer-bar" id="draw-footer-bar">
+<button class="btn-secondary-outline" id="reshuffle-btn" type="button">
+            重新洗牌
+          </button>
+<button class="btn-primary-gold" disabled="" hidden="" id="start-reading-btn" type="button">
+            开启星盘解牌
+          </button>
+</div>
+</section>
+
+<section aria-labelledby="reading-headline" class="theater-view" hidden="" id="step-reading">
+<div class="oracle-theatre">
+
+<div class="oracle-cards-showcase">
+<div class="oracle-meta-bar">
+<button class="oracle-history-return" hidden="" id="reading-history-back-btn" type="button">
+                ← 返回本机记录
+              </button>
+<p class="oracle-question-echo" id="reading-question-display"></p>
+</div>
+<div aria-label="本次翻开的牌面" class="oracle-spotlight-cards" id="reading-cards-list"></div>
+</div>
+
+<article class="oracle-folio">
+<div class="reading-section oracle-headline-act" data-reveal-order="1">
+<div aria-hidden="true" class="celestial-rule"><span></span></div>
+<h2 class="reading-headline" id="reading-headline"></h2>
+<div class="energy-ribbon">
+<div class="energy-meter-head">
+<span class="energy-label">当下能量指数</span>
+<span class="energy-value" id="energy-score-value">0</span>
+</div>
+<div aria-label="当下能量指数" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" class="energy-track" id="energy-progressbar" role="progressbar">
+<div class="energy-fill" id="energy-bar-fill"></div>
+</div>
+</div>
+</div>
+<div class="reading-section oracle-prose-act" data-reveal-order="2">
+<p class="reading-prose" id="reading-card-text"></p>
+</div>
+<div aria-hidden="true" class="hairline-divider"></div>
+<div class="reading-section oracle-footer-grid" data-reveal-order="3">
+<div class="oracle-advice-block">
+<h3 class="reading-subhead">行动指引</h3>
+<p class="reading-prose reading-prose-sm" id="reading-advice-text"></p>
+</div>
+<div class="oracle-lucky-block" data-reveal-order="4">
+<h3 class="reading-subhead">幸运元素 · 色卡</h3>
+<div class="lucky-swatch-card" data-testid="lucky-swatch-card" id="reading-lucky-swatch">
+<span aria-hidden="true" class="lucky-swatch-chip" id="reading-lucky-chip"></span>
+<div class="lucky-swatch-meta">
+<div class="lucky-swatch-head">
+<span class="lucky-color-name" id="reading-lucky-color"></span>
+<span class="lucky-color-hex" id="reading-lucky-hex"></span>
+</div>
+<p class="lucky-item-name" id="reading-lucky-item"></p>
+</div>
+</div>
+<span class="sr-only" id="reading-lucky-text"></span>
+<p class="reading-disclaimer" id="reading-disclaimer">本地牌意联想，供娱乐与自我观察</p>
+</div>
+</div>
+<div aria-hidden="true" class="hairline-divider"></div>
+
+<section aria-labelledby="followup-heading" class="reading-section oracle-followup-act" data-reveal-order="5" data-testid="followup-section" id="followup-section">
+<div class="followup-head">
+<h3 class="reading-subhead" id="followup-heading">牌面追问 · 二次解答</h3>
+<span class="followup-quota" id="followup-quota-label">仅限一次 · 剩余 1 次</span>
+</div>
+
+<div class="followup-composer" id="followup-composer">
+<p class="followup-whisper-hint">
+                  基于这组牌面与方才的启示，还可以再追问一个你最在意的细节
+                </p>
+<div aria-label="快捷追问灵感" class="followup-suggestions" id="followup-suggestions" role="group"></div>
+<form class="followup-form" id="followup-form" novalidate="">
+<label class="sr-only" for="followup-input">输入想基于原牌面追问的细节</label>
+<div class="followup-input-row">
+<div class="followup-line-wrap">
+<input autocomplete="off" class="followup-input" id="followup-input" maxlength="40" placeholder="写下你想深挖的细节…" type="text"/>
+<span aria-live="polite" class="followup-counter" hidden="" id="followup-counter">0 / 40</span>
+</div>
+<button class="btn-followup-submit" id="followup-submit-btn" type="submit">
+                      开启二次解答
+                    </button>
+</div>
+<p class="field-hint followup-error" hidden="" id="followup-error" role="alert">
+                    先写一句你想追问的细节，或点选上方灵感
+                  </p>
+</form>
+</div>
+
+<div aria-live="polite" class="followup-loading" hidden="" id="followup-loading" role="status">
+<span aria-hidden="true" class="followup-spinner"></span>
+<span class="followup-loading-text">正在顺着原牌面回溯细节…</span>
+</div>
+
+<div class="followup-result" data-testid="followup-result" hidden="" id="followup-result">
+<p class="followup-asked-line">
+<span class="followup-asked-label">追问</span>
+<span aria-hidden="true" class="followup-asked-sep">·</span>
+<span id="followup-user-question"></span>
+</p>
+<p class="reading-prose reading-prose-sm followup-answer-text" id="followup-answer-text"></p>
+<p class="followup-advice-line" id="followup-advice-wrap">
+<span class="followup-advice-label">补记</span>
+<span aria-hidden="true" class="followup-asked-sep">·</span>
+<span id="followup-advice-text"></span>
+</p>
+<p class="followup-done-note">基于原牌面二次解读 · 本次追问已完成</p>
+</div>
+</section>
+</article>
+</div>
+
+<div class="sticky-reading-bar" id="sticky-reading-bar">
+<div class="sticky-reading-inner">
+<button class="btn-secondary-outline" id="redraw-btn" type="button">
+              重新抽牌
+            </button>
+<button class="btn-primary-gold" id="generate-poster-btn" type="button">
+              生成 3:4 灵感签
+            </button>
+</div>
+</div>
+</section>
+</main>
+
+<div aria-label="正在校准星盘并生成牌面解读" aria-live="polite" class="astrolabe-loader" hidden="" id="astrolabe-loader" role="status">
+<div class="loader-stage">
+<div aria-hidden="true" class="loader-astrolabe">
+<svg class="loader-svg" viewbox="0 0 240 240">
+<g class="loader-ring-outer">
+<circle cx="120" cy="120" fill="none" r="108" stroke="rgba(216,184,120,0.42)" stroke-width="1"></circle>
+<circle cx="120" cy="120" fill="none" r="100" stroke="rgba(216,184,120,0.18)" stroke-dasharray="3 7" stroke-width="0.8"></circle>
+<circle cx="120" cy="12" fill="#F2DFB6" r="3"></circle>
+<circle cx="228" cy="120" fill="#D8B878" r="2.2"></circle>
+<circle cx="120" cy="228" fill="#D8B878" r="2.2"></circle>
+<circle cx="12" cy="120" fill="#D8B878" r="2.2"></circle>
+</g>
+<g class="loader-ring-mid">
+<circle cx="120" cy="120" fill="none" r="76" stroke="rgba(216,184,120,0.58)" stroke-width="1"></circle>
+<polygon fill="none" points="120,46 184,158 56,158" stroke="rgba(216,184,120,0.4)" stroke-width="0.9"></polygon>
+<polygon fill="none" points="120,194 184,82 56,82" stroke="rgba(216,184,120,0.28)" stroke-width="0.9"></polygon>
+</g>
+<g class="loader-ring-inner">
+<circle cx="120" cy="120" fill="none" r="42" stroke="#EBD3A0" stroke-dasharray="14 6" stroke-width="1.1"></circle>
+<path d="M120 90 L125 115 L150 120 L125 125 L120 150 L115 125 L90 120 L115 115 Z" fill="rgba(216,184,120,0.28)" stroke="#F2DFB6" stroke-width="1.15"></path>
+</g>
+</svg>
+</div>
+<p class="loader-title">星盘校准 · 牌面显影</p>
+<p class="loader-caption" id="loader-caption">正在连接牌面意象…</p>
+</div>
+</div>
+
+<div aria-labelledby="poster-modal-title" aria-modal="true" class="poster-modal" hidden="" id="poster-modal" role="dialog">
+<div class="poster-modal-backdrop" id="poster-modal-backdrop"></div>
+<div class="poster-modal-dialog">
+<div class="poster-modal-head">
+<h2 class="poster-modal-title" id="poster-modal-title">今日灵感签</h2>
+<button aria-label="关闭灵感签预览" class="modal-close-btn" id="poster-close-btn" type="button">
+<svg fill="none" height="18" stroke="currentColor" stroke-width="1.6" viewbox="0 0 20 20" width="18">
+<path d="M5 5l10 10M15 5L5 15" stroke-linecap="round"></path>
+</svg>
+</button>
+</div>
+<div class="poster-preview-stage">
+<div class="poster-frame" data-testid="poster-frame">
+<img alt="星语 3:4 塔罗灵感签高清海报" class="poster-preview-img" id="poster-preview-img" referrerpolicy="no-referrer"/>
+</div>
+</div>
+<p class="reading-note">只分享牌面、牌意和色彩，不含提问和追问。</p><div class="poster-modal-actions">
+<button class="btn-secondary-outline" id="share-comment-btn" type="button">分享或保存</button>
+<button class="btn-primary-gold" id="save-album-btn" type="button">下载 PNG</button>
+</div>
+</div>
+</div>
+
+
+
+<div aria-labelledby="history-modal-title" aria-modal="true" class="history-modal" hidden="" id="history-modal" role="dialog">
+<div class="poster-modal-backdrop" id="history-modal-backdrop"></div>
+<div class="history-modal-dialog">
+<div class="poster-modal-head history-modal-head">
+<div>
+<h2 class="poster-modal-title" id="history-modal-title">本机记录</h2>
+<p class="history-modal-sub" id="history-count-summary">本地珍藏每次牌面与追问记录</p>
+</div>
+<div class="history-head-actions">
+<button class="history-clear-btn" hidden="" id="history-clear-btn" type="button">
+              清空全部
+            </button>
+<button aria-label="关闭本机记录弹窗" class="modal-close-btn" id="history-close-btn" type="button">
+<svg fill="none" height="18" stroke="currentColor" stroke-width="1.6" viewbox="0 0 20 20" width="18">
+<path d="M5 5l10 10M15 5L5 15" stroke-linecap="round"></path>
+</svg>
+</button>
+</div>
+</div>
+<div class="history-body">
+<div class="history-empty-state" id="history-empty-state">
+<svg aria-hidden="true" fill="none" height="38" stroke="currentColor" stroke-width="1.2" viewbox="0 0 48 48" width="38">
+<circle cx="24" cy="24" r="19" stroke-opacity="0.45"></circle>
+<polygon points="24,10 34,24 24,38 14,24" stroke-opacity="0.6"></polygon>
+<circle cx="24" cy="24" fill="currentColor" r="2.6"></circle>
+</svg>
+<p class="history-empty-title">暂无本机记录</p>
+<p class="history-empty-desc">选择保存后，可在这台设备回看最近 30 次的问题和牌面。</p>
+</div>
+<ul aria-label="本机记录列表" class="history-list" data-testid="history-list" hidden="" id="history-list"></ul>
+</div>
+</div>
+</div>
+
+<div aria-atomic="true" aria-live="polite" class="toast-region" id="toast-region" role="status"></div>
+
+<script src="./app.js"></script></body>
+</html>

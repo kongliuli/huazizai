@@ -1,0 +1,960 @@
+(function(){
+'use strict';
+
+const webOutput = (() => {
+ const fileName = s => (s || "我的作品.png").replace(/[\\/:*?"<>|\n]/g, "-");
+ function urlOf(source) {
+   if(typeof source==='string'&&source.startsWith('data:image/png;base64,'))return source;
+   if(source instanceof HTMLCanvasElement && source.width && source.height) return source.toDataURL('image/png');
+   throw Error('请先生成作品。');
+ }
+ function save(source, name) {
+   const a=document.createElement('a');
+   a.href=urlOf(source);a.download=fileName(name);a.rel='noopener';
+   document.body.appendChild(a);a.click();a.remove();
+   return '已请求下载 PNG。若没有下载，请长按作品图保存。';
+ }
+ async function copy(text,el){
+   try {await navigator.clipboard.writeText(text);return '已复制分享文字';}
+   catch{
+    if(el){
+     const selection=window.getSelection(),r=document.createRange();
+     r.selectNodeContents(el);selection.removeAllRanges();selection.addRange(r);
+    }
+    return '请长按文字，或按 Ctrl+C 复制';
+   }
+ }
+ async function share(source,text,name){
+   if(navigator.share&&navigator.canShare&&typeof File!=='undefined'){
+    try{
+     const bytes=Uint8Array.from(atob(urlOf(source).split(',')[1]),x=>x.charCodeAt(0));
+     const file=new File([bytes],fileName(name),{type:'image/png'});
+     if(navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],text});return '分享面板已关闭';
+     }
+    }catch(e){if(e.name==='AbortError')return '已取消分享'}
+   }
+   return save(source,name);
+ }
+ function open(dialog){
+   if(!dialog.dataset.bound){
+    dialog.dataset.bound='1';
+    dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+    dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))document.body.classList.remove('dialog-open')})
+   }
+   document.body.classList.add('dialog-open');dialog.showModal()
+ }
+ return {save,share,copy,open};
+})();
+
+  var CARD_W = 1080;
+  var CARD_H = 1440;
+  var MAX_BADGES = 6;
+  var BASE_R = 100;
+  var MIN_R = 62;
+  var MAX_R = 142;
+  var MAX_FILE_BYTES = 8 * 1024 * 1024;
+  var MAX_SOURCE_EDGE = 760;
+
+  var FONT_CALL = '"ZCOOL XiaoWei","LXGW WenKai","Kaiti SC","STKaiti","Songti SC",serif';
+  var FONT_SERIF = '"Noto Serif SC","Songti SC","STSong",Georgia,serif';
+
+  var BAGS = [
+    { id: 'pink', name: '粉色痛包', body: '#E7C7CD', dark: '#CFA3AC', ink: '#3A1F26' },
+    { id: 'black', name: '黑色痛包', body: '#2E2B2F', dark: '#1B191D', ink: '#F2ECE0' },
+    { id: 'white', name: '白色痛包', body: '#F1E9DC', dark: '#D6CABA', ink: '#23201D' }
+  ];
+  var CLOTHS = [
+    { id: 'clear', name: '透明痛布', fill: 'rgba(252,248,240,0.58)', plaid: false },
+    { id: 'cream', name: '米白痛布', fill: '#EFE7D8', plaid: false },
+    { id: 'plaid', name: '格纹痛布', fill: '#F2EADA', plaid: true }
+  ];
+
+  
+  var L = {
+    borderOuter: 36,
+    borderInner: 50,
+    eyebrowY: 112,
+    titleY: 200,
+    subY: 250,
+    body: { x: 170, y: 400, w: 740, h: 760, r: 36 },
+    handle: { cx: 540, cy: 400, r: 196, w: 32 },
+    win: { x: 204, y: 500, w: 672, h: 570, r: 16 },
+    plate: { x: 440, y: 1092, w: 200, h: 40 },
+    ruleY: 1218,
+    lineY: 1276,
+    footY: 1340,
+    seal: { x: 932, y: 1246, s: 60 }
+  };
+
+  var state = { step: 0, bagIdx: 0, clothIdx: 0, badges: [], selected: -1, drag: null, card: null };
+
+  var el = {};
+  var canvas = null;
+  var shareDialog = null;
+  var fileInput = null;
+  var fileMode = 'add';
+  var toastTimer = null;
+  var paintQueued = false;
+  var resizeTimer = null;
+
+  
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(message) {
+    var node = el.toast;
+    if (!node) return;
+    node.textContent = message;
+    node.classList.add('is-visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.classList.remove('is-visible'); }, 2400);
+  }
+
+  function clamp(value, min, max) {
+    return value < min ? min : (value > max ? max : value);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.arcTo(x + w, y, x + w, y + rr, rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+    ctx.lineTo(x + rr, y + h);
+    ctx.arcTo(x, y + h, x, y + h - rr, rr);
+    ctx.lineTo(x, y + rr);
+    ctx.arcTo(x, y, x + rr, y, rr);
+    ctx.closePath();
+  }
+
+  function slotCenter(index) {
+    var col = index % 3;
+    var row = Math.floor(index / 3);
+    return {
+      x: L.win.x + (L.win.w * (col + 0.5)) / 3,
+      y: L.win.y + (L.win.h * (row + 0.5)) / 2
+    };
+  }
+
+  function clampBadge(badge) {
+    var margin = badge.r * 0.42;
+    badge.x = clamp(badge.x, L.win.x + margin, L.win.x + L.win.w - margin);
+    badge.y = clamp(badge.y, L.win.y + margin, L.win.y + L.win.h - margin);
+  }
+
+  
+  function pickFreeSlot() {
+    var best = 0;
+    var bestScore = -1;
+    var slot;
+    for (slot = 0; slot < MAX_BADGES; slot += 1) {
+      var center = slotCenter(slot);
+      var nearest = Infinity;
+      var i;
+      for (i = 0; i < state.badges.length; i += 1) {
+        var badge = state.badges[i];
+        var dx = badge.x - center.x;
+        var dy = badge.y - center.y;
+        var distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < nearest) nearest = distance;
+      }
+      if (nearest === Infinity) nearest = 1e9;
+      if (nearest > bestScore) {
+        bestScore = nearest;
+        best = slot;
+      }
+    }
+    return best;
+  }
+
+  
+  function bringToFront(index) {
+    if (index === state.badges.length - 1) return index;
+    var badge = state.badges.splice(index, 1)[0];
+    state.badges.push(badge);
+    return state.badges.length - 1;
+  }
+
+
+  
+
+  function drawPlaid(ctx, win) {
+    var step = 64;
+    var i;
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = '#C08C86';
+    ctx.lineWidth = 5;
+    for (i = win.y - win.w; i < win.y + win.h; i += step) {
+      ctx.beginPath();
+      ctx.moveTo(win.x, i);
+      ctx.lineTo(win.x + win.w, i + win.w);
+      ctx.stroke();
+    }
+    for (i = win.x - win.h; i < win.x + win.w; i += step) {
+      ctx.beginPath();
+      ctx.moveTo(i, win.y);
+      ctx.lineTo(i - win.h, win.y + win.h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBadge(ctx, badge, isSelected) {
+    var r = badge.r;
+    ctx.save();
+    ctx.translate(badge.x, badge.y);
+    ctx.rotate((badge.rot * Math.PI) / 180);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(35,32,29,0.26)';
+    ctx.shadowBlur = r * 0.22;
+    ctx.shadowOffsetY = r * 0.06;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#FDFBF6';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+    if (badge.img && badge.img.width) {
+      var iw = badge.img.width;
+      var ih = badge.img.height;
+      var scale = Math.max((r * 2) / iw, (r * 2) / ih);
+      var dw = iw * scale;
+      var dh = ih * scale;
+      ctx.drawImage(badge.img, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      ctx.fillStyle = '#E3D9C9';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+    }
+    var gloss = ctx.createLinearGradient(-r, -r, r * 0.6, r);
+    gloss.addColorStop(0, 'rgba(255,255,255,0.32)');
+    gloss.addColorStop(0.44, 'rgba(255,255,255,0.05)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gloss;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.985, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(2, r * 0.055);
+    ctx.strokeStyle = 'rgba(253,251,246,0.92)';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r + r * 0.05, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.5, r * 0.03);
+    ctx.strokeStyle = isSelected ? '#A93B2F' : 'rgba(90,84,76,0.5)';
+    ctx.stroke();
+
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r + r * 0.16, 0, Math.PI * 2);
+      ctx.setLineDash([10, 9]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(169,59,47,0.85)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function drawEmptyHint(ctx) {
+    var cx = L.win.x + L.win.w / 2;
+    var cy = L.win.y + L.win.h / 2;
+    ctx.save();
+    ctx.setLineDash([12, 12]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(110,103,95,0.42)';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 26, 84, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(110,103,95,0.62)';
+    ctx.font = '34px ' + FONT_SERIF;
+    ctx.fillText('＋', cx, cy - 14);
+    ctx.font = '24px ' + FONT_SERIF;
+    ctx.fillText('选择照片，做成吧唧', cx, cy + 96);
+    ctx.restore();
+  }
+
+  function drawScene(ctx, options) {
+    var bag = BAGS[state.bagIdx];
+    var cloth = CLOTHS[state.clothIdx];
+    var showSelection = Boolean(options && options.showSelection);
+    var body = L.body;
+    var win = L.win;
+    var handle = L.handle;
+    var i;
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    
+    ctx.fillStyle = '#F6F2EA';
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.strokeStyle = '#B8AF9F';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(L.borderOuter, L.borderOuter, CARD_W - L.borderOuter * 2, CARD_H - L.borderOuter * 2);
+    ctx.strokeStyle = '#CFC8BC';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(L.borderInner, L.borderInner, CARD_W - L.borderInner * 2, CARD_H - L.borderInner * 2);
+
+    
+    ctx.fillStyle = '#9C9489';
+    ctx.font = '22px ' + FONT_SERIF;
+    ctx.fillText('痛 包 搭 版 · 3 : 4', 88, L.eyebrowY);
+    ctx.fillStyle = '#23201D';
+    ctx.font = '58px ' + FONT_CALL;
+    ctx.fillText(bag.name, 88, L.titleY);
+    ctx.fillStyle = '#6E675F';
+    ctx.font = '25px ' + FONT_SERIF;
+    ctx.fillText(cloth.name + ' · ' + state.badges.length + ' 个吧唧', 88, L.subY);
+
+    
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = bag.dark;
+    ctx.lineWidth = handle.w;
+    ctx.beginPath();
+    ctx.arc(handle.cx, handle.cy, handle.r, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(handle.cx, handle.cy, handle.r - 9, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.restore();
+
+    
+    ctx.save();
+    ctx.shadowColor = 'rgba(35,32,29,0.18)';
+    ctx.shadowBlur = 44;
+    ctx.shadowOffsetY = 18;
+    roundRectPath(ctx, body.x, body.y, body.w, body.h, body.r);
+    ctx.fillStyle = bag.body;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    roundRectPath(ctx, body.x, body.y, body.w, body.h, body.r);
+    ctx.clip();
+    var shade = ctx.createLinearGradient(0, body.y, 0, body.y + body.h * 0.55);
+    shade.addColorStop(0, 'rgba(255,255,255,0.2)');
+    shade.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(body.x, body.y, body.w, body.h);
+    ctx.restore();
+
+    
+    ctx.save();
+    ctx.setLineDash([12, 14]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = bag.dark;
+    ctx.globalAlpha = 0.55;
+    roundRectPath(ctx, body.x + 18, body.y + 18, body.w - 36, body.h - 36, body.r - 10);
+    ctx.stroke();
+    ctx.restore();
+
+    
+    ctx.save();
+    roundRectPath(ctx, win.x, win.y, win.w, win.h, win.r);
+    ctx.fillStyle = cloth.fill;
+    ctx.fill();
+    ctx.clip();
+    if (cloth.plaid) drawPlaid(ctx, win);
+    if (cloth.id === 'clear') {
+      var vinyl = ctx.createLinearGradient(win.x, win.y, win.x, win.y + win.h);
+      vinyl.addColorStop(0, 'rgba(255,255,255,0.34)');
+      vinyl.addColorStop(0.35, 'rgba(255,255,255,0)');
+      vinyl.addColorStop(1, 'rgba(35,32,29,0.05)');
+      ctx.fillStyle = vinyl;
+      ctx.fillRect(win.x, win.y, win.w, win.h);
+    }
+    if (state.badges.length) {
+      for (i = 0; i < state.badges.length; i += 1) {
+        drawBadge(ctx, state.badges[i], showSelection && i === state.selected);
+      }
+    } else {
+      drawEmptyHint(ctx);
+    }
+    ctx.restore();
+
+    
+    ctx.save();
+    roundRectPath(ctx, win.x, win.y, win.w, win.h, win.r);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = cloth.id === 'clear' ? 'rgba(110,103,95,0.5)' : 'rgba(60,54,48,0.26)';
+    if (cloth.id === 'clear') ctx.setLineDash([10, 10]);
+    ctx.stroke();
+    ctx.restore();
+
+    
+    ctx.save();
+    roundRectPath(ctx, L.plate.x, L.plate.y, L.plate.w, L.plate.h, L.plate.h / 2);
+    ctx.fillStyle = bag.id === 'black' ? 'rgba(253,251,246,0.16)' : 'rgba(253,251,246,0.72)';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(60,54,48,0.16)';
+    ctx.stroke();
+    ctx.fillStyle = bag.id === 'black' ? 'rgba(253,251,246,0.8)' : 'rgba(58,31,38,0.66)';
+    ctx.font = '19px ' + FONT_SERIF;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('电 子 痛 包', L.plate.x + L.plate.w / 2, L.plate.y + L.plate.h / 2 + 1);
+    ctx.restore();
+
+    
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.strokeStyle = '#CFC8BC';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(88, L.ruleY);
+    ctx.lineTo(992, L.ruleY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#6E675F';
+    ctx.font = '31px ' + FONT_SERIF;
+    ctx.fillText('先搭一版 · 再决定买不买', 88, L.lineY);
+
+    ctx.fillStyle = '#A93B2F';
+    ctx.fillRect(L.seal.x, L.seal.y, L.seal.s, L.seal.s);
+    ctx.fillStyle = '#F6F2EA';
+    ctx.font = '27px ' + FONT_CALL;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('痛', L.seal.x + L.seal.s / 2, L.seal.y + L.seal.s / 2 + 1);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#9C9489';
+    ctx.font = '20px ' + FONT_SERIF;
+    ctx.fillText('电子痛包 · 个人收藏', 88, L.footY);
+  }
+
+  
+
+  function paintPreview() {
+    if (!canvas || (state.step !== 2 && state.step !== 3)) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var scale = canvas.width / CARD_W;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, CARD_W, CARD_H);
+    drawScene(ctx, { showSelection: true });
+  }
+
+  function schedulePaint() {
+    if (paintQueued) return;
+    paintQueued = true;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    raf(function () {
+      paintQueued = false;
+      paintPreview();
+    });
+  }
+
+  function layoutCanvas() {
+    if (!canvas) return;
+    var wrap = el.canvasWrap;
+    var availW = wrap.clientWidth;
+    var availH = wrap.clientHeight;
+    if (availW <= 0 || availH <= 0) return;
+    var width = Math.min(availW, (availH * 3) / 4);
+    var height = (width * 4) / 3;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var bufferW = Math.round(width * dpr);
+    var bufferH = Math.round(height * dpr);
+    if (canvas.width !== bufferW || canvas.height !== bufferH) {
+      canvas.width = bufferW;
+      canvas.height = bufferH;
+    }
+    paintPreview();
+  }
+
+  
+
+  function renderChoices() {
+    var bagRow = el.bagRow;
+    var clothRow = el.clothRow;
+    var i;
+
+    bagRow.innerHTML = '';
+    for (i = 0; i < BAGS.length; i += 1) {
+      bagRow.appendChild(makeChoiceCard(i, 'bag'));
+    }
+    clothRow.innerHTML = '';
+    for (i = 0; i < CLOTHS.length; i += 1) {
+      clothRow.appendChild(makeChoiceCard(i, 'cloth'));
+    }
+    updateMiniBag();
+  }
+
+  function updateMiniBag() {
+    if (!el.miniBag) return;
+    var bag = BAGS[state.bagIdx];
+    var cloth = CLOTHS[state.clothIdx];
+    el.miniBag.style.background = bag.body;
+    el.miniHandle.style.borderColor = bag.dark;
+    el.miniWindow.style.background = cloth.fill;
+    el.miniWindow.style.backgroundImage = cloth.plaid
+      ? 'repeating-linear-gradient(45deg, rgba(192,140,134,0.5) 0, rgba(192,140,134,0.5) 2px, transparent 2px, transparent 11px), repeating-linear-gradient(-45deg, rgba(192,140,134,0.36) 0, rgba(192,140,134,0.36) 2px, transparent 2px, transparent 11px)'
+      : 'none';
+    el.miniPlate.style.color = bag.id === 'black' ? 'rgba(246,242,234,0.66)' : 'rgba(35,32,29,0.55)';
+    el.miniCaption.textContent = bag.name + ' · ' + cloth.name;
+  }
+
+  function makeChoiceCard(index, kind) {
+    var isBag = kind === 'bag';
+    var selected = isBag ? index === state.bagIdx : index === state.clothIdx;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'choice-card' + (selected ? ' is-selected' : '');
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+
+    var swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    if (isBag) {
+      swatch.style.background = BAGS[index].body;
+    } else {
+      swatch.style.background = CLOTHS[index].fill;
+      if (CLOTHS[index].plaid) {
+        swatch.style.backgroundImage = 'repeating-linear-gradient(45deg, rgba(192,140,134,0.55) 0, rgba(192,140,134,0.55) 3px, transparent 3px, transparent 17px), repeating-linear-gradient(-45deg, rgba(192,140,134,0.4) 0, rgba(192,140,134,0.4) 3px, transparent 3px, transparent 17px)';
+      }
+    }
+    var win = document.createElement('span');
+    win.className = 'swatch-window';
+    win.style.background = isBag ? CLOTHS[state.clothIdx].fill : 'rgba(252,248,240,0.6)';
+    swatch.appendChild(win);
+
+    var label = document.createElement('span');
+    label.textContent = isBag ? BAGS[index].name : CLOTHS[index].name;
+
+    button.appendChild(swatch);
+    button.appendChild(label);
+    button.addEventListener('click', function () {
+      if (isBag) state.bagIdx = index;
+      else state.clothIdx = index;
+      renderChoices();
+      if (state.step === 2 || state.step === 3) {
+        paintPreview();
+        syncUI();
+      }
+    });
+    return button;
+  }
+
+  
+
+  function goStep(step) {
+    state.step = step;
+    var i;
+    for (i = 0; i <= 4; i += 1) {
+      var node = $('stage-' + i);
+      if (!node) continue;
+      node.className = 'stage' + (i === step ? ' is-active' : '') + (i === 2 || i === 3 ? ' pass-through' : '');
+    }
+    el.workbench.style.display = step === 2 || step === 3 ? 'flex' : 'none';
+
+    if (step === 0) state.selected = -1;
+    if (step === 1) renderChoices();
+    if (step === 3 && state.selected < 0 && state.badges.length) state.selected = 0;
+    if (step === 2 || step === 3) {
+      layoutCanvas();
+      paintPreview();
+    }
+    if (step === 4) buildCard();
+    syncUI();
+  }
+
+  function syncUI() {
+    var dots = document.querySelectorAll('.step-dot');
+    var i;
+    for (i = 0; i < dots.length; i += 1) {
+      dots[i].className = 'step-dot' + (i === state.step ? ' is-on' : '');
+    }
+    el.badgeCount.textContent = '已放 ' + state.badges.length + ' / ' + MAX_BADGES + ' 个吧唧';
+
+    var selected = state.selected >= 0 && state.badges[state.selected] ? state.badges[state.selected] : null;
+    el.sizeLabel.textContent = selected ? Math.round((selected.r / BASE_R) * 100) + '%' : '大小';
+    el.rotLabel.textContent = selected ? selected.rot + '°' : '角度';
+    el.sizeMinus.disabled = !selected || selected.r <= MIN_R;
+    el.sizePlus.disabled = !selected || selected.r >= MAX_R;
+    el.rotMinus.disabled = !selected || selected.rot <= -14;
+    el.rotPlus.disabled = !selected || selected.rot >= 14;
+    el.btnReplace.disabled = !selected;
+    el.btnDelete.disabled = !selected;
+    el.btnAdd.disabled = state.badges.length >= MAX_BADGES;
+    el.hint3.textContent = selected
+      ? '已选中 1 个吧唧 · 共 ' + state.badges.length + ' 个：拖它，或用下面的按钮缩放、转角度'
+      : '按住吧唧拖动；点选后可缩放、微调角度';
+  }
+
+  function buildCard() {
+    var card = document.createElement('canvas');
+    card.width = CARD_W;
+    card.height = CARD_H;
+    var ctx = card.getContext('2d');
+    drawScene(ctx, { showSelection: false });
+    state.card = card;
+    el.cardImg.src = card.toDataURL('image/png');
+  }
+
+  
+
+  function downscale(image) {
+    var w = image.width || image.naturalWidth || 0;
+    var h = image.height || image.naturalHeight || 0;
+    if (!w || !h) return image;
+    var ratio = Math.min(1, MAX_SOURCE_EDGE / Math.max(w, h));
+    if (ratio >= 1) return image;
+    var surface = document.createElement('canvas');
+    surface.width = Math.round(w * ratio);
+    surface.height = Math.round(h * ratio);
+    surface.getContext('2d').drawImage(image, 0, 0, surface.width, surface.height);
+    return surface;
+  }
+
+  function readImageFile(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var image = new Image();
+      image.onload = function () { done(downscale(image)); };
+      image.onerror = function () { toast('这张图读不出来，换一张试试'); };
+      image.src = String(reader.result);
+    };
+    reader.onerror = function () { toast('这张图读不出来，换一张试试'); };
+    reader.readAsDataURL(file);
+  }
+
+  function addBadge(image) {
+    if (state.badges.length >= MAX_BADGES) {
+      toast('最多 6 个吧唧，先删一个再加');
+      return;
+    }
+    var center = slotCenter(pickFreeSlot());
+    state.badges.push({ img: image, x: center.x, y: center.y, r: BASE_R, rot: 0 });
+    state.selected = state.badges.length - 1;
+    paintPreview();
+    syncUI();
+    toast('已做成第 ' + state.badges.length + ' 个吧唧');
+  }
+
+  
+
+  function bindFileInput() {
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      if (file.size > MAX_FILE_BYTES) {
+        toast('图片超过 8MB，换一张小一点的');
+        fileInput.value = '';
+        return;
+      }
+      readImageFile(file, function (image) {
+        if (fileMode === 'replace' && state.selected >= 0 && state.badges[state.selected]) {
+          state.badges[state.selected].img = image;
+          paintPreview();
+          syncUI();
+          toast('已换图');
+        } else {
+          addBadge(image);
+        }
+      });
+      fileInput.value = '';
+    });
+  }
+
+  function openPicker(mode) {
+    if (mode === 'add' && state.badges.length >= MAX_BADGES) {
+      toast('最多 6 个吧唧，先删一个再加');
+      return;
+    }
+    if (mode === 'replace' && state.selected < 0) {
+      toast('先点一个吧唧，再换图');
+      return;
+    }
+    fileMode = mode;
+    try {
+      fileInput.click();
+    } catch (error) {
+      toast('无法打开文件选择器，请检查浏览器权限');
+    }
+  }
+
+  function adjustSize(delta) {
+    var badge = state.badges[state.selected];
+    if (!badge) return;
+    badge.r = clamp(badge.r + delta, MIN_R, MAX_R);
+    clampBadge(badge);
+    paintPreview();
+    syncUI();
+  }
+
+  function adjustRotation(delta) {
+    var badge = state.badges[state.selected];
+    if (!badge) return;
+    badge.rot = clamp(badge.rot + delta, -14, 14);
+    paintPreview();
+    syncUI();
+  }
+
+  function removeSelected() {
+    if (state.selected < 0) return;
+    state.badges.splice(state.selected, 1);
+    state.selected = state.badges.length ? Math.min(state.selected, state.badges.length - 1) : -1;
+    paintPreview();
+    syncUI();
+    toast('已移出这个吧唧');
+  }
+
+  
+
+  function pointToDesign(event) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * CARD_W,
+      y: ((event.clientY - rect.top) / rect.height) * CARD_H
+    };
+  }
+
+  function hitTest(point) {
+    var i;
+    for (i = state.badges.length - 1; i >= 0; i -= 1) {
+      var badge = state.badges[i];
+      var dx = point.x - badge.x;
+      var dy = point.y - badge.y;
+      if (dx * dx + dy * dy <= badge.r * badge.r) return i;
+    }
+    return -1;
+  }
+
+  function bindCanvasDrag() {
+    if (!canvas) return;
+
+    canvas.addEventListener('pointerdown', function (event) {
+      if (state.step !== 2 && state.step !== 3) return;
+      var point = pointToDesign(event);
+      var index = hitTest(point);
+      if (index < 0) {
+        state.selected = -1;
+        syncUI();
+        paintPreview();
+        return;
+      }
+      state.selected = bringToFront(index);
+      state.drag = {
+        index: state.selected,
+        dx: point.x - state.badges[state.selected].x,
+        dy: point.y - state.badges[state.selected].y
+      };
+      try { canvas.setPointerCapture(event.pointerId); } catch (error) {  }
+      event.preventDefault();
+      syncUI();
+      paintPreview();
+    });
+
+    canvas.addEventListener('pointermove', function (event) {
+      var drag = state.drag;
+      if (!drag) return;
+      var badge = state.badges[drag.index];
+      if (!badge) return;
+      var point = pointToDesign(event);
+      badge.x = point.x - drag.dx;
+      badge.y = point.y - drag.dy;
+      clampBadge(badge);
+      event.preventDefault();
+      schedulePaint();
+    });
+
+    function endDrag(event) {
+      if (!state.drag) return;
+      var drag = state.drag;
+      state.drag = null;
+      try { canvas.releasePointerCapture(event.pointerId); } catch (error) {  }
+      if (state.badges[drag.index]) {
+        paintPreview();
+        syncUI();
+      }
+    }
+
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+  }
+
+  
+
+  function commentLine() {
+    return '我搭了一版「' + BAGS[state.bagIdx].name + '」痛包——' + state.badges.length + ' 个吧唧，先看效果再决定买不买✨ 附成品图～';
+  }
+
+  function openDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', 'open');
+  }
+
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  async function publishToComment(){
+    if(!state.card)return;
+    try{shareNote(await webOutput.share(state.card,commentLine(),'电子痛包.png'))}
+    catch{shareNote('请长按保存图片。')}
+  }
+  function copyComment(){copyShort()}
+    function cacheElements() {
+    el.toast = $('toast');
+    el.workbench = $('workbench');
+    el.canvasWrap = $('canvas-wrap');
+    el.bagRow = $('bag-row');
+    el.clothRow = $('cloth-row');
+    el.badgeCount = $('badge-count');
+    el.sizeLabel = $('size-label');
+    el.rotLabel = $('rot-label');
+    el.sizeMinus = $('size-minus');
+    el.sizePlus = $('size-plus');
+    el.rotMinus = $('rot-minus');
+    el.rotPlus = $('rot-plus');
+    el.btnAdd = $('btn-add');
+    el.btnReplace = $('btn-replace');
+    el.btnDelete = $('btn-delete');
+    el.hint3 = $('hint-3');
+    el.cardImg = $('card-img');
+    el.btnSave = $('btn-save');
+    el.btnShare = $('btn-share');
+    el.btnPublish = $('btn-publish-comment');
+    el.btnCopy = $('btn-copy-comment');
+    el.shareNote = $('share-note');
+    el.commentText = $('comment-text');
+    el.miniBag = $('mini-bag');
+    el.miniHandle = $('mini-handle');
+    el.miniWindow = $('mini-window');
+    el.miniPlate = $('mini-plate');
+    el.miniCaption = $('mini-caption');
+    canvas = $('bag-canvas');
+    fileInput = $('badge-file');
+    shareDialog = $('share-dialog');
+  }
+
+  function bindStages() {
+    $('stage-0').addEventListener('click', function () { goStep(1); });
+    $('btn-to-s2').addEventListener('click', function () { goStep(2); });
+    $('btn-to-s3').addEventListener('click', function () {
+      if (!state.badges.length) {
+        toast('先加一个吧唧，再来排布');
+        return;
+      }
+      goStep(3);
+    });
+    $('btn-to-s4').addEventListener('click', function () {
+      if (!state.badges.length) {
+        toast('先加一个吧唧，再出成品卡');
+        return;
+      }
+      goStep(4);
+    });
+    $('back-1').addEventListener('click', function () { goStep(0); });
+    $('back-2').addEventListener('click', function () { goStep(1); });
+    $('back-3').addEventListener('click', function () { goStep(2); });
+    $('back-4').addEventListener('click', function () { goStep(3); });
+  }
+
+  function bindActions() {
+    el.btnAdd.addEventListener('click', function () { openPicker('add'); });
+    el.btnReplace.addEventListener('click', function () { openPicker('replace'); });
+    el.btnDelete.addEventListener('click', removeSelected);
+    el.sizeMinus.addEventListener('click', function () { adjustSize(-12); });
+    el.sizePlus.addEventListener('click', function () { adjustSize(12); });
+    el.rotMinus.addEventListener('click', function () { adjustRotation(-4); });
+    el.rotPlus.addEventListener('click', function () { adjustRotation(4); });
+
+    el.btnSave.addEventListener('click', async function () {
+      if (!state.card) return;
+      el.btnSave.disabled = true;
+      try {
+        toast(webOutput.save(state.card,'电子痛包.png'));
+      } catch (error) {
+        toast('保存没完成，请再试一次');
+      } finally {
+        el.btnSave.disabled = false;
+      }
+    });
+
+    el.btnShare.addEventListener('click', function () {
+      if (!state.card) return;
+      el.commentText.textContent = commentLine();
+      el.shareNote.textContent='分享时会包含所选照片。若设备不支持分享，会下载 PNG。';
+      openDialog(shareDialog);
+    });
+
+    el.btnPublish.addEventListener('click', publishToComment);
+    el.btnCopy.addEventListener('click', copyComment);
+    $('close-share').addEventListener('click', function () { closeDialog(shareDialog); });
+    shareDialog.addEventListener('click', function (event) {
+      if (event.target === shareDialog) closeDialog(shareDialog);
+    });
+  }
+
+  function bindViewport() {
+    function relayout() {
+      if (state.step !== 2 && state.step !== 3) return;
+      layoutCanvas();
+      paintPreview();
+    }
+    window.addEventListener('resize', function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(relayout, 140);
+    });
+    window.addEventListener('orientationchange', function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(relayout, 260);
+    });
+  }
+
+  function init() {
+    cacheElements();
+
+    bindFileInput();
+    bindCanvasDrag();
+    bindStages();
+    bindActions();
+    bindViewport();
+    renderChoices();
+    syncUI();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+ function shareNote(text){
+   const dialog=document.getElementById('share-dialog');
+   let out=dialog.querySelector('.web-status');
+   if(!out){out=document.createElement('p');out.className='web-status';out.setAttribute('role','status');dialog.querySelector('.dialog-inner').appendChild(out)}
+   out.textContent=text;
+ }
+ async function copyShort(){
+   const out=document.querySelector('#comment-text,#comment-preview-text');
+   shareNote(await webOutput.copy(out.textContent,out));
+ }
+ const initial=document.getElementById('stage-0');
+ initial.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();initial.click()}});
+ document.getElementById('share-dialog').addEventListener('close',()=>{const p=document.querySelector('.web-status');if(p)p.remove()});
+})();

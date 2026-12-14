@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>电子痛包 · 先搭一版再决定买不买</title>
+  <style>
+    :root {
+      --bg-paper: #F6F2EA; --bg-card: #F2ECE0; --ink-primary: #23201D; --ink-secondary: #6E675F; --ink-muted: #9C9489;
+      --line-hairline: #CFC8BC; --accent-seal: #A93B2F; --btn-next: #C9C1B4; --toast-bg: rgba(58,53,48,0.88);
+      --font-calligraphy: "ZCOOL XiaoWei", "LXGW WenKai", "Kaiti SC", "STKaiti", "Songti SC", serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+      --host-top: 0px; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    p, h1, h2, h3 { margin: 0; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg-paper); color: var(--ink-primary); font-family: var(--font-serif); }
+    .theater-root { position: relative; width: 100%; height: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; background: var(--bg-paper); box-shadow: 0 0 60px rgba(35,32,29,0.06); }
+    .paper-grain { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 0; opacity: 0.42; background-image: radial-gradient(rgba(130,118,98,0.07) 1px, transparent 0), linear-gradient(135deg, rgba(255,252,245,0.5) 0%, rgba(235,226,210,0.25) 100%); background-size: 24px 24px, 100% 100%; }
+    .file-input { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; }
+
+    .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 12; display: flex; align-items: center; justify-content: space-between; padding: calc(14px + var(--host-top) + var(--safe-top)) 20px 8px; }
+    .brand { display: flex; align-items: center; }
+    .brand-title { font-family: var(--font-calligraphy); font-size: 17px; letter-spacing: 0.2em; }
+    .tiny-seal { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 7px; border-radius: 2px; background: var(--accent-seal); color: #F6F2EA; font-family: var(--font-calligraphy); font-size: 10px; }
+    .steps { display: flex; align-items: center; height: 6px; }
+    .step-dot { width: 5px; height: 5px; border-radius: 3px; background: var(--line-hairline); margin-left: 6px; transition: width 0.3s ease, background 0.3s ease; }
+    .step-dot.is-on { width: 15px; background: var(--accent-seal); }
+
+    .stage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 0.42s ease, transform 0.42s ease; padding-top: calc(var(--host-top) + var(--safe-top) + 54px); padding-bottom: var(--safe-bottom); }
+    .stage.is-active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .stage.pass-through, .stage.pass-through.is-active { pointer-events: none; }
+    .stage.pass-through.is-active .dock, .stage.pass-through.is-active .back-fab { pointer-events: auto; }
+
+    .stage-head { display: flex; align-items: center; padding: 6px 22px 0; }
+    .head-back { flex: none; width: 34px; height: 34px; margin-right: 12px; border-radius: 50%; border: 1px solid var(--line-hairline); background: rgba(246,242,234,0.9); color: var(--ink-secondary); font-family: var(--font-sans); font-size: 15px; line-height: 1; cursor: pointer; }
+    .stage-num { font-family: var(--font-sans); font-size: 10px; letter-spacing: 0.22em; color: var(--ink-muted); }
+    .stage-title { font-family: var(--font-calligraphy); font-size: 21px; font-weight: 400; letter-spacing: 0.16em; margin-top: 4px; }
+
+    
+    #stage-0 { align-items: center; justify-content: center; padding-bottom: calc(30px + var(--safe-bottom)); }
+    .intro { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .intro-bag { position: relative; width: 148px; height: 168px; margin: 0 0 46px; border-radius: 16px; background: #E7C7CD; box-shadow: 0 18px 34px rgba(35,32,29,0.14); }
+    .intro-handle { position: absolute; top: -40px; left: 33px; width: 82px; height: 70px; border: 9px solid #CFA3AC; border-bottom: none; border-radius: 46px 46px 0 0; }
+    .intro-window { position: absolute; left: 18px; right: 18px; top: 44px; bottom: 34px; border: 1px dashed rgba(58,31,38,0.42); border-radius: 8px; background: rgba(252,248,240,0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .intro-plus { font-family: var(--font-sans); font-size: 26px; color: rgba(58,31,38,0.5); line-height: 1; }
+    .intro-tip { font-size: 10px; letter-spacing: 0.24em; color: rgba(58,31,38,0.42); margin-top: 7px; }
+    .intro-plate { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-family: var(--font-calligraphy); font-size: 9px; letter-spacing: 0.18em; color: rgba(58,31,38,0.66); white-space: nowrap; }
+    .intro-eyebrow { font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.2em; color: var(--ink-muted); margin-bottom: 14px; }
+    .intro-title { font-family: var(--font-calligraphy); font-size: 33px; font-weight: 400; letter-spacing: 0.2em; line-height: 1.34; text-align: center; }
+    .intro-title + .intro-title { margin-top: 2px; }
+    .intro-sub { font-size: 12px; letter-spacing: 0.1em; color: var(--ink-secondary); margin-top: 20px; text-align: center; padding: 0 30px; line-height: 1.8; }
+    .intro-hint { position: absolute; bottom: calc(26px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.32em; color: var(--ink-muted); animation: breathe 2.6s ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.92; } }
+
+    
+    .pick-wrap { flex: 1; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding: 8px 22px 130px; min-height: 0; }
+    .mini-stage { display: flex; flex-direction: column; align-items: center; padding: 34px 0 12px; }
+    .mini-bag { position: relative; width: 118px; height: 132px; border-radius: 14px; box-shadow: 0 12px 26px rgba(35,32,29,0.12); }
+    .mini-handle { position: absolute; top: -30px; left: 27px; width: 64px; height: 54px; border: 7px solid #CFA3AC; border-bottom: none; border-radius: 36px 36px 0 0; }
+    .mini-window { position: absolute; left: 14px; right: 14px; top: 26px; bottom: 24px; border-radius: 6px; border: 1px solid rgba(60,54,48,0.18); }
+    .mini-plate { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); font-family: var(--font-calligraphy); font-size: 7px; letter-spacing: 0.14em; color: rgba(35,32,29,0.55); white-space: nowrap; }
+    .mini-caption { font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-muted); margin-top: 24px; }
+    .choice-title { font-family: var(--font-calligraphy); font-size: 14px; font-weight: 400; letter-spacing: 0.22em; color: var(--ink-secondary); margin: 14px 0 10px; }
+    .choice-row { display: flex; }
+    .choice-card { flex: 1; min-width: 0; padding: 11px 8px 10px; border: 1px solid var(--line-hairline); border-radius: 10px; background: rgba(242,236,224,0.64); text-align: center; font-family: var(--font-calligraphy); font-size: 13px; letter-spacing: 0.08em; color: var(--ink-primary); cursor: pointer; }
+    .choice-card + .choice-card { margin-left: 10px; }
+    .choice-card.is-selected { border-color: var(--ink-primary); background: rgba(242,236,224,0.98); box-shadow: 0 8px 18px rgba(35,32,29,0.08); }
+    .swatch { display: block; position: relative; height: 58px; margin-bottom: 9px; border-radius: 6px; border: 1px solid rgba(207,200,188,0.9); overflow: hidden; }
+    .swatch-window { position: absolute; left: 16%; right: 16%; top: 34%; bottom: 16%; border-radius: 3px; border: 1px dashed rgba(60,54,48,0.32); }
+    .pick-note { margin-top: 20px; font-family: var(--font-sans); font-size: 11px; line-height: 1.8; color: var(--ink-muted); }
+
+    
+    .workbench { position: absolute; top: calc(var(--host-top) + var(--safe-top) + 54px); left: 0; right: 0; bottom: 0; z-index: 2; display: none; align-items: center; justify-content: center; padding: 0 20px 130px; }
+    .canvas-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+    #bag-canvas { display: block; border-radius: 3px; background: #F6F2EA; box-shadow: 0 16px 40px rgba(35,32,29,0.16); touch-action: none; }
+
+    
+    .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(16px + var(--safe-bottom)); background: linear-gradient(to top, rgba(246,242,234,0.99) 34%, rgba(246,242,234,0.9) 72%, rgba(246,242,234,0)); }
+    .dock-hint { font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-muted); text-align: center; margin-bottom: 8px; line-height: 1.6; }
+    .badge-count { font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-secondary); text-align: center; margin-bottom: 9px; }
+    .btn-row { display: flex; }
+    .btn-row > button { flex: 1; min-width: 0; }
+    .btn-row > button + button { margin-left: 10px; }
+    .primary-btn { height: 46px; padding: 0 10px; border-radius: 999px; border: none; background: var(--accent-seal); color: #F6F2EA; font-family: var(--font-serif); font-size: 15px; letter-spacing: 0.14em; cursor: pointer; }
+    .primary-btn:active { opacity: 0.86; }
+    .primary-btn:disabled { background: var(--btn-next); }
+    .ghost-btn { height: 46px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-hairline); background: rgba(246,242,234,0.92); color: var(--ink-primary); font-family: var(--font-serif); font-size: 13px; letter-spacing: 0.08em; cursor: pointer; }
+    .ghost-btn:active { opacity: 0.7; }
+    .ghost-btn:disabled { color: var(--ink-muted); }
+    .ctrl-row { display: flex; margin-bottom: 10px; }
+    .stepper { flex: 1; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line-hairline); border-radius: 999px; background: rgba(246,242,234,0.92); height: 38px; overflow: hidden; }
+    .stepper + .stepper { margin-left: 10px; }
+    .stepper button { width: 40px; height: 100%; border: none; background: transparent; color: var(--ink-primary); font-family: var(--font-sans); font-size: 17px; line-height: 1; cursor: pointer; }
+    .stepper button:disabled { color: var(--line-hairline); }
+    .stepper span { flex: 1; text-align: center; font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-secondary); }
+
+    .back-fab { position: absolute; bottom: calc(178px + var(--safe-bottom)); left: 20px; z-index: 13; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line-hairline); background: rgba(246,242,234,0.9); color: var(--ink-secondary); font-family: var(--font-sans); font-size: 17px; line-height: 1; cursor: pointer; }
+
+    
+    .card-frame { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 20px 130px; min-height: 0; }
+    #card-img { max-width: 100%; max-height: 100%; border-radius: 3px; box-shadow: 0 20px 46px rgba(35,32,29,0.18); display: block; }
+
+    
+    dialog.sheet-dialog { border: none; padding: 0; margin: auto; width: 88%; max-width: 400px; background: var(--bg-paper); color: var(--ink-primary); border-radius: 12px; box-shadow: 0 24px 64px rgba(35,32,29,0.22); }
+    dialog.sheet-dialog::backdrop { background: rgba(35,32,29,0.42); }
+    .dialog-inner { padding: 22px 20px; display: flex; flex-direction: column; }
+    .dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .dialog-title { font-family: var(--font-calligraphy); font-size: 19px; font-weight: 400; letter-spacing: 0.14em; }
+    .dialog-close { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-hairline); background: transparent; color: var(--ink-secondary); font-size: 17px; line-height: 1; cursor: pointer; }
+    .comment-box { padding: 13px; border-radius: 8px; border: 1px solid var(--line-hairline); background: rgba(242,236,224,0.72); font-family: var(--font-sans); font-size: 13px; line-height: 1.72; user-select: text; -webkit-user-select: text; }
+    .dialog-note { font-family: var(--font-sans); font-size: 11px; line-height: 1.7; color: var(--ink-muted); margin: 12px 0 16px; }
+    .seal-primary-btn { width: 100%; height: 46px; border-radius: 999px; border: none; background: var(--accent-seal); color: #F6F2EA; font-family: var(--font-serif); font-size: 15px; letter-spacing: 0.18em; cursor: pointer; }
+    .seal-primary-btn:disabled { background: var(--btn-next); }
+    .dialog-inner .ghost-btn { margin-top: 10px; height: 42px; }
+
+    .toast-pill { position: fixed; left: 50%; top: calc(64px + var(--host-top) + var(--safe-top)); transform: translate(-50%, -12px); z-index: 90; max-width: 82%; padding: 9px 16px; border-radius: 999px; background: var(--toast-bg); color: #F6F2EA; font-family: var(--font-sans); font-size: 12px; line-height: 1.5; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.24s ease, transform 0.24s ease; }
+    .toast-pill.is-visible { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+<style>
+ #comment-preview-text,#comment-text{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+ .stage.is-active .poster-preview-img,.stage.is-active #poster-img,.stage.is-active #card-img{-webkit-touch-callout:default!important;pointer-events:auto!important;user-select:auto!important;-webkit-user-select:auto!important}
+ body:has(dialog[open]){overflow:hidden}
+ #share-dialog .dialog-inner{max-height:85vh;overflow:auto}
+ #share-dialog button{min-height:42px}
+ .web-status{display:block;min-height:20px;color:#695a4b;font-size:13px;text-align:center;line-height:1.6;margin-top:6px}
+ dialog:not([open]){display:none}
+ #stage-0:focus-visible{outline:3px solid #8d3928;outline-offset:-8px}
+ </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+<body>
+  <div class="theater-root">
+    <div class="paper-grain" aria-hidden="true"></div>
+    <input type="file" id="badge-file" class="file-input" accept="image/*" />
+
+    <header class="topbar">
+      <div class="brand"><span class="brand-title">电子痛包</span><span class="tiny-seal">痛</span></div>
+      <div class="steps" id="step-dots" aria-hidden="true">
+        <i class="step-dot is-on"></i><i class="step-dot"></i><i class="step-dot"></i><i class="step-dot"></i><i class="step-dot"></i>
+      </div>
+    </header>
+
+    <section class="stage is-active" id="stage-0" role="button" tabindex="0">
+      <div class="intro">
+        <div class="intro-bag" aria-hidden="true">
+          <span class="intro-handle"></span>
+          <div class="intro-window"><span class="intro-plus">＋</span><span class="intro-tip">痛布</span></div>
+          <span class="intro-plate">电 子 痛 包</span>
+        </div>
+        <p class="intro-eyebrow">一只空包 · 等你放喜欢的东西</p>
+        <h1 class="intro-title">先搭一版</h1>
+        <h2 class="intro-title">再决定买不买</h2>
+        <p class="intro-sub">选择照片做成圆形吧唧<br />拖一拖排好，再导出 3:4 成品卡</p>
+      </div>
+      <span class="intro-hint">轻触屏幕开始</span>
+    </section>
+
+    <section class="stage" id="stage-1">
+      <div class="stage-head">
+        <button type="button" class="head-back" id="back-1" aria-label="返回开屏">←</button>
+        <div><span class="stage-num">02 / 05</span><h2 class="stage-title">选包型与痛布</h2></div>
+      </div>
+      <div class="pick-wrap">
+        <div class="mini-stage">
+          <div class="mini-bag" id="mini-bag"><span class="mini-handle" id="mini-handle"></span><div class="mini-window" id="mini-window"></div><span class="mini-plate" id="mini-plate">电 子 痛 包</span></div>
+          <p class="mini-caption" id="mini-caption">粉色痛包 · 透明痛布</p>
+        </div>
+        <h3 class="choice-title">包 色</h3>
+        <div class="choice-row" id="bag-row"></div>
+        <h3 class="choice-title">痛 布</h3>
+        <div class="choice-row" id="cloth-row"></div>
+        <p class="pick-note">包型定整体气质，痛布定吧唧压在什么底上。选错了也不要紧，进来还能返回换。</p>
+      </div>
+      <div class="dock"><button type="button" class="primary-btn" id="btn-to-s2" style="width:100%;">开始放吧唧</button></div>
+    </section>
+
+    <div class="workbench" id="workbench">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="bag-canvas" width="810" height="1080" role="img" aria-label="电子痛包预览，可拖动吧唧"></canvas>
+      </div>
+    </div>
+
+    <section class="stage pass-through" id="stage-2">
+      <div class="dock">
+        <p class="dock-hint" id="hint-2">选择照片，自动裁成圆形吧唧 · 最多 6 个</p>
+        <p class="badge-count" id="badge-count">已放 0 / 6 个吧唧</p>
+        <div class="btn-row">
+          <button type="button" class="ghost-btn" id="btn-add">＋ 加一个吧唧</button>
+          <button type="button" class="primary-btn" id="btn-to-s3">去排布</button>
+        </div>
+      </div>
+      <button type="button" class="back-fab" id="back-2" aria-label="返回换包型">←</button>
+    </section>
+
+    <section class="stage pass-through" id="stage-3">
+      <div class="dock">
+        <p class="dock-hint" id="hint-3">按住吧唧拖动；点选后可缩放、微调角度</p>
+        <div class="ctrl-row">
+          <div class="stepper"><button type="button" id="size-minus" aria-label="缩小">−</button><span id="size-label">大小</span><button type="button" id="size-plus" aria-label="放大">＋</button></div>
+          <div class="stepper"><button type="button" id="rot-minus" aria-label="向左转">↺</button><span id="rot-label">角度</span><button type="button" id="rot-plus" aria-label="向右转">↻</button></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ghost-btn" id="btn-replace">换图</button>
+          <button type="button" class="ghost-btn" id="btn-delete">删除</button>
+          <button type="button" class="primary-btn" id="btn-to-s4">出成品卡</button>
+        </div>
+      </div>
+      <button type="button" class="back-fab" id="back-3" aria-label="返回选图">←</button>
+    </section>
+
+    <section class="stage" id="stage-4">
+      <div class="card-frame"><img id="card-img" alt="3:4 电子痛包成品卡" /></div>
+      <div class="dock">
+        <p class="dock-hint">1080×1440 · 3:4 成品卡</p>
+        <div class="btn-row">
+          <button type="button" class="ghost-btn" id="btn-save">下载成品卡</button>
+          <button type="button" class="primary-btn" id="btn-share">分享成品卡</button>
+        </div>
+      </div>
+      <button type="button" class="back-fab" id="back-4" aria-label="返回排布">←</button>
+    </section>
+
+    <dialog class="sheet-dialog" id="share-dialog">
+      <div class="dialog-inner">
+        <div class="dialog-header"><h3 class="dialog-title">分享我的痛包</h3><button type="button" class="dialog-close" id="close-share" aria-label="关闭">×</button></div>
+        <p class="comment-box" id="comment-text"></p>
+        <p class="dialog-note" id="share-note">图片在本机生成。浏览器如不支持分享，会下载 PNG。</p>
+        <button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button>
+        <button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button>
+      </div>
+    </dialog>
+
+    <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

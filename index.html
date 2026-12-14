@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9f7f1">
+<meta name="description" content="在化自在，染一把漆扇，做一张小卡，或者和朋友玩三道默契题。十款无需登录、打开就能玩的浏览器作品。">
+<meta property="og:title" content="化自在 · 作品集">
+<meta property="og:description" content="在浏览器里做点喜欢的小东西。">
+<meta property="og:image" content="https://kongliuli.github.io/huazizai/images/lacquer.webp">
+<meta name="referrer" content="no-referrer">
+<title>化自在 · 作品集</title>
+<link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./site.js"></script>
+</head>
+<body>
+<header class="wrap">
+ <a class="logo" href="./"><img src="./icon.svg" width="38" height="38" alt="">化自在</a>
+ <nav><a href="#works">全部作品</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button></nav>
+</header>
+<main class="wrap">
+ <section class="hero" aria-label="推荐作品">
+  <div class="feature current" data-theme="fan"><img class="lead" alt="" src="./images/lacquer.webp" fetchpriority="high"></div>
+  <div class="feature" data-theme="film"><div class="flair gallery-film"></div></div>
+  <div class="feature" data-theme="tongpin"><img class="lead" alt="" src="./images/two.jpg"></div>
+  <div class="intro" aria-live="polite">
+   <div class="rubric">本期推荐</div>
+   <h1>水拓漆扇</h1>
+   <p>滴几笔颜色，轻拨水纹。提扇出水，把这一刻的流动留在扇面上。</p>
+   <a id="open" href="./apps/fan/">去做一把扇 <span>↗</span></a>
+  </div>
+  <div class="pages"><button id="prev" aria-label="上一件作品">←</button><div id="steps" aria-label="推荐轮播"></div><button id="next" aria-label="下一件作品">→</button></div>
+ </section>
+ <section id="works">
+   <div class="toolbar"><h2>全部作品<sup>10</sup></h2>
+    <div class="filters" aria-label="作品分类"><button aria-pressed="true">全部</button><button aria-pressed="false">动手做</button><button aria-pressed="false">一起玩</button><button aria-pressed="false">看看自己</button></div>
+   </div>
+   <div id="collection"></div>
+   <noscript>请开启 JavaScript 以运行网页作品。<a href="./apps/shijing/">史镜</a>　<a href="./apps/tongpin/">同频</a></noscript>
+ </section>
+</main>
+<footer class="wrap"><span>化自在</span><button id="privacy">数据与素材说明</button><a href="#">回到顶部 ↑</a></footer>
+<dialog id="note">
+ <form method="dialog"><button aria-label="关闭说明">×</button></form>
+ <h2>关于化自在</h2>
+ <p>这里收集了十款可以直接在浏览器里玩的作品。你可以用一张照片做小卡，把手机递给朋友，也可以一个人慢慢读一张牌。</p>
+ <h3>你的内容留在哪里？</h3>
+ <p>无需注册。照片、衣橱、答题和日记在浏览器里处理。部分作品会在当前浏览器保存记录，清除网站数据或更换设备可能会丢失。想留下的成品，请下载到本机。</p>
+ <p>打开网页时由 GitHub Pages 提供文件。穿搭签的可选天气查询会向 Open-Meteo 请求所选城市的天气。异地同玩使用含口令的链接，请只发给对方。分享前请核对图片和文字中是否含有个人信息。</p>
+ <h3>不同版本与素材</h3>
+ <p>这里提供独立网页版，和其他平台的版本可有不同的玩法与存档。《胶卷档案袋》为全新实现。性格匹配、牌意和人生走势用于娱乐与自我观察。</p>
+ <p>史镜的肖像保留各自的<a href="./apps/shijing/portraits/credits.json">作者和许可</a>。星星发牌了使用 Pamela Colman Smith 绘制的 <a href="./apps/stars/credits.json">1909 年塔罗牌图</a>。穿搭封面的针织衫根据<a href="https://commons.wikimedia.org/wiki/File:Sweater_MET_14.134.18_F.jpg" rel="noreferrer">大都会艺术博物馆馆藏图</a>制作。</p>
+</dialog>
+</body></html>

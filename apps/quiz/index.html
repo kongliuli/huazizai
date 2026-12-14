@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf5ed">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./game.css">
+  <title>同频默契 · 我出题，你猜我</title>
+  <script defer src="./questions.js"></script>
+  <script defer src="./game.js"></script>
+<meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+<body>
+  <main id="play"></main>
+  <dialog id="leave" aria-labelledby="leave-title">
+    <h2 id="leave-title">结束这份问卷？</h2>
+    <p>这一局的选择会清空，无法继续作答。</p>
+    <div class="split"><button class="ghost" id="stay">接着玩</button><button class="main" id="end">清空并退出</button></div>
+  </dialog>
+  <noscript>请允许浏览器运行 JavaScript，再打开这场猜题。</noscript>
+</body>
+</html>

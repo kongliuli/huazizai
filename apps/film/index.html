@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>胶卷档案袋 · 留下这一年的光</title>
+<meta name="description" content="挑选四张、六张或九张照片，做一张属于你的年度档案。照片只在本机处理。">
+<link rel="stylesheet" href="style.css">
+<script src="scenes.js" defer></script><script src="editor.js" defer></script>
+<meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+<body>
+<header><h1><svg width="29" height="27" viewBox="0 0 29 27" fill="none" aria-hidden="true"><path fill="currentColor" d="M0 4Q0 1 3 1H12L15 5H26Q29 5 29 8V23Q29 26 26 26H3Q0 26 0 23Z"/><path d="M4 9H25M4 22H25" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path fill="#f4c269" d="M4 12H13V19H4ZM16 12H25V19H16Z"/></svg>胶卷档案袋</h1>
+<button id="save" class="solid"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1V12M4.5 7.5L9 12L13.5 7.5M2 12V16H16V12"/></svg>保存成图</button></header>
+<main>
+<section class="stage" aria-label="作品预览">
+<div id="display"><canvas width="1200" height="1600" id="poster" aria-label="年度照片档案预览"></canvas><div id="targets"></div></div>
+<div class="caption"><span id="status" aria-live="polite">原创样片</span><span>轻点照片，裁切或换序</span></div>
+</section>
+<section class="options" aria-label="编辑档案">
+<div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
+<div id="counts" class="segmented" role="group" aria-label="照片数量"></div></div>
+<p class="note" id="notice">照片只在此页面处理，关闭前请保存成图。</p>
+<div class="block"><h2>装帧</h2><div id="layouts" class="choices"></div></div>
+<div class="block"><h2>色调</h2><div id="filters" class="choices"></div></div>
+<div class="block text">
+<div class="line"><h2>写给这一年</h2><label>年份<input id="year" inputmode="numeric" maxlength="4" aria-label="年份"></label></div>
+<div id="route" hidden><input maxlength="8" aria-label="起点" id="from" placeholder="起点"><span>→</span><input maxlength="8" aria-label="终点" id="to" placeholder="终点"></div>
+<div class="keywords"><input maxlength="6" id="tag0" aria-label="关键词一" placeholder="关键词一"><input maxlength="6" id="tag1" aria-label="关键词二" placeholder="关键词二"><input maxlength="6" id="tag2" aria-label="关键词三" placeholder="关键词三"></div>
+<input maxlength="28" id="closing" aria-label="结语" placeholder="写一句结语">
+</div>
+<p class="note end">独立网页版 · 导出 1200 × 1600 PNG</p>
+</section>
+</main>
+<input type="file" multiple accept="image/*" id="batch" hidden><input type="file" accept="image/*" id="single" hidden>
+<dialog id="edit"><div class="line"><h2 id="frameTitle">调整照片</h2><button id="cancel">取消</button></div>
+<canvas id="crop" aria-label="拖动照片调整构图"></canvas>
+<label class="zoom">缩放<input type="range" min="1" max="4" step="0.01" id="zoom"></label>
+<div class="move"><button id="prev">往前移</button><button id="next">往后移</button><button id="replace">换照片</button></div>
+<button class="solid full" id="done">完成调整</button></dialog>
+<dialog id="result"><div class="line"><h2>保存档案</h2><button id="closeResult">继续编辑</button></div>
+<img id="finished" alt="导出的年度档案"><p class="note">手机上也可以长按上图保存。</p>
+<a id="download" class="solid full" download>下载 PNG 原图</a></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

@@ -1,0 +1,61 @@
+'use strict';
+const q=s=>document.querySelector(s);
+const items=[
+ ['film','胶卷档案袋','动手做','选几张照片，装进一份自己的年度档案。','film'],
+ ['tongpin','同频','一起玩','同屏三道题、好友猜题，或隔着距离互发口令。','cups'],
+ ['shijing','史镜','看看自己','从日常选择里，遇见一东一西两位历史人物。','history'],
+ ['fan','水拓漆扇','动手做','在水面滴墨、拨纹，给自己的扇子盖一方印。','fan'],
+ ['itabag','电子痛包','动手做','选包型、换痛布，用喜欢的照片排一排徽章。','bag'],
+ ['photocard','小卡工作室','动手做','为一张照片挑好装裱，写下一句想留住的话。','card'],
+ ['wardrobe','今日穿搭签','动手做','把衣服收进衣橱，用颜色和天气搭出今天的一身。','wear'],
+ ['starwhisper','星语塔罗','看看自己','带着一个问题，翻开一张或三张牌。','night'],
+ ['stars','星星发牌了','看看自己','读一张经典牌画，把每天的心情收进月历。','day'],
+ ['kline','人生 K 线','看看自己','把真实经历写在时间线上，选两个年份放在一起读。','year']
+];
+const img=(n,cls='')=>'<img loading="lazy" class="'+cls+'" alt="" src="./images/'+n+'">';
+const filmArt='<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'.webp')).join('')+'</div>';
+const artwork={
+ film:filmArt,
+ cups:img('two.jpg','fill'),
+ history:'<div class="portraits"><img loading="lazy" alt="" src="./apps/shijing/portraits/su-shi.jpg"><img loading="lazy" alt="" src="./apps/shijing/portraits/marie-curie.jpg"></div>',
+ fan:img('lacquer.webp','fill'),
+ bag:img('bag.png','fill'),
+ card:'<div class="polaroid">'+img('scene-2.webp')+'<span>风吹过麦田</span></div><div class="polaroid">'+img('scene-0.webp')+'<span>寄自海边</span></div>',
+ wear:img('knit.png','garment')+'<div class="swatches"><i></i><i></i><i></i></div>',
+ night:img('star.webp','arcana'),
+ day:'<div class="reading">'+img('temperance.webp')+img('fool.webp')+img('wheel.webp')+'</div>',
+ year:img('years.jpg','fill')
+};
+q('.gallery-film').innerHTML=filmArt;
+q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<a class="piece" data-group="'+cat+'" href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a>').join('');
+const groups=Array.from(document.querySelectorAll('.filters button'));
+groups.forEach((b,i)=>b.onclick=()=>{
+ groups.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ let visible=0;
+ for(const a of document.querySelectorAll('.piece')){
+  a.hidden=i!==0&&b.textContent!==a.dataset.group;
+  if(!a.hidden)visible++;
+ }
+ q('h2 sup').textContent=visible;
+ q('.toolbar h2').firstChild.nodeValue=i===0?'全部作品':b.textContent;
+});
+const covers=[
+ ['fan','水拓漆扇','滴几笔颜色，轻拨水纹。提扇出水，把这一刻的流动留在扇面上。','去做一把扇'],
+ ['film','胶卷档案袋','选几张舍不得删的照片，装上齿孔和边码。最后这句话，写给那一年的自己。','整理我的照片'],
+ ['tongpin','同频','一个人出题，一个人猜。答完了，聊聊哪道题最让你们意外。','一起答三题']
+];
+let index=0;
+function select(n){
+ index=(n+3)%3;
+ const [path,title,copy,label]=covers[index];
+ document.querySelectorAll('.feature').forEach((el,i)=>el.classList.toggle('current',i===index));
+ document.querySelectorAll('#steps button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+ q('h1').textContent=title;q('.intro p').textContent=copy;
+ q('#open').firstChild.nodeValue=label+' ';q('#open').href='./apps/'+path+'/';
+}
+covers.forEach((it,i)=>{let b=document.createElement('button');b.setAttribute('aria-label','推荐 '+it[1]);b.onclick=()=>select(i);q('#steps').appendChild(b)});
+select(0);
+q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
+q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
+q('#note').addEventListener('click',e=>{if(e.target===q('#note')&&e.offsetX<0)q('#note').close()});
+q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('a.piece:not([hidden])'));location.href=list[Math.floor(Math.random()*list.length)].href};

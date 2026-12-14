@@ -57,5 +57,5 @@ covers.forEach((it,i)=>{let b=document.createElement('button');b.setAttribute('a
 select(0);
 q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
 q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
-q('#note').addEventListener('click',e=>{if(e.target===q('#note')&&e.offsetX<0)q('#note').close()});
+q('#note').addEventListener('click',e=>{const d=q('#note'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
 q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('a.piece:not([hidden])'));location.href=list[Math.floor(Math.random()*list.length)].href};

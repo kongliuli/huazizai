@@ -13,7 +13,7 @@ nav{gap:36px;font-size:15px}
 nav a:hover,nav button:hover,footer button:hover,footer a:hover{color:var(--accent)}
 #random{gap:8px;background:#f0ede4;border-radius:28px;padding:8px 17px;color:#304940}
 #random:hover{background:#e5e0d0}
-.hero{position:relative;isolation:isolate;background:#113531;border-radius:15px;overflow:hidden;aspect-ratio:2400/790;min-height:352px;color:#fff6df}
+.hero{width:100%;min-width:0;position:relative;isolation:isolate;background:#113531;border-radius:15px;overflow:hidden;aspect-ratio:2400/790;min-height:352px;color:#fff6df}
 .feature,.lead,.flair{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .feature{opacity:0;transition:opacity .45s ease;z-index:-1}
 .feature.current{opacity:1}

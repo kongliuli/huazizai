@@ -2,7 +2,7 @@
 const q=s=>document.querySelector(s);
 const items=[
  ['film','胶卷档案袋','动手做','选几张照片，装进一份自己的年度档案。','film'],
- ['tongpin','同频','一起玩','同屏三道题、好友猜题，或隔着距离互发口令。','cups'],
+ ['tongpin','同频','一起玩','同屏三道题、好友猜题，或隔空互发口令。','cups'],
  ['shijing','史镜','看看自己','从日常选择里，遇见一东一西两位历史人物。','history'],
  ['fan','水拓漆扇','动手做','在水面滴墨、拨纹，给自己的扇子盖一方印。','fan'],
  ['itabag','电子痛包','动手做','选包型、换痛布，用喜欢的照片排一排徽章。','bag'],
@@ -27,22 +27,23 @@ const artwork={
  year:img('years.jpg','fill')
 };
 q('.gallery-film').innerHTML=filmArt;
-q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<a class="piece" data-group="'+cat+'" href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a>').join('');
+q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><button class="piece-play" data-reel="'+id+'" aria-label="播放'+name+'短片"><span class="play-mark"></span>短片</button></article>').join('');
 const groups=Array.from(document.querySelectorAll('.filters button'));
 groups.forEach((b,i)=>b.onclick=()=>{
  groups.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
  let visible=0;
+ q('#collection').classList.toggle('filtered',i!==0);
  for(const a of document.querySelectorAll('.piece')){
   a.hidden=i!==0&&b.textContent!==a.dataset.group;
   if(!a.hidden)visible++;
  }
- q('h2 sup').textContent=visible;
+ q('#works h2 sup').textContent=visible;
  q('.toolbar h2').firstChild.nodeValue=i===0?'全部作品':b.textContent;
 });
 const covers=[
- ['fan','水拓漆扇','滴几笔颜色，轻拨水纹。提扇出水，把这一刻的流动留在扇面上。','去做一把扇'],
- ['film','胶卷档案袋','选几张舍不得删的照片，装上齿孔和边码。最后这句话，写给那一年的自己。','整理我的照片'],
- ['tongpin','同频','一个人出题，一个人猜。答完了，聊聊哪道题最让你们意外。','一起答三题']
+ ['fan','水拓漆扇','滴几笔颜色，轻拨水纹。提扇出水，把这一刻的流动留在扇面上。','开始制扇'],
+ ['film','胶卷档案袋','用几张照片拼出那一年的故事，写一句话，留给当时的自己。','整理照片'],
+ ['tongpin','同频','一个人出题，一个人猜。答完了，聊聊哪道题最让你们意外。','一起答题']
 ];
 let index=0;
 function select(n){
@@ -51,6 +52,9 @@ function select(n){
  document.querySelectorAll('.feature').forEach((el,i)=>el.classList.toggle('current',i===index));
  document.querySelectorAll('#steps button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
  q('h1').textContent=title;q('.intro p').textContent=copy;
+ q('.feature-play').dataset.reel=path;
+ q('.feature-play').setAttribute('aria-label','播放'+title+'短片');
+ q('#serial').textContent='0'+(index+1)+' / 03';
  q('#open').firstChild.nodeValue=label+' ';q('#open').href='./apps/'+path+'/';
 }
 covers.forEach((it,i)=>{let b=document.createElement('button');b.setAttribute('aria-label','推荐 '+it[1]);b.onclick=()=>select(i);q('#steps').appendChild(b)});
@@ -58,4 +62,4 @@ select(0);
 q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
 q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
 q('#note').addEventListener('click',e=>{const d=q('#note'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
-q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('a.piece:not([hidden])'));location.href=list[Math.floor(Math.random()*list.length)].href};
+q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('.piece:not([hidden]) > a'));location.href=list[Math.floor(Math.random()*list.length)].href};

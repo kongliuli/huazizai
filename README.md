@@ -17,6 +17,14 @@
 | 星星发牌了 | [牌画与日记](https://kongliuli.github.io/huazizai/apps/stars/) |
 | 人生 K 线 | [记录年份](https://kongliuli.github.io/huazizai/apps/kline/) |
 
+## 短片放映室
+
+[进入放映室](https://kongliuli.github.io/huazizai/#cinema)　[看水拓漆扇](https://kongliuli.github.io/huazizai/#film/fan/15)　[看史镜](https://kongliuli.github.io/huazizai/#film/shijing/18)
+
+十二支短片均有 15 秒和 18 秒两个版本。选择封面开始播放，按左右方向键切换短片，按 Esc 退出。短片可以直接分享给别人，打开分享链接后由观看者决定是否播放。播放采用本站的 H.264 / AAC 竖屏文件，进入首页时只加载封面。配乐和提示音由脚本合成。
+
+同频的三支短片分别对应同屏互猜、好友猜题和同频一下。今日穿搭签、星星发牌了、同频一下与人生 K 线的演示取自早期版本。视频中的示例结果会随实际选择而变化。
+
 ## 在电脑上运行
 
 整个仓库是可部署的静态网页。可在仓库根目录运行以下命令，再打开 [本地首页](http://127.0.0.1:8765/)。

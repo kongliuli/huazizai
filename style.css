@@ -110,4 +110,3 @@ dialog a{text-decoration:underline;color:var(--accent)}
  footer{font-size:12px;gap:14px;margin-top:38px!important}footer span{font-size:17px}dialog{padding:22px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(min-width:931px){#collection:not(:has([hidden])) .piece:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 24px;align-items:center}#collection:not(:has([hidden])) .piece:last-child .art{grid-column:1/3;grid-row:1/3;aspect-ratio:3.38}#collection:not(:has([hidden])) .piece:last-child .caption{align-self:end}#collection:not(:has([hidden])) .piece:last-child p{align-self:start}}

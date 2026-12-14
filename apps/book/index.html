@@ -1008,6 +1008,116 @@ function mountMemoir(){
  modal.onclose=()=>{sequence++;edition='';frame.srcdoc='';el('edition-list').replaceChildren()}
 }
 mountMemoir()
+
+function mountBackup(){
+ const key=kind+'-v1'
+ const area=document.createElement('details')
+ area.id='backup'
+ area.className='card'
+ area.innerHTML=`<summary>备份与恢复</summary>
+ <p>备份包含本页全部已保存记录，文件为明文，请妥善保管。临时照片、未提交的草稿和朋友的菜单不会导出。</p>
+ <div class="row"><button id="backup-save">下载备份</button><label class="upload">选择备份文件<input hidden type="file" accept=".json" id="backup-load"></label></div>
+ <p id="backup-info" role="status"></p>
+ <div id="backup-actions" hidden><p>恢复将替换本页记录并重新载入，临时照片和未提交的草稿会清空。系统会在本机保留恢复前的最后一份记录。</p>
+ <div class="row"><button id="backup-apply">确认替换</button><button id="backup-cancel">取消</button></div></div>
+ <button hidden id="backup-undo">查看恢复前的记录</button>`
+ el('more-card').after(area)
+ const info=el('backup-info'),actions=el('backup-actions')
+ const previous=key+'-before-restore'
+ function current(){
+  if(Y)return {year:state.year,years:state.years}
+  if(P)return {activePet:state.activePet,pets:state.pets}
+  if(B)return {items:state.items,name:state.name,notes:state.notes}
+  return {items:state.items}
+ }
+ function pack(){
+  return JSON.stringify({format:'huazizai-1',kind,data:current()})
+ }
+ function validate(raw       ){
+  const obj=JSON.parse(raw)
+  if(obj?.format!=='huazizai-1'||obj.kind!==kind)throw Error()
+  const data=obj.data
+  const string=(value    ,n       )=>typeof value==='string'&&value.length<=n
+  const validItems=(items    )=>Array.isArray(items)&&items.every(x=>all.includes(x))&&new Set(items).size===items.length
+  if(Y){
+   const {year,years}=data
+   if(!Number.isInteger(year)||!years||Array.isArray(years)||!Object.hasOwn(years,year))throw Error()
+   for(const [y,answers] of Object.entries(years)){
+    if(!['2023','2024','2025','2026'].includes(y)||!Array.isArray(answers)||answers.length!==8||!answers.every(x=>string(x,60)))throw Error()
+   }
+   return {year,years,answers:years[year]}
+  }
+  if(P){
+   const {activePet,pets}=data
+   if(!Number.isInteger(activePet)||!Array.isArray(pets)||!pets[activePet])throw Error()
+   const safe=pets.map(({name,date,items,custom})=>{
+    if(!string(name,12)||!string(date,10)||(date&&new Date(date).toISOString().slice(0,10)!==date)||!validItems(items)||!Array.isArray(custom)||custom.length>8||!custom.every(x=>string(x,24)&&x.trim()&&!all.includes(x))||new Set(custom).size!==custom.length)throw Error()
+    return {name,date,items,custom}
+   })
+   return {pets:safe,activePet,...safe[activePet]}
+  }
+  const {items,name,notes}=data
+  if(!validItems(items))throw Error()
+  if(F)return {items}
+  if(!string(name,12)||!Array.isArray(notes)||!notes.every(x=>string(x,535)))throw Error()
+  return {items,name,notes}
+ }
+ function summary(d    ){
+  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x       )=>x.trim()).length+' 题').join('、')
+  if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
+  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.items.length+' 段记忆'
+  return d.items.length+' 道美食'
+ }
+ let pending='',snapshot='',stored            =null,generation=0
+ function clear(message=''){
+  generation++;pending='';actions.hidden=true;info.textContent=message
+ }
+ function preview(raw       ){
+  try{
+   const d=validate(raw)
+   snapshot=pack()
+   stored=localStorage.getItem(key)
+   pending=JSON.stringify(d)
+   info.textContent='当前为 '+summary(current())+'。恢复后为 '+summary(d)+'。'
+   actions.hidden=false
+  }catch{clear('无法读取，请选择「'+title+'」导出的完整备份文件。')}
+ }
+ el('backup-save').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([pack()],{type:'application/json'}))
+  download(url,title+'-备份-'+new Date().toISOString().slice(0,10)+'.json')
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ el('backup-load').onchange=async(e    )=>{
+  const f=e.target.files[0];e.target.value=''
+  clear()
+  const token=generation
+  if(!f)return
+  if(f.size>32*1024*1024)return clear('文件超过 32 MB，请检查文件。')
+  try{const raw=await f.text();if(token===generation)preview(raw)}catch{if(token===generation)clear('读取文件失败。')}
+ }
+ el('backup-cancel').onclick=()=>clear('已取消，记录未变。')
+ el('backup-apply').onclick=()=>{
+  if(!pending)return
+  if(snapshot!==pack())return clear('记录已有变化，请重新选择文件再确认。')
+  try{
+   if(stored!==localStorage.getItem(key))return clear('其他页面已更改记录，请先刷新本页。')
+   const old=localStorage.getItem(previous)
+   localStorage.setItem(previous,snapshot)
+   try{localStorage.setItem(key,pending)}catch(error){
+    if(old===null)localStorage.removeItem(previous)
+    else localStorage.setItem(previous,old)
+    throw error
+   }
+  }catch{return clear('本机存储不足或不可用，未替换当前记录。')}
+  location.reload()
+ }
+ try{el('backup-undo').hidden=!localStorage.getItem(previous)}catch{}
+ el('backup-undo').onclick=()=>{
+  clear()
+  try{preview(localStorage.getItem(previous)||'')}catch{clear('无法读取本机记录。')}
+ }
+}
+mountBackup()
 </script>
 </body>
 </html>

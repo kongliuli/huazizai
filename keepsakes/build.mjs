@@ -24,15 +24,25 @@ import {createHash} from 'node:crypto'
 if(createHash('sha256').update(food).digest('hex')!=='c17ea02f74b91790de526182505772e77ca7305ec64c0160d802f2b18c672878')throw Error('菜单变动需先升级 F1 菜单码并兼容旧顺序')
 import {mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
+import {resolve,join} from 'node:path'
+const standalone=process.argv[2]==='--standalone'
+if(standalone&&!process.argv[3])throw Error('请指定单文件版输出目录')
+const target=standalone?resolve(process.argv[3]):null
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const code=stripTypeScriptTypes(readFileSync('app.ts','utf8')),base=readFileSync('base.html','utf8')
 if(new Set(food.split('\n').flatMap(g=>g.split(' ').slice(1))).size!==100)throw Error('美食数量异常')
 for(const config of configs){
- const path='../apps/'+config[1]
+ const path=target??'../apps/'+config[1]
  mkdirSync(path,{recursive:true})
  const extension=config[1]==='food'?'\n'+stripTypeScriptTypes(readFileSync('dinner.ts','utf8')):''
  // Local file URLs cannot safely share image pixels with an exportable canvas.
  const cover='data:image/jpeg;base64,'+readFileSync('../exhibit/'+config[1]+'-small.jpg').toString('base64')
- const html=base.replaceAll('NAME',config[0]).replace('CODE',()=>code.replace('CONFIG',JSON.stringify(config)).replace('COVER_DATA',JSON.stringify(cover))+extension)
- writeFileSync(path+'/index.html',html)
+ const template=standalone?base
+  .replace('<link rel="icon" href="../../icon.svg">','')
+  .replace('<script src="../../support.js" defer></script>','')
+  .replace('<script src="../../return.js" defer></script>','')
+  .replace('<a class="home-link" href="../../">化自在</a>','<span class="home-link">化自在</span>'):base
+ const html=template.replaceAll('NAME',config[0]).replace('CODE',()=>code.replace('CONFIG',JSON.stringify(config)).replace('COVER_DATA',JSON.stringify(cover))+extension)
+ if(standalone&&html.includes('../../'))throw Error('单文件版包含外部路径')
+ writeFileSync(join(path,standalone?config[0]+'.html':'index.html'),html)
 }

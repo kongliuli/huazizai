@@ -22,7 +22,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
    p.select_option('#yr','2026');p.locator('#steps button').first.click();assert p.input_value('textarea')=='今年'
    for i in range(8):
     p.fill('textarea','我的故事'+str(i))
-    if i<7:p.locator('nav button').last.click()
+    if i<7:p.locator('#y-nav button').last.click()
   else:
    for t in p.locator('nav button').all():
     t.click();p.click('#tools button')

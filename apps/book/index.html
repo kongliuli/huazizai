@@ -3,683 +3,300 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>家庭回忆录</title>
-<style>
-*,*::before,*::after{box-sizing:border-box}
-:root{
-  --radius:14px;
-  --card:#ffffff;
-  --line:rgba(20,24,33,.13);
-  --shadow:0 8px 24px rgba(20,24,33,.06);
-  --font-sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
-  --font-serif:"Songti SC","Noto Serif SC","Source Han Serif SC",SimSun,Georgia,serif;
-}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0;
-  min-height:100dvh;
-  background:var(--bg);
-  color:var(--ink);
-  font:16px/1.6 var(--font-sans);
-  -webkit-font-smoothing:antialiased;
-}
-main{
-  width:min(1080px,92%);
-  margin:0 auto;
-  padding-bottom:calc(128px + env(safe-area-inset-bottom));
-}
-header,footer,.row,nav{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-}
-header{
-  justify-content:space-between;
-  padding:22px 0 18px;
-  font-weight:700;
-  letter-spacing:.12em;
-}
-#brand{font-size:15px}
-small,p{font-size:14px;line-height:1.75}
-small{opacity:.78;letter-spacing:0;font-weight:400}
-
-article{
-  position:relative;
-  overflow:hidden;
-  background:var(--paper);
-  border-radius:24px;
-  padding:42px 5%;
-  min-height:248px;
-  box-shadow:var(--shadow);
-}
-h1{
-  font-size:clamp(32px,4.8vw,58px);
-  margin:0 0 8px;
-  line-height:1.15;
-  letter-spacing:.05em;
-}
-article canvas{
-  position:absolute;
-  right:2%;
-  top:0;
-  width:42%;
-  height:100%;
-  object-fit:contain;
-  pointer-events:none;
-}
-article p{
-  max-width:55%;
-  margin:8px 0 14px;
-  font-size:16px;
-}
-#tag{
-  display:inline-flex;
-  align-items:center;
-  max-width:54%;
-  padding:6px 14px;
-  border-radius:999px;
-  font-size:14px;
-  font-weight:700;
-  background:rgba(255,255,255,.55);
-  overflow-wrap:anywhere;
-}
-h2{margin:24px 0 10px;font-size:22px;line-height:1.35}
-
-button,input,textarea,select,.upload{
-  font:inherit;
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  color:inherit;
-  background:var(--card);
-  padding:10px 16px;
-  max-width:100%;
-  transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease,transform .12s ease,color .16s ease;
-}
-button,.upload,select,input[type="date"],input[type="search"],input[type="text"],input:not([type]){
-  min-height:44px;
-}
-button,.upload{
-  cursor:pointer;
-  font-weight:600;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-}
-button:hover:not(:disabled),.upload:hover{border-color:var(--a)}
-button:active:not(:disabled),.upload:active{transform:translateY(1px)}
-:focus-visible{
-  outline:3px solid var(--a);
-  outline-offset:2px;
-}
-.on,.primary{
-  background:var(--a);
-  color:#fff;
-  border-color:transparent;
-}
-.primary{
-  padding:12px 24px;
-  box-shadow:0 6px 18px rgba(0,0,0,.12);
-}
-button:disabled{
-  opacity:.46;
-  cursor:not-allowed;
-  transform:none;
-  box-shadow:none;
-}
-
-nav{margin:22px 0 14px;gap:8px}
-nav button{
-  border-radius:999px;
-  font-size:14px;
-  padding:10px 18px;
-}
-
-section{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:10px;
-}
-section button{
-  justify-content:flex-start;
-  text-align:left;
-  gap:10px;
-  min-height:54px;
-  padding:11px 14px;
-}
-section button::before{
-  content:'';
-  width:21px;
-  height:21px;
-  border:1.5px solid rgba(120,120,130,.45);
-  border-radius:50%;
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  font-size:13px;
-  font-weight:800;
-  line-height:1;
-  transition:transform .16s ease,background-color .16s ease,border-color .16s ease;
-}
-section .on::before{
-  content:'✓';
-  background:#fff;
-  color:var(--a);
-  border-color:transparent;
-}
-
-footer{
-  position:fixed;
-  bottom:0;
-  left:0;
-  width:100%;
-  z-index:20;
-  background:rgba(255,255,255,.94);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  border-top:1px solid var(--line);
-  box-shadow:0 -6px 24px rgba(0,0,0,.06);
-  justify-content:space-between;
-  padding:12px max(4%,env(safe-area-inset-right),(100% - 1080px)/2) calc(12px + env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left),(100% - 1080px)/2);
-}
-#count{font-size:14px;line-height:1.4}
-
-textarea{
-  width:100%;
-  resize:vertical;
-  line-height:1.75;
-  min-height:108px;
-}
-#extra{margin-top:20px}
-#feature{margin-top:14px}
-#feature p{margin:6px 0}
-#more{margin-top:20px}
-
-.notice{
-  margin-top:14px;
-  padding:11px 15px;
-  border-radius:var(--radius);
-  border:1px solid var(--line);
-  border-left:4px solid var(--a);
-  background:rgba(255,255,255,.92);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-  font-size:14px;
-  box-shadow:0 4px 14px rgba(0,0,0,.05);
-}
-.notice[hidden]{display:none}
-.notice .row{gap:8px}
-.notice button{
-  padding:8px 14px;
-  font-size:13px;
-}
-
-#pics{margin-top:14px}
-#pics button{
-  padding:6px 10px 6px 6px;
-  gap:8px;
-}
-#pics img{
-  width:72px;
-  height:60px;
-  object-fit:cover;
-  border-radius:8px;
-  display:block;
-}
-
-details{
-  margin-top:18px;
-  background:rgba(255,255,255,.8);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:10px 16px 14px;
-}
-summary{
-  cursor:pointer;
-  font-weight:700;
-  min-height:44px;
-  display:flex;
-  align-items:center;
-  list-style:none;
-  gap:8px;
-}
-summary::-webkit-details-marker{display:none}
-summary::before{
-  content:'▸';
-  font-size:13px;
-  color:var(--a);
-  transition:transform .16s ease;
-}
-details[open] summary::before{transform:rotate(90deg)}
-
-#profile{
-  display:flex;
-  flex-wrap:wrap;
-  gap:12px;
-  margin-bottom:4px;
-}
-#profile span{
-  flex:1;
-  min-width:108px;
-  font-size:13px;
-  font-weight:600;
-}
-#profile i{
-  display:block;
-  height:8px;
-  margin-top:7px;
-  border-radius:999px;
-  background:linear-gradient(90deg,var(--a) var(--score),rgba(0,0,0,.08) var(--score));
-}
-.mine-bar{
-  margin:10px 0;
-  align-items:center;
-}
-.mine-bar p{margin:0;font-weight:700}
-.mine-bar button{padding:8px 14px;font-size:13px}
-
-#steps{
-  display:flex;
-  gap:6px;
-  margin:16px 0 10px;
-}
-#steps button{
-  flex:1;
-  min-width:0;
-  padding:0;
-  font-variant-numeric:tabular-nums;
-}
-#steps [aria-current="true"]{
-  box-shadow:0 0 0 2px #fff,0 0 0 4px var(--a);
-}
-.meta-row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  margin-top:8px;
-  font-size:13px;
-  opacity:.82;
-}
-progress{
-  width:100%;
-  height:8px;
-  margin-top:10px;
-  accent-color:var(--a);
-}
-
-#cue{
-  color:var(--a);
-  font-weight:600;
-}
-#days:empty{display:none}
-.note-item{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:12px;
-  padding:12px 0;
-  margin:0;
-  border-top:1px dashed var(--line);
-}
-.note-text{
-  flex:1;
-  overflow-wrap:anywhere;
-  line-height:1.75;
-}
-.note-item button{
-  flex:none;
-  padding:8px 14px;
-  font-size:13px;
-}
-
-dialog{
-  border:none;
-  border-radius:20px;
-  padding:0;
-  width:min(480px,94vw);
-  max-height:90dvh;
-  color:var(--ink);
-  background:var(--bg);
-  box-shadow:0 24px 64px rgba(10,14,28,.35);
-}
-dialog::backdrop{
-  background:rgba(16,20,34,.64);
-  backdrop-filter:blur(4px);
-}
-.dlg-body{padding:18px}
-dialog img{
-  width:100%;
-  display:block;
-  border-radius:12px;
-  margin-bottom:14px;
-  box-shadow:0 6px 20px rgba(0,0,0,.1);
-}
-.dlg-actions{justify-content:space-between}
-.dlg-actions button{flex:1}
-.dlg-status{
-  margin:10px 0 0;
-  font-size:13px;
-  color:var(--a);
-  font-weight:600;
-  min-height:0;
-}
-.dlg-status:empty{display:none}
-#story{
-  margin-top:14px;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  line-height:1.85;
-  font-size:14px;
-}
-#story button{margin-top:10px}
-
-/* =========================================================
-   1. 吃货图鉴（food）：复古风味食谱笺质感
-   ========================================================= */
-body.food{
-  --radius:10px;
-  --line:rgba(139,58,28,.18);
-  background-color:#fff8eb;
-  background-image:
-    linear-gradient(rgba(189,55,29,.045) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(189,55,29,.045) 1px,transparent 1px);
-  background-size:28px 28px;
-}
-body.food header{
-  border-bottom:1.5px dashed rgba(189,55,29,.24);
-  margin-bottom:18px;
-}
-body.food article{
-  background:
-    radial-gradient(circle at 84% 28%,rgba(255,250,235,.48),transparent 42%),
-    linear-gradient(135deg,#ffe28a 0%,#ffdb79 58%,#f7ca62 100%);
-  border:1.5px solid rgba(189,55,29,.28);
-  border-radius:16px;
-  box-shadow:0 12px 28px rgba(65,36,22,.09),inset 0 0 0 6px rgba(255,248,235,.45);
-}
-body.food #tag{
-  background:rgba(255,248,235,.78);
-  border:1px dashed rgba(189,55,29,.42);
-  color:#9d2b15;
-}
-body.food #profile{
-  background:rgba(255,253,247,.9);
-  border:1px solid rgba(189,55,29,.2);
-  border-radius:14px;
-  padding:14px 16px;
-  box-shadow:0 4px 14px rgba(65,36,22,.04);
-}
-body.food #profile i{
-  height:9px;
-  background:linear-gradient(90deg,#d64b2a 0%,var(--a) var(--score),#f1e2c9 var(--score));
-}
-body.food section button{
-  background:#fffdf7;
-  border:1px solid rgba(120,62,32,.18);
-  box-shadow:0 2px 0 rgba(65,36,22,.06);
-}
-body.food section button.on{
-  background:linear-gradient(135deg,#c93e22,#a92d15);
-  border-color:transparent;
-  box-shadow:0 6px 14px rgba(189,55,29,.24),inset 0 0 0 2px rgba(255,248,235,.22);
-}
-body.food section button.on::before{
-  transform:rotate(-8deg) scale(1.06);
-  box-shadow:0 0 0 2px rgba(255,248,235,.55);
-}
-body.food details{
-  background:rgba(255,253,247,.9);
-  border:1px dashed rgba(189,55,29,.28);
-}
-body.food footer{
-  background:rgba(255,249,237,.95);
-  border-top:1px solid rgba(189,55,29,.2);
-}
-
-/* =========================================================
-   2. 年度总结（year）：静谧星夜信笺质感
-   ========================================================= */
-body.year{
-  --radius:14px;
-  --line:rgba(57,79,193,.16);
-  background:
-    radial-gradient(circle at 14% 6%,rgba(119,139,230,.14),transparent 36%),
-    radial-gradient(circle at 86% 18%,rgba(255,174,114,.12),transparent 32%),
-    linear-gradient(180deg,#eef2ff 0%,#e7edff 55%,#f3f6ff 100%);
-}
-body.year article{
-  color:#f2f5ff;
-  background:
-    radial-gradient(circle at 82% 24%,rgba(255,196,138,.2),transparent 42%),
-    linear-gradient(135deg,#182454 0%,#253678 58%,#314694 100%);
-  border:1px solid rgba(255,255,255,.16);
-  box-shadow:0 18px 42px rgba(24,39,89,.22);
-}
-body.year article p{color:#d7e0ff}
-body.year #tag{
-  background:rgba(255,255,255,.14);
-  border:1px solid rgba(255,255,255,.24);
-  color:#fff8e8;
-}
-body.year #steps{
-  background:rgba(37,54,120,.08);
-  border:1px solid rgba(37,54,120,.14);
-  border-radius:14px;
-  padding:6px;
-}
-body.year #steps button{
-  border-radius:10px;
-  background:rgba(255,255,255,.78);
-  border-color:rgba(37,54,120,.12);
-  font-size:14px;
-  position:relative;
-}
-body.year #steps button.on{
-  background:#2d429c;
-  color:#f7f9ff;
-}
-body.year #steps [aria-current="true"]{
-  border-color:var(--a);
-  box-shadow:0 0 0 2px #eef2ff,0 0 0 4px var(--a);
-}
-body.year #editor{
-  max-width:780px;
-  margin:16px auto 0;
-  background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%);
-  border:1px solid rgba(57,79,193,.18);
-  border-radius:20px;
-  padding:24px 28px 26px;
-  box-shadow:0 12px 32px rgba(24,39,89,.08);
-}
-body.year #editor h2{margin-top:0;color:#182759}
-body.year #editor textarea{
-  background-color:#fdfeff;
-  background-image:linear-gradient(transparent 31px,rgba(57,79,193,.1) 32px);
-  background-size:100% 32px;
-  line-height:32px;
-  padding:6px 14px;
-  min-height:132px;
-}
-body.year footer{
-  background:rgba(244,247,255,.94);
-  border-top:1px solid rgba(57,79,193,.16);
-}
-
-/* =========================================================
-   3. 毛孩子成就（pet）：温暖毛绒爪印纪念册
-   ========================================================= */
-body.pet{
-  --radius:18px;
-  --line:rgba(112,66,189,.16);
-  background:
-    radial-gradient(circle at 12% 10%,rgba(222,211,255,.55),transparent 36%),
-    radial-gradient(circle at 88% 12%,rgba(255,222,190,.42),transparent 34%),
-    #f6f3ff;
-}
-body.pet article{
-  border-radius:32px;
-  background:linear-gradient(135deg,#e9e0ff 0%,#ded3ff 56%,#f2e7ff 100%);
-  border:2px solid rgba(255,255,255,.88);
-  box-shadow:0 16px 36px rgba(112,66,189,.12);
-}
-body.pet #tag{
-  background:rgba(255,255,255,.78);
-  color:#5b31a3;
-  box-shadow:0 4px 12px rgba(112,66,189,.08);
-}
-body.pet #days{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  margin-top:10px;
-  padding:7px 16px;
-  border-radius:999px;
-  background:linear-gradient(135deg,#fff9ee 0%,#f1e8ff 100%);
-  border:1.5px solid rgba(112,66,189,.28);
-  color:#5b31a3;
-  font-weight:700;
-  box-shadow:0 4px 12px rgba(112,66,189,.1);
-}
-body.pet #days::before{content:'🐾';font-size:14px}
-body.pet section button{
-  border-radius:999px;
-  background:#fffdff;
-  border:1.5px solid rgba(112,66,189,.15);
-  box-shadow:0 4px 12px rgba(112,66,189,.06);
-  padding:11px 16px;
-}
-body.pet section button.on{
-  background:linear-gradient(135deg,#7c4fd0,#6336b2);
-  box-shadow:0 8px 18px rgba(112,66,189,.24);
-}
-body.pet footer{
-  background:rgba(250,247,255,.94);
-  border-top:1px solid rgba(112,66,189,.15);
-}
-
-/* =========================================================
-   4. 家庭回忆录（book）：怀旧家庭相簿与棉纸手记
-   ========================================================= */
-body.book{
-  --radius:5px;
-  --line:rgba(33,62,54,.2);
-  background:radial-gradient(ellipse at top,#faf8f0 0%,#f2eee1 100%);
-}
-body.book h1,body.book h2,body.book summary{
-  font-family:var(--font-serif);
-}
-body.book article{
-  border-radius:6px;
-  background:linear-gradient(135deg,#dde8d7 0%,#cedfc5 100%);
-  border:1px solid rgba(33,62,54,.22);
-  box-shadow:0 10px 26px rgba(33,62,54,.08),inset 0 0 0 8px rgba(250,248,240,.58);
-}
-body.book #tag{
-  border-radius:4px;
-  background:rgba(250,248,240,.78);
-  border:1px solid rgba(33,62,54,.18);
-  font-family:var(--font-serif);
-}
-body.book nav button{
-  border-radius:4px;
-  background:#fcfbf5;
-}
-body.book #cue{
-  background:rgba(252,250,243,.84);
-  border-left:3px solid var(--a);
-  padding:9px 14px;
-  border-radius:0 5px 5px 0;
-  font-family:var(--font-serif);
-  color:#213e36;
-}
-body.book section button{
-  border-radius:5px;
-  background:#fcfbf5;
-  border-color:rgba(33,62,54,.18);
-}
-body.book section button::before{
-  border-radius:3px;
-}
-body.book details{
-  border-radius:6px;
-  background:#fcfaf2;
-  border:1px solid rgba(33,62,54,.2);
-  box-shadow:0 6px 18px rgba(33,62,54,.05);
-}
-body.book dialog{border-radius:8px}
-body.book footer{
-  background:rgba(247,245,236,.95);
-  border-top:1px solid rgba(33,62,54,.18);
-}
-
-@media(max-width:760px){
-  section{grid-template-columns:1fr 1fr;gap:8px}
-  section button{padding:10px 11px;font-size:14px;gap:7px;min-height:50px}
-  article{padding:24px 18px;min-height:178px}
-  article canvas{width:38%;right:0}
-  article p{font-size:13px;max-width:60%}
-  #tag{max-width:60%;font-size:13px;padding:5px 11px}
-  h1{font-size:28px}
-  header{padding:16px 0 12px}
-  nav button,.upload,button{font-size:13px;padding:10px 12px}
-  footer{gap:8px}
-  .primary{padding:11px 16px}
-  #count{max-width:52%;font-size:13px}
-  input,select{min-width:0}
-  .row{gap:8px}
-  h2{font-size:20px}
-  body.year #editor{padding:18px 16px 20px}
-  body.year #steps{gap:4px;padding:4px}
-}
-
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    animation-duration:.01ms !important;
-    animation-iteration-count:1 !important;
-    transition-duration:.01ms !important;
-    scroll-behavior:auto !important;
-  }
-}
-</style>
+<meta name="referrer" content="no-referrer">
+<title>家庭回忆录 · 化自在</title>
+<link rel="icon" href="../../icon.svg">
 <script src="../../support.js" defer></script>
 <script src="../../return.js" defer></script>
+<style>
+:root{
+ --bg:#f7f3ea;--paper:#fffdf8;--ink:#24211d;--a:#a83b24;
+ --muted:color-mix(in srgb,var(--ink) 64%,transparent);
+ --line:color-mix(in srgb,var(--ink) 14%,transparent);
+ --soft:color-mix(in srgb,var(--a) 9%,transparent);
+ --serif:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;
+ --sans:"PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+ background:var(--bg);color:var(--ink);
+ font:15.5px/1.65 var(--sans);
+ min-height:100dvh;
+ background-image:radial-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);
+ background-size:22px 22px;
+}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--a);outline-offset:2px}
+.shell{width:min(1220px,93%);margin:0 auto;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+header.topbar{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+ padding:20px 0 18px;border-bottom:1px solid var(--line);margin-bottom:24px;
+}
+.brand-group{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.home-link{
+ display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 0;
+ font:700 18px/1 var(--serif);letter-spacing:.08em;color:var(--ink);
+}
+.home-link:hover{color:var(--a)}
+#brand{font-size:13px;letter-spacing:.12em;color:var(--a);font-weight:600}
+.meta-note{font-size:13px;color:var(--muted)}
+.workspace{
+ display:grid;grid-template-columns:minmax(320px,410px) minmax(0,1fr);
+ gap:28px;align-items:start;
+}
+.stage-col{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px}
+.poster-frame{
+ background:#1d2522;padding:16px;border-radius:14px;
+ box-shadow:0 18px 40px rgba(24,22,18,.14),inset 0 1px 0 rgba(255,255,255,.08);
+}
+body.year .poster-frame{background:#121b33}
+body.food .poster-frame{background:#2d2018}
+body.pet .poster-frame{background:#31251d}
+body.book .poster-frame{background:#1b3029}
+#preview-canvas{
+ display:block;width:100%;height:auto;aspect-ratio:3/4;
+ border-radius:6px;background:#fffdf8;box-shadow:0 6px 20px rgba(0,0,0,.28);
+ cursor:zoom-in;
+}
+.stage-bar{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ background:#fffdf8;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+}
+#count{font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.stage-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel-col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{
+ background:#fffdf8;border:1px solid var(--line);border-radius:14px;
+ padding:22px 24px;box-shadow:0 6px 22px rgba(28,24,18,.04);
+}
+body.book .card{border-radius:8px;background:#fcfbf6}
+.intro-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.intro-head h1{margin:0;font:700 clamp(26px,3vw,36px)/1.2 var(--serif);letter-spacing:.04em}
+#intro{margin:6px 0 0;font-size:14.5px;color:var(--muted)}
+#tag{
+ display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;
+ background:var(--soft);color:var(--a);font-size:13px;font-weight:600;
+ border:1px solid color-mix(in srgb,var(--a) 22%,transparent);white-space:nowrap;
+}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#extra{margin-top:16px}
+#extra:empty{display:none}
+input[type=text],input[type=search],input[type=date],select,textarea{
+ border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);
+ border-radius:10px;background:#fff;padding:10px 14px;min-height:44px;
+ max-width:100%;transition:border-color .18s ease,box-shadow .18s ease;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 15%,transparent);outline:none;
+}
+#find,#nick{flex:1;min-width:180px}
+button,.upload{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:44px;padding:9px 16px;border-radius:10px;
+ border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);
+ background:#fff;color:var(--ink);font-size:14px;font-weight:600;
+ cursor:pointer;transition:background-color .18s ease,border-color .18s ease,transform .15s ease,color .18s ease;
+}
+button:hover,.upload:hover{border-color:var(--a);background:var(--soft)}
+button:active,.upload:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.primary{background:var(--a);color:#fff;border-color:var(--a)}
+.primary:hover{background:color-mix(in srgb,var(--a) 88%,#000);border-color:transparent;color:#fff}
+.ghost-btn{background:transparent;border-color:color-mix(in srgb,var(--ink) 20%,transparent)}
+#pics{margin-top:12px}
+#pics:empty{display:none}
+#pics button{padding:4px 10px 4px 4px;border-radius:10px;background:#fff;gap:8px}
+#pics img{width:54px;height:54px;object-fit:cover;border-radius:7px;display:block}
+#feature:empty{display:none}
+#profile{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#profile span{
+ display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;
+ background:color-mix(in srgb,var(--bg) 78%,#fff);border:1px solid var(--line);
+ font-size:12.5px;font-variant-numeric:tabular-nums;
+}
+#profile b{font-size:15px;color:var(--a)}
+#profile i{
+ display:block;height:5px;border-radius:99px;
+ background:linear-gradient(90deg,var(--a) var(--score),color-mix(in srgb,var(--ink) 10%,transparent) var(--score));
+}
+.pet-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pet-bar label{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+#days{
+ margin:0;display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;
+ background:var(--soft);color:var(--a);font-size:13.5px;font-weight:600;
+}
+#days:empty{display:none}
+#cue{
+ margin:0;padding:11px 14px;border-left:3px solid var(--a);
+ background:var(--soft);border-radius:0 8px 8px 0;font-size:14px;color:var(--ink);
+}
+#steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#steps button{
+ min-height:44px;padding:8px 10px;border-radius:10px;font-size:13.5px;font-weight:600;
+ background:#fff;color:var(--ink);border:1px solid var(--line);
+}
+#steps button.on{background:var(--soft);border-color:color-mix(in srgb,var(--a) 35%,transparent);color:var(--a)}
+#steps button[aria-current="true"]{background:var(--a);color:#fff;border-color:var(--a)}
+.year-tip{font-size:12.5px;color:var(--muted)}
+.tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{
+ border-radius:999px;padding:8px 16px;font-size:14px;
+ background:color-mix(in srgb,var(--bg) 75%,#fff);color:var(--ink);border:1px solid var(--line);
+}
+.tabs button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.tools-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools-bar small{font-size:13px;color:var(--muted)}
+.item-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+body.book .item-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.pet .item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.item-grid button{
+ justify-content:flex-start;text-align:left;min-height:52px;padding:10px 12px;
+ border-radius:10px;background:#fff;border:1px solid var(--line);font-weight:500;
+}
+body.pet .item-grid button{border-radius:14px;min-height:56px;padding:12px 14px}
+body.book .item-grid button{border-radius:6px;min-height:54px}
+.item-grid button:before{
+ content:'';width:18px;height:18px;border-radius:50%;flex:none;
+ border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);
+ display:inline-grid;place-items:center;font-size:11px;font-weight:700;
+}
+.item-grid button.on{
+ background:var(--soft);border-color:var(--a);color:var(--a);font-weight:600;
+}
+.item-grid button.on:before{content:'✓';background:var(--a);border-color:var(--a);color:#fff}
+.year-prompt{margin:0 0 8px;font:700 22px/1.35 var(--serif);color:var(--ink)}
+.year-hint{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.year-box textarea{
+ width:100%;min-height:112px;resize:vertical;line-height:1.85;
+ background-image:repeating-linear-gradient(transparent,transparent 30px,color-mix(in srgb,var(--ink) 8%,transparent) 31px);
+ background-position:0 8px;
+}
+.year-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.char-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+progress{appearance:none;-webkit-appearance:none;width:100%;height:7px;border:0;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 11%,transparent);margin-top:14px}
+progress::-webkit-progress-bar{background:color-mix(in srgb,var(--ink) 11%,transparent);border-radius:99px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 72%,#e2b472));border-radius:99px;transition:width .25s ease}
+progress::-moz-progress-bar{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 72%,#e2b472));border-radius:99px}
+body.year progress::-webkit-progress-value{background:linear-gradient(90deg,#c68642,#e5b271)}
+body.year progress::-moz-progress-bar{background:linear-gradient(90deg,#c68642,#e5b271)}
+details.fold{
+ margin-top:14px;border:1px solid var(--line);border-radius:12px;
+ padding:12px 16px;background:color-mix(in srgb,var(--bg) 60%,#fff);
+}
+details.fold summary{
+ cursor:pointer;font-weight:600;font-size:14px;min-height:44px;
+ display:flex;align-items:center;justify-content:space-between;list-style:none;
+}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::after{content:'展开 ▾';font-size:12.5px;color:var(--a);font-weight:500}
+details.fold[open] summary::after{content:'收起 ▴'}
+.taste-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+#mine{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#match{margin:8px 0 0;font-size:13.5px;color:var(--a);min-height:1.4em}
+.story-card h2{margin:0 0 6px;font:700 19px/1.3 var(--serif)}
+.story-card p.desc{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+.story-inputs{display:flex;flex-direction:column;gap:10px}
+.story-inputs textarea{width:100%;min-height:88px}
+#notes{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#notes p{
+ margin:0;padding:12px 14px;border-radius:8px;background:color-mix(in srgb,var(--bg) 70%,#fff);
+ border-left:3px solid var(--a);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+ overflow-wrap:anywhere;font-size:14px;line-height:1.7;
+}
+#notes p button{min-height:36px;padding:4px 10px;font-size:12.5px;flex:none}
+.relay-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.status-bar{
+ min-height:22px;font-size:13.5px;color:var(--a);display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.status-bar:empty{display:none}
+.status-bar button{min-height:36px;padding:4px 12px;font-size:13px}
+dialog{
+ border:0;border-radius:16px;padding:0;width:min(480px,94vw);max-height:92dvh;
+ background:#fffdf8;color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.32);
+}
+dialog::backdrop{background:rgba(16,22,20,.68);backdrop-filter:blur(5px)}
+.dlg-body{padding:18px;display:flex;flex-direction:column;gap:12px}
+dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+#dlg-status{font-size:13px;color:var(--a);min-height:1.2em}
+#story{
+ white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;font-size:14px;
+ padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);
+}
+#story:empty{display:none}
+@media(max-width:920px){
+ .workspace{grid-template-columns:1fr;gap:18px}
+ .stage-col{position:static}
+ .poster-frame{max-width:380px;margin:0 auto;width:100%}
+ .card{padding:18px}
+ #profile{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.book .item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ .shell{width:94%}
+ header.topbar{padding:14px 0 12px;margin-bottom:16px}
+ .poster-frame{padding:10px;max-width:320px}
+ .card{padding:16px 14px}
+ #profile{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stage-bar{padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-<main>
-  <header><span id="brand"></span><small>离线使用 · 仅保存在本机</small></header>
-  <article>
-    <canvas width="900" height="500" aria-hidden="true"></canvas>
-    <h1>家庭回忆录</h1>
-    <p id="intro"></p>
-    <b id="tag"></b>
-  </article>
-  <div id="extra" class="row"></div>
-  <div id="toast" class="notice" role="status" aria-live="polite" hidden></div>
-  <div id="feature"></div>
-  <div id="editor"></div>
-  <div id="pics" class="row"></div>
-  <div id="more"></div>
-  <footer>
-    <b id="count" aria-live="polite"></b>
-    <button id="make" type="button" class="primary">生成我的海报</button>
-  </footer>
-</main>
-<dialog aria-label="海报预览">
-  <div class="dlg-body">
-    <img alt="海报预览">
-    <div class="row dlg-actions">
-      <button id="save" type="button" class="primary">保存 PNG</button>
-      <button id="back" type="button">返回编辑</button>
-    </div>
-    <p id="dlg-status" class="dlg-status" role="status" aria-live="polite"></p>
-    <div id="story"></div>
+<div class="shell">
+ <header class="topbar">
+  <div class="brand-group">
+   <a class="home-link" href="../../">化自在</a>
+   <span id="brand"></span>
   </div>
+  <span class="meta-note">离线可用 · 仅保存在本机</span>
+ </header>
+ <div class="workspace">
+  <aside class="stage-col" aria-label="实时海报预览">
+   <div class="poster-frame">
+    <canvas id="preview-canvas" width="1080" height="1440" title="点击放大查看海报"></canvas>
+   </div>
+   <div class="stage-bar">
+    <b id="count"></b>
+    <div class="stage-actions">
+     <button id="make" type="button" class="primary">生成并保存</button>
+    </div>
+   </div>
+   <div id="toast" class="status-bar" role="status" aria-live="polite"></div>
+  </aside>
+  <main class="panel-col">
+   <section class="card">
+    <div class="intro-head">
+     <div>
+      <h1>家庭回忆录</h1>
+      <p id="intro"></p>
+     </div>
+     <b id="tag"></b>
+    </div>
+    <div id="extra" class="row"></div>
+    <div id="pics" class="row"></div>
+   </section>
+   <section id="feature-card" class="card"><div id="feature"></div></section>
+   <section class="card"><div id="editor"></div></section>
+   <section id="more-card" class="card story-card" hidden><div id="more"></div></section>
+  </main>
+ </div>
+</div>
+<dialog aria-label="海报预览">
+ <div class="dlg-body">
+  <img alt="海报预览">
+  <div class="row">
+   <button id="save" type="button" class="primary">保存 PNG</button>
+   <button id="back" type="button">返回编辑</button>
+  </div>
+  <div id="dlg-status" role="status" aria-live="polite"></div>
+  <div id="story"></div>
+ </div>
 </dialog>
 <script>const [title,kind,palette,brand,desc,data]=["家庭回忆录","book","#f5f3e9 #d6e4cf #213e36 #256252","一家人的时光","和家人聊聊，这些老物件和往事还记得吗？","60年代 听收音机 用过粮票 看露天电影 点煤油灯 推过独轮车 穿手缝布鞋\n70年代 骑二八大杠 玩滚铁环 跳皮筋 逛供销社 打过酱油 背军绿书包\n80年代 看黑白电视 听磁带 吃冰棍 拍全家福 用搪瓷杯 贴过明星画\n90年代 打公用电话 玩小霸王 租录像带 用过传呼机 逛夜市 写过信\n00年代 上过网吧 用过翻盖手机 看春节晚会 刻过光盘 聊过QQ 拍数码照片"]
 const $=(s       )    =>document.querySelector(s), el=(s       )=>$('#'+s)
@@ -688,495 +305,483 @@ document.body.className=kind
 Object.entries({bg,paper,ink,a}).forEach(([k,v])=>document.body.style.setProperty('--'+k,v))
 el('brand').textContent=brand
 el('intro').textContent=desc
-const c=$('canvas').getContext('2d')
-function oval(x       ,y       ,w       ,h       ,color       ,r=0){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,r,0,Math.PI*2);c.fill()}
-function shape(path       ,color       ,line=0){const p=new Path2D(path);c.fillStyle=c.strokeStyle=color;c.lineWidth=line;c.lineCap='round';line?c.stroke(p):c.fill(p)}
-const white='#fff9e9',gold='#ffb638'
-if(F){
-oval(452,440,260,26,'#eaa743')
-shape('M180 235 Q220 470 450 452 Q680 470 720 235Z','#d64420')
-shape('M216 320 Q460 440 684 320',white,15)
-oval(450,230,276,99,white);oval(450,235,253,80,'#8c3217')
-for(let i=0;i<8;i++)shape('M'+(350+i*17)+' 254 q-45 -40 10 -90 t5 -70',gold,15)
-for(let i=0;i<2;i++)shape('M320 '+(95+i*28)+' L790 '+(20+i*16),ink,13)
-oval(554,232,102,65,white,-.32);oval(559,228,49,42,'#ff8d16')
-for(let i=0;i<6;i++)oval(253+i*22,202+i*8,22,48,i%2?'#2b7948':'#71a943',-.7)
-for(let i=0;i<2;i++)oval(410+i*85,371,10,16,ink)
-shape('M436 386 q16 25 32 0',ink,7)
-}else if(Y){
-oval(460,240,187,187,'#ffae72')
-for(let i=0;i<22;i++)oval(60+i*37,30+(i*113)%345,3,3,white)
-shape('M0 420 L290 187 470 357 635 164 900 390V500H0Z','#778be6')
-shape('M0 485 Q260 273 450 410 Q650 260 900 375V500H0Z','#465cb8')
-shape('M310 500 Q580 425 430 393 Q370 380 485 361 Q420 383 491 392 Q670 430 518 500Z',white)
-}else if(P){
-oval(460,427,270,36,'#b49be4')
-shape('M215 260 L239 46 403 154 560 151 710 45 715 290Z','#f09837')
-oval(465,279,253,163,'#ffad4f')
-oval(465,355,140,80,white)
-for(const x of [360,570]){oval(x,264,18,26,ink);oval(x-5,255,6,7,white);oval(x,320,36,16,'#ff8274')}
-oval(465,320,22,14,ink);shape('M410 351 Q440 375 465 330 Q490 375 520 351',ink,9)
-for(let i=-1;i<=1;i++)oval(465+45*i,162,12,42,'#cd6729',i*.2)
-}else{
-c.translate(450,244);c.rotate(-.12);c.fillStyle=white;c.fillRect(-277,-144,554,329);c.fillStyle='#325950';c.fillRect(-255,-121,510,253)
-oval(-117,4,100,100,'#192d29');oval(-117,4,80,80,'#94ad96');oval(-117,4,36,36,'#28483d');oval(83,-20,117,60,'#1a312d')
-c.fillStyle='#f1ca83';c.fillRect(-19,-65,231,88)
-for(let i=0;i<19;i++)c.fillRect(i*12-10,55,5,48)
-for(let i=0;i<16;i++){c.fillStyle=ink;c.fillRect(i*13-5,-58,3,12+i%3*6)}
-shape('M-210 -123 L124 -206',ink,8);oval(124,-206,12,12,ink)
-}
+
 let state={date:'',years:{}                           ,name:'',items:[]            ,answers:Array(8).fill(''),notes:[]            ,year:2026}
 try{Object.assign(state,JSON.parse(localStorage.getItem(kind+'-v1')||'{}'))}catch{}
 if(Y&&state.years[state.year])state.answers=state.years[state.year]
-let tab=0,query='',photos                   =[],step=0,toastTimer    =0,lastFocus                 =null
-const groups=data.split('\n').map((s       )=>s.split(' ')),qs=data.split('|'),all=groups.flatMap((g         )=>g.slice(1))
-const btn=(label       ,fn         ,active=false)=>{let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;b.className=active?'on':'';return b}
+let tab=0,query='',photos                   =[],step=0,lastTrigger                 =null
+let coverImg                      =null,pendingMerge    =null,lastRemovedNote                              =null
+
+const groups=data.split('\n').map(s=>s.split(' ')),qs=data.split('|'),all=groups.flatMap(g=>g.slice(1))
+const chapterNames=['关键词','最想重温','给你力量','第一次','最难一关','小小快乐','感谢自己','留给明年']
+const hints=['如果今年是一部电影，你会给它取什么名字？','想想那天的天气、地点，或一个声音。','可以是一位朋友，也可以是过去的自己。','第一次独自去的地方，或第一次学会的菜。','可以只写一件小插曲，或写「留给自己」。','哪件事让你在回家的路上笑了？','哪怕只是学会按时吃饭，也值得写下来。','给明年的自己留一个能在周末实现的小约定。']
+const prompts=['那时家里谁最常用它？你还记得什么声音？','放学后通常和谁一起玩？在哪条街？','家里添第一件新物件，是谁挑的？','有没有一次等电话或等信的经历？','当时最想拍给谁看的画面是什么？']
+
+const btn=(label       ,fn                ,active=false)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
+ if(active)b.className='on';return b
+}
 const add=(id       ,html       )=>el(id).insertAdjacentHTML('beforeend',html)
 
-function clearNotice(){
-  clearTimeout(toastTimer)
-  const box=el('toast')
-  box.hidden=true
-  box.replaceChildren()
-}
-function notice(msg       ,actions                                                   =[],autoHideMs=5000){
-  clearTimeout(toastTimer)
-  const box=el('toast')
-  box.replaceChildren()
-  const span=document.createElement('span')
-  span.textContent=msg
-  box.append(span)
-  if(actions.length){
-    const row=document.createElement('div')
-    row.className='row'
-    actions.forEach(act=>row.append(btn(act.label,()=>{clearNotice();act.fn()},!!act.primary)))
-    box.append(row)
-  }
-  box.hidden=false
-  if(!actions.length&&autoHideMs>0)toastTimer=setTimeout(clearNotice,autoHideMs)
+function notify(msg       ,actionLabel        ,actionFn          ){
+ const t=el('toast');t.replaceChildren()
+ if(!msg)return
+ const span=document.createElement('span');span.textContent=msg;t.append(span)
+ if(actionLabel&&actionFn){
+  const b=btn(actionLabel,()=>{actionFn();t.replaceChildren()})
+  t.append(b)
+ }
 }
 
-async function loadPhoto(file     )                          {
-  const url=URL.createObjectURL(file)
-  const im=new Image()
-  im.src=url
-  try{
-    await im.decode()
-    const maxSide=1600
-    const w=im.naturalWidth||im.width
-    const h=im.naturalHeight||im.height
-    const scale=Math.min(1,maxSide/Math.max(w,h))
-    const cv=document.createElement('canvas')
-    cv.width=Math.max(1,Math.round(w*scale))
-    cv.height=Math.max(1,Math.round(h*scale))
-    cv.getContext('2d') .drawImage(im,0,0,cv.width,cv.height)
-    const out=new Image()
-    out.src=cv.toDataURL('image/jpeg',0.88)
-    await out.decode()
-    return out
-  }finally{
-    URL.revokeObjectURL(url)
-  }
+// 异步加载实景封面图用于实时海报装裱（离线或未加载时优雅降级）
+const preCover=new Image()
+preCover.onload=()=>{coverImg=preCover;renderPoster(el('preview-canvas'))}
+preCover.src='../../exhibit/'+kind+'-small.jpg'
+
+async function loadDownsampled(file     )                          {
+ const url=URL.createObjectURL(file)
+ const im=new Image()
+ im.src=url
+ try{
+  await im.decode()
+  const maxDim=1600
+  if(Math.max(im.naturalWidth,im.naturalHeight)<=maxDim)return im
+  const scale=maxDim/Math.max(im.naturalWidth,im.naturalHeight)
+  const cv=document.createElement('canvas')
+  cv.width=Math.round(im.naturalWidth*scale);cv.height=Math.round(im.naturalHeight*scale)
+  cv.getContext('2d') .drawImage(im,0,0,cv.width,cv.height)
+  const out=new Image();out.src=cv.toDataURL('image/jpeg',.88);await out.decode();return out
+ }finally{URL.revokeObjectURL(url)}
 }
 
 if(Y){
-  add('extra','<select id="yr" aria-label="选择年份">'+[2026,2025,2024,2023].map(y=>'<option>'+y+'</option>').join('')+'</select>')
-  el('yr').value=state.year
-  el('yr').onchange=(e    )=>{
-    const hadPhotos=photos.length>0
-    state.years[state.year]=state.answers
-    state.year=+e.target.value
-    state.answers=state.years[state.year]||Array(8).fill('')
-    step=Math.max(0,state.answers.findIndex((x       )=>!x.trim()))
-    photos=[]
-    showPics()
-    draw()
-    if(hadPhotos)notice('已切换至 '+state.year+' 年，临时照片已清空。')
-  }
-  el('make').textContent='生成年度报告'
+ add('extra','<label class="row">年份 <select id="yr" aria-label="选择年份">'+[2026,2025,2024,2023].map(y=>'<option>'+y+'</option>').join('')+'</select></label>')
+ el('yr').value=String(state.year)
+ el('yr').onchange=(e    )=>{
+  state.years[state.year]=state.answers
+  state.year=+e.target.value
+  state.answers=state.years[state.year]||Array(8).fill('')
+  step=Math.max(0,state.answers.findIndex(x=>!x.trim()))
+  const had=photos.length>0;photos=[];showPics();draw()
+  if(had)notify('已切换至 '+state.year+' 年，临时照片已清空。')
+ }
+ el('make').textContent='生成年度海报'
 }else if(!F){
-  add('extra','<input id="nick" maxlength="12" placeholder="'+(P?'毛孩子的名字':'家庭名，如「外婆家」')+'">')
-  el('nick').value=state.name
-  el('nick').oninput=(e    )=>{state.name=e.target.value;sync()}
+ add('extra','<input type="text" id="nick" maxlength="12" aria-label="'+(P?'毛孩子名字':'家庭名称')+'" placeholder="'+(P?'毛孩子的名字（如：橘子）':'家庭名（如：外婆家）')+'">')
+ el('nick').value=state.name
+ el('nick').oninput=(e    )=>{state.name=e.target.value;sync()}
 }else{
-  add('extra','<input type="search" id="find" placeholder="搜索 100 道美食">')
-  el('find').oninput=(e    )=>{query=e.target.value.trim();draw()}
+ add('extra','<input type="search" id="find" aria-label="搜索美食" placeholder="搜索风味（如：火锅、烤鸭）">')
+ el('find').oninput=(e    )=>{query=e.target.value.trim();draw()}
 }
 
 if(Y||P){
-  add('extra','<label class="upload">＋ 添加照片（最多 '+(P?1:3)+' 张）<input hidden type=file accept="image/*" id="photo" '+(P?'':'multiple')+'></label><small>照片仅本次使用</small>')
-  el('photo').onchange=async (e    )=>{
-    const files=Array.from(e.target.files||[])          
-    e.target.value=''
-    if(!files.length)return
-    for(const f of files.slice(0,P?1:3-photos.length)){
-      try{
-        const im=await loadPhoto(f)
-        if(P)photos=[]
-        photos.push(im)
-      }catch{
-        notice('无法读取照片，请使用 JPG 或 PNG 格式图片。')
-      }
-    }
-    showPics()
+ add('extra','<label class="upload">＋ 添加照片（最多 '+(P?1:3)+' 张）<input hidden type="file" accept="image/*" id="photo" '+(P?'':'multiple')+'></label>')
+ el('photo').onchange=async(e    )=>{
+  const files=Array.from(e.target.files||[])          ;e.target.value=''
+  if(!files.length)return
+  for(const f of files.slice(0,P?1:3-photos.length)){
+   try{
+    const im=await loadDownsampled(f)
+    if(P)photos=[];photos.push(im)
+   }catch{notify('无法读取这张照片，请换一张 JPG 或 PNG。')}
   }
+  showPics();renderPoster(el('preview-canvas'))
+ }
 }
 
 function showPics(){
-  el('pics').replaceChildren()
-  photos.forEach((im,i)=>{
-    im.alt='已添加的照片 '+(i+1)
-    let b=btn('×',()=>{photos.splice(i,1);showPics()})
-    b.setAttribute('aria-label','移除这张照片')
-    b.title='移除这张照片'
-    b.prepend(im)
-    el('pics').append(b)
-  })
+ el('pics').replaceChildren()
+ photos.forEach((im,i)=>{
+  const thumb=im.cloneNode()                    ;thumb.alt='已添加照片 '+(i+1)
+  const b=btn('移除',()=>{photos.splice(i,1);showPics();renderPoster(el('preview-canvas'))})
+  b.setAttribute('aria-label','移除这张照片');b.prepend(thumb);el('pics').append(b)
+ })
 }
 
 function rank(){
-  if(Y)return state.year+' 年 · '+state.answers.filter((x       )=>x.trim()).length+' / 8'
-  if(!F)return (state.name.trim()||(P?'我家毛孩子':'我们家'))+' · '+state.items.length+(P?' 个快乐瞬间':' 段年代记忆')
-  if(!state.items.length)return '今天，从哪一道开始？'
-  let nums=groups.map((g         )=>g.slice(1).filter((x       )=>state.items.includes(x)).length)
-  return state.items.length===100?'百味大满贯':Math.min(...nums)>=5?'五味全能王':['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家'][nums.indexOf(Math.max(...nums))]
+ if(Y)return state.year+' 年 · 已写 '+state.answers.filter(x=>x.trim()).length+' / 8'
+ if(!F)return (state.name.trim()||(P?'我家毛孩子':'我们家'))+' · '+state.items.length+(P?' 枚爪印':' 段记忆')
+ if(!state.items.length)return '尚未落箸'
+ const nums=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length)
+ return state.items.length===100?'百味大满贯':Math.min(...nums)>=5?'五味全能王':['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家'][nums.indexOf(Math.max(...nums))]
 }
 
-const hints=['如果今年是一部电影，你会给它取什么名字？','想想那天的天气、地点，或一个声音。','可以是一位朋友，也可以是过去的自己。','第一次独自去的地方，或第一次学会的菜。','可以只写一件小插曲，或写「留给自己」。','哪件事让你在回家的路上笑了？','哪怕只是学会按时吃饭，也值得写下来。','给明年的自己留一个能在周末实现的小约定。']
-const prompts=['那时家里谁最常用它？你还记得什么声音？','放学后通常和谁一起玩？在哪条街？','第一次把新物件带回家，是谁挑的？','有没有一次等电话或等信的经历？','当时最想拍给谁看的画面是什么？']
 const feature=el('feature')
-
 if(F){
-  feature.innerHTML='<div id="profile"></div><details><summary>和朋友比口味</summary><p>把五组数量发给朋友，按相同顺序输入朋友的数字。只比较数量，不代表吃过相同的菜。</p><div class="row mine-bar"><p id="mine"></p><button type="button" id="copy-code">复制口味码</button></div><input id="peer" placeholder="例如 12-8-3-9-6" maxlength="20"><p id="match" aria-live="polite"></p></details>'
-  el('peer').oninput=compare
-  el('copy-code').onclick=async ()=>{
-    const scores=groups.map((g         )=>g.slice(1).filter((x       )=>state.items.includes(x)).length)
-    const code=scores.join('-')
-    let ok=false
-    try{
-      if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(code);ok=true}
-    }catch{}
-    if(!ok){
-      const ta=document.createElement('textarea')
-      ta.value=code;ta.style.position='fixed';ta.style.opacity='0'
-      document.body.appendChild(ta);ta.select()
-      try{ok=document.execCommand('copy')}catch{}
-      ta.remove()
-    }
-    const cb=el('copy-code')
-    cb.textContent=ok?'已复制 ✓':'请手动复制'
-    notice(ok?'已复制口味码：'+code:'当前环境不支持自动复制，请手动复制口味码：'+code)
-    setTimeout(()=>{cb.textContent='复制口味码'},2000)
+ feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
+ el('peer').oninput=compare
+ el('copy-taste').onclick=async()=>{
+  const code=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length).join('-')
+  try{await navigator.clipboard.writeText(code);notify('已复制口味码：'+code)}
+  catch{
+   const ta=document.createElement('textarea');ta.value=code;document.body.append(ta);ta.select();
+   try{document.execCommand('copy');notify('已复制口味码：'+code)}catch{notify('口味码为 '+code+'，可手动复制。')}
+   ta.remove()
   }
+ }
 }
 
 function compare(){
-  const scores=groups.map((g         )=>g.slice(1).filter((x       )=>state.items.includes(x)).length)
-  el('profile').replaceChildren()
-  scores.forEach((n       ,i       )=>{
-    let bar=document.createElement('span')
-    bar.textContent=groups[i][0]+' '+n
-    let line=document.createElement('i')
-    line.style.setProperty('--score',n*5+'%')
-    bar.append(line)
-    el('profile').append(bar)
-  })
-  el('mine').textContent='我的口味码　'+scores.join('-')
-  const v=el('peer').value.trim(),other=v.split('-').map(Number)
-  el('match').textContent=!v?'':!/^([0-9]{1,2}-){4}[0-9]{1,2}$/.test(v)||other.some((n       )=>n>20)?'请输入五个 0 到 20 的整数，用短横线分隔。':scores.map((n       ,i       )=>groups[i][0]+' '+(n===other[i]?'一样多':(n>other[i]?'多':'少')+Math.abs(n-other[i])+' 道')).join(' · ')
+ const scores=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length)
+ el('profile').replaceChildren()
+ scores.forEach((n,i)=>{
+  const bar=document.createElement('span')
+  bar.innerHTML=groups[i][0]+' <b>'+n+'</b>'
+  const line=document.createElement('i');line.style.setProperty('--score',(n*5)+'%')
+  bar.append(line);el('profile').append(bar)
+ })
+ el('mine').textContent='我的口味码：'+scores.join('-')
+ const v=el('peer').value.trim(),other=v.split('-').map(Number)
+ el('match').textContent=!v?'':!/^([0-9]{1,2}-){4}[0-9]{1,2}$/.test(v)||other.some(n=>n>20)?'请输入五个 0 到 20 的整数，用短横线分隔。':scores.map((n,i)=>groups[i][0]+' '+(n===other[i]?'一样多':(n>other[i]?'多':'少')+Math.abs(n-other[i])+' 道')).join(' · ')
 }
 
 if(P){
-  feature.innerHTML='<label>相遇纪念日（选填） <input type="date" id="date"></label><p id="days" aria-live="polite"></p>'
-  const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
-  el('date').max=new Date(end).toISOString().slice(0,10)
-  el('date').value=state.date
-  el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
+ feature.innerHTML='<div class="pet-bar"><label>相遇纪念日 <input type="date" id="date"></label><p id="days" aria-live="polite"></p></div>'
+ const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
+ el('date').max=new Date(end).toISOString().slice(0,10);el('date').value=state.date
+ el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
 }
-
-let stepBtns                    =[]
-if(Y){
-  feature.innerHTML='<div id="steps"></div><small>各年份单独保存，切换年份会移除临时照片。</small>'
-  const stepsEl=el('steps')
-  qs.forEach((q       ,i       )=>{
-    const b=btn(String(i+1),()=>{step=i;draw()},false)
-    b.title=q
-    stepsEl.append(b)
-    stepBtns.push(b)
-  })
-}
-
+if(Y)feature.innerHTML='<div id="steps" aria-label="年度章节"></div><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div>'
 if(B)feature.innerHTML='<p id="cue"></p>'
 
+function calcPetDays(){
+ if(!state.date)return ''
+ const d=Math.round((Date.parse(el('date').max)-Date.parse(state.date))/86400000)
+ return '相伴第 '+Math.max(1,1+d)+' 天'
+}
+
 function sync(){
-  if(F)compare()
-  if(P){
-    const daysEl=el('days')
-    if(state.date){
-      const diff=(Date.parse(el('date').max)-Date.parse(state.date))/86400000
-      const days=Number.isFinite(diff)?Math.max(1,Math.round(1+diff)):1
-      daysEl.textContent='相伴第 '+days+' 天'
-    }else{
-      daysEl.textContent=''
-    }
+ if(F)compare()
+ if(P)el('days').textContent=calcPetDays()
+ if(B)el('cue').textContent=groups[tab][0]+'提示：'+prompts[tab]
+ if(Y){
+  state.years[state.year]=state.answers
+  const wrap=el('steps')
+  if(wrap.children.length!==qs.length){
+   wrap.replaceChildren()
+   qs.forEach((q,i)=>{
+    const b=btn(chapterNames[i],()=>{step=i;draw()},!!state.answers[i].trim())
+    b.title=q;b.setAttribute('aria-current',String(i===step));wrap.append(b)
+   })
+  }else{
+   Array.from(wrap.children).forEach((b    ,i)=>{
+    b.className=state.answers[i].trim()?'on':''
+    b.setAttribute('aria-current',String(i===step))
+   })
   }
-  if(B)el('cue').textContent=groups[tab][0]+' · '+prompts[tab]
-  if(Y){
-    state.years[state.year]=state.answers
-    stepBtns.forEach((b,i)=>{
-      b.classList.toggle('on',!!state.answers[i].trim())
-      b.setAttribute('aria-current',String(i===step))
-    })
-  }
-  try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('header small').textContent='当前无法保存进度'}
-  el('tag').textContent=rank()
-  let n=state.items.length,j=state.answers.filter((x       )=>x.trim()).length
-  el('count').textContent=F?'已吃过 '+n+' / 100 道':Y?'已回答 '+j+' / 8 题':rank()
-  el('make').disabled=Y?j<8:!n
+ }
+ try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
+ el('tag').textContent=rank()
+ const n=state.items.length,j=state.answers.filter(x=>x.trim()).length
+ el('count').textContent=F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
+ el('make').disabled=Y?j<8:!n
+ renderPoster(el('preview-canvas'))
 }
 
 function draw(){
-  const box=el('editor')
-  box.replaceChildren()
-  if(Y){
-    box.innerHTML='<h2>第 '+(step+1)+' 题　'+qs[step]+'</h2><p>'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写几个字也可以，最多 60 字"></textarea><div class="meta-row"><span>字数</span><span id="char-count" aria-live="polite">0 / 60</span></div><nav></nav><progress max="8"></progress>'
-    let t=$('textarea')
-    t.value=state.answers[step]
-    const updateMeter=()=>{
-      $('progress').value=state.answers.filter((x       )=>x.trim()).length
-      el('char-count').textContent=t.value.length+' / 60'
-    }
-    t.oninput=()=>{state.answers[step]=t.value;sync();updateMeter()}
-    updateMeter()
-    let prev=btn('上一题',()=>{step--;draw()})
-    prev.disabled=!step
-    $('nav').append(prev,btn(step===7?'检查回答':'下一题',()=>{
-      if(step<7)step++
-      else{
-        let idx=state.answers.findIndex((x       )=>!x.trim())
-        if(idx<0)return report()
-        step=idx
-      }
-      draw()
-      $('textarea').focus()
-    },true))
-  }else{
-    box.innerHTML='<nav></nav><div class="row" id="tools"></div><section style="margin-top:14px"></section>'
-    const items         =query?all.filter((x       )=>x.includes(query)):groups[tab].slice(1)
-    groups.forEach((g         ,i       )=>$('nav').append(btn(g[0],()=>{tab=i;query='';if(F)el('find').value='';draw()},!query&&i===tab)))
-    const itemBtns                                      =[]
-    let toggleBtn                       =null
-    const refreshGroupToggle=()=>{
-      if(!toggleBtn)return
-      const full=items.every(x=>state.items.includes(x))
-      toggleBtn.textContent=full?'取消本组选择':'全选这'+items.length+'项'
-    }
-    if(!items.length){
-      el('tools').textContent='没找到这道菜，换个关键词试试。'
-    }else{
-      toggleBtn=btn('',()=>{
-        const full=items.every(x=>state.items.includes(x))
-        state.items=full?state.items.filter(x=>!items.includes(x)):[...new Set([...state.items,...items])]
-        itemBtns.forEach(({x,b})=>{
-          const on=state.items.includes(x)
-          b.classList.toggle('on',on)
-          b.setAttribute('aria-pressed',String(on))
-        })
-        refreshGroupToggle()
-        sync()
-      })
-      refreshGroupToggle()
-      el('tools').append(toggleBtn)
-    }
-    for(let x of items){
-      let on=state.items.includes(x)
-      let b=btn(x,()=>{
-        const nextOn=!state.items.includes(x)
-        state.items=nextOn?[...state.items,x]:state.items.filter(v=>v!==x)
-        b.classList.toggle('on',nextOn)
-        b.setAttribute('aria-pressed',String(nextOn))
-        refreshGroupToggle()
-        sync()
-      },on)
-      b.setAttribute('aria-pressed',String(on))
-      itemBtns.push({x,b})
-      $('section').append(b)
-    }
+ const box=el('editor');box.replaceChildren()
+ if(Y){
+  box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
+  const t=$('textarea')
+  const updateCount=()=>{el('char-count').textContent=t.value.length+' / 60';$('progress').value=state.answers.filter(x=>x.trim()).length}
+  t.value=state.answers[step];updateCount()
+  t.oninput=()=>{state.answers[step]=t.value;updateCount();sync()}
+  const prev=btn('上一章',()=>{step--;draw()});prev.disabled=!step
+  const next=btn(step===7?'完成并预览':'下一章',()=>{
+   if(step<7){step++;draw();$('textarea').focus()}
+   else{
+    const idx=state.answers.findIndex(x=>!x.trim())
+    if(idx>=0){step=idx;draw();$('textarea').focus();notify('还有一章留白，写完即可生成年度海报。')}
+    else openDialog(el('make'))
+   }
+  },true)
+  next.classList.add('primary')
+  el('y-nav').append(prev,next)
+ }else{
+  box.innerHTML='<nav class="tabs" aria-label="分类切换"></nav><div class="tools-bar" id="tools"></div><section class="item-grid"></section>'
+  const nav=$('.tabs'),grid=$('.item-grid'),tools=el('tools')
+  const items=query?all.filter(x=>x.includes(query)):groups[tab].slice(1)
+  groups.forEach((g,i)=>nav.append(btn(g[0],()=>{tab=i;query='';if(F)el('find').value='';draw()},!query&&i===tab)))
+  const updateAllBtn=()=>{
+   const b=tools.querySelector('button')
+   if(!b)return
+   const full=items.length>0&&items.every(x=>state.items.includes(x))
+   b.textContent=full?'取消本组全选':'全选本组（'+items.length+' 项）'
   }
-  sync()
+  if(!items.length){
+   tools.innerHTML='<small>没有找到匹配的风味，换个关键词试试。</small>'
+  }else{
+   const label=document.createElement('small')
+   label.textContent=query?'搜索结果共 '+items.length+' 项':'点选即可实时印到左侧海报'
+   const toggleAll=btn('',()=>{
+    const full=items.every(x=>state.items.includes(x))
+    state.items=full?state.items.filter(x=>!items.includes(x)):[...new Set([...state.items,...items])]
+    Array.from(grid.children).forEach((elBtn    ,idx)=>{
+     const on=state.items.includes(items[idx])
+     elBtn.classList.toggle('on',on);elBtn.setAttribute('aria-pressed',String(on))
+    })
+    updateAllBtn();sync()
+   })
+   tools.append(label,toggleAll);updateAllBtn()
+  }
+  for(const x of items){
+   const on=state.items.includes(x)
+   const b=btn(x,()=>{
+    const nowOn=!state.items.includes(x)
+    state.items=nowOn?[...state.items,x]:state.items.filter(v=>v!==x)
+    b.classList.toggle('on',nowOn);b.setAttribute('aria-pressed',String(nowOn))
+    updateAllBtn();sync()
+   },on)
+   b.setAttribute('aria-pressed',String(on))
+   grid.append(b)
+  }
+ }
+ sync()
 }
 
 function download(url       ,name       ){
-  let link=document.createElement('a')
-  link.download=name
-  link.href=url
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+ const link=document.createElement('a');link.download=name;link.href=url;link.style.display='none'
+ document.body.append(link);link.click();link.remove()
 }
 function file(name       ,text       ){download('data:text/plain;charset=utf-8,'+encodeURIComponent(text),name)}
 
 if(B){
-  add('more','<details open><summary>一家人接着写</summary><p>选好年代记忆，写下故事并添加。把接力文件发给家人，家人用同一页面导入、补写，再发回合并。文件包含家庭名、选择和故事，请私下传递。</p><input id="author" maxlength="12" placeholder="讲述人"><textarea id="note" rows="3" maxlength="500" placeholder="那时候，家里第一台电视……"></textarea><div class="row"><button type="button" id="put">添加故事</button><button type="button" id="send">导出接力文件</button><label class="upload">合并文件<input hidden type=file id="read" accept=".json"></label></div><div id="notes"></div></details>')
-  function applyMerge(obj                                            ){
-    state.name ||= obj.name.slice(0,12)
-    el('nick').value=state.name
-    state.items=[...new Set([...state.items,...obj.items])]
-    state.notes=[...new Set([...state.notes,...obj.notes])]
-    notes()
-    draw()
-    notice('合并完成，重复内容已去除。')
-  }
-  function notes(){
-    el('notes').replaceChildren()
-    state.notes.forEach((x       ,i       )=>{
-      let row=document.createElement('div')
-      row.className='note-item'
-      let span=document.createElement('span')
-      span.className='note-text'
-      span.textContent=x
-      let rm=btn('移除',()=>{
-        const removed=state.notes.splice(i,1)[0]
-        notes()
-        notice('已移除这段故事。',[{
-          label:'撤销',
-          primary:true,
-          fn:()=>{state.notes.splice(Math.min(i,state.notes.length),0,removed);notes()}
-        }],8000)
-      })
-      row.append(span,rm)
-      el('notes').append(row)
+ el('more-card').hidden=false
+ add('more','<h2>一家人接着写</h2><p class="desc">写下一段口述往事留在书页里；也可以把明文接力文件发给家人轮流补写。</p><div class="story-inputs"><input type="text" id="author" maxlength="12" aria-label="讲述人" placeholder="讲述人（如：外婆、爸爸）"><textarea id="note" rows="3" maxlength="500" aria-label="家庭故事" placeholder="那时候，家里第一台黑白电视摆在堂屋……"></textarea><div class="row"><button type="button" id="put" class="primary">写进家书</button></div></div><div id="notes"></div><details class="fold"><summary>家人接力（导出 / 合并文件）</summary><p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">导出 JSON 发给家人，对方导入补写后再发回即可自动去重合并。文件为明文，请仅私下传递。</p><div class="relay-tools"><button type="button" id="send" class="ghost-btn">导出接力文件</button><label class="upload">合并家人文件<input hidden type="file" id="read" accept=".json"></label></div></details>')
+ function renderNotes(){
+  el('notes').replaceChildren()
+  state.notes.forEach((x,i)=>{
+   const p=document.createElement('p')
+   const span=document.createElement('span');span.textContent=x
+   const rm=btn('移除',()=>{
+    lastRemovedNote={idx:i,text:x};state.notes.splice(i,1);renderNotes()
+    notify('已移除这段故事。','撤销',()=>{
+     if(lastRemovedNote){state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
     })
-    sync()
-  }
-  el('put').onclick=()=>{
-    if(!el('note').value.trim()){
-      notice('请先写一段故事再添加。')
-      el('note').focus()
-      return
-    }
-    state.notes=[...new Set([...state.notes,(el('author').value.trim()||'家人')+'说：'+el('note').value.trim()])]
-    el('note').value=''
-    notes()
-    notice('已添加到家庭故事。')
-  }
-  el('send').onclick=()=>{
-    file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes}))
-    notice('已导出「家庭接力.json」，可私下发给家人继续接力。')
-  }
-  el('read').onchange=async (e    )=>{
-    const f=e.target.files?.[0]
-    if(!f)return
-    try{
-      let obj=JSON.parse(await f.text())
-      if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every((x    )=>all.includes(x))||!obj.notes.every((x    )=>typeof x==='string'&&x.length<=520))throw Error()
-      if(state.name&&obj.name&&state.name!==obj.name){
-        notice('导入文件的家庭名是「'+obj.name+'」，与当前「'+state.name+'」不同，是否仍要合并？',[
-          {label:'确认合并',primary:true,fn:()=>applyMerge(obj)},
-          {label:'取消',fn:()=>notice('已取消合并。')}
-        ],0)
-        return
-      }
-      applyMerge(obj)
-    }catch{
-      notice('无法识别接力文件，请确认选择的是本页导出的 JSON 文件。')
-    }finally{
-      e.target.value=''
-    }
-  }
-  notes()
+   })
+   p.append(span,rm);el('notes').append(p)
+  })
+  sync()
+ }
+ el('put').onclick=()=>{
+  const txt=el('note').value.trim()
+  if(!txt){notify('请先写一段故事再添加。');el('note').focus();return}
+  state.notes=[...new Set([...state.notes,(el('author').value.trim()||'家人')+'说：'+txt])]
+  el('note').value='';renderNotes();notify('已记入家庭故事。')
+ }
+ el('send').onclick=()=>{
+  file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes}))
+  notify('已导出「家庭接力.json」，可私发给家人补写。')
+ }
+ const applyMerge=(obj    )=>{
+  state.name ||= obj.name.slice(0,12);el('nick').value=state.name
+  state.items=[...new Set([...state.items,...obj.items])]
+  state.notes=[...new Set([...state.notes,...obj.notes])]
+  renderNotes();draw();notify('合并完成，已自动去除重复项。')
+ }
+ el('read').onchange=async(e    )=>{
+  const f=e.target.files?.[0];e.target.value=''
+  if(!f)return
+  try{
+   const obj=JSON.parse(await f.text())
+   if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every((x    )=>all.includes(x))||!obj.notes.every((x    )=>typeof x==='string'&&x.length<=520))throw Error()
+   if(state.name&&obj.name&&state.name!==obj.name){
+    pendingMerge=obj
+    notify('文件中的家庭名为「'+obj.name+'」，与当前不同，仍要合并吗？','确认合并',()=>{if(pendingMerge){applyMerge(pendingMerge);pendingMerge=null}})
+    return
+   }
+   applyMerge(obj)
+  }catch{notify('无法识别这个接力文件，请确认是从本页导出的 JSON。')}
+ }
+ renderNotes()
 }
+
+function wrapText(g                         ,text       ,maxW       ,maxLines       ){
+ const clean=text.replace(/\s+/g,' ').trim()
+ if(!clean)return ['']
+ const lines         =[];let cur=''
+ for(const ch of clean){
+  if(g.measureText(cur+ch).width>maxW&&cur){
+   lines.push(cur);cur=ch
+   if(lines.length===maxLines-1){
+    let rest=clean.slice(lines.join('').length)
+    while(rest.length>1&&g.measureText(rest+'…').width>maxW)rest=rest.slice(0,-1)
+    lines.push(rest+(rest.length<clean.slice(lines.join('').length).length?'…':''))
+    return lines
+   }
+  }else cur+=ch
+ }
+ if(cur)lines.push(cur)
+ return lines
+}
+
+function drawCoverSlice(g                         ,im                 ,x       ,y       ,w       ,h       ){
+ const ratio=Math.max(w/im.naturalWidth,h/im.naturalHeight)
+ const sw=w/ratio,sh=h/ratio
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip()
+ g.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,x,y,w,h)
+ g.restore()
+}
+
+function renderPoster(out                  ){
+ const g=out.getContext('2d') 
+ const W=1080,H=1440
+ // 背景宣纸与装帧双框
+ g.fillStyle=Y?'#18233d':bg;g.fillRect(0,0,W,H)
+ g.fillStyle=Y?'#1f2d4d':'#fffdf8';g.fillRect(42,42,W-84,H-84)
+ g.strokeStyle=Y?'rgba(240,224,195,.32)':'rgba(40,34,26,.16)';g.lineWidth=2
+ g.strokeRect(58,58,W-116,H-116)
+ g.strokeStyle=Y?'rgba(240,224,195,.14)':'rgba(40,34,26,.08)';g.lineWidth=1
+ g.strokeRect(68,68,W-136,H-136)
+
+ const fg=Y?'#f6f0e3':ink
+ const sub=Y?'rgba(246,240,227,.82)':'rgba(43,33,27,.74)'
+ const hi=Y?'#f2b578':a
+
+ // 顶部实景装裱图与标题区
+ if(coverImg){
+  drawCoverSlice(g,coverImg,92,98,320,410)
+  g.strokeStyle=Y?'rgba(242,181,120,.45)':'rgba(40,34,26,.18)';g.lineWidth=2
+  g.strokeRect(92,98,320,410)
+ }else{
+  g.fillStyle=Y?'#293b63':'#eee7d8';g.fillRect(92,98,320,410)
+ }
+
+ const tx=456
+ g.fillStyle=hi;g.font='600 26px "Microsoft YaHei UI",sans-serif'
+ g.fillText(brand,tx,146,520)
+
+ g.fillStyle=fg;g.font='700 66px "Songti SC",SimSun,serif'
+ g.fillText(Y?state.year+' 年度总结':title,tx,236,520)
+
+ // 分隔细线
+ g.fillStyle=hi;g.fillRect(tx,268,68,4)
+
+ g.fillStyle=fg;g.font='600 34px "Microsoft YaHei UI",sans-serif'
+ g.fillText(rank(),tx,334,520)
+
+ g.fillStyle=sub;g.font='500 29px "Microsoft YaHei UI",sans-serif'
+ if(F){
+  const code=groups.map(gr=>gr.slice(1).filter(x=>state.items.includes(x)).length).join('-')
+  g.fillText('风味口味码  '+code,tx,394,520)
+  g.fillText('已品尝 '+state.items.length+' / 100 道风味',tx,442,520)
+ }else if(P){
+  g.fillText(calcPetDays()||'记下与毛孩子相伴的闪光瞬间',tx,394,520)
+  g.fillText('已盖下 '+state.items.length+' 枚纪念爪印',tx,442,520)
+ }else if(B){
+  g.fillText('已勾起 '+state.items.length+' 段年代记忆',tx,394,520)
+  g.fillText(state.notes.length?'已收录 '+state.notes.length+' 则家庭口述':'一家人的时光档案',tx,442,520)
+ }else{
+  g.fillText('岁末八问 · 寄给明年的信',tx,394,520)
+  g.fillText('已完成 '+state.answers.filter(x=>x.trim()).length+' / 8 章',tx,442,520)
+ }
+
+ // 右下角印章
+ g.save();g.strokeStyle=hi;g.lineWidth=3
+ g.strokeRect(890,420,84,84)
+ g.fillStyle=hi;g.font='700 28px "Songti SC",SimSun,serif'
+ g.textAlign='center';g.fillText(F?'味':Y?'岁':P?'爪':'家',932,472)
+ g.restore()
+
+ // 中段横隔线
+ g.strokeStyle=Y?'rgba(246,240,227,.18)':'rgba(40,34,26,.14)';g.lineWidth=1.5
+ g.beginPath();g.moveTo(92,548);g.lineTo(W-92,548);g.stroke()
+
+ let pos=594
+ if(photos.length){
+  const gap=16,pw=(W-184-gap*(photos.length-1))/photos.length,ph=260
+  photos.forEach((im,i)=>{
+   const px=92+i*(pw+gap)
+   drawCoverSlice(g,im,px,pos-18,pw,ph)
+   g.strokeStyle=Y?'rgba(246,240,227,.28)':'rgba(40,34,26,.15)';g.lineWidth=2
+   g.strokeRect(px,pos-18,pw,ph)
+  })
+  pos+=ph+24
+ }
+
+ if(Y){
+  const r=state.answers.map(x=>x.trim())
+  const picks=[0,1,5,7]
+  const labels=['年度关键词','最想重温的瞬间','小小的快乐','留给明年的话']
+  const stepH=photos.length?118:172
+  picks.forEach((idx,k)=>{
+   g.fillStyle=hi;g.font='600 25px "Microsoft YaHei UI",sans-serif'
+   g.fillText('0'+(k+1)+'  '+labels[k],96,pos)
+   g.fillStyle=r[idx]?fg:sub;g.font='600 34px "Songti SC",SimSun,serif'
+   const ls=wrapText(g,r[idx]||'（待落笔）',W-192,2)
+   ls.forEach((line,li)=>g.fillText(line,96,pos+46+li*44))
+   pos+=stepH
+  })
+ }else{
+  const picked=all.filter(x=>state.items.includes(x))
+  if(!picked.length){
+   g.fillStyle=sub;g.font='400 30px "Songti SC",SimSun,serif'
+   g.fillText('在右侧点选条目，这里会实时为你排版落印。',96,pos+40)
+  }else if(P){
+   const cols=2,cellW=(W-184-20)/cols,cellH=Math.min(92,(1310-pos)/Math.max(1,Math.ceil(picked.length/cols)))
+   picked.slice(0,16).forEach((x,i)=>{
+    const cx=92+(i%cols)*(cellW+20),cy=pos+Math.floor(i/cols)*cellH
+    g.fillStyle='rgba(181,88,52,.08)';g.fillRect(cx,cy-30,cellW,cellH-14)
+    g.strokeStyle='rgba(181,88,52,.28)';g.lineWidth=1.5;g.strokeRect(cx,cy-30,cellW,cellH-14)
+    g.fillStyle=hi;g.beginPath();g.arc(cx+26,cy+(cellH-44)/2,8,0,Math.PI*2);g.fill()
+    g.fillStyle=fg;g.font='600 30px "Microsoft YaHei UI",sans-serif'
+    g.fillText(x,cx+48,cy+(cellH-44)/2+10,cellW-64)
+   })
+  }else{
+   const cols=F?(picked.length>48?4:3):3,colW=(W-184)/cols,rows=Math.ceil(picked.length/cols)
+   const topY=pos+14
+   const gapY=Math.min(F?(picked.length<=24?66:56):64,(1306-topY)/Math.max(1,rows))
+   const fSize=F?(picked.length<=24?32:picked.length<=48?28:24):31
+   picked.forEach((x,i)=>{
+    const cx=96+(i%cols)*colW,cy=topY+Math.floor(i/cols)*gapY
+    g.fillStyle=hi;g.beginPath();g.arc(cx+7,cy-10,5,0,Math.PI*2);g.fill()
+    g.fillStyle=fg
+    g.font='600 '+fSize+'px "Microsoft YaHei UI",sans-serif'
+    g.fillText(x,cx+24,cy,colW-34)
+   })
+  }
+ }
+
+ // 底部页脚
+ g.fillStyle=sub;g.font='500 26px "Microsoft YaHei UI",sans-serif'
+ g.fillText('化自在 · 生活纪念册',92,H-94)
+ g.textAlign='right';g.fillText(new Date().toISOString().slice(0,10),W-92,H-94)
+ g.textAlign='left'
+}
+
+function openDialog(trigger                 ){
+ lastTrigger=trigger
+ const out=el('preview-canvas')
+ renderPoster(out)
+ const story=el('story');story.replaceChildren()
+ el('dlg-status').textContent=''
+ if(Y){
+  const r=state.answers.map(x=>x.trim())
+  const body=state.year+'，我用「'+r[0]+'」记住这一年。\n\n最想重温的瞬间，是「'+r[1]+'」。说到这一年给我力量的人，我写下了「'+r[2]+'」。\n\n我的第一次尝试是「'+r[3]+'」。回望最难熬的那一关，我记得「'+r[4]+'」。那些小小的快乐也值得留下，比如「'+r[5]+'」。\n\n我想谢谢自己，'+r[6]+'。\n\n留给明年的话\n'+r[7]
+  story.textContent=body+'\n'
+  story.append(btn('保存文字报告',()=>{file(state.year+'年度总结.txt',body);el('dlg-status').textContent='已请求保存文字报告。'}))
+ }else if(B&&state.notes.length){
+  story.textContent=state.notes.join('\n\n')+'\n'
+  story.append(btn('保存家庭故事',()=>{file('家庭故事.txt',rank()+'\n'+state.items.join('、')+'\n\n'+state.notes.join('\n\n'));el('dlg-status').textContent='已请求保存家庭故事文本。'}))
+ }
+ const url=out.toDataURL('image/png')
+ $('dialog img').src=url
+ el('save').onclick=()=>{
+  download(url,(Y?state.year+'-':'')+title+'.png')
+  el('dlg-status').textContent='已请求保存 PNG；若未自动下载，请长按上方预览图保存。'
+ }
+ const d=$('dialog');d.showModal();d.scrollTop=0
+}
+
+const dlg=$('dialog')
+dlg.addEventListener('click',(e    )=>{if(e.target===dlg)dlg.close()})
+dlg.addEventListener('close',()=>{if(lastTrigger&&lastTrigger.isConnected)lastTrigger.focus()})
+el('make').onclick=()=>openDialog(el('make'))
+el('preview-canvas').onclick=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+el('back').onclick=()=>dlg.close()
 
 draw()
-
-const dlg                  =$('dialog')
-dlg.addEventListener('click',(e           )=>{if(e.target===dlg)dlg.close()})
-dlg.addEventListener('close',()=>{lastFocus?.focus?.();lastFocus=null})
-
-function report(){
-  lastFocus=document.activeElement                    
-  let out=document.createElement('canvas');out.width=1080;out.height=1440
-  let g=out.getContext('2d') ,story=el('story')
-  story.replaceChildren()
-  el('dlg-status').textContent=''
-  g.fillStyle=bg;g.fillRect(0,0,1080,1440)
-  g.fillStyle=paper;g.fillRect(34,34,1012,520)
-  function write(t       ,x       ,y       ,size       ,color=ink,w=940){
-    g.fillStyle=color
-    g.font='bold '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
-    g.fillText(t,x,y,w)
-  }
-  function wrapLines(text       ,size       ,maxWidth       ,maxLines=2){
-    g.font='bold '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
-    const chars=[...text.replace(/\s+/g,' ').trim()]
-    if(!chars.length)return ['']
-    const lines         =[]
-    let idx=0
-    for(let lineNo=0;lineNo<maxLines&&idx<chars.length;lineNo++){
-      let line=''
-      const isLast=lineNo===maxLines-1
-      while(idx<chars.length){
-        const next=line+chars[idx]
-        if(g.measureText(next).width<=maxWidth){line=next;idx++}
-        else{if(!line){line=chars[idx];idx++}break}
-      }
-      if(isLast&&idx<chars.length){
-        while(line.length>1&&g.measureText(line+'…').width>maxWidth)line=line.slice(0,-1)
-        line+='…'
-      }
-      lines.push(line)
-    }
-    return lines
-  }
-  write(Y?state.year+' · '+title:title,85,145,70,Y?'white':ink)
-  write(rank(),85,245,48,Y?'white':ink,890)
-  g.drawImage($('canvas'),490,251,520,290)
-  write(F?state.items.length+' / 100':brand,85,430,F?80:44,Y?'white':ink,409)
-  if(P&&state.date)write(el('days').textContent,85,500,34,a,400)
-  if(F)write(el('mine').textContent,85,502,29,a,405)
-  let pos=630
-  if(photos.length){
-    let w=940/photos.length
-    photos.forEach((im,i)=>{
-      let ratio=Math.max((w-10)/im.width,300/im.height),sw=(w-10)/ratio,sh=300/ratio
-      g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,70+w*i,pos-35,w-10,300)
-    })
-    pos+=330
-  }
-  const showSaveHint=()=>{el('dlg-status').textContent='已请求保存；若未自动下载请长按上方预览图保存'}
-  if(Y){
-    let r=state.answers.map((x       )=>x.trim())
-    let body=state.year+'，我用「'+r[0]+'」记住这一年。\n\n最想重温的瞬间，是「'+r[1]+'」。说到这一年给我力量的人，我写下了「'+r[2]+'」。\n\n我的第一次尝试是「'+r[3]+'」。回望最难熬的那一关，我记得「'+r[4]+'」。那些小小的快乐也值得留下，比如「'+r[5]+'」。\n\n我想谢谢自己，'+r[6]+'。\n\n留给明年的话\n'+r[7]
-    story.textContent=body+'\n'
-    story.append(btn('保存文字报告',()=>{file(state.year+'年度总结.txt',body);showSaveHint()}))
-    const hasPhoto=photos.length>0
-    const labelSize=hasPhoto?24:30
-    const bodySize=hasPhoto?30:38
-    const lineH=hasPhoto?36:48
-    const blockGap=hasPhoto?110:176
-    const labels=['年度关键词','最想重温','小小的快乐','留给明年']
-    ;[0,1,5,7].forEach((idx,k)=>{
-      write(labels[k],75,pos,labelSize,a)
-      const lines=wrapLines(r[idx],bodySize,930,2)
-      lines.forEach((ln,li)=>write(ln,75,pos+(hasPhoto?36:48)+li*lineH,bodySize,ink,930))
-      pos+=blockGap
-    })
-  }else{
-    if(B&&state.notes.length){
-      story.textContent=state.notes.join('\n\n')+'\n'
-      story.append(btn('保存家庭故事',()=>{file('家庭故事.txt',rank()+'\n'+state.items.join('、')+'\n\n'+state.notes.join('\n\n'));showSaveHint()}))
-    }
-    let cols=F?5:3,rows=Math.ceil(state.items.length/cols),gap=Math.min(105,(1350-pos)/Math.max(1,rows-1))
-    all.filter((x       )=>state.items.includes(x)).forEach((x       ,i       )=>write('• '+x,70+i%cols*950/cols,pos+Math.floor(i/cols)*gap,F?26:34,i%cols===0?a:ink,950/cols-12))
-  }
-  $('dialog img').src=out.toDataURL()
-  el('save').onclick=()=>{download($('dialog img').src,title+'.png');showSaveHint()}
-  dlg.showModal()
-  dlg.scrollTop=0
-}
-
-el('make').onclick=report
-el('back').onclick=()=>dlg.close()
 </script>
 </body>
 </html>

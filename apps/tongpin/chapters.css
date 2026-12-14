@@ -1,0 +1,15 @@
+.today-post{display:flex;width:100%;align-items:center;gap:14px;padding:16px 17px;background:#fffaf0;border-radius:3px;border:1px solid #a4896269;text-align:left;position:relative;box-shadow:0 2px 4px #58371a0a;margin:12px 0 18px;color:var(--chapter)}
+.today-post:before{content:"";position:absolute;height:4px;top:0;left:0;right:0;background:repeating-linear-gradient(124deg,var(--chapter) 0 12px,#ffdda966 12px 24px,#ce957d 24px 36px,#ffdda966 36px 48px)}
+.today-post .postal-mark{flex-shrink:0;padding:8px 6px;border:1px solid;border-radius:40px;writing-mode:vertical-rl;font:600 16px var(--serif);letter-spacing:.2em;transform:rotate(-7deg)}
+.today-post strong,.today-post small,.today-post em{display:block}.today-post strong{font:600 24px/1.55 var(--serif)}.today-post small,.chapter-leaf small,.conversation small{font-size:12px;letter-spacing:.08em}.today-post em{font-size:14px;line-height:1.5;color:#594636;font-style:normal}.today-post>span:last-child{margin-left:auto;font-size:22px}
+.tags{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tags button{padding:9px 3px;font-size:14px;min-height:43px;border-radius:7px}
+.tags button[aria-pressed=true]{box-shadow:inset 0 -3px #e5af73}
+.explain.chapter-leaf{padding:16px 16px 13px;border:1px solid #dfd0bc;border-left:4px solid var(--chapter);background:linear-gradient(110deg,#fffdf7,#f8efde)}
+.chapter-leaf h2{font:600 19px/1.55 var(--serif);margin:4px 0;color:var(--chapter)}
+.chapter-leaf p{font-size:15px}
+.routes{display:flex;gap:6px}
+.routes button{flex:1;font-size:13px;min-height:42px;border-radius:5px;color:var(--chapter);background:#efe5d3}
+.routes button[aria-pressed=true]{background:var(--chapter);color:white}
+.conversation{padding-top:12px}.conversation p{color:#315047;font-size:17px;margin:4px 0;line-height:1.6}.conversation button{color:#8b3d24;min-height:35px;font-size:13px}.conversation small{font-weight:600;color:var(--red)}
+@media(max-width:400px){.routes button{font-size:12px}.explain.chapter-leaf{padding:13px 9px}.tags button{min-height:42px;font-size:13px}.today-post{padding:11px 10px;gap:10px}.today-post strong{font-size:21px}.today-post em{font-size:13px}}

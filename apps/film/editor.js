@@ -10,6 +10,10 @@ const presets=[
 const tones=[['原色','none'],['暖阳','sepia(.35) saturate(1.18) contrast(.96)'],['海风','hue-rotate(15deg) saturate(.80) contrast(1.05)'],['银盐','grayscale(1) contrast(1.17)']];
 let count=4,layout=0,tone=0,inDemo=true,selected=0,draft=[],slots=[],busy=false,resultUrl;
 const samples=[],photos=[];
+let storyCode=-1,storyLine=0;
+function storyName(defaultTitle){
+ return storyCode>=0?($('story-heading').value.trim()||filmStories[storyCode].style):defaultTitle;
+}
 const font='"PingFang SC","Microsoft YaHei",sans-serif';
 const mono='Consolas, "Courier New", monospace';
 function item(image){return {image,scale:1,x:.5,y:.5}}
@@ -126,7 +130,7 @@ function draw(){
       pen.beginPath();if(pen.roundRect)pen.roundRect(x,22+i*46,34,23,4);else pen.rect(x,22+i*46,34,23);pen.fillStyle='#e1dfcf';pen.fill();
     }
     label(year,88,115,410,ink,129,mono,700);
-    label('拾 光 档 案',1104,85,520,ink,51,font,600,'right');
+    label(storyName('拾 光 档 案'),1104,85,399,ink,51,font,600,'right');
     for(let j=0;j<5;j++)rect(['#ce6e38','#e6b05c','#f4db8b','#688b83','#376459'][j],508+j*29,76,23,63);
     rect('#fff3cb77',694,75,2,64);
     label('35 mm   /   '+code,1104,150,580,accent,31,mono,400,'right');
@@ -134,14 +138,14 @@ function draw(){
   } else if(layout===1){
     let v=8374;for(let i=0;i<12500;i++){v=(Math.imul(1664525,v)+1013904223)>>>0;rect(i%2?'#81340a19':'#fff4dd44',v%W,(v>>>12)%H,3+v%8,1.3)}
     rect('#6a502c',0,182,W,3);rect('#efd5a4',0,185,W,2);
-    label('年度影像档案',75,94,670,ink,67,font,700);
+    label(storyName('年度影像档案'),75,94,670,ink,67,font,700);
     pen.strokeStyle=accent;pen.lineWidth=4;pen.strokeRect(831,44,290,96);
     label(year,976,93,268,accent,72,mono,700,'center');
   } else if(layout===2){
-    label('这一年的展览',72,101,782,ink,83,'SimSun,serif',600);
+    label(storyName('这一年的展览'),72,101,782,ink,83,'SimSun,serif',600);
     label(year,1129,105,333,accent,95,mono,500,'right');rect(ink,74,180,1052,2);
   } else{
-    rect(ink,0,0,W,108);label('回忆登机牌',70,52,560,paper,46,font,700);
+    rect(ink,0,0,W,108);label(storyName('回忆登机牌'),70,52,560,paper,46,font,700);
     label(year+'   /   '+code,1130,55,538,paper,39,mono,600,'right');
     label($('from').value.trim()||'出发',72,181,440,ink,62,font,650);
     label('⟶',600,179,123,accent,85,font,500,'center');
@@ -179,6 +183,16 @@ function draw(){
     label(end,600,1505,1010,ink,41,font,500,'center');
   }
   const need=missing();
+  if(storyCode>=0){
+   const meta=filmStories[storyCode];
+   const y=layout===3?1264:1345;
+   if(layout!==3||count===4){
+    const x=layout===0?94:66;
+    rect(ink,x,y-13,7,26);
+    label('VOL. '+String(storyCode+1).padStart(2,'0')+'     '+meta.name,x+23,y,433,ink,23,mono,500);
+    label(String(count).padStart(2,'0')+'  /  '+tones[tone][0],W-x,y,340,ink,23,mono,500,'right');
+   }
+  }
   $('status').textContent=inDemo?'原创样片':need?'还差 '+need+' 张':'已选 '+count+' 张';
   $('pick').lastElementChild.textContent=inDemo?'换成我的照片':need?'补选照片':'重新选图';
 }
@@ -220,7 +234,7 @@ $('batch').onchange=async(e)=>{
     if(!add)window.dispatchEvent(new Event("film:new"));inDemo=false;ready.forEach((photo,i)=>photos[indices[i]]=photo);refresh();
     if(files.length>indices.length)msg('本次使用前 '+indices.length+' 张，多出的照片未导入。');
   }catch{msg('读取失败，已保留原图。请选用 35 MB 以内的 JPEG、PNG 或 WebP。')}
-  finally{lock(false);$('notice').textContent='照片只在此页面处理，关闭前请保存成图。'}
+  finally{lock(false);$('notice').textContent='只在当前浏览器处理。下次继续排版前，请主动保存草稿。'}
 };
 function openEdit(i){
   if(busy)return;

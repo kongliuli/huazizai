@@ -1,0 +1,57 @@
+.edition,.edition *{box-sizing:border-box}
+.edition{font:14px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
+.edition h2,.edition h3,.edition p,.edition h4{margin:0}
+.edition button,.edition select,.edition input,.edition textarea,.edition a{font:inherit;color:inherit}
+.edition button,.edition a,.edition select{min-height:44px;cursor:pointer;touch-action:manipulation}
+.edition button{padding:4px 8px}
+.edition button:disabled{cursor:default;opacity:.5}
+.edition button:focus-visible,.edition a:focus-visible,.edition select:focus-visible,.edition textarea:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+dialog.edition{margin:auto;border-radius:12px;border:1px solid #c4b28e;overflow:auto;max-height:91vh;max-height:91dvh;width:min(760px,calc(100vw - 24px));max-width:none;overscroll-behavior:contain;padding:0;background:#fbf6ea;color:#193731}
+dialog.edition::backdrop{background:#12150ec9;backdrop-filter:blur(4px)}
+dialog.edition>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 17px;border-bottom:1px solid #c6b99e;color:#203a33;background:#fbf6ed}
+dialog.edition>header h2{font:600 20px Georgia,"Songti SC",serif}
+dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
+.edition-preview img{width:100%;max-height:64vh;max-height:64dvh;display:block;object-fit:contain;margin:8px auto}
+.edition-preview p{padding:5px 15px 10px;font-size:12px}
+.edition-preview a{display:block;text-align:center;padding:13px 8px;background:#183e36;color:#fff9e7;font-weight:600;text-decoration:none}
+@media(max-width:360px){dialog.edition>header{padding:3px 10px}dialog.edition>header h2{font-size:17px}}
+
+.edition-wardrobe>button{display:grid;grid-template-columns:127px minmax(0,1fr);gap:13px;width:100%;text-align:left;align-items:center;background:#f6efe2;color:#423d33;border-block:1px solid #c7b89b;padding:9px 12px;margin:12px 0}
+.fit-mini svg,.paper-look svg{display:block;width:100%;height:auto}
+.edition-wardrobe small,.edition-wardrobe b,.edition-wardrobe em{display:block}
+.edition-wardrobe small,.edition-wardrobe em{font-size:12px;color:#756144;font-style:normal}
+.edition-wardrobe b{font:600 18px/1.6 Georgia,"Songti SC",serif}
+.fit-studio .season-inner{padding:15px 23px 20px;color:#423931}
+.fit-studio .season-inner nav,.look-scenes,.fit-footer,.swatch-line{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fit-studio .season-inner nav button,.fit-studio .look-scenes button{min-height:44px;display:block;font:600 16px Georgia,"Songti SC",serif;color:#745739;border:1px solid #d2c3a8;border-radius:4px}
+.fit-studio .season-inner nav button[aria-pressed=true]{background:#294d41;color:#fff9e7;border-color:#294d41}
+.fit-studio .look-scenes{margin:5px 0 12px}
+.fit-studio .look-scenes button{font:14px "Microsoft YaHei",sans-serif;border-color:transparent}
+.fit-studio .look-scenes button[aria-pressed=true]{background:#efe6d4;color:#653e24;border-color:#a18458}
+.paper-look{position:relative;overflow:hidden;background:#eee6d9}
+.paper-look svg{max-height:330px}
+.paper-look small{background:#fff9ebdd;position:absolute;top:7px;left:7px;padding:3px 6px;font:12px/1.5 "Microsoft YaHei",sans-serif;color:#624625}
+.season-sub{margin:14px 0}
+.season-sub h2{font:600 24px/1.6 Georgia,"Songti SC",serif}
+.season-sub p{font-size:14px;color:#776246}
+.swatch-line{grid-template-columns:repeat(3,minmax(0,1fr))}
+.swatch-line strong,.swatch-line small,.swatch-line i{display:block}
+.swatch-line i{height:24px}
+.swatch-line strong{font-size:14px;margin:6px 0 2px;line-height:1.5}
+.swatch-line small{font-family:Georgia,serif;font-size:13px;letter-spacing:.02em;color:#6a5638}
+.advice{border-block:1px solid #d8ccb3;margin:13px 0 10px;padding:7px 0}
+.advice p{font-size:14px;line-height:1.72;margin:6px 0}
+.advice b{display:inline-block;margin-right:9px;min-width:47px;color:#7a4b29}
+.fit-studio .disclose{font-size:12px;line-height:1.65;color:#67573b}
+.fit-studio .fit-footer{grid-template-columns:1fr 1fr;padding:12px 0 7px;background:#fbf6ea}
+.fit-studio .fit-footer button{border:1px solid #b59c74;border-radius:4px;color:#684926;font-size:14px}
+.fit-studio .fit-footer [hidden]{display:none!important}
+.fit-studio .fit-footer button[data-style-stage]{background:#264a3d;color:#fff8e5;border-color:transparent}
+@media(max-width:500px){
+ .edition-wardrobe>button{padding:10px 6px;grid-template-columns:99px minmax(0,1fr);gap:10px}
+ .edition-wardrobe b{font-size:16px}
+ .fit-studio .season-inner{padding:10px 12px}
+ .swatch-line strong{font-size:13px}
+ .swatch-line small{font-size:12px}
+ .season-sub h2{font-size:21px}
+}

@@ -65,9 +65,9 @@
   if(pending||busy)return;
   if(current&&current.count>count){say('已切换为另存，原底片的其余照片会保留。');current=null}
   if(missing()){say('再补齐 '+missing()+' 张照片，就能保存底片。');return}
-  ask(current?'更新这份底片':'保存可编辑底片','把当前 '+count+' 张照片、裁切位置与文字存到这个浏览器。不会上传，也不包含已收进纪念册的页面。'+(current?'确认后会替换「'+current.name+'」旧版。':'不会替换旧底片。'),current?'确认更新':'存到本机',current?.name||($('year').value+' · '+presets[layout].name),async name=>{
+  ask(current?'更新这份底片':'保存可编辑底片','把当前 '+count+' 张照片、裁切位置与文字存到这个浏览器。不会上传，也不包含已收进纪念册的页面。'+(current?'确认后会替换「'+current.name+'」旧版。':'不会替换旧底片。'),current?'确认更新':'存到本机',current?.name||($('year').value+' · '+storyName(presets[layout].name)),async name=>{
    draw();
-   const doc={version:Date.now()+'-'+Math.random().toString(36).slice(2),id:current?.id||(Date.now()+'-'+Math.random().toString(36).slice(2)),name:name.trim()||'我的底片',time:Date.now(),layout,count,tone,inDemo,values:keys.map(k=>$(k).value),tiles:[]};
+   const doc={version:Date.now()+'-'+Math.random().toString(36).slice(2),id:current?.id||(Date.now()+'-'+Math.random().toString(36).slice(2)),name:name.trim()||'我的底片',time:Date.now(),layout,count,tone,inDemo,story:storyCode,heading:$('story-heading').value,ending:storyLine,values:keys.map(k=>$(k).value),tiles:[]};
    const preview=document.createElement('canvas');preview.width=240;preview.height=320;preview.getContext('2d').drawImage(canvas,0,0,240,320);
    doc.preview=await (await encode(preview,.83)).arrayBuffer();
    for(const photo of photos.slice(0,count)){
@@ -97,6 +97,10 @@
   cancelAnimationFrame(redrawId);
   layout=page.layout;tone=page.tone;count=page.count;inDemo=page.inDemo;
   photos.splice(0,photos.length,...tmp);keys.forEach((k,i)=>$(k).value=page.values[i]);
+  storyCode=Number.isInteger(page.story)&&filmStories[page.story]?page.story:-1;
+  storyLine=[0,1,2].includes(page.ending)?page.ending:0;
+  $('story-heading').value=storyCode>=0?String(page.heading||'').slice(0,10):'';
+  window.dispatchEvent(new Event('story:restored'));
   activeId=page.id;activeRevision=page.version||page.time;$('neg-store').textContent='更新草稿';
   refresh();$('drawer').close();window.scrollTo({top:0,behavior:'auto'});
  }

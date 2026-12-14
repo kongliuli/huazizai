@@ -163,3 +163,18 @@ dialog::backdrop{background:#101916df;backdrop-filter:blur(8px)}
 .return-note a{font-size:14px;border-bottom:1px solid var(--rule);color:var(--accent);display:inline-block;padding:4px 0}
 @media(max-width:700px){.return-note{padding:15px 16px}}
 @supports not (height:100dvh){dialog{max-height:92vh}#lightbox img{max-height:78vh}}
+
+.issue-panel{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:8%;padding:54px var(--pad);background:linear-gradient(125deg,#ad824009 35%,transparent 77%)}
+.issue-text{min-width:0}.issue-text h2{margin:14px 0 22px}.issue-text p{font-size:16px;line-height:2.02;margin:12px 0}
+.issue-text .issue-by{font:600 15px/1.75 var(--head);letter-spacing:.04em;color:var(--accent)}
+.issue-text a.action{display:inline-flex;margin-top:10px;gap:20px;background:var(--ink);color:var(--paper);padding:10px 19px;align-items:center;border-radius:5px;font-size:15px}
+.issue-text .booklet{color:var(--accent);font-size:14px;text-decoration:underline}
+.issue-panel figure{max-width:354px;width:100%;margin:auto}
+.issue-panel img{width:100%;height:auto}
+.issue-panel.mobile-page figure{max-width:274px}
+.issue-panel.mobile-page img{border-radius:12px}
+.issue-panel figcaption{margin-top:9px;font-size:13px}
+.start{gap:10px 20px}
+.start a:not(:first-child){font-size:15px;white-space:nowrap;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:780px){.issue-panel{padding:36px 20px;gap:6%}.issue-text p{font-size:15px}}
+@media(max-width:690px){.issue-panel{grid-template-columns:1fr;gap:25px;padding:25px 14px 33px}.issue-panel figure{max-width:250px}.issue-panel.mobile-page figure{max-width:224px}.issue-text h2{margin:10px 0 14px}.issue-text .issue-by{font-size:14px}.start a:not(:first-child){font-size:14px}.start{gap:12px 15px}}

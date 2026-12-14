@@ -1,0 +1,175 @@
+(() => {
+'use strict';
+const script=document.currentScript.src,root=document.getElementById('root'),$=(s,c=document)=>c.querySelector(s),all=(s,c=document)=>[...c.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
+function watch(update){
+ let raf=false;
+ const again=()=>{if(!raf){raf=true;requestAnimationFrame(()=>{raf=false;update()})}};
+ new MutationObserver(again).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed','data-profile-scope']});
+ again()
+}
+function row(container,id,html,before){
+ if(!container||$('.edition-'+id,container))return;
+ const el=document.createElement('div');el.className='edition edition-'+id;el.innerHTML=html;
+ if(before&&before.parentNode===container)container.insertBefore(el,before);else container.appendChild(el);
+ return el;
+}
+const font='Georgia,"Songti SC","SimSun",serif',body='"PingFang SC","Microsoft YaHei",sans-serif';
+function art(){
+ const c=document.createElement('canvas');c.width=1080;c.height=1440;
+ const g=c.getContext('2d');
+ const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+ const line=(x,y,X,Y,col,n=2)=>{g.beginPath();g.strokeStyle=col;g.lineWidth=n;g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
+ const circle=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()};
+ const text=(str,x,y,size,col,face=body,weight=400,align='left',max=932)=>{
+   g.font=weight+' '+size+'px '+face;g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(str,x,y,max)
+ };
+ const wrap=(str,x,y,w,size,line,col,limit=5,face=body)=>{
+   g.font='400 '+size+'px '+face;
+   const arr=[];let v='';
+   for(const ch of str){if(v&&g.measureText(v+ch).width>w){arr.push(v);v=ch}else v+=ch}
+   if(v)arr.push(v);
+   if(arr.length>limit)arr[limit-1]=arr[limit-1].slice(0,-1)+'…';
+   arr.slice(0,limit).forEach((s,i)=>text(s,x,y+i*line,size,col,face,400,'left',w));
+   return y+Math.min(limit,arr.length)*line;
+ };
+ return {c,g,box,line,text,circle,wrap}
+}
+function image(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url})}
+function preview(c,title,privacy){
+ const el=document.createElement('dialog');el.className='edition edition-preview';el.setAttribute('aria-label','专题卡预览');
+ const url=c.toDataURL('image/png');
+ el.innerHTML=`<header><h2>核对专题卡</h2><button type="button" aria-label="关闭专题卡预览">关闭</button></header><img src="${url}" alt="${esc(title)}"><p>${esc(privacy)} 手机可长按图像保存。</p><a href="${url}" download="${esc(title)}.png">下载专题卡 PNG</a>`;
+ document.body.append(el);$('button',el).onclick=()=>el.close();el.onclose=()=>el.remove();el.showModal()
+}
+const prompts=[
+ ['家与日常','最后一次走旧路','有条路走了几百遍，直到最后一天才注意到墙上的字。','那一年，哪条路你后来很少再走？','离开前，路旁有什么反复出现的声音或气味？','现在把那一段路重走一遍，你会在哪儿停一下？','巷口的修鞋摊撤掉那天，我把剩下半程走得很慢。','离开时没想过，这是最后一次经过'],
+ ['家与日常','抽屉里留下的东西','一次收拾桌面，有人扔掉一摞笔记，却留下一张旧车票。','给抽屉里一件旧东西写个名字。','它上一次被用到，是和谁、为了哪件小事？','还要再留一年吗？想把它放在哪个位置？','褪色的存车牌。以前接我放学的人，总把它夹在手表带里。','清抽屉的时候，我留下了一件东西'],
+ ['家与日常','一顿饭的分工','从列菜单到关厨房的灯，一顿饭里有很多没写在食谱里的事。','选一顿饭，先写谁最早动手。','哪一道小工序以前总被你忽略？','下一次再坐上同一张桌子，你愿意接手什么？','外婆不再掌勺以后，我才知道她买菜前会挨个问谁回来吃。','那一桌菜端上来以前'],
+ ['学习与工作','第一稿以前','打开空白文档的前一小时，也许比最后的一行落款更难记。','那一年，你第一次交出了什么？','说一个当时不敢交出去的原因。','哪条反馈让你真的动了手？改了哪一处？','交上第一篇社刊稿前，我删掉了三段开头。编辑说，先把人写出来。','交出第一稿那天'],
+ ['学习与工作','换过一次办法','做了很多遍仍然不顺手的事，有时只换了一个次序。','把原来的做法写成两个动作。','在哪一步你决定停下或换方向？','新办法节省了什么，又增加了什么麻烦？','我把晚上的背词挪到早班车上。少刷了几站手机，也得多带一张纸卡。','有件事，我后来换了个顺序'],
+ ['学习与工作','有人把位置让出来','一次会议、一轮排班，或有人把你叫到前面。','那一次，谁让你自己来试？','你接过来后第一句问的是什么？','如今把同一件事交给新人，最想多说哪句话？','师傅让我自己接第一通客诉电话。我先问他，听不清名字可以再问一次吗？','第一次有人把这件事交给我'],
+ ['关系与对话','没有说完的半句','挂电话以后，脑子里还有一句话。可以只记自己的那一半。','你记得自己当时具体说了什么吗？','哪半句话最后没说出口？','现在给它另写一个结尾，先不必发给任何人。','我说“那就下次吧”，其实还想补一句，我已经走到车站了。','那次对话结束得有点早'],
+ ['关系与对话','被记住的小习惯','有些照顾小到要等第二次出现，才发现有人一直在记。','谁替你留意过一件小事？可以只写称呼。','你是怎样发现对方一直记得的？','同样不起眼的事里，你有哪些也想替人记住？','咖啡店老板连续两次把冰块单放，第二次我才反应过来。','原来有人一直记得'],
+ ['关系与对话','一段合得来的沉默','可以不说话的十分钟，有时能把一段关系写得更清楚。','那一回你们并排坐在哪里？','没人讲话的时候，各自在做什么？','如果以后再见，你想保留哪一种相处方式？','我们坐在阳台上，一个人翻书，一个人剥橘子。两个人都没问时间。','我记得一段不必找话说的时间'],
+ ['转折与取舍','先停下的一件事','日程表里突然空出一个晚上。把它腾出来的是哪个决定？','当时停下了哪一件固定安排？','最先感受到的变化是什么？','空出来的位置后来被什么填上了？','停上周三晚课后，才发现楼下的花店每周三进新花。','有一个晚上突然空了出来'],
+ ['转折与取舍','计划外的一天','赶不上车，错过预约，临时改道。意外后的下一步值得一记。','原本那一天应该怎么过？','哪一刻你意识到行程要变了？','后来发生的哪件事，原计划里装不下？','错过渡轮后，我在岸边等了四十分钟，看见码头第一次亮灯。','本来那天我打算'],
+ ['转折与取舍','把选择留在当时','回看一次选择，先遮住后来才知道的答案。','当时摆在面前的两条路是什么？','只写那一天能确定的一件事实。','哪条消息是后来才知道的？分开写，会怎样看当时的自己？','我选了离家近的实习。那时只知道父亲每周要去复诊，后来才知道病情稳定了。','把后来才知道的事先放到一边']
+];
+const d=document.createElement('dialog');d.className='edition memory-guide';d.setAttribute('aria-label','一年一页 · 复盘题');document.body.append(d);
+const groups=Array.from(new Set(prompts.map(t=>t[0])));
+let idx=0,year=0,anchor=null,editing=null,drafts={};
+function currentYear(){return Number($('.life-notes > header h3')?.textContent.match(/\d{4}/)?.[0])}
+function savedDraft(){return drafts[idx]||(drafts[idx]=['','',''])}
+function summary(){return savedDraft().map(s=>s.trim()).filter(Boolean).join('\n')}
+function describe(){
+ const s=summary();
+ $('[data-guidance-count]',d).textContent=s?('已写 '+s.length+' / 220 字 · '+(s.length>220?'请缩短后再带入':'暂未保存')):'不必写满，写好一段就能带入自记。';
+ $('[data-guide-use]',d).disabled=!s||s.length>220;
+ $('[data-guide-share]',d).disabled=!s||s.length>220
+}
+function page(i){
+ idx=i;const topic=prompts[i],input=savedDraft();
+ d.innerHTML=`<header><button data-guide-back>关闭</button><h2>${year} 年 · 一年一页</h2><button data-next-topic>换一题</button></header>
+ <div class="memory-body">
+  <div class="memory-tabs">${groups.map((group,n)=>`<button data-group="${n}" aria-pressed="${topic[0]===group}">${group}</button>`).join('')}</div>
+  <div class="memory-rail">${prompts.map((p,n)=>p[0]===topic[0]?`<button data-topic="${n}" aria-pressed="${n===i}">${p[1]}${drafts[n]?.some(t=>t.trim())?' ·':''}</button>`:'').join('')}</div>
+  <section class="memory-invite"><small>回忆练习　/　${String(i+1).padStart(2,'0')}</small><h2>${topic[1]}</h2><p>${topic[2]}</p></section>
+  <details><summary>读一段虚构示例</summary><p>${topic[6]}</p></details>
+  <p class="memory-tips">只回想当时的经历。问题可以跳过。输入内容不参与模拟计算，换题期间只留在本次面板内。</p>
+  ${[0,1,2].map(n=>`<label for="step-${n}"><span>${['取一帧','找细节','回头看'][n]}</span>${topic[n+3]}</label><textarea id="step-${n}" rows="2" maxlength="220" data-write="${n}" placeholder="${n===0?topic[7]+'……':'可留空'}">${esc(input[n])}</textarea>`).join('')}
+  <p class="memory-feedback" role="status" data-guidance-count></p>
+  <div class="memory-commands"><button type="button" data-guide-use>带入自记草稿</button><button type="button" data-card-blank>导出空白练习卡</button></div>
+  <p class="memory-tips">默认只导出三道问题。选择文字版需单独确认，不含其他自记、评分和个人资料。</p>
+  <button data-guide-share>核对并制作文字卡</button>
+  <p role="alert" class="memory-error"></p>
+ </div>`;
+ describe();if(!d.open)d.showModal();d.scrollTop=0;
+}
+function showCard(include){
+ const [tag,title,lead,...rest]=prompts[idx];
+ const {c,text,wrap,box,line,circle}=art(),paper='#f8f0df',ink='#293c30',gold='#e0c18d',accent='#984530',muted='#615d4b';
+ box(0,0,1080,1440,paper);box(0,0,1080,380,ink);
+ for(let i=0;i<21;i++)line(670+i*19,380,883+i*13,0,'#425545',1.8);
+ text('人生 K 线    /    一年一页',70,81,36,gold,font,600);
+ text(tag,1004,81,27,gold,body,500,'right');
+ text(title,69,200,69,paper,font,600);
+ text(include?year+' 年 · 我的回看':'回忆练习   /   选一个有画面的年份',74,310,33,paper);
+ const lines=(s,max)=>{const a=[];let t='';for(const ch of s){if(ch==='\n'||Array.from(t).length>=max){a.push(t);t=''}if(ch!=='\n')t+=ch}if(t)a.push(t);return a};
+ if(include){
+   text('留给自己的一页',73,466,33,accent,body,600);
+   const list=lines(summary().replace(/\n+/g,' '),23);const height=Math.min(64,748/list.length);
+   list.forEach((s,i)=>text(s,74,559+height*i,Math.min(36,height*.77),ink,font,500,'left',910));
+ }else{
+   wrap(lead,72,458,915,33,46,muted,2,font);
+   for(let i=0;i<3;i++){
+     const y=610+229*i;
+     text('0'+(i+1),73,y,38,accent,'Georgia',600);
+     text(rest[i],155,y,35,ink,font,600,'left',855);
+     line(74,y+89,1006,y+89,'#c8baa0');line(74,y+165,1006,y+165,'#c8baa0')
+   }
+ }
+ line(73,1316,1008,1316,'#ad875d');
+ text('岁 序',73,1370,33,ink,font,600);
+ text(include?'所选文字 · 私人留存':'只留问题，答案由你写',1009,1367,25,muted,body,400,'right');
+ preview(c,'一年一页-'+title,include?'这张图含当前主题的手写内容和年份，请核对后再决定是否下载。':'只有本题的提示文字，未附上任何作答。')
+}
+function hide(ask=true){
+ if(ask&&Object.values(drafts).some(list=>list.some(s=>s.trim()))&&!confirm('关闭将放弃这里尚未带入的所有文字。要关闭吗？'))return;
+ d.close();drafts={};d.replaceChildren()
+}
+function transfer(){
+ const s=summary();if(!s||s.length>220)return;
+ const error=$('.memory-error',d);
+ if(!anchor?.isConnected||currentYear()!==year){error.textContent='年表已切换，未写入。请先复制本页内容。';return}
+ if(Object.entries(drafts).some(([id,items])=>Number(id)!==idx&&items.some(t=>t.trim()))&&!confirm('只带入当前主题，其他试写将放弃。确认只带入这一篇吗？'))return;
+ if(!editing?.isConnected){
+   const edit=$('.life-notes .life-actions button:first-child');
+   if(!edit||edit.disabled){error.textContent='当前年份暂时不能编辑。';return}
+   edit.click();
+ }
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const area=$('.life-modal[open] textarea[aria-label=我的经历]');
+   if(!area||!area.closest('dialog').querySelector('h3').textContent.includes(String(year))){
+     error.textContent='未能打开对应年份，文字仍在本页。';return
+   }
+   if(area.value.trim()&&area.value.trim()!==s){
+     const combined=area.value.trim()+'\n'+s;
+     if(combined.length>220){area.closest('dialog').querySelector('[aria-label="关闭年度面板"]').click();error.textContent='原自记与新文字合计超过 220 字。请先复制或调整内容，原记录未改动。';return}
+     if(!confirm('已有自记。将本题文字追加到原文后，仍需点「保存自记」才生效。继续吗？')){area.closest('dialog').querySelector('[aria-label="关闭年度面板"]').click();return}
+     fill(area,combined);
+   }else fill(area,s);
+   hide(false);area.focus();
+ }))
+}
+function fill(area,v){
+ Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,v);
+ area.dispatchEvent(new Event('input',{bubbles:true}))
+}
+watch(()=>{
+ const host=$('.life-notes');
+ if(host){
+   const y=currentYear();
+   const r=row(host,'memory',`<button type="button" data-review-start><span>一年一页　/　12 个复盘主题</span><b>说不清这一年？从一件小事写起。</b><em>家与日常　·　工作　·　对话　·　取舍　↗</em></button>`,$('.life-actions',host));
+   const btn=$('.edition-memory button',host);
+   if(btn&&btn.parentElement.hidden!==(y>new Date().getFullYear()))btn.parentElement.hidden=y>new Date().getFullYear();
+ }
+});
+d.oncancel=e=>{e.preventDefault();hide()};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-review-start')){
+   anchor=b;editing=null;year=currentYear();drafts={};page(0);return
+ }
+ if(!d.contains(b))return;
+ if(b.hasAttribute('data-guide-back'))hide();
+ else if(b.hasAttribute('data-next-topic'))page((idx+1)%prompts.length);
+ else if(b.dataset.group!=null)page(Number(b.dataset.group)*3);
+ else if(b.dataset.topic!=null)page(Number(b.dataset.topic));
+ else if(b.hasAttribute('data-guide-use'))transfer();
+ else if(b.hasAttribute('data-card-blank'))showCard(false);
+ else if(b.hasAttribute('data-guide-share')&&confirm('专题卡会包含这一个主题的作答和所选年份，是否继续预览？'))showCard(true);
+});
+d.addEventListener('input',e=>{if(e.target.dataset.write!=null){savedDraft()[Number(e.target.dataset.write)]=e.target.value;describe()}})
+
+})();

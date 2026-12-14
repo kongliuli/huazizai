@@ -9,7 +9,7 @@
    return [ids.get(image),x,y,scale];
   });
   const fields=['year','closing','tag0','tag1','tag2',...(layout===3?['from','to']:[])].map(k=>$(k).value.trim());
-  return JSON.stringify([layout,tone,fields,tiles]);
+  return JSON.stringify([layout,tone,fields,tiles,storyCode,storyName('')]);
  }
  function render(){
   $('bookcount').textContent=pages.length+' 页';
@@ -60,7 +60,7 @@
   const signature=stamp();
   if(pages.some(p=>p.signature===signature)){showBook('这一页已收录。换个版式或修改内容后再试。');return}
   rendering=true;draw();
-  const name=($('year').value.trim()||'留影')+' · '+presets[layout].name,words=$('closing').value.trim();
+  const name=($('year').value.trim()||'留影')+' · '+storyName(presets[layout].name),words=$('closing').value.trim();
   try{
    const b=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.946));
    if(!b)throw Error();

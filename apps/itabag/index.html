@@ -251,7 +251,54 @@ body #stage-0{padding-top:5px}
 #planner #plan-status{color:#843b3d;margin-bottom:5px}
 #planner .saved-metrics{color:#6e4850}
 @media(max-height:665px){.showbag{width:min(73vw,39vh);margin:8px 0 15px}.topbar{padding-top:9px}.mini-stage{padding-top:20px}.choice-card{padding:5px 3px}}
-</style></head>
+</style><style>.studio .vol-label{font:600 12px/1.4 Georgia,"Microsoft YaHei",sans-serif;color:#92603d;letter-spacing:.15em;display:block;margin-bottom:4px}
+.studio .vol-head{margin-bottom:14px}
+.studio .vol-head h3{font:600 25px/1.3 var(--fine-serif);letter-spacing:.025em;color:#203e35}
+.studio .vol-head small{font-size:13px;margin-left:6px;font-weight:400}
+.studio .vol-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio .vol-pick button{display:block;min-width:0;box-sizing:border-box;padding:9px 12px;min-height:52px;position:relative;text-align:left}
+.studio .vol-pick button[aria-pressed=true]{background:#fcf6e7;box-shadow:inset 0 0 0 2px #1e554c;color:#15463f}
+.studio .vol-pick button b,.studio .vol-pick button small{display:block}
+.studio .vol-pick b{font-weight:600;font-family:var(--fine-serif);font-size:16px}
+.studio .vol-pick small{font-size:11px;margin:0}
+.studio .vol-pick .chips{display:flex;gap:5px;margin-block:7px 2px}
+.studio .vol-pick .chips i{display:block;width:23%;height:8px;border-radius:2px}
+.studio .vol-hint{font-size:13px;line-height:1.6;margin:11px 0;color:#665843}
+.studio .vol-caption{font-size:14px;line-height:1.7;color:#514b3c;margin:8px auto}
+.studio .vol-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.studio .vol-select{font:600 13px system-ui}
+.studio .vol-check{display:flex;align-items:flex-start;gap:8px;margin-top:11px}
+.studio .vol-check input{flex:none;width:19px;height:19px;accent-color:#133e32;margin-top:1px}
+.studio .vol-thumb{width:100%;height:auto;max-height:26vh;object-fit:contain;display:block}
+.studio .vol-preview{display:grid;grid-template-columns:40% 1fr;gap:14px;align-items:center}
+.studio .vol-preview canvas{width:100%;border-radius:100%;box-shadow:0 0 0 4px #fdf8e8,0 0 0 5px #bb9c68}
+.studio .vol-preview strong{display:block;font:600 22px/1.3 var(--fine-serif)}
+.studio .vol-preview p{line-height:1.6;margin-block:6px 0}
+#stage-1 .mix-actions #open-folio{background:#1c5148;color:#fffae7;border-color:#1c5148}
+#stage-1 .mix-actions{gap:7px}
+#stage-1 .mix-actions button{padding-inline:13px}
+#lacquer-folio #folio-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:13px 0 7px}
+#lacquer-folio #folio-steps button{font:13px var(--fine-body);border-radius:7px;padding:8px 2px}
+#lacquer-folio .poem-box{border-left:3px solid #b08445;padding:5px 0 5px 11px;color:#784e33;font:600 16px/1.5 var(--fine-serif)}
+#lacquer-folio #folio-apply{flex:1.2}
+#lacquer-folio .vol-pick{margin-top:14px}
+#lacquer-folio .vol-pick button{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:8px 4px}
+#lacquer-folio .vol-pick .chips{justify-content:center;gap:1px}
+#lacquer-folio .vol-pick .chips i{width:20%}
+@media(max-width:360px){.studio .vol-pick{gap:7px}.studio .vol-head h3{font-size:22px}.studio .vol-pick b{font-size:15px}.studio footer button{padding-inline:8px}}
+@media(min-width:440px){#lacquer-folio .vol-pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#club-board{width:100%;max-height:27vh;object-fit:contain;background:#ede4d7;border-radius:8px}
+#club-options .coin-list{display:flex;gap:0;align-items:center;justify-content:flex-start;margin-top:5px}
+#club-options .coin-list canvas{border-radius:50%;width:25%;max-width:42px;height:auto;border:1px solid #fffcfc;box-shadow:0 2px 2px #7d444430}
+#club-options small{font-family:Georgia,serif;letter-spacing:.05em;font-size:10px}
+#club-options button{background:#fffcf2;border-color:#dfb9ac}
+#club-options button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #80393d;color:#733634}
+#stage-1 #open-club{width:100%;padding:10px 12px;background:#ffe9cb;color:#6a3940;border:1px solid #cb957b;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:15px;text-align:left}
+#stage-1 #open-club small{font-size:12px;color:#955b54}
+#badge-themes .primary{background:#75353f;border-color:#75353f}
+#back-original{background:#fffbef;border-radius:9px;padding:7px 15px;border:1px solid #d2aaa0;color:#72313b;font-size:13px;margin-top:7px}
+#return-mine{width:100%}
+</style><script defer src="../../selection.js"></script></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -292,7 +339,7 @@ body #stage-0{padding-top:5px}
         <button type="button" class="head-back" id="back-1" aria-label="返回开屏">←</button>
         <div><span class="stage-num">02 / 05</span><h2 class="stage-title">选包型与痛布</h2></div>
       </div>
-      <div class="pick-wrap">
+      <div class="pick-wrap"><button id="open-club"><b>主题徽章铺</b><small>六组原画 · 一键试摆 →</small></button>
         <div class="mini-stage">
           <div class="mini-bag" id="mini-bag"><span class="mini-handle" id="mini-handle"></span><div class="mini-window" id="mini-window"></div><span class="mini-plate" id="mini-plate">电 子 痛 包</span></div>
           <p class="mini-caption" id="mini-caption">粉色痛包 · 透明痛布</p>
@@ -326,7 +373,7 @@ body #stage-0{padding-top:5px}
 
     <section class="stage pass-through" id="stage-3">
       <div class="dock">
-        <p class="dock-hint" id="hint-3">按住吧唧拖动；点选后可缩放、微调角度</p>
+        <button id="back-original" hidden>切回我的相片摆法</button><p class="dock-hint" id="hint-3">按住吧唧拖动；点选后可缩放、微调角度</p>
         <div class="ctrl-row">
           <div class="stepper"><button type="button" id="size-minus" aria-label="缩小">−</button><span id="size-label">大小</span><button type="button" id="size-plus" aria-label="放大">＋</button></div>
           <div class="stepper"><button type="button" id="rot-minus" aria-label="向左转">↺</button><span id="rot-label">角度</span><button type="button" id="rot-plus" aria-label="向右转">↻</button></div>
@@ -386,6 +433,16 @@ body #stage-0{padding-top:5px}
 <footer><button id="preview-arrangement">返回试摆</button><button class="primary" id="export-plan">下载排布图</button></footer>
 </dialog>
 
-  <script src="./app.js"></script>
+  <dialog id="badge-themes" class="studio" aria-label="主题徽章铺">
+ <header class="studio-head"><h2>主题徽章铺</h2><button class="close-studio" aria-label="关闭主题徽章铺">×</button></header>
+ <div class="inner"><div class="vol-heading vol-head"><h3 id="club-name"></h3><span id="club-badge" class="vol-label"></span></div>
+ <canvas id="club-board" class="vol-thumb" width="720" height="530"></canvas>
+ <p class="vol-caption" id="club-caption"></p><div id="club-options" class="vol-pick"></div>
+ <p class="vol-hint">试摆后可以拖动、转角或换成自己的照片。原摆法保留在本页，关闭页面前请先导出。</p>
+ <button id="return-mine" hidden>回到刚才的摆法</button></div>
+ <footer><button id="club-turn">换个排列</button><button id="club-use" class="primary">用这套试摆</button></footer>
+</dialog>
+
+<script src="./app.js"></script>
 </body>
 </html>

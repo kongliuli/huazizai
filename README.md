@@ -17,6 +17,25 @@
 | 星星发牌了 | [牌画与日记](https://kongliuli.github.io/huazizai/apps/stars/) |
 | 人生 K 线 | [记录年份](https://kongliuli.github.io/huazizai/apps/kline/) |
 
+## 本期新作
+
+从 [首页成品展](https://kongliuli.github.io/huazizai/#showroom) 切换「本期新作」与「往期精选」。进入每款专题可查看示例，并直接打开对应场景。展览中的八张创作图来自实际导出，两张塔罗图展示真实阅读界面。主题活动所用样片由本站绘制，不含用户照片或私密答卷。
+
+| 玩法 | 直接打开 | 内容 |
+|---|---|---|
+| 水拓漆扇 | [金桂夜航](apps/fan/#selection) | 八景漆谱，逐层落漆与题款 |
+| 电子痛包 | [行星剧场](apps/itabag/#selection) | 六套徽章与排法，可切回个人照片 |
+| 小卡工作室 | [晚风航线](apps/photocard/#selection) | 六套原创四联画，题字与装帧能独立使用 |
+| 胶卷档案袋 | [渡口以南](apps/film/#selection) | 六卷插画、四格拍摄清单和十八句结语，[浏览样片册](exhibit/film-stories.pdf) |
+| 史镜 | [开篇先让谁出场](apps/shijing/#selection) | 八组对读，附十六个文献或馆藏入口 |
+| 今日穿搭签 | [晨会之前](apps/wardrobe/#selection) | 四季四种场合，十六套造型 |
+| 人生 K 线 | [换过一次办法](apps/kline/#selection) | 十二份复盘练习，虚构示例不进入个人记事 |
+| 同频 | [夜行电台](apps/tongpin/#selection) | 同屏六十题，好友猜题一百六十八题，异地十组题 |
+| 星语塔罗 | [创作卡点](apps/starwhisper/#selection) | 八个生活议题与自由提问，本地导读与回信 |
+| 星星发牌了 | [白狗也在起跳](apps/stars/#selection) | 七十八张画的局部观察、问题与行动 |
+
+新手与回访者均可在普通入口沿用原有流程。异地新题组需两边都使用新版本，原有四组邀请继续兼容。已保存离线包的访客可在「随身作品夹」手动更新相应作品。外部原文、视频和天气查询需要联网。
+
 ## 从成品开始
 
 [看十件成品](https://kongliuli.github.io/huazizai/#showroom)。轻点图片查看细节，进入「看做法」了解作品、演示和可用入口。首页的水纹可以触摸或随鼠标划动，也能手动关闭。启用减少动态效果时，水纹默认关闭。

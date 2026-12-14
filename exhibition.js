@@ -17,12 +17,28 @@
   adjust();
  };
  const l=close.querySelector('.see'),a=close.querySelector('.play'),img=close.querySelector('img');
+ let newest=true;
+ function switchSet(flag){
+  newest=flag;
+  byId('classic').setAttribute('aria-pressed',String(!flag));byId('recent').setAttribute('aria-pressed',String(flag));
+  for(const fig of rail.querySelectorAll('.display')){
+   const k=fig.dataset.project,dir='./exhibit/'+(flag?'volumes/':'')+k;
+   const sample=fig.querySelector('.sample'),pic=sample.querySelector('img');
+   const t=flag?fig.dataset.current:fig.dataset.old;
+   sample.dataset.large=dir+'.webp';pic.src=dir+'-small.webp';pic.alt=t;
+   sample.setAttribute('aria-label','放大查看'+t);fig.querySelector('h3').textContent=t;
+   fig.querySelector('a').href='./products/'+k+'/'+(flag?'#volume':'');
+  }
+  rail.scrollLeft=0;adjust()
+ }
+ byId('classic').onclick=()=>switchSet(false);byId('recent').onclick=()=>switchSet(true);
  for(const b of rail.querySelectorAll('.sample')){
   b.onclick=()=>{
    const fig=b.parentNode,k=fig.dataset.project;
    img.src=b.dataset.large;img.alt=b.querySelector('img').alt;
    l.href=fig.querySelector('a').getAttribute('href');l.textContent='看做法';
-   a.href='./apps/'+k+'/';a.textContent='我也来做 ↗';
+   byId('art-title').textContent=img.alt+'　·　'+(newest?fig.dataset.caption:'往期精选');
+   a.href='./apps/'+k+'/'+(newest?'#selection':'');a.textContent=(newest?fig.dataset.cta:'打开产品')+' ↗';
    close.showModal();
   };
  }

@@ -1,0 +1,174 @@
+(() => {
+'use strict';
+const script=document.currentScript.src,root=document.getElementById('root'),$=(s,c=document)=>c.querySelector(s),all=(s,c=document)=>[...c.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
+function watch(update){
+ let raf=false;
+ const again=()=>{if(!raf){raf=true;requestAnimationFrame(()=>{raf=false;update()})}};
+ new MutationObserver(again).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed','data-profile-scope']});
+ again()
+}
+function row(container,id,html,before){
+ if(!container||$('.edition-'+id,container))return;
+ const el=document.createElement('div');el.className='edition edition-'+id;el.innerHTML=html;
+ if(before&&before.parentNode===container)container.insertBefore(el,before);else container.appendChild(el);
+ return el;
+}
+const font='Georgia,"Songti SC","SimSun",serif',body='"PingFang SC","Microsoft YaHei",sans-serif';
+function art(){
+ const c=document.createElement('canvas');c.width=1080;c.height=1440;
+ const g=c.getContext('2d');
+ const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+ const line=(x,y,X,Y,col,n=2)=>{g.beginPath();g.strokeStyle=col;g.lineWidth=n;g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
+ const circle=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()};
+ const text=(str,x,y,size,col,face=body,weight=400,align='left',max=932)=>{
+   g.font=weight+' '+size+'px '+face;g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(str,x,y,max)
+ };
+ const wrap=(str,x,y,w,size,line,col,limit=5,face=body)=>{
+   g.font='400 '+size+'px '+face;
+   const arr=[];let v='';
+   for(const ch of str){if(v&&g.measureText(v+ch).width>w){arr.push(v);v=ch}else v+=ch}
+   if(v)arr.push(v);
+   if(arr.length>limit)arr[limit-1]=arr[limit-1].slice(0,-1)+'…';
+   arr.slice(0,limit).forEach((s,i)=>text(s,x,y+i*line,size,col,face,400,'left',w));
+   return y+Math.min(limit,arr.length)*line;
+ };
+ return {c,g,box,line,text,circle,wrap}
+}
+function image(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url})}
+function preview(c,title,privacy){
+ const el=document.createElement('dialog');el.className='edition edition-preview';el.setAttribute('aria-label','专题卡预览');
+ const url=c.toDataURL('image/png');
+ el.innerHTML=`<header><h2>核对专题卡</h2><button type="button" aria-label="关闭专题卡预览">关闭</button></header><img src="${url}" alt="${esc(title)}"><p>${esc(privacy)} 手机可长按图像保存。</p><a href="${url}" download="${esc(title)}.png">下载专题卡 PNG</a>`;
+ document.body.append(el);$('button',el).onclick=()=>el.close();el.onclose=()=>el.remove();el.showModal()
+}
+const looks=[
+ ['过街听雨','苔绿短风衣','燕麦直筒裤','柿红小方包','#486350','#DCCCB4','#A8452C','早春阵雨，坐地铁去开会。','短风衣盖到胯骨，裤脚停在鞋面上方，转车时少沾路上的水。','露出燕麦裤的直线，把红色留给贴身的小包。','长风衣也可以，扣上腰带，别让衣摆和宽裤一起往外撑。','jacket','pants'],
+ ['花市的白墙','杏仁开衫','豆青伞裙','野莓手袋','#DBC6A6','#78947A','#963A53','逛花市，要空出一只手拿花。','开衫的最后一颗扣子停在裙腰附近，走动时裙摆自己散开。','开衫和裙子都选低饱和，莓色用在手腕边的小包。','用直筒半裙代替伞裙，开衫松开最下方两颗扣子。','cardigan','skirt'],
+ ['新开的展览','靛蓝短外套','薄雾百褶裙','橘褐斜挎包','#284864','#CACBC0','#BB653F','春日下午的开幕酒会，想留一点活动余地。','外套肩线稍挺，内搭收在裙腰里，让褶裥从腰部顺直落下。','用深外套做画框，浅色裙子给挎包留出干净背景。','换成浅色阔裤，选垂感面料并保留露出的腰线。','jacket','pleats'],
+ ['沿河骑行','砂岩衬衫','墨松工装裤','芥末腰包','#C79575','#304E43','#D1A338','春日骑车去喝一杯咖啡。','上衣下摆塞进腰头，裤脚束起或卷窄。包带贴身，不垂在车侧。','暖棕靠近脸，墨松色压住下半身，小块明黄呼应上衣。','用直筒牛仔裤代替工装裤，出发前把裤脚收好。','shirt','cargo'],
+ ['空调房的午后','浅蓝衬衫','墨灰西裤','焦糖公文包','#A5C6D3','#3C4448','#A85C32','盛夏在办公室和街头之间往返。','宽松衬衫当轻外层，里面穿薄背心。袖口挽两道，手臂处留风。','蓝与灰在明暗上拉开距离，焦糖包替冷色添一点暖意。','换一件薄针织外搭，领口露出同色背心即可。','shirt','pants'],
+ ['沿海早市','柠檬短袖','海盐短裤','深海蓝提袋','#E7D477','#EFE6CF','#244F71','海边早市，阳光足，走路多。','箱形短袖略盖短裤腰头，裤腿留一点松量。薄帆布袋背在肩上。','大面积用两种浅色，最深的蓝留给提袋，走远也看得清轮廓。','换米白过膝裙，裙摆不要拖地。','tee','shorts'],
+ ['傍晚的露台','桑葚薄衫','玫瑰灰长裙','奶白手提包','#743B51','#B28F99','#F0E3CC','夏夜晚餐，在露台和室内之间换座。','轻薄上衣收进长裙，腰间不堆布。冷气强时加一件浅色披肩。','同色裙衫以材质区分，浅包借傍晚的光抬亮一小块。','用平纹薄棉替代有光泽的上衣，裙子保留细褶。','tee','pleats'],
+ ['慢车到站','鼠尾草短袖','水洗蓝长裤','姜黄斜挎包','#96AE99','#5B7894','#C89039','暑期短途坐车，背一只小包。','上衣下摆不束紧，薄长裤的腰头留出坐下的余量。','绿与蓝都带一点灰，姜黄只放在随手拿票的位置。','换成灰蓝工装短裤，把薄外套放在包里。','tee','pants'],
+ ['雨后的图书馆','驼色西装','海军蓝西裤','砖红长柄包','#AE7B4F','#273C55','#A34835','入秋第一场报告，结束后还要赶路。','西装敞开，内搭塞入高腰裤。裤子垂到鞋面，露一点皮鞋。','外套和包同属暖色，冷蓝长裤把两者隔开，层次会更清楚。','换成深蓝长裙，包改短柄，让重心靠近腰线。','jacket','pants'],
+ ['落叶野餐','砖橙卫衣','卡其工装裤','深褐帆布袋','#B45632','#B2A17A','#543A30','秋日草地聚会，坐下和起身都要方便。','选不过长的卫衣，裤管有余量，蹲下时膝盖还能活动。','先让橙色成为焦点，其他两色靠近泥土和落叶。','用橙色针织替代卫衣，裤侧大口袋可以省掉。','knit','cargo'],
+ ['月台等风','铅灰外套','雾蓝直筒裤','枯叶黄提包','#43474D','#7F9AA9','#CB9132','秋风里的通勤换乘，手上还有一本书。','高领薄衫外加短外套，直筒裤配低跟鞋。把常用物品留在外袋。','灰蓝连成一片，让一只琥珀色的包成为视线的落点。','外套换成同色开衫，内搭改为浅色圆领。','jacket','pants'],
+ ['老城唱片店','栗色开衫','香草长裙','墨绿小方包','#6B4434','#E0D0B0','#245644','深秋周末，逛唱片店再去看电影。','开衫缩短到腰，伞裙过膝。选不过大的包，翻唱片时不碰柜台。','厚重栗色靠近上半身，淡色裙装给绿色小包留出位置。','用米色阔腿裤代替伞裙，鞋子沿用深棕。','cardigan','skirt'],
+ ['晨会之前','松针长大衣','炭灰西裤','赤陶公文包','#25493B','#494A4A','#AE5439','冬天早上从室外走进会议室。','把衬衫和薄羊毛衫叠在大衣里，室内脱掉外套仍有完整层次。','深绿和炭灰收住轮廓，用一件赤陶色的小配件点亮下半身。','换成深绿短羽绒，内搭下摆不要比外套长太多。','coat','pants'],
+ ['雪后的面包房','奶油棉服','栗褐直筒裤','莓红提袋','#E9D6AE','#694636','#A32D49','冬日散步，拎一袋刚出炉的面包回家。','短棉服搭线条清楚的长裤，裤脚不盖住鞋跟，脚踝交给厚袜。','上浅下深，红色集中成一小块，让奶油色保持干净。','没有浅色棉服，就把浅色换到围巾，外套沿用深棕。','puffer','pants'],
+ ['剧场散场','深蓝长大衣','青铅百褶裙','旧金小包','#25344A','#698286','#B08A4F','冬夜看演出，室内有暖气，散场后要走一段路。','大衣长度接近裙摆，坐下前脱掉外层。内搭用薄而暖的针织。','从深蓝过渡到灰青，手边的暖金色不必再配同色大围巾。','用灰青阔腿裤换掉裙装，保留短靴和小包。','coat','pleats'],
+ ['厨房里的团圆','枣红针织','深橄榄长裤','燕麦小提包','#893536','#545839','#D6C39D','冬日回家吃饭，围着餐桌坐很久。','外衣挂在门边，针织袖口收紧，坐下时裤腰仍有余地。','用深橄榄衬托枣红，米色提包换成同色发带也成立。','想减少红色面积，可把枣红换到背心，里面叠米白长袖。','knit','pants']
+];
+const seasons=['春','夏','秋','冬'],scenes=['通勤','户外','赴约','日常'];
+const artBox=(data,key)=>{
+ const [title,t,b,bag,main,second,detail,brief,shape,hue,swap,top,bottom]=data;
+ const blouse=top==='shirt'||top==='jacket'||top==='coat',long=top==='coat',short=top==='tee',down=top==='puffer',cardigan=top==='cardigan',cargo=bottom==='cargo',crop=bottom==='shorts';
+ const skirt=['skirt','pleats'].includes(bottom);
+ const low=short?187:298,end=long?414:down?265:296;
+ return `<svg viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t+'、'+b+'、'+bag)}">
+ <defs><linearGradient id="silk${key}" x1="0" x2="1"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#000" stop-opacity=".13"/></linearGradient></defs>
+ <rect width="900" height="520" fill="#eee6d9"/>
+ <path d="M0 110H900M0 262H900M0 414H900M225 0V520M450 0V520M675 0V520" stroke="#a6906a" opacity=".16" stroke-dasharray="3 8"/>
+ <g stroke="#3d3025" stroke-width="2.2" stroke-linejoin="round" stroke-opacity=".45">
+ <g transform="translate(35 ${long?26:57}) rotate(-5 180 188)">
+ <path fill="${main}" d="M130 23L67 43 2 ${low-15}L53 ${low} 92 124 74 ${end} Q186 ${end+16} 298 ${end}L282 124 324 ${low} 371 ${low-15} 307 44 244 23Z"/>
+ <path d="M130 23L67 43 2 ${low-15}L53 ${low} 92 124 74 ${end} Q186 ${end+16} 298 ${end}L282 124 324 ${low} 371 ${low-15} 307 44 244 23Z" fill="url(#silk${key})"/>
+ <path d="M67 43L91 124M307 44L282 124M7 ${low-26}l50 16M317 ${low-10}l50-15M75 ${end-13}Q185 ${end+2} 297 ${end-13}" fill="none"/>
+ ${blouse||cardigan||down?`<path d="M132 23L186 ${down?67:144}L241 23Z" fill="#fff7e7"/><path d="M186 ${down?68:143}V${end}" fill="none"/>${Array.from({length:long?5:3},(_,i)=>`<circle cx="201" cy="${163+i*42}" r="4" fill="#f0dcaa"/>`).join('')}`:`<path d="M130 23q54 65 114 0Z" fill="#ede4d4"/><path d="M129 28q57 75 116 0" fill="none"/>`}
+ ${blouse?`<path fill="${main}" d="M132 16L186 145 110 90 132 72 104 56ZM242 16L186 145 261 90 240 72 269 56Z"/><path d="M92 202l65 5M217 207l65-5" stroke-width="6"/>`:''}
+ ${down?`<path d="M123 27Q184-18 248 27L223 71Q187 56 150 71Z" fill="${main}"/>${[98,144,190,236].map(y=>`<path d="M87 ${y}Q188 ${y+16} 282 ${y}" fill="none"/>`).join('')}`:''}
+ ${top==='knit'||cardigan?Array.from({length:19},(_,i)=>`<path d="M${95+i*10} 148v138" opacity=".27"/>`).join(''):''}
+ </g>
+ <g transform="translate(461 35) rotate(5 118 191)">
+ ${skirt?`<path fill="${second}" d="M42 15H192L252 380Q112 462-25 380Z"/><path d="M42 15H192L252 380Q112 462-25 380Z" fill="url(#silk${key})"/>
+ ${Array.from({length:bottom==='pleats'?12:5},(_,i)=>{const x=(i+1)/(bottom==='pleats'?13:6);return `<path d="M${42+150*x} 38L${-22+270*x} ${378+29*Math.sin(x*3.14)}" opacity=".62"/>`}).join('')}`:
+ `<path d="M27 17H204L239 ${crop?191:421} 136 ${crop?197:425} 114 136 89 ${crop?195:424} -12 ${crop?190:416}Z" fill="${second}"/>
+ <path d="M27 17H204L239 ${crop?191:421} 136 ${crop?197:425} 114 136 89 ${crop?195:424} -12 ${crop?190:416}Z" fill="url(#silk${key})"/>
+ <path d="M24 98Q55 95 70 42M164 42Q170 88 210 98M114 35V136M55 122L36 ${crop?182:406} M171 122L189 ${crop?184:406}" fill="none"/>
+ ${cargo?'<path d="M8 196H87V283H5ZM145 196H220L224 283H148Z" fill="none"/>':''}`}
+ <path d="M34 14H199L203 39H30Z" fill="${second}"/><circle cx="115" cy="25" r="4" fill="#ebdbbb"/>
+ </g>
+ <g transform="translate(690 268) rotate(-9 80 90)">
+ <path d="M37 95Q40-27 129 56Q143 78 139 120" stroke="${detail}" stroke-opacity="1" fill="none" stroke-width="14"/>
+ <path d="M16 84H156L180 193Q95 213 1 195Z" fill="${detail}"/>
+ <path d="M16 84H156L163 128Q86 144 9 127Z" fill="url(#silk${key})"/>
+ <rect x="81" y="116" width="22" height="23" rx="4" fill="#e8cc89"/>
+ </g></g>
+ <path d="M50 465h240" stroke="#8c785a" stroke-width="2"/><circle cx="52" cy="465" r="5" fill="${main}"/><circle cx="72" cy="465" r="5" fill="${second}"/><circle cx="92" cy="465" r="5" fill="${detail}"/>
+ </svg>`
+};
+let selected=0,aside=0,serial=0;
+function paint(d,idx){
+ const data=looks[idx];selected=idx;serial++;
+ const [title,top,bottom,bag,main,second,detail,brief,shape,hue,swap]=data;
+ const tab=Math.floor(idx/4),slot=idx%4;
+ d.innerHTML=`<header><h2>四季衣橱 · 16 套</h2><button data-fit-close>关闭</button></header>
+ <div class="season-inner"><nav aria-label="选季节">${seasons.map((s,i)=>`<button data-season="${i}" aria-pressed="${tab===i}">${s}</button>`).join('')}</nav>
+ <div class="look-scenes">${scenes.map((s,i)=>`<button data-scene="${i}" aria-pressed="${slot===i}">${s}</button>`).join('')}</div>
+ <div class="paper-look">${artBox(data,'inside')}<small>${seasons[tab]} · ${scenes[slot]}　/　${String(idx+1).padStart(2,'0')}</small></div>
+ <section class="season-sub"><h2>${title}</h2><p>${brief}</p></section>
+ <div class="swatch-line">${[main,second,detail].map((hex,k)=>`<div><i style="background:${hex}"></i><strong>${[top,bottom,bag][k]}</strong><small>${hex}</small></div>`).join('')}</div>
+ <div class="advice"><p><b>版型</b>${shape}</p><p><b>配色</b>${hue}</p><p><b>可替换</b>${swap}</p></div>
+ <p class="disclose">试搭只把三色放入当前草稿，单品与图案留作参考。不会自动改写七日计划或使用衣橱照片。</p>
+ <div class="fit-footer"><button type="button" data-style-stage>试穿这三色</button><button type="button" data-save-look>导出造型卡</button>
+ <button data-hz-apply="1" hidden type="button" data-colors="${main},${second},${detail}">仅套用三色</button></div>
+ <p role="status" data-fit-msg></p></div>`;
+ if(!d.open)d.showModal();d.scrollTop=0;
+}
+function add(){
+ const parent=$('.ws-info'),head=$('.weekstudio');
+ if(!parent||!head)return;
+ const current=Math.floor(((new Date().getMonth()+10)%12)/3)*4;
+ row(head,'wardrobe',`<button type="button" data-fit-enter><div class="fit-mini">${artBox(looks[current],'cover')}</div><span><small>春 · 夏 · 秋 · 冬</small><b>四季衣橱，16 套造型</b><em>选场合、看剪裁，试穿三色　↗</em></span></button>`,$('.ws-nav',head));
+ if(!$('.fit-studio',parent)){
+   const d=document.createElement('dialog');d.className='edition fit-studio';d.setAttribute('aria-label','四季造型集');parent.append(d);
+ }
+}
+async function card(d){
+ const id=++serial;
+ const i=selected,[title,top,bottom,bag,main,second,detail,brief,shape,hue,swap]=looks[i];
+ const picture=await image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artBox(looks[i],'print').replace('viewBox=', 'width="1800" height="1040" viewBox=')));
+ if(!d.open||id!==serial)return;
+ const {g,box,line,text,c,wrap}=art(),ink='#312e28',muted='#68583d';
+ box(0,0,1080,1440,'#faf6eb');text('今日穿搭签',65,79,43,ink,font,600);
+ text('四季衣橱   /   '+String(i+1).padStart(2,'0')+'　　'+seasons[Math.floor(i/4)]+' · '+scenes[i%4],1017,83,29,muted,body,400,'right');
+ line(64,137,1016,137,'#a08c67',1.5);
+ text(title,65,215,67,ink,font,600);text(brief,67,292,30,muted);
+ g.drawImage(picture,62,344,956,552);
+ [main,second,detail].forEach((color,n)=>{
+   const x=64+321*n;
+   box(x,939,307,37,color);text([top,bottom,bag][n],x,1027,31,ink,font,600);
+   text(color,x,1081,25,muted,'Georgia')
+ });
+ line(64,1124,1016,1124,'#c4b393');
+ text('版型',65,1187,27,muted,body,600);wrap(shape,168,1187,843,30,43,ink,2);
+ text('替换',65,1307,27,muted,body,600);wrap(swap,168,1307,844,30,43,ink,2);
+ preview(c,'四季衣橱-'+title,'这张造型卡是原创服装示意，不含个人衣物图片与日程。')
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=$('.fit-studio');
+ if(!d)return;
+ if(b.hasAttribute('data-fit-enter')){paint(d,selected);return}
+ if(!d.contains(b))return;
+ if(b.hasAttribute('data-fit-close'))d.close();
+ if(b.dataset.season!=null)paint(d,Number(b.dataset.season)*4+selected%4);
+ if(b.dataset.scene!=null)paint(d,Math.floor(selected/4)*4+Number(b.dataset.scene));
+ if(b.hasAttribute('data-save-look'))void card(d).catch(()=>{$('[data-fit-msg]',d).textContent='示意图未能载入，可先使用试搭。'});
+ if(b.hasAttribute('data-style-stage')){
+   const bridge=$('[data-hz-apply]',d),wanted=bridge.dataset.colors.split(',');
+   const undo=all('.ws-info button').find(el=>el.textContent.trim()==='撤销试搭');
+   if(undo&&!undo.disabled&&!confirm('当前试搭尚未保存。用这组颜色替换试搭草稿吗？'))return;
+   bridge.click();
+   requestAnimationFrame(()=>{
+     const now=all('.ws-info .ws-tones button').map(t=>t.getAttribute('aria-label')?.match(/#[\da-f]{6}/i)?.[0]?.toUpperCase());
+     if(wanted.join()===now.join()){
+        d.close();$('.ws-tones')?.scrollIntoView({block:'center'})
+     }else $('[data-fit-msg]',d).textContent='当前页面没有套用成功，原计划保持不变。';
+   })
+ }
+});
+watch(add);
+
+})();

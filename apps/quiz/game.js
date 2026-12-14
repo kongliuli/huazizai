@@ -16,7 +16,7 @@
     '这个答案有没有藏着一个想试很久的愿望？'
   ];
   const choices = ['A','B','C','D'];
-  const smart = [[0,3],[0,4,5],[1,2,8],[3,7,9]];
+  const smart = [[0,3],[0,4,5],[1,2,8],[3,7,9],[10,12],[11,13],[10,11,12]];
   const examples = [[0,0,2],[3,0,1],[4,0,3],[7,0,0],[9,1,1]];
   const photo = (caption='')=>`<figure class="cups"><img alt="桌上两杯咖啡，细细的红线将两只杯子相连" src="./cups.jpg" width="900" height="672">${caption?'<figcaption class="caption">'+caption+'</figcaption>':''}</figure>`;
   const escape = s=>String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -51,13 +51,13 @@
       <p>如果周六不用早起，我会赖床，还是去买一杯咖啡？先选好自己的答案，再把手机交给身边的人。</p>
       <div class="split">${primary('一起出题','setup')}${secondary('先试猜 5 题','trial')}</div></div></section>
       <section class="strip" aria-label="玩法">
-        <article><i>01</i><div><b>选话题</b><small>10 个主题任选</small></div></article>
+        <article><i>01</i><div><b>选话题</b><small>14 个主题任选</small></div></article>
         <article><i>02</i><div><b>我先答</b><small>答完遮住选择</small></div></article>
         <article><i>03</i><div><b>你来猜</b><small>一起翻看答案</small></div></article>
       </section>
       <details class="about"><summary>有哪些题？两个人怎么玩？</summary>
       <div class="questions-list">${topics.map(t=>'<span>'+t.name+'</span>').join('')}</div>
-      <p>一共 120 道日常情境题。两人轮流使用同一台设备，选两到三个主题，答 5、10 或 15 题。猜完后双方都能看到逐题选择，开始前先征得对方同意。</p>
+      <p>一共 168 道日常情境题。两人轮流使用同一台设备，选两到三个主题，答 5、10 或 15 题。猜完后双方都能看到逐题选择，开始前先征得对方同意。</p>
       <p>一个人也能先猜虚构朋友“小舟”的五道示例题。这里没有标准答案，猜中几道只代表这一局。</p></details>
       <p class="privacy">本页不收集姓名。刷新或结束本局后，选择会清空。</p>`;
   }
@@ -66,7 +66,7 @@
     return `<section class="narrow">
       <small class="stage-note">第一位 · 出题人</small><h1>先挑几件想聊的事</h1>
       <p>选 2 至 3 个主题，一局会均匀抽题。轮到你作答时还可以换掉不想答的题。</p>
-      <div class="fast">${smart.map((_,i)=>`<button data-do="preset" data-i="${i}">${['平常的一天','旅行出发前','恋爱日常','老友饭局'][i]}</button>`).join('')}</div>
+      <div class="fast">${smart.map((_,i)=>`<button data-do="preset" data-i="${i}">${['平常的一天','旅行出发前','恋爱日常','老友饭局','带耳机散步','在家做点东西','城市灵感日'][i]}</button>`).join('')}</div>
       <div class="legend"><h2>选话题</h2><small aria-live="polite">已选 ${n} / 3</small></div>
       <div class="picks">${topics.map((t,i)=>`<button class="topic" data-do="topic" data-i="${i}" aria-pressed="${game.themes.includes(i)}" ${n===3&&!game.themes.includes(i)?'disabled':''}>${t.name}<i aria-hidden="true">${game.themes.includes(i)?'✓':''}</i></button>`).join('')}</div>
       <div class="legend"><h2>这局玩几题？</h2><span class="label">两个人各答一次</span></div>
@@ -120,7 +120,7 @@
           <h3>${escape(row[0].replaceAll('对方',subject))}</h3>
           <div class="result-line"><span>${subject}选</span><strong class="actual">${choices[game.first[i]]}　${escape(row[1+game.first[i]])}</strong></div>
           <div class="result-line"><span>你的猜测</span><strong class="${match?'actual':'wrong'}">${choices[game.second[i]]}　${escape(row[1+game.second[i]])}</strong></div>
-          ${!match?'<p class="talk">'+(game.sample?'换成你的话，这道题会怎么选？':lines[t])+'</p>':''}
+          ${topics[t].talk?'<p class="talk">接着聊　'+escape(topics[t].talk[q])+'</p>':!match?'<p class="talk">'+(game.sample?'换成你的话，这道题会怎么选？':lines[t])+'</p>':''}
         </article>`;
       }).join('')||'<p class="empty">这一组没有题目。点「全部」回看整局。</p>'}</div>
       <button class="text" data-do="clear">结束本局并清空答案</button>

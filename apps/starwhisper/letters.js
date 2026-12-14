@@ -39,7 +39,10 @@ function decorate(row,n,read,store,active) {
  input.maxLength=240;input.rows=3;input.autocomplete='off';
  input.placeholder='现在再看，当初的想法有什么变化？';input.setAttribute('aria-label','给当时的自己写回信');
  feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
- editor.append(input,save,del);body.append(tip,view,btn,editor,feedback);row.append(body);
+ editor.append(input,save,del);
+ const guide=window.lifePaths.find(t=>t.name===n.topic);
+ const prompt=el('p',guide?guide.letter:'回过头看，这句话里你最想改哪一处？','reply-prompt');
+ body.append(tip,prompt,view,btn,editor,feedback);row.append(body);
  function paint(){
   row.dataset.filter=n.reply?'done':due(n)?'due':'waiting';
   const on=n.replyAt?' · '+new Date(n.replyAt).toLocaleDateString('zh-CN'):'';

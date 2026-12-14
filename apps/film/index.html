@@ -6,8 +6,8 @@
 <title>胶卷档案袋 · 留下这一年的光</title>
 <meta name="description" content="挑选四张、六张或九张照片，做一张属于你的年度档案。照片只在本机处理。">
 <link rel="stylesheet" href="style.css">
-<script src="scenes.js" defer></script><script src="editor.js" defer></script><script src="album.js" defer></script><script src="negative.js" defer></script><link rel="stylesheet" href="negative.css">
-<meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+<script src="scenes.js" defer></script><script src="stories.js" defer></script><script src="illustrations.js" defer></script><script src="editor.js" defer></script><script src="album.js" defer></script><script src="negative.js" defer></script><link rel="stylesheet" href="negative.css">
+<meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><script src="books.js" defer></script><link rel="stylesheet" href="books.css"><script defer src="../../selection.js"></script></head>
 <body>
 <header><h1><svg width="29" height="27" viewBox="0 0 29 27" fill="none" aria-hidden="true"><path fill="currentColor" d="M0 4Q0 1 3 1H12L15 5H26Q29 5 29 8V23Q29 26 26 26H3Q0 26 0 23Z"/><path d="M4 9H25M4 22H25" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path fill="#f4c269" d="M4 12H13V19H4ZM16 12H25V19H16Z"/></svg>胶卷档案袋</h1>
 <button id="save" class="solid"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1V12M4.5 7.5L9 12L13.5 7.5M2 12V16H16V12"/></svg>保存成图</button></header>
@@ -18,6 +18,11 @@
 <div class="caption"><span id="status" aria-live="polite">原创样片</span><span>轻点照片，裁切或换序</span></div>
 </section>
 <section class="options" aria-label="编辑档案">
+<button type="button" class="choose-film" id="pick-story"><span class="ticker"><canvas aria-hidden="true" width="94" height="94" id="mini-view"></canvas></span><span><small>六卷主题　/　含四格拍摄清单</small><strong id="theme-title">从一卷故事开始</strong></span><span aria-hidden="true">↗</span></button>
+<div id="story-use" hidden><div class="story-line"><b id="selected-story"></b><button id="undo-story" hidden>还原上一页</button></div>
+<label>本页标题<input id="story-heading" maxlength="10" placeholder="写一个短标题"></label>
+<button type="button" id="switch-end">换一句结语</button>
+<details><summary>四格拍摄清单</summary><ol id="shotlist"></ol></details></div>
 <div id="desk"><button id="reels" type="button">我的底片 <span id="reel-count">打开</span></button><button id="neg-store" type="button">保存草稿</button></div>
  <div class="book-bar"><button id="book" type="button">我的纪念册 <span id="bookcount">0 页</span></button><button id="addPage" type="button">＋ 收进这一页</button></div>
 <div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
@@ -35,6 +40,15 @@
 </section>
 </main>
 <input type="file" multiple accept="image/*" id="batch" hidden><input type="file" accept="image/*" id="single" hidden>
+<dialog id="story-library" aria-labelledby="libtitle">
+<div class="line"><h2 id="libtitle">挑一卷故事</h2><button id="story-close">关闭</button></div>
+<p class="note">样片是原创插画。套用后可以逐张换成自己的照片，或只借用题字与装帧。</p>
+<div id="story-list" aria-label="主题列表"></div>
+<section id="story-details"><div class="story-line"><h3 id="selected-title"></h3><span id="theme-meta"></span></div>
+<p id="intent"></p><ol id="trail"></ol><div id="end-opts" aria-label="挑选结语"></div></section>
+<div id="use-story"><button class="solid full" id="use-samples">用四张样片起稿</button><button id="use-design">保留照片，用标题和装帧</button></div>
+<p class="note">只改当前编辑页，原底片和纪念册不动。可还原到选择主题前的状态。</p>
+</dialog>
 <dialog id="drawer" aria-labelledby="drawer-title">
   <div class="line"><h2 id="drawer-title">我的底片</h2><button type="button" id="shut">回到暗房</button></div>
   <p class="note">只在当前浏览器保存。底片含这一页的照片、文字、顺序与裁切，不含整本纪念册。公用设备上请及时删除。</p>

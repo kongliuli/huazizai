@@ -162,3 +162,8 @@ a{text-decoration-color:var(--red)}
 }
 
 h1[tabindex="-1"]:focus{outline:none}
+
+ .picks .topic:nth-child(n+11){background-image:repeating-linear-gradient(132deg,transparent 0 6px,#c9954930 6px 7px);background-size:23px 23px;background-position:top right;background-repeat:no-repeat}
+ .picks .topic:nth-child(n+11):not([aria-pressed=true]){border-color:#b9846659;background-color:#fcf3df}
+ .fast button{padding-inline:5px}.talk{line-height:1.8}
+ @media(max-width:400px){.picks .topic{min-height:47px}.fast{gap:0 12px}}

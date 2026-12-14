@@ -27,7 +27,7 @@
   $('.clip').append(note);
  });
  document.querySelectorAll('.enlarge').forEach(button=>button.onclick=()=>{
-  video.pause();img.src=button.dataset.image;
+  video.pause();img.alt=button.querySelector("img").alt;img.src=button.dataset.image;
   box.showModal();
   box.scrollTop=0;box.scrollLeft=0;
  });

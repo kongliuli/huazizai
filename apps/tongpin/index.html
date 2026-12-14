@@ -130,7 +130,7 @@ button:hover{filter:brightness(.96)}
  #pact{max-height:32svh;width:100%;display:block;object-fit:contain;margin:10px auto}
  #promise .agreed{display:flex;align-items:center;gap:8px}#both-agree{accent-color:#194937;width:19px;height:19px;flex-shrink:0}
  #promise #safe-share{font-size:12px;margin:5px 0 0}#keep:disabled{opacity:.48;cursor:default}
- </style><link rel="stylesheet" href="rendezvous.css"></head>
+ </style><link rel="stylesheet" href="rendezvous.css"><script src="chapters.js"></script><link rel="stylesheet" href="chapters.css"><script defer src="../../selection.js"></script></head>
 <body data-scene="home">
 <main>
 <div class="art" aria-hidden="true"><div class="sign">两个人的晚间来信</div>
@@ -146,8 +146,8 @@ button:hover{filter:brightness(.96)}
  <div class="between"><h2 id="plan-title">写一张下次见面卡</h2><button data-do="close">关闭</button></div>
  <p id="inspiration"></p>
  <div class="prompts"><button id="suggest" type="button">换个灵感 ↻</button><button id="use-prompt">用这句</button></div>
- <label>第一位，想一起做什么？<input maxlength="18" id="first-wish" placeholder="例如，找一家有窗的书店"></label>
- <label>第二位，想再加点什么？<input maxlength="18" id="second-wish" placeholder="例如，一人挑一本书"></label>
+ <label>第一位，想一起做什么？<input maxlength="26" id="first-wish" placeholder="例如，找一家有窗的书店"></label>
+ <label>第二位，想再加点什么？<input maxlength="26" id="second-wish" placeholder="例如，一人挑一本书"></label>
  <label>什么时候碰面？<input maxlength="14" id="when" placeholder="下个有空的周末"></label>
  <canvas width="1080" height="1440" id="pact" aria-label="下次见面卡预览"></canvas>
  <p id="safe-share">只画上面三行，不带题目、答卷或分数。请避开敏感地点和联系方式。</p>
@@ -159,7 +159,7 @@ button:hover{filter:brightness(.96)}
 <dialog id="share"><h2>匿名纪念卡</h2><p>仅含主题和次数，不显示逐题选择或昵称。两人都同意后再分享。</p><canvas width="1080" height="1440" aria-label="纪念卡预览"></canvas><button data-do="download" class="primary">保存图片</button><button data-do="close" class="subtle">返回结果</button></dialog>
 <script>
 'use strict';
-const topics=[{"name":"慢慢靠近","intro":"刚认识，先从周末聊起。","questions":[["节奏","第一次约见，更喜欢什么安排？","提前订好店","见面再商量","先散一段步","下次见面前，各选一个想去的地方。"],["表达","很想再见一个人，会怎么开口？","直接发出邀请","转发有趣的去处","聊起上次的小事","说说你最容易读懂的邀请。"],["陪伴","下雨打乱行程，接下来想做什么？","去书店等雨停","找个窗边喝茶","一起改天再约","给下次见面留一个雨天选项。"],["边界","拍到好看的合照，想怎样留下它？","只留在手机","发给对方收藏","商量后再分享","一起约定哪些照片适合公开。"],["默契","分别时，最想听到哪一句？","路上小心","今天真开心","下次一起去吧","把你最喜欢听的那一句说给对方。"]]},{"name":"老友重逢","intro":"从熟悉的街角聊到今天。","questions":[["节奏","两个人都很忙，怎样保持联系最舒服？","周末打个电话","随时丢条消息","有空约顿饭","约一个没有回复压力的联络方式。"],["表达","好朋友讲起一次失误，会先做什么？","听完再说","分享相似经历","先问需要什么","用一句话问清对方此刻想要的支持。"],["陪伴","久别重逢，想怎么度过一个下午？","走从前的路","一起看场展","坐着聊到天黑","把上次没聊完的话题捡起来。"],["边界","朋友一直没回消息，通常会怎样？","晚点再问","等对方有空","另约一个时间","聊聊什么情况可以直接打电话。"],["默契","要留一份能珍藏多年的礼物，选什么？","洗一张旧照片","写一封短笺","重做一道老菜","各找一件能说出小故事的物件。"]]},{"name":"一起生活","intro":"把家里那些小事说开。","questions":[["节奏","难得两个人都休息，早上怎么过？","一起买早餐","各自睡到自然醒","出门走一圈","下次休息前先问问彼此需要多少睡眠。"],["表达","家里有件小事让人不舒服，该怎么说？","当场说清","写在便签上","等晚上闲下来聊","约一个都能认真听的时段。"],["陪伴","忙了一天的人刚进家门，在家的人怎么迎接最好？","递一杯水","先留一点安静","聊聊今天的事","试着问一句，现在想独处还是想聊聊？"],["边界","有朋友来家里做客，最在意什么？","事先打招呼","约好离开时间","留好私人角落","挑一条彼此都能接受的待客约定。"],["默契","想让家里多一点新鲜感，先做什么？","换一束花","做一道新菜","挪动一件家具","从一件十分钟能完成的小事开始。"]]},{"name":"旅途搭档","intro":"出发前，试试合拍的旅行节奏。","questions":[["节奏","旅行只剩半天空当，怎么安排？","只去一个地方","安排三处地标","跟着街景走","各说一个最不想错过的地方。"],["表达","逛累了，习惯怎么告诉同伴？","直接说歇一会儿","提议找家小店","先问对方累不累","给累了或饿了约定一个简单暗号。"],["陪伴","旅行路上，最想一起做什么？","互相拍照","品尝当地食物","并肩看风景","给双方各留一段自由选择的行程。"],["边界","两个人想逛不同的地方，怎么办？","先分开再碰头","一人选半天","另选共同兴趣","出门前商量好碰头的时间和地点。"],["默契","回家前，留下什么纪念？","车票和门票","录一段街头声音","寄一张明信片","交换一段只有你注意到的旅途细节。"]]}];
+const topics=window.postcardChapters;
 const modes=[
  {name:'选得一样吗',hint:'各答自己的，看有几题选到一起',sub:'你们会做同样的选择吗？',start:'第一位答三题，交给第二位回答同样的问题。两人答完，看哪些地方有共同偏好。'},
  {name:'你有多懂我',hint:'我先选，你来猜，然后可以换位',sub:'我会怎么选，你猜得到吗？',start:'第一位答自己的。第二位只猜第一位的选择。两个人可以反过来，再玩一局。'},
@@ -242,11 +242,22 @@ function home(){
  clearPlan();
  answers=[];showDemo=false;spot=0;sets=[];party=0;step=0;
  document.querySelector('#share canvas').width=1080;
- show('home','<div class="postcard"><div class="overline">三道题　·　两个人</div><h1>把手机递给身边的人</h1><p class="intro">先各自选，再一起看。想聊点什么？</p>'+nextLetter()+'<div class="modes">'+modes.map((m,i)=>'<button data-do="mode" data-value="'+i+'" class="mode '+(i===2?'hero':'')+'"><span class="glyph">'+icon(i)+'</span><span><strong>'+m.name+(i===2?'<em>互猜</em>':'')+'</strong><small>'+m.hint+'</small></span><span class="go">↗</span></button>').join('')+'</div><nav class="more-games"><a href="../quiz/">好友猜题 <small>5 至 15 题 ↗</small></a><a href="../pair/">异地同玩 <small>互发口令 ↗</small></a></nav><button class="preview" data-do="demo">一个人？看看示例结果</button></div>')
+ show('home','<div class="postcard"><div class="overline">三道题　·　两个人</div><h1>把手机递给身边的人</h1><p class="intro">先各自选，再一起看。想聊点什么？</p>'+nextLetter()+daily()+'<div class="modes">'+modes.map((m,i)=>'<button data-do="mode" data-value="'+i+'" class="mode '+(i===2?'hero':'')+'"><span class="glyph">'+icon(i)+'</span><span><strong>'+m.name+(i===2?'<em>互猜</em>':'')+'</strong><small>'+m.hint+'</small></span><span class="go">↗</span></button>').join('')+'</div><nav class="more-games"><a href="../quiz/">好友猜题 <small>5 至 15 题 ↗</small></a><a href="../pair/">异地同玩 <small>互发口令 ↗</small></a></nav><button class="preview" data-do="demo">一个人？看看示例结果</button></div>')
 }
+function daily(){
+ const d=new Date(),stamp=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+ const seed=stamp%topics.length,who=topics[seed],half=Math.floor(stamp/topics.length)%2;
+ return '<button class="today-post" data-do="mail" data-group="'+seed+'" data-route="'+half+'" style="--chapter:'+who.hue+'"><span class="postal-mark">'+who.mark+'</span><span><small>今日话题　/　互猜三题</small><strong>'+who.name+'</strong><em>'+who.questions[half*3][1]+'</em></span><span aria-hidden="true">↗</span></button>';
+}
+function focusText(r,alt){
+ const agree=r.same!==alt;
+ return r.q[agree?6:7];
+}
+function routeFlag(start){return String(sets.every((v,i)=>v===start+i))}
+
 function setup(m,preset){
  mode=m;answers=[];sets=preset?[...preset]:[0,1,2];spot=0;party=0;step=0;showDemo=false;
- show('setup','<div><div class="overline">'+label()+'</div><h1>'+modes[m].sub+'</h1><p class="intro">'+modes[m].start+'</p><h2 style="margin:25px 0 14px">选个话题</h2><div class="tags">'+topics.map((t,i)=>'<button data-do="topic" data-value="'+i+'" aria-pressed="'+(i===group)+'">'+t.name+'</button>').join('')+'</div><div class="explain"><h2>'+topics[group].intro+'</h2><p>第一题　'+pick(0)[1]+'</p><button class="subtle" data-do="swap">换一组三题</button></div><button class="primary" data-do="go">第一位，开始作答</button><button id="back" class="subtle" data-do="exit">重选玩法</button></div>')
+ show('setup','<div><div class="overline">'+label()+'</div><h1>'+modes[m].sub+'</h1><p class="intro">'+modes[m].start+'</p><h2 style="margin:25px 0 14px">选个话题</h2><div class="tags">'+topics.map((t,i)=>'<button data-do="topic" data-value="'+i+'" aria-pressed="'+(i===group)+'">'+t.name+'</button>').join('')+'</div><div style="--chapter:'+topics[group].hue+'" class="explain chapter-leaf"><small>'+topics[group].mark+'来信</small><h2>'+topics[group].intro+'</h2><p>第一题　'+pick(0)[1]+'</p><div class="routes"><button data-do="first" aria-pressed="'+routeFlag(0)+'">前篇 · 三题</button><button data-do="after" aria-pressed="'+routeFlag(3)+'">后篇 · 三题</button><button data-do="swap" aria-pressed="'+(routeFlag(0)==='false'&&routeFlag(3)==='false')+'">随机三题</button></div></div><button class="primary" data-do="go">第一位，开始作答</button><button id="back" class="subtle" data-do="exit">重选玩法</button></div>')
 }
 function start(){plannedTopic=null;
  clearPlan();
@@ -294,7 +305,7 @@ function result(){
  const {values,rows,focus}=scores(),r=focus[spot];
  const title=mode===2?'选得像吗？猜得准吗？':mode===1?'这一次，你猜中了几道？':'哪里想得一样？';
  const subtitle=mode===2?'第一栏看两人偏好。后两栏分别看各自猜中了几次。':mode===1?'只有第一位提供自己的答案，第二位负责猜。':'只比较两个人各自的偏好。';
- show('result','<section class="results"><div class="overline">'+(showDemo?'示例结果　/　':'本局揭晓　/　')+topics[group].name+'　·　'+label()+'</div><h1>'+title+'</h1><p class="intro">'+subtitle+'</p><div class="summary" style="--cols:'+values.length+'">'+values.map(([t,x])=>'<div class="score"><small>'+t+'</small><b>'+x+'</b><em>/ 3</em></div>').join('')+'</div><div class="callout"><div class="between"><span class="tag">聊聊这一题　'+(spot+1)+' / 3</span><button data-do="chat">换一题聊 ↻</button></div><h2>'+story(r)+'</h2><p class="story">'+r.q[1]+'</p>'+lines(r)+'<hr><strong>'+r.q[5]+'</strong></div><details><summary>查看三题的全部选择</summary><div class="details">'+rows.map((item,i)=>'<p><b>'+(i+1)+'　'+item.q[1]+'</b>'+lines(item)+story(item)+'</p>').join('')+'</div></details>'+(showDemo?'':reserveMarkup())+'<button class="ask-again" data-do="plan">写一张下次见面卡 <span>↗</span></button><div class="actions"><button class="primary" data-do="again">'+(showDemo?'亲自玩一局':mode===1?'换位再猜':'换三题再玩')+'</button><button class="ghost" data-do="share">匿名纪念卡</button></div><button class="subtle" data-do="exit">清空并返回首页</button></section>')
+ show('result','<section class="results"><div class="overline">'+(showDemo?'示例结果　/　':'本局揭晓　/　')+topics[group].name+'　·　'+label()+'</div><h1>'+title+'</h1><p class="intro">'+subtitle+'</p><div class="summary" style="--cols:'+values.length+'">'+values.map(([t,x])=>'<div class="score"><small>'+t+'</small><b>'+x+'</b><em>/ 3</em></div>').join('')+'</div><div class="callout"><div class="between"><span class="tag">聊聊这一题　'+(spot+1)+' / 3</span><button data-do="chat">换一题聊 ↻</button></div><h2>'+story(r)+'</h2><p class="story">'+r.q[1]+'</p>'+lines(r)+'<hr><strong>'+r.q[5]+'</strong><div class="conversation"><small>接着聊</small><p>'+focusText(r,false)+'</p><button data-do="reverse-q" aria-pressed="false">换个问法 ↻</button></div></div><details><summary>查看三题的全部选择</summary><div class="details">'+rows.map((item,i)=>'<p><b>'+(i+1)+'　'+item.q[1]+'</b>'+lines(item)+story(item)+'</p>').join('')+'</div></details>'+(showDemo?'':reserveMarkup())+'<button class="ask-again" data-do="plan">写一张下次见面卡 <span>↗</span></button><div class="actions"><button class="primary" data-do="again">'+(showDemo?'亲自玩一局':mode===1?'换位再猜':'换三题再玩')+'</button><button class="ghost" data-do="share">匿名纪念卡</button></div><button class="subtle" data-do="exit">清空并返回首页</button></section>')
 }
 function share(){
  const d=document.getElementById('share'),c=d.querySelector('canvas'),g=c.getContext('2d');
@@ -303,7 +314,7 @@ function share(){
  g.strokeStyle='#9f7c5b';g.lineWidth=2;g.strokeRect(54,54,972,1332);
  function line(t,y,sz,col='#164c43',ft='serif'){g.font='600 '+sz+'px '+ft;g.textAlign='center';g.fillStyle=col;g.fillText(t,540,y,890)}
  line('同 频　 /　'+label()+(showDemo?'　·　示例':''),188,42,'#894732');
- line(topics[group].name,355,108);line('两个人的三道题',435,40);
+ line(topics[group].name,355,108,topics[group].hue);line(topics[group].closing,435,38,topics[group].hue);
  g.beginPath();g.moveTo(112,510);g.lineTo(968,510);g.stroke();
  values.forEach(([t,n],i)=>line(t+'　　 '+n+' / 3',values.length===1?840:666+i*156,values.length===1?84:64,i===0?'#105046':'#923a2b'));
  line('下次见面，交换一个选择背后的故事。',1230,42);
@@ -327,11 +338,15 @@ document.addEventListener('click',e=>{
  case 'exit':b.closest('dialog')?.close();home();break
  case 'close':b.closest('dialog')?.close();break
  case 'topic':group=n;setup(mode);break
- case 'swap':changeDeck();app.querySelector('.explain p').textContent='第一题　'+pick(0)[1];break
+ case 'swap':changeDeck();setup(mode,sets);break
+ case 'first':setup(mode,[0,1,2]);break
+ case 'after':setup(mode,[3,4,5]);break
+ case 'mail':group=Number(b.dataset.group);setup(2,Number(b.dataset.route)?[3,4,5]:[0,1,2]);break
+ case 'reverse-q':{const el=b.closest('.conversation');const answer=el.querySelector('p');const open=b.getAttribute('aria-pressed')==='true';answer.textContent=focusText(scores().focus[spot],!open);b.setAttribute('aria-pressed',String(!open));b.textContent=open?'换个问法 ↻':'回到刚才的问题 ↻';break}
  case 'demo':showDemo=true;mode=2;group=1;sets=[0,1,2];spot=0;answers=[[0,1,2,0,1,1],[1,0,1,2,1,0]];result();break
  case 'go':start();break
  case 'pick':answers[party][step]=n;document.querySelectorAll('.tap').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)));app.querySelector('[data-do=next]').disabled=false;break
- case 'prev':if(step>0){step--;quiz()}else if(!party)setup(mode);break
+ case 'prev':if(step>0){step--;quiz()}else if(!party)setup(mode,sets);break
  case 'next':if(answers[party][step]===undefined)return;if(rhythm().last){party?result():pass()}else{step++;quiz()}break
  case 'second':party=1;step=0;quiz();break
  case 'chat':{
@@ -390,7 +405,7 @@ document.getElementById('suggest').onclick=()=>{seedIndex=(seedIndex+1)%3;prompt
 document.getElementById('use-prompt').onclick=()=>{
  const target=fields.find((f,i)=>i<2&&!f.value.trim());
  if(!target){promptLabel.textContent='想换一句？先清空其中一行。';return}
- target.value=Array.from(scores().focus[seedIndex].q[5]).slice(0,18).join('');paintPlan();target.focus();
+ target.value=Array.from(scores().focus[seedIndex].q[5]).slice(0,26).join('');paintPlan();target.focus();
 };
 for(const f of fields)f.oninput=paintPlan;
 both.onchange=()=>{keep.disabled=!both.checked||!fields[0].value.trim()||!fields[1].value.trim();document.getElementById('hold').disabled=keep.disabled};

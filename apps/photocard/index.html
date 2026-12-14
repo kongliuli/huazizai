@@ -181,7 +181,68 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 #card-ledger details summary{cursor:pointer;color:#153c43}
 @media(max-width:359px){#stage-1 .center-stage{padding:65px 6px 72px;gap:12px}.station-actions button{font-size:13px;padding:8px 11px}#stage-1 .layout-grid{width:min(75vw,40vh)}}
 @media(max-height:660px){.archive-scene{margin:16px auto 20px;width:min(74vw,37vh)}#stage-0 .cover-title{margin-top:16px}.mini-archive{padding:5px 3px}}
-</style></head>
+</style><style>.studio .vol-label{font:600 12px/1.4 Georgia,"Microsoft YaHei",sans-serif;color:#92603d;letter-spacing:.15em;display:block;margin-bottom:4px}
+.studio .vol-head{margin-bottom:14px}
+.studio .vol-head h3{font:600 25px/1.3 var(--fine-serif);letter-spacing:.025em;color:#203e35}
+.studio .vol-head small{font-size:13px;margin-left:6px;font-weight:400}
+.studio .vol-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio .vol-pick button{display:block;min-width:0;box-sizing:border-box;padding:9px 12px;min-height:52px;position:relative;text-align:left}
+.studio .vol-pick button[aria-pressed=true]{background:#fcf6e7;box-shadow:inset 0 0 0 2px #1e554c;color:#15463f}
+.studio .vol-pick button b,.studio .vol-pick button small{display:block}
+.studio .vol-pick b{font-weight:600;font-family:var(--fine-serif);font-size:16px}
+.studio .vol-pick small{font-size:11px;margin:0}
+.studio .vol-pick .chips{display:flex;gap:5px;margin-block:7px 2px}
+.studio .vol-pick .chips i{display:block;width:23%;height:8px;border-radius:2px}
+.studio .vol-hint{font-size:13px;line-height:1.6;margin:11px 0;color:#665843}
+.studio .vol-caption{font-size:14px;line-height:1.7;color:#514b3c;margin:8px auto}
+.studio .vol-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.studio .vol-select{font:600 13px system-ui}
+.studio .vol-check{display:flex;align-items:flex-start;gap:8px;margin-top:11px}
+.studio .vol-check input{flex:none;width:19px;height:19px;accent-color:#133e32;margin-top:1px}
+.studio .vol-thumb{width:100%;height:auto;max-height:26vh;object-fit:contain;display:block}
+.studio .vol-preview{display:grid;grid-template-columns:40% 1fr;gap:14px;align-items:center}
+.studio .vol-preview canvas{width:100%;border-radius:100%;box-shadow:0 0 0 4px #fdf8e8,0 0 0 5px #bb9c68}
+.studio .vol-preview strong{display:block;font:600 22px/1.3 var(--fine-serif)}
+.studio .vol-preview p{line-height:1.6;margin-block:6px 0}
+#stage-1 .mix-actions #open-folio{background:#1c5148;color:#fffae7;border-color:#1c5148}
+#stage-1 .mix-actions{gap:7px}
+#stage-1 .mix-actions button{padding-inline:13px}
+#lacquer-folio #folio-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:13px 0 7px}
+#lacquer-folio #folio-steps button{font:13px var(--fine-body);border-radius:7px;padding:8px 2px}
+#lacquer-folio .poem-box{border-left:3px solid #b08445;padding:5px 0 5px 11px;color:#784e33;font:600 16px/1.5 var(--fine-serif)}
+#lacquer-folio #folio-apply{flex:1.2}
+#lacquer-folio .vol-pick{margin-top:14px}
+#lacquer-folio .vol-pick button{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:8px 4px}
+#lacquer-folio .vol-pick .chips{justify-content:center;gap:1px}
+#lacquer-folio .vol-pick .chips i{width:20%}
+@media(max-width:360px){.studio .vol-pick{gap:7px}.studio .vol-head h3{font-size:22px}.studio .vol-pick b{font-size:15px}.studio footer button{padding-inline:8px}}
+@media(min-width:440px){#lacquer-folio .vol-pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#club-board{width:100%;max-height:27vh;object-fit:contain;background:#ede4d7;border-radius:8px}
+#club-options .coin-list{display:flex;gap:0;align-items:center;justify-content:flex-start;margin-top:5px}
+#club-options .coin-list canvas{border-radius:50%;width:25%;max-width:42px;height:auto;border:1px solid #fffcfc;box-shadow:0 2px 2px #7d444430}
+#club-options small{font-family:Georgia,serif;letter-spacing:.05em;font-size:10px}
+#club-options button{background:#fffcf2;border-color:#dfb9ac}
+#club-options button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #80393d;color:#733634}
+#stage-1 #open-club{width:100%;padding:10px 12px;background:#ffe9cb;color:#6a3940;border:1px solid #cb957b;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:15px;text-align:left}
+#stage-1 #open-club small{font-size:12px;color:#955b54}
+#badge-themes .primary{background:#75353f;border-color:#75353f}
+#back-original{background:#fffbef;border-radius:9px;padding:7px 15px;border:1px solid #d2aaa0;color:#72313b;font-size:13px;margin-top:7px}
+#return-mine{width:100%}
+#stage-1 #print-library{width:min(78vw,36vh,358px);background:#234953;color:#fff1d0;border-radius:8px;padding:0 15px;min-height:44px;margin-top:0;display:flex;align-items:center;justify-content:space-between;letter-spacing:.075em;cursor:pointer;border:0;font-size:15px}
+#stage-1 #print-library span{font-size:12px;letter-spacing:.01em;color:#e0d4bd}
+#card-themes .card-range{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 16px;margin:10px auto;border-radius:7px}
+#card-themes .card-range figure{margin:0;background:#f8f5ea;display:flex;align-items:center;justify-content:space-between;padding:7px;gap:5px}
+#card-themes .card-range canvas{width:74%;height:auto;display:block}
+#card-themes .card-range figcaption{writing-mode:vertical-rl;color:#122e38;font:600 13px var(--fine-serif);letter-spacing:.12em;padding-right:4px}
+#card-themes .vol-pick button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #234953}
+#card-themes #back-project{width:100%}
+#card-themes #print-verse{font-size:13px;line-height:1.65}
+#card-themes .vol-pick small{font-family:Georgia,serif}
+#card-themes #print-title{font:600 23px var(--fine-serif);color:#234953}
+#serial-desk .edition-row{margin:8px 0;display:flex;align-items:center;justify-content:center;gap:10px}
+#serial-desk .edition-row button{font-size:14px;min-height:37px}
+@media(max-height:670px){#stage-1 .center-stage{gap:9px;padding:62px 0 74px}#stage-1 .layout-grid{width:min(66vw,35vh)}#stage-1 #print-library{width:min(73vw,45vh);min-height:38px}}
+</style><script defer src="../../selection.js"></script></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -205,7 +266,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
     <section class="stage" id="stage-1">
       <div class="corner-brand"><h2 class="vertical-title">择一版式</h2><span class="tiny-seal">版</span></div>
       <div class="center-stage">
-        <div class="layout-grid" id="layout-grid"></div><div class="station-actions"><button id="sample-set">试做风景套卡</button><button id="card-shelf">我的小卡集</button></div>
+        <div class="layout-grid" id="layout-grid"></div><button id="print-library">插画套卡馆 <span>六套原画 ↗</span></button><div class="station-actions"><button id="sample-set">试做风景套卡</button><button id="card-shelf">我的小卡集</button></div>
       </div>
       <button type="button" class="next-fab" id="btn-to-s2" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
     </section>
@@ -231,7 +292,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 <div class="grid"><label>系列名称<input id="series" maxlength="12" value="一日光影"></label>
 <label>底纸<select id="stock"><option value="warm">奶油纸</option><option value="night">暗房蓝</option><option value="red">朱砂红</option></select></label></div>
 <label class="keep-privacy"><input id="consent-series" type="checkbox">保存四张缩略图和题字到这台设备</label>
- <div class="series-head"><button id="keep-series">收藏这套</button><button id="update-set" hidden>保存修改</button><button id="show-series">小卡集</button></div>
+ <div class="edition-row"><button id="swap-volume">换一套插画</button><button id="switch-set" hidden>返回上一套</button></div><div class="series-head"><button id="keep-series">收藏这套</button><button id="update-set" hidden>保存修改</button><button id="show-series">小卡集</button></div>
  <p id="keep-status" role="status"></p>
  <canvas id="series-preview" aria-label="四张小卡合页" width="1440" height="1920"></canvas>
 <div id="series-pick" role="group" aria-label="选中要编辑的小卡"><button data-id="0">01</button><button data-id="1">02</button><button data-id="2">03</button><button data-id="3">04</button></div>
@@ -252,6 +313,18 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
  <header class="studio-head"><h2>我的小卡集</h2><button class="close-studio" aria-label="关闭小卡集">×</button></header>
  <div class="inner"><p>最多保留 6 组。收藏时只存本机压缩副本和题字。清除浏览器存储会失去收藏，请另存成品。</p>
  <p role="status" id="collection-status"></p><div id="card-items" class="card-stack"></div></div></dialog>
- <script src="./app.js"></script>
+ <dialog class="studio" id="card-themes" aria-label="插画套卡馆">
+<header class="studio-head"><h2>插画套卡馆</h2><button class="close-studio" aria-label="关闭插画套卡馆">×</button></header>
+<div class="inner">
+<div class="vol-heading"><h3 id="print-title"></h3><span class="vol-label" id="print-n"></span></div>
+<div class="card-range" id="print-sheet"></div>
+<p class="vol-caption" id="print-verse"></p>
+<div class="vol-pick" id="print-themes"></div>
+<p>每套 4 张插画，可换照片、改题字、交换顺序与打印。切换前的套卡暂留在本页，退出前记得另存。</p>
+<button id="back-project" hidden>继续上一套</button></div>
+<footer><button id="apply-lettering">只借题字</button><button id="apply-series" class="primary">编辑整套</button></footer>
+</dialog>
+
+<script src="./app.js"></script>
 </body>
 </html>

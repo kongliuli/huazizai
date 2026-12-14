@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./cinema.css"><link rel="stylesheet" href="./exhibition.css"><script src="./water.js" defer></script><script src="./exhibition.js" defer></script>
 <script defer src="./site.js"></script>
 <script defer src="./cinema.js"></script>
-<link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./pocket/icon192.png"><link rel="stylesheet" href="./pocket/home.css"></head>
+<link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./pocket/icon192.png"><link rel="stylesheet" href="./pocket/home.css"><link rel="stylesheet" href="./volumes.css"></head>
 <body>
 <header class="wrap">
  <a class="logo" href="./"><img src="./icon.svg" width="38" height="38" alt="">化自在</a>
@@ -37,31 +37,31 @@
   <div class="pages"><button id="prev" aria-label="上一件作品">←</button><div id="steps" aria-label="推荐轮播"></div><button id="next" aria-label="下一件作品">→</button></div>
  </section>
  <section id="showroom" aria-labelledby="salon-title">
- <div class="rail-top"><h2 id="salon-title">成品展<sup>10</sup></h2><div class="rail-tools">
+ <div class="rail-top"><div class="salon-head"><h2 id="salon-title">成品展<sup>10</sup></h2><div class="view-tabs" aria-label="展示内容"><button aria-pressed="true" id="recent">本期新作</button><button id="classic" aria-pressed="false">往期精选</button></div></div><div class="rail-tools">
  <button class="all-samples" aria-controls="exhibits" aria-expanded="false">展开全部</button>
  <button class="arrow" id="earlier" aria-label="向前浏览成品">←</button><button class="arrow" id="later" aria-label="向后浏览成品">→</button></div></div>
- <div id="exhibits" tabindex="0" aria-label="十款作品的真实示例，可横向滑动"><article class="display" data-project="fan">
-   <button class="sample" data-large="./exhibit/fan.webp" aria-label="放大查看水拓漆扇成品"><img src="./exhibit/fan-small.webp" loading="lazy" alt="千山入梦" width="424" height="562"></button>
-   <h3>千山入梦</h3><a href="./products/fan/">水拓漆扇 · 看做法 ↗</a></article><article class="display" data-project="film">
-   <button class="sample" data-large="./exhibit/film.webp" aria-label="放大查看胶卷档案袋成品"><img src="./exhibit/film-small.webp" loading="lazy" alt="从海边到山间" width="424" height="562"></button>
-   <h3>从海边到山间</h3><a href="./products/film/">胶卷档案袋 · 看做法 ↗</a></article><article class="display" data-project="shijing">
-   <button class="sample" data-large="./exhibit/shijing.webp" aria-label="放大查看史镜成品"><img src="./exhibit/shijing-small.webp" loading="lazy" alt="王安石与特斯拉" width="424" height="562"></button>
-   <h3>王安石与特斯拉</h3><a href="./products/shijing/">史镜 · 看做法 ↗</a></article><article class="display" data-project="tongpin">
-   <button class="sample" data-large="./exhibit/tongpin.webp" aria-label="放大查看同频成品"><img src="./exhibit/tongpin-small.webp" loading="lazy" alt="下次见面，去书店" width="424" height="562"></button>
-   <h3>下次见面，去书店</h3><a href="./products/tongpin/">同频 · 看做法 ↗</a></article><article class="display" data-project="itabag">
-   <button class="sample" data-large="./exhibit/itabag.webp" aria-label="放大查看电子痛包成品"><img src="./exhibit/itabag-small.webp" loading="lazy" alt="我的痛包排布单" width="424" height="562"></button>
-   <h3>我的痛包排布单</h3><a href="./products/itabag/">电子痛包 · 看做法 ↗</a></article><article class="display" data-project="photocard">
-   <button class="sample" data-large="./exhibit/photocard.webp" aria-label="放大查看小卡工作室成品"><img src="./exhibit/photocard-small.webp" loading="lazy" alt="山海有约 · 四格套印" width="424" height="562"></button>
-   <h3>山海有约</h3><a href="./products/photocard/">小卡工作室 · 看做法 ↗</a></article><article class="display" data-project="wardrobe">
-   <button class="sample" data-large="./exhibit/wardrobe.webp" aria-label="放大查看今日穿搭签成品"><img src="./exhibit/wardrobe-small.webp" loading="lazy" alt="一周的配色手册" width="424" height="562"></button>
-   <h3>一周配色手册</h3><a href="./products/wardrobe/">今日穿搭签 · 看做法 ↗</a></article><article class="display" data-project="starwhisper">
-   <button class="sample" data-large="./exhibit/starwhisper.webp" aria-label="放大查看星语塔罗成品"><img src="./exhibit/starwhisper-small.webp" loading="lazy" alt="星星 · 正位" width="424" height="562"></button>
-   <h3>星星 · 正位</h3><a href="./products/starwhisper/">星语塔罗 · 看做法 ↗</a></article><article class="display" data-project="stars">
-   <button class="sample" data-large="./exhibit/stars.webp" aria-label="放大查看星星发牌了成品"><img src="./exhibit/stars-small.webp" loading="lazy" alt="让热茶店讲一句话" width="424" height="562"></button>
-   <h3>热茶店的行动签</h3><a href="./products/stars/">星星发牌了 · 看做法 ↗</a></article><article class="display" data-project="kline">
-   <button class="sample" data-large="./exhibit/kline.webp" aria-label="放大查看人生 K 线成品"><img src="./exhibit/kline-small.webp" loading="lazy" alt="2022 至 2031 · 十年回顾" width="424" height="562"></button>
-   <h3>十年回顾</h3><a href="./products/kline/">人生 K 线 · 看做法 ↗</a></article></div></section>
- <dialog id="artview"><button aria-label="关闭成品" autofocus>×</button><img alt=""><div><a class="see"></a><a class="play"></a></div></dialog>
+ <div id="exhibits" tabindex="0" aria-label="十款作品的真实示例，可横向滑动"><article class="display" data-project="fan" data-old="千山入梦" data-current="金桂夜航" data-cta="试做金桂夜航" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/fan.webp" aria-label="放大查看水拓漆扇作品导出示例"><img src="./exhibit/volumes/fan-small.webp" loading="lazy" alt="金桂夜航" width="424" height="562"></button>
+   <h3>金桂夜航</h3><a href="./products/fan/#volume">水拓漆扇 · 看做法 ↗</a></article><article class="display" data-project="film" data-old="从海边到山间" data-current="渡口以南" data-cta="打开渡口以南" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/film.webp" aria-label="放大查看胶卷档案袋作品导出示例"><img src="./exhibit/volumes/film-small.webp" loading="lazy" alt="渡口以南" width="424" height="562"></button>
+   <h3>渡口以南</h3><a href="./products/film/#volume">胶卷档案袋 · 看做法 ↗</a></article><article class="display" data-project="shijing" data-old="王安石与特斯拉" data-current="开篇先让谁出场？" data-cta="读这一组" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/shijing.webp" aria-label="放大查看史镜作品导出示例"><img src="./exhibit/volumes/shijing-small.webp" loading="lazy" alt="开篇先让谁出场？" width="424" height="562"></button>
+   <h3>开篇先让谁出场？</h3><a href="./products/shijing/#volume">史镜 · 看做法 ↗</a></article><article class="display" data-project="tongpin" data-old="下次见面，去书店" data-current="夜行电台" data-cta="来一局夜行电台" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/tongpin.webp" aria-label="放大查看同频作品导出示例"><img src="./exhibit/volumes/tongpin-small.webp" loading="lazy" alt="夜行电台" width="424" height="562"></button>
+   <h3>夜行电台</h3><a href="./products/tongpin/#volume">同频 · 看做法 ↗</a></article><article class="display" data-project="itabag" data-old="我的痛包排布单" data-current="行星剧场" data-cta="试摆行星剧场" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/itabag.webp" aria-label="放大查看电子痛包作品导出示例"><img src="./exhibit/volumes/itabag-small.webp" loading="lazy" alt="行星剧场" width="424" height="562"></button>
+   <h3>行星剧场</h3><a href="./products/itabag/#volume">电子痛包 · 看做法 ↗</a></article><article class="display" data-project="photocard" data-old="山海有约" data-current="晚风航线" data-cta="翻开晚风航线" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/photocard.webp" aria-label="放大查看小卡工作室作品导出示例"><img src="./exhibit/volumes/photocard-small.webp" loading="lazy" alt="晚风航线" width="424" height="562"></button>
+   <h3>晚风航线</h3><a href="./products/photocard/#volume">小卡工作室 · 看做法 ↗</a></article><article class="display" data-project="wardrobe" data-old="一周配色手册" data-current="晨会之前" data-cta="看冬季通勤" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/wardrobe.webp" aria-label="放大查看今日穿搭签作品导出示例"><img src="./exhibit/volumes/wardrobe-small.webp" loading="lazy" alt="晨会之前" width="424" height="562"></button>
+   <h3>晨会之前</h3><a href="./products/wardrobe/#volume">今日穿搭签 · 看做法 ↗</a></article><article class="display" data-project="starwhisper" data-old="星星 · 正位" data-current="下一笔从哪里开始？" data-cta="试一次创作提问" data-caption="产品页面示意">
+   <button class="sample" data-large="./exhibit/volumes/starwhisper.webp" aria-label="放大查看星语塔罗产品页面示意"><img src="./exhibit/volumes/starwhisper-small.webp" loading="lazy" alt="下一笔从哪里开始？" width="424" height="562"></button>
+   <h3>下一笔从哪里开始？</h3><a href="./products/starwhisper/#volume">星语塔罗 · 看做法 ↗</a></article><article class="display" data-project="stars" data-old="热茶店的行动签" data-current="白狗也在起跳" data-cta="翻开原画图鉴" data-caption="产品页面示意">
+   <button class="sample" data-large="./exhibit/volumes/stars.webp" aria-label="放大查看星星发牌了产品页面示意"><img src="./exhibit/volumes/stars-small.webp" loading="lazy" alt="白狗也在起跳" width="424" height="562"></button>
+   <h3>白狗也在起跳</h3><a href="./products/stars/#volume">星星发牌了 · 看做法 ↗</a></article><article class="display" data-project="kline" data-old="十年回顾" data-current="换过一次办法" data-cta="打开复盘练习" data-caption="作品导出示例">
+   <button class="sample" data-large="./exhibit/volumes/kline.webp" aria-label="放大查看人生 K 线作品导出示例"><img src="./exhibit/volumes/kline-small.webp" loading="lazy" alt="换过一次办法" width="424" height="562"></button>
+   <h3>换过一次办法</h3><a href="./products/kline/#volume">人生 K 线 · 看做法 ↗</a></article></div></section>
+ <dialog id="artview"><button aria-label="关闭成品" autofocus>×</button><img alt=""><p id="art-title"></p><div><a class="see"></a><a class="play"></a></div></dialog>
  <section id="cinema" aria-labelledby="theater-title">
   <div class="rail-top">
    <h2 id="theater-title">短片放映室<sup>12</sup></h2>

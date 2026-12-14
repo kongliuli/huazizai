@@ -1,0 +1,36 @@
+.life-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px auto 15px}
+.life-paths button{min-height:44px;padding:6px 1px;border:1px solid #abcec535;background:#b4d9cc06;border-radius:5px;color:#d1e4df;font:14px/1.4 sans-serif}
+.life-paths [aria-pressed=true]{background:#d2e5d9;border-color:#d2e5d9;color:#1b3735}
+.life-paths button:hover{border-color:#cfdca5}
+.life-intro{border-left:2px solid #a9ccbe;text-align:left;padding:12px 13px 3px;background:#a2d0ba12;color:#d7e8de;margin-bottom:14px}
+.life-intro p{margin:0;color:#f2e6cd;font-size:14px;line-height:1.75}
+#life-road{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}
+#life-road span{font:15px/1.55 SimSun,serif;color:#cfdece}
+#life-road span+span:before{content:"→";margin-right:10px;color:#85b7a8}
+.life-intro #use-question{padding:4px 0;font-size:14px;color:#f5d6a0;min-height:44px}
+.guided-read{margin:15px 0;padding:14px 16px;background:#24394285;border:1px solid #bad1bb40;border-radius:8px}
+#guide-name{color:#b6dacf;font:13px/1.5 sans-serif;letter-spacing:.07em}
+#guide-phase{color:#fbdfaa;font:600 19px/1.6 SimSun,serif;margin:4px 0 8px}
+#guide-story,#guide-next,#star-simple{font:15px/1.8 sans-serif;color:#e7ebe1;margin:0}
+#guide-next{padding-top:10px;color:#bcded0}
+#guide-next:before{content:"动手试试  /  ";color:#e3c28d}
+#star-reader .prompt-box small{font-size:13px}
+#star-reader #star-change{font-size:14px;padding-inline:4px}
+#star-reader #reflection-question{margin:3px 0}
+.reply-box .reply-prompt{font:15px/1.8 SimSun,serif;color:#f4dfb5;margin:6px 0 12px}
+@media(max-width:410px){
+ .life-paths button{font-size:13px}
+ .life-paths{margin-bottom:11px;gap:6px}
+ body .inscription-input{padding-right:39px}
+ .letter-desk .inscription-counter{padding:0 4px}
+ .guided-read{padding:10px 11px}
+ #guide-phase{font-size:18px}
+ #guide-story,#guide-next,#star-simple{font-size:14px}
+ #star-change{white-space:nowrap}
+ #star-reader .prompt-box small{font-size:12px}
+}
+
+.life-intro #use-question{background:none;border:0;text-decoration:underline;text-underline-offset:5px}
+.letter-desk .inscription-counter{font:12px/1.45 sans-serif!important;color:#38535a!important;background:transparent!important;bottom:50%!important;top:auto!important;transform:translateY(50%)!important;right:8px!important;opacity:1}
+body .letter-desk .inscription-input{padding-right:64px}
+@media(max-width:375px){body .letter-desk .inscription-input{padding-right:51px;font-size:14px}}

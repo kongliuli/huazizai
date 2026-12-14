@@ -1269,7 +1269,43 @@ body{background:#e5dfcf}
 .recipe-detail>label{flex:1;min-width:0}
 @media(max-width:359px){#stage-1 .pearl-row{padding:5px;gap:5px}#stage-1 .begonia-mini{display:none}#stage-1 .begonia-entry-btn{font-size:11px}#stage-6 .poster-buttons button{font-size:12px!important;padding-inline:9px!important}}
 @media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:6px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .mix-actions{bottom:calc(71px + var(--safe-bottom))}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{width:42px;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
-</style></head>
+</style><style>.studio .vol-label{font:600 12px/1.4 Georgia,"Microsoft YaHei",sans-serif;color:#92603d;letter-spacing:.15em;display:block;margin-bottom:4px}
+.studio .vol-head{margin-bottom:14px}
+.studio .vol-head h3{font:600 25px/1.3 var(--fine-serif);letter-spacing:.025em;color:#203e35}
+.studio .vol-head small{font-size:13px;margin-left:6px;font-weight:400}
+.studio .vol-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio .vol-pick button{display:block;min-width:0;box-sizing:border-box;padding:9px 12px;min-height:52px;position:relative;text-align:left}
+.studio .vol-pick button[aria-pressed=true]{background:#fcf6e7;box-shadow:inset 0 0 0 2px #1e554c;color:#15463f}
+.studio .vol-pick button b,.studio .vol-pick button small{display:block}
+.studio .vol-pick b{font-weight:600;font-family:var(--fine-serif);font-size:16px}
+.studio .vol-pick small{font-size:11px;margin:0}
+.studio .vol-pick .chips{display:flex;gap:5px;margin-block:7px 2px}
+.studio .vol-pick .chips i{display:block;width:23%;height:8px;border-radius:2px}
+.studio .vol-hint{font-size:13px;line-height:1.6;margin:11px 0;color:#665843}
+.studio .vol-caption{font-size:14px;line-height:1.7;color:#514b3c;margin:8px auto}
+.studio .vol-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.studio .vol-select{font:600 13px system-ui}
+.studio .vol-check{display:flex;align-items:flex-start;gap:8px;margin-top:11px}
+.studio .vol-check input{flex:none;width:19px;height:19px;accent-color:#133e32;margin-top:1px}
+.studio .vol-thumb{width:100%;height:auto;max-height:26vh;object-fit:contain;display:block}
+.studio .vol-preview{display:grid;grid-template-columns:40% 1fr;gap:14px;align-items:center}
+.studio .vol-preview canvas{width:100%;border-radius:100%;box-shadow:0 0 0 4px #fdf8e8,0 0 0 5px #bb9c68}
+.studio .vol-preview strong{display:block;font:600 22px/1.3 var(--fine-serif)}
+.studio .vol-preview p{line-height:1.6;margin-block:6px 0}
+#stage-1 .mix-actions #open-folio{background:#1c5148;color:#fffae7;border-color:#1c5148}
+#stage-1 .mix-actions{gap:7px}
+#stage-1 .mix-actions button{padding-inline:13px}
+#lacquer-folio #folio-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:13px 0 7px}
+#lacquer-folio #folio-steps button{font:13px var(--fine-body);border-radius:7px;padding:8px 2px}
+#lacquer-folio .poem-box{border-left:3px solid #b08445;padding:5px 0 5px 11px;color:#784e33;font:600 16px/1.5 var(--fine-serif)}
+#lacquer-folio #folio-apply{flex:1.2}
+#lacquer-folio .vol-pick{margin-top:14px}
+#lacquer-folio .vol-pick button{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:8px 4px}
+#lacquer-folio .vol-pick .chips{justify-content:center;gap:1px}
+#lacquer-folio .vol-pick .chips i{width:20%}
+@media(max-width:360px){.studio .vol-pick{gap:7px}.studio .vol-head h3{font-size:22px}.studio .vol-pick b{font-size:15px}.studio footer button{padding-inline:8px}}
+@media(min-width:440px){#lacquer-folio .vol-pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style><script defer src="../../selection.js"></script></head>
 <body>
   <div class="theater-root" id="app">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -1292,7 +1328,7 @@ body{background:#e5dfcf}
     <section class="stage is-active" id="stage-0" role="button" tabindex="0" aria-label="水拓漆扇，入水试色">
  <div class="fan-open"><div class="cover-kicker">MARBLING　 /　 01</div>
   <h1 class="cover-title">水拓漆扇<span>漆</span></h1>
-  <p class="cover-desc">点漆、旋扇，让水纹落在纸上。</p></div>
+  <p class="cover-desc">取一景入水，点漆成扇。</p></div>
  <div class="ink-hero"><canvas id="intro-canvas" width="960" height="830"></canvas></div>
  <div class="fan-legend"><span>石青</span><i></i><i></i><i></i><i></i><span>鎏金</span></div>
  <div class="cover-cta">入水试色 <i>→</i></div>
@@ -1337,7 +1373,7 @@ body{background:#e5dfcf}
         <div class="basin-gesture-hint" id="basin-hint">轻点或长按滴墨 · 滑动搅纹</div>
       </div>
 
-      <div class="mix-actions"><button id="golden-water">描金</button><button id="water-open">水纹谱 · 留样与续作</button></div><div class="step1-bottom-bar">
+      <div class="mix-actions"><button id="open-folio">八景漆谱</button><button id="golden-water">描金</button><button id="water-open">水纹谱</button></div><div class="step1-bottom-bar">
         <div class="pearl-row" id="pearl-row" role="radiogroup" aria-label="选择漆色"></div>
         <button type="button" class="begonia-entry-btn" id="btn-open-palette" aria-label="打开四叶海棠配色">
           <svg class="begonia-mini" id="begonia-mini-svg" viewBox="0 0 40 40" aria-hidden="true"></svg>
@@ -1639,6 +1675,20 @@ body{background:#e5dfcf}
 <footer><button id="ink-apply">用这把扇</button><button id="ink-all" class="primary">保存三件合页</button></footer>
 </dialog>
 
-  <script src="./app.js"></script>
+  <dialog id="lacquer-folio" class="studio" aria-label="八景漆谱">
+<header class="studio-head"><h2>八景漆谱</h2><button type="button" class="close-studio" aria-label="关闭八景漆谱">×</button></header>
+<div class="inner">
+<div class="vol-preview"><canvas id="folio-sample" width="240" height="240" aria-label="水纹步骤预览"></canvas><div>
+<span id="folio-edition" class="vol-label"></span><strong id="folio-name"></strong><p id="folio-tip"></p></div></div>
+<div id="folio-steps" role="group" aria-label="预览施漆步骤"></div>
+<div class="poem-box" id="folio-poem"></div>
+<label class="vol-check"><input type="checkbox" id="folio-labels">同时使用这份题款和印章</label>
+<p class="vol-hint">点任一步试看过程，按所选步数落漆。可继续手动推色、描金，或用「撤销」回到应用前的水纹。未勾选时保留现有题字。</p>
+<div class="vol-pick" id="folio-index" role="group" aria-label="八组漆色"></div>
+</div>
+<footer><button id="folio-edit">用这池水纹</button><button id="folio-apply" class="primary">取景入扇</button></footer>
+</dialog>
+
+<script src="./app.js"></script>
 </body>
 </html>

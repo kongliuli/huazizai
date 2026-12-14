@@ -1029,6 +1029,7 @@ const webOutput = (() => {
           <span class="begonia-poetic">${p.poetic}</span>
         `;
         card.addEventListener('click', () => {
+          if(idx>=basicCount){byId('palette-dialog').close();openFolio(idx-basicCount);return}
           state.paletteIndex = idx;
           state.activeColor = p.colors[0];
           state.title = p.name;
@@ -2246,7 +2247,7 @@ byId('ink-apply').onclick=()=>{
  desk.close();
 };
 const undos=[],redos=[];
-function waterSnapshot(){return {palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function waterSnapshot(){return {title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
  clearSeedQueue();fallingDrops.length=0;activeBlooms.length=0;stirAnimFrames=0;stirTrails.length=0;ripples.length=0;pointerState=null;
 }
@@ -2257,7 +2258,9 @@ function checkpoint(){
 function returnWater(from,to){
  if(!from.length)return;
  cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);
- state.paletteIndex=item.palette;state.activeColor=item.active;renderPaletteControls();basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
+ state.paletteIndex=item.palette;state.activeColor=item.active;
+  state.title=item.title;state.line1=item.line1;state.line2=item.line2;state.sealText=item.seal;
+  document.querySelector('[data-method="'+item.method+'"]').click();byId('card-'+item.shape).click();renderPaletteControls();basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
 }
 byId('water-undo').onclick=()=>returnWater(undos,redos);
 byId('water-redo').onclick=()=>returnWater(redos,undos);
@@ -2416,5 +2419,103 @@ byId('golden-water').onclick=()=>{
  }
  basinEngine.render();basinHint.classList.add('is-hidden');showToast('已沿水纹描金。想保留这一池，请打开水纹谱。');
 };
+
+
+const basicCount=PALETTES.length;
+const folios=[
+ ['月落潮生','沿着两列交错点蓝，拖出浪尖，最后以细线扫过月白。','275168 3f8c99 f5e4b6 0d344b','潮声到枕','月色过桥','潮','diagonal','folding','交错排滴','斜推浪尖','拢潮'],
+ ['柿染晚秋','浓柿红铺底，赭色围成双环，顺时针轻搅，让果实浮出来。','9a3621 e97437 f9c563 334d35','霜浓柿熟','灯暖归家','秋','rotate','round','落柿红','添枝叶','轻转'],
+ ['青花细雨','蓄一池瓷白，落大小青点。横向往返推开，看青花化成细雨。','f2ebd3 164c7a 92bbca 2b8296','烟雨入瓷','青山见白','青','zigzag','folding','铺瓷白','添青点','横梳'],
+ ['金桂夜航','先以靛色打底，沿弧线点碎金。自下而上推三道，留下灯影。','172638 375572 d5a04b f8d17d','一舟碎月','满袖桂香','夜','vertical','round','靛蓝夜','散碎金','推灯影'],
+ ['春涧桃雪','在浅绿水面点三丛桃花，留住花心，沿两侧慢慢拢起花瓣。','86ad9a eeb0af a4405c fff1ce','涧里桃花','枝头春雪','春','vertical','round','铺春涧','点桃花','拢花瓣'],
+ ['山茶红笺','用墨绿大滴压住纸边，胭红从中间落下，以牙白勾出花蕊。','164237 a52a39 ea7560 f1cd91','红笺未寄','山茶先开','笺','rotate','round','压墨绿','开红花','勾花蕊'],
+ ['风过麦田','铺开深浅两层麦黄，用整齐细滴做穗子，向右上推成风的方向。','897335 c99e43 f6d88b 3a655a','麦浪千叠','一径秋风','风','diagonal','folding','铺田垄','缀麦粒','顺风推'],
+ ['松烟鹤影','把浓墨与灰白交替落在一条斜线上，左右梳开，最后添一点朱砂。','21292d 99a6a0 f0e7d2 b4412b','松烟入墨','鹤影横江','鹤','zigzag','folding','铺松烟','梳羽纹','落朱砂']
+].map(([name,poetic,swatches,a,b,seal,dip,shape,...steps],i)=>({id:'view-'+i,name,poetic,colors:swatches.split(' ').map(c=>'#'+c),couplet:[a,b],seal,dip,shape,steps}));
+PALETTES.push(...folios);
+const library=byId('lacquer-folio'),folioPreview=new LacquerBasinEngine(byId('folio-sample'),240);
+let currentFolio=0,phase=2;
+function applyLayers(e,index,limit){
+ const c=folios[index].colors,D=(x,y,r,i)=>e.dropPigment(x*2.4,y*2.4,r*2.4,c[i],true),pull=(x,y,a,b,r=.19)=>e.swirlStroke(x*2.4,y*2.4,a*2.4,b*2.4,r,true);
+ const spin=angle=>e.vortexStir(angle,true);
+ e.clearWater();D(50,50,72,0);
+ const row=(y,start,step,count,r,col)=>{for(let j=0;j<count;j++)D(start+step*j,y+Math.sin(j*.87)*3,r,col)};
+ const ring=(x,y,r,n,radius,col,offset=0)=>{for(let j=0;j<n;j++){const v=offset+j*2*Math.PI/n;D(x+r*Math.cos(v),y+r*Math.sin(v),radius,col)}};
+ if(index===0){
+  for(let j=0;j<6;j++){D(18+j*12,30+(j%2)*14,15,j%2?1:3);D(23+j*13,64-8*(j%2),11,j%2?2:1)}
+  if(limit>0)for(let k=0;k<6;k++)pull(15+12*k,67,38+12*k,32,.23);
+  if(limit>1){row(48,9,12,8,3,2);for(let j=0;j<8;j++)pull(8+j*12,46,20+j*12,72,.15);spin(-1.27)}
+ }else if(index===1){
+  ring(54,56,29,8,16,1);ring(44,43,23,6,10,2,.26);D(55,52,13,1);
+  if(limit>0){ring(43,38,34,6,6,3);for(let j=1;j<6;j++)pull(13*j,21,18*j,7,.15)}
+  if(limit>1){spin(1.43);ring(53,58,20,7,3,2);D(58,39,4,3);spin(.46)}
+ }else if(index===2){
+  for(let i=0;i<4;i++)D(12+21*i,32+12*i,22,0);
+  if(limit>0)for(let i=0;i<5;i++){row(16+16*i,10+i%2*7,15,6,5+i%3,1);row(20+16*i,10+i%2*7,15,6,3,2)}
+  if(limit>1){for(let j=0;j<5;j++)for(let i=0;i<7;i++)pull(i*14+5,17+j*16,i*14+5+(j%2?-25:25),24+j*16,.16);spin(-.62)}
+ }else if(index===3){
+  D(43,36,28,1);D(44,39,23,0);D(64,76,29,1);D(64,76,24,0);
+  if(limit>0){ring(44,43,23,19,3.8,2,.13);ring(44,43,24,12,1.85,3);D(44,45,11,3);D(47,43,9,0);row(76,18,9,8,2.3,2)}
+  if(limit>1){for(let j=0;j<4;j++){pull(18+18*j,87,24+18*j,48,.17);pull(30+19*j,67,22+19*j,47,.12)}spin(.81)}
+ }else if(index===4){
+  D(26,43,15,3);D(72,52,19,3);
+  if(limit>0)for(const [x,y,r]of [[23,35,11],[61,27,10],[51,69,17],[78,48,8]]){ring(x,y,r*.84,5,r*.72,1);ring(x,y,r*.52,5,r*.37,2,.35);D(x,y,r*.4,3)}
+  if(limit>1){pull(28,45,44,38,.22);pull(74,68,54,47,.21);spin(-.91);ring(48,63,13,9,1.6,3)}
+ }else if(index===5){
+  ring(52,48,33,7,15,0);ring(52,48,26,7,9,2,.2);
+  if(limit>0){ring(50,49,28,9,11,1);ring(51,52,18,8,10,2,.3);ring(54,49,18,8,8,1,.64);D(50,50,11,1)}
+  if(limit>1){spin(1.37);ring(49,50,9,12,1.8,3);ring(47,47,5,6,1.5,2);D(50,50,2,3);spin(.56)}
+ }else if(index===6){
+  for(let j=0;j<4;j++)row(15+22*j,12,21,5,12,j%2?0:1);
+  if(limit>0){for(let j=0;j<8;j++)row(10+j*12,11+(j%2)*5,14,6,3.8,j%3?2:3)}
+  if(limit>1)for(let j=0;j<9;j++)for(let i=0;i<7;i++)pull(i*13+4,10+j*11,i*13+18,j*11-5,.11);
+ }else{
+  for(let i=0;i<15;i++)D(10+i*6,15+i*5,13, i%3);
+  if(limit>0){for(let j=0;j<9;j++){let u=12+j*9;pull(u,u,u-18,u+15,.19);pull(u,u,u+18,u-26,.19)}spin(.98)}
+  if(limit>1){D(61,32,6,3);D(30,62,3,3);pull(63,31,77,37,.12)}
+ }
+ e.flush()
+}
+function renderFolio(){
+ const f=folios[currentFolio];
+ byId('folio-edition').textContent='第 '+(currentFolio+1)+' 景 · '+DIP_METHODS[f.dip].label+'入水';
+ byId('folio-name').textContent=f.name;
+ byId('folio-tip').textContent=f.poetic;
+ byId('folio-poem').textContent=f.couplet.join('，')+'。　印「'+f.seal+'」';
+ const acts=byId('folio-steps');acts.replaceChildren();
+ f.steps.forEach((s,i)=>{
+  const b=control((i+1)+' '+s,()=>{phase=i;renderFolio()});
+  b.dataset.phase=i;b.setAttribute('aria-pressed',String(i===phase));acts.append(b)
+ });
+ byId('folio-index').querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',String(i===currentFolio)));
+ applyLayers(folioPreview,currentFolio,phase)
+}
+function openFolio(i=0){
+ currentFolio=i;phase=2;byId('folio-labels').checked=false;renderFolio();library.showModal();library.scrollTop=0
+}
+folios.forEach((f,i)=>{
+ const b=control('',()=>{currentFolio=i;phase=2;renderFolio();library.scrollTop=0});
+ b.dataset.folio=i;b.append(element('b',f.name));
+ const colors=element('span','','chips');
+ f.colors.forEach(hex=>{const swatch=document.createElement('i');swatch.style.backgroundColor=hex;colors.append(swatch)});
+ b.append(colors);byId('folio-index').append(b)
+});
+function acceptFolio(chooseShape){
+ const f=folios[currentFolio];
+ checkpoint();cancelWet();
+ basinEngine.pixels.set(folioPreview.pixels);basinEngine.dropCount=folioPreview.dropCount;basinEngine.usedColors=folioPreview.usedColors.slice();
+ state.paletteIndex=basicCount+currentFolio;state.activeColor=f.colors[2];
+ if(byId('folio-labels').checked){
+   state.title=f.name;[state.line1,state.line2]=f.couplet;state.sealText=f.seal;
+ }
+ renderPaletteControls();basinEngine.render();basinHint.classList.add('is-hidden');
+ document.querySelector('[data-method="'+f.dip+'"]').click();byId('card-'+f.shape).click();
+ library.close();spawnRipple(120,120,105);
+ if(chooseShape)goToStep(2);else showToast('已铺好「'+f.name+'」的第 '+(phase+1)+' 步，继续推色试试。')
+}
+byId('open-folio').onclick=()=>openFolio(Math.max(0,state.paletteIndex-basicCount));
+byId('folio-edit').onclick=()=>acceptFolio(false);
+byId('folio-apply').onclick=()=>acceptFolio(true);
+library.querySelector('.close-studio').onclick=()=>library.close();
 
 })();

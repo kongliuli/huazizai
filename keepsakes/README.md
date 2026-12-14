@@ -32,3 +32,4 @@
 家庭访谈提供五个年代共 15 个开场问题，选中具体记忆后可轮流追问人物、现场与想说的话。地点可选，随讲述人和正文写入接力文件。含地点的长故事可能超过旧版的 520 字校验，请双方使用新版。运行 python keepsakes/test_family_interview.py 验证双向接力。
 家庭纪念册从已保存故事中勾选收录内容，默认全选。导出静态 HTML，或从浏览器打印为 A4 PDF。讲述人、地点、家庭名会出现在文件里。运行 python keepsakes/test_memoir.py 需要 Playwright、Edge 和 PyMuPDF，验证离线导出、选择范围及跨页正文。
 年度总结支持编排电子年刊：可选择回答和照片，提供暖白手记与午夜画报两种版式，导出独立 HTML 或打印为 PDF。未勾选内容不会进入文件。运行 python keepsakes/test_annual.py 验证断网重开、图片选择和分页。
+宠物档案按本机浏览器保存，旧版记录会作为第一份档案保留。选择新档案时会移除临时照片和未加入的文字。运行 python keepsakes/test_profiles.py 验证旧存档、刷新和切换中的图片隔离。

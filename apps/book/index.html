@@ -321,7 +321,9 @@ Object.entries({bg,paper,ink,a}).forEach(([k,v])=>document.body.style.setPropert
 el('brand').textContent=brand
 el('intro').textContent=desc
 
-let state={date:'',years:{}                           ,name:'',items:[]            ,custom:[]            ,answers:Array(8).fill(''),notes:[]            ,year:2026}
+
+let photoRevision=0
+let state={pets:[]                                                              ,activePet:0,date:'',years:{}                           ,name:'',items:[]            ,custom:[]            ,answers:Array(8).fill(''),notes:[]            ,year:2026}
 try{Object.assign(state,JSON.parse(localStorage.getItem(kind+'-v1')||'{}'))}catch{}
 if(Y&&state.years[state.year])state.answers=state.years[state.year]
 let tab=0,query='',photos                   =[],step=0,lastTrigger                 =null
@@ -384,6 +386,7 @@ if(Y){
   state.year=+e.target.value
   state.answers=state.years[state.year]||Array(8).fill('')
   step=Math.max(0,state.answers.findIndex(x=>!x.trim()))
+  photoRevision++
   const had=photos.length>0;photos=[];showPics();draw()
   if(had)notify('已切换至 '+state.year+' 年，临时照片已清空。')
  }
@@ -402,9 +405,11 @@ if(Y||P){
  el('photo').onchange=async(e    )=>{
   const files=Array.from(e.target.files||[])          ;e.target.value=''
   if(!files.length)return
+  const revision=++photoRevision
   for(const f of files.slice(0,P?1:3-photos.length)){
    try{
     const im=await loadDownsampled(f)
+    if(revision!==photoRevision)return
     if(P)photos=[];photos.push(im)
    }catch{notify('无法读取这张照片，请换一张 JPG 或 PNG。')}
   }
@@ -458,8 +463,43 @@ function compare(){
  el('match').textContent=!v?'':!/^([0-9]{1,2}-){4}[0-9]{1,2}$/.test(v)||other.some(n=>n>20)?'请输入五个 0 到 20 的整数，用短横线分隔。':scores.map((n,i)=>groups[i][0]+' '+(n===other[i]?'一样多':(n>other[i]?'多':'少')+Math.abs(n-other[i])+' 道')).join(' · ')
 }
 
+function petSnapshot(){
+ return {name:state.name,date:state.date,items:[...state.items],custom:[...state.custom]}
+}
+function savePet(){
+ state.pets[state.activePet]=petSnapshot()
+ const select=el('pet-select')
+ state.pets.forEach((entry,i)=>{
+  const name=(i+1)+' · '+(entry.name.trim()||'未命名')+'（'+(entry.items.length+entry.custom.length)+' 枚）'
+  if(!select.options[i])select.add(new Option(name,String(i)))
+  else if(select.options[i].text!==name)select.options[i].text=name
+ })
+ select.value=String(state.activePet)
+}
+function switchPet(index       ){
+ const pet=state.pets[index]
+ if(!pet)return
+ photoRevision++
+ photos=[];showPics()
+ state.activePet=index
+ state.items=[...pet.items];state.custom=[...pet.custom]
+ el('nick').value=state.name=pet.name
+ el('date').value=state.date=pet.date
+ el('custom-pet').value=''
+ tab=0;draw()
+ notify('已切换至 '+(pet.name||'新档案')+'，照片仅在当前档案打开期间使用。')
+}
 if(P){
  feature.innerHTML='<div class="pet-bar"><div class="custom-achievement"><label for="custom-pet">专属爪印 · 最多 8 件，每件 24 字</label><div class="row"><input id="custom-pet" maxlength="24" placeholder="例如：一起看过流星"><button type="button" id="add-pet">加入图鉴</button></div><div id="custom-list" aria-live="polite"></div></div><label>相遇纪念日 <input type="date" id="date"></label><p id="days" aria-live="polite"></p></div>'
+ add('extra','<div class="row" style="width:100%"><select id="pet-select" aria-label="宠物档案" style="max-width:100%;min-width:0;flex:1"></select><button id="new-pet" type="button">＋ 新建档案</button></div><small>每只毛孩子独立保存。切换时清空临时照片和未加入的文字。</small>')
+ el('pet-select').onchange=()=>switchPet(Number(el('pet-select').value))
+ el('new-pet').onclick=()=>{
+  const empty=state.pets.findIndex(pet=>!pet.name.trim()&&!pet.date&&!pet.items.length&&!pet.custom.length)
+  if(empty===state.activePet){el('nick').focus();notify('当前是空白档案，直接填写名字即可。');return}
+  if(empty<0)state.pets.push({name:'',date:'',items:[],custom:[]})
+  switchPet(empty<0?state.pets.length-1:empty)
+  el('nick').focus()
+ }
  const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
  el('date').max=new Date(end).toISOString().slice(0,10);el('date').value=state.date
  el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
@@ -515,9 +555,10 @@ function renderCustomPet(){
   const row=document.createElement('div');row.className='custom-pet-row'
   const text=document.createElement('span');text.textContent='✦ '+item
   const remove=btn('移除',()=>{
+   const owner=state.activePet
    state.custom.splice(i,1);sync()
    notify('已移除这枚爪印。','撤销',()=>{
-    if(state.custom.length<8&&!state.custom.includes(item)){state.custom.splice(i,0,item);sync()}
+    if(owner===state.activePet&&state.custom.length<8&&!state.custom.includes(item)){state.custom.splice(i,0,item);sync()}
    })
   })
   row.append(text,remove);box.append(row)
@@ -525,7 +566,7 @@ function renderCustomPet(){
 }
 function sync(){
  if(F)compare()
- if(P){el('days').textContent=calcPetDays();renderCustomPet()}
+ if(P){savePet();el('days').textContent=calcPetDays();renderCustomPet()}
  if(B)refreshCue()
  if(Y){
   state.years[state.year]=state.answers

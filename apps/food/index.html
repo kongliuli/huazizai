@@ -835,13 +835,18 @@ function mountDinnerMatch(){
     const heading=document.createElement('h3')
     heading.textContent='都吃过 '+lists[0].length+' 道 · 合计尝过 '+(100-lists[3].length)+' 道'
     results.append(heading)
+    let index=0
     if(lists[3].length){
       const suggestion=document.createElement('p')
-      let index=0
       const show=()=>{suggestion.textContent='下次一起尝尝　'+lists[3][index]}
       show();results.append(suggestion)
       if(lists[3].length>1)results.append(btn('换一道',()=>{index=(index+1)%lists[3].length;show()}))
     }
+    const poster=btn('预览双人海报',()=>pairPoster(poster,lists[0],lists[3][index]),true)
+    poster.id='pair-poster'
+    const tip=document.createElement('p')
+    tip.textContent='海报只展示共同菜名和当前推荐，不显示菜单码或各自独有的菜。'
+    results.append(poster,tip)
     lists.forEach((dishes,i)=>{
       if(!dishes.length)return
       const group=document.createElement('details'),label=document.createElement('summary'),names=document.createElement('p')
@@ -856,6 +861,75 @@ function mountDinnerMatch(){
   refresh()
 }
 mountDinnerMatch()
+
+function pairPoster(trigger            ,shared         ,next        ){
+  const canvas=document.createElement('canvas')
+  canvas.width=1080
+  canvas.height=1440
+  const ctx=canvas.getContext('2d')
+  const red='#a33520',cream='#fff5de',dark='#37231c'
+  function label(text       ,x       ,y       ,size       ,color=dark,width=880){
+    ctx.fillStyle=color
+    ctx.font='bold '+size+'px "Microsoft Yahei", sans-serif'
+    ctx.fillText(text,x,y,width)
+  }
+  ctx.fillStyle=red
+  ctx.fillRect(0,0,1080,1440)
+  ctx.fillStyle=cream
+  ctx.fillRect(46,46,988,1348)
+  for(let i=0;i<27;i++){
+    ctx.fillStyle=red
+    for(const y of [46,1394]){
+      ctx.beginPath()
+      ctx.arc(72+36*i,y,10,0,2*Math.PI)
+      ctx.fill()
+    }
+  }
+  label('风味收集社    /    双人菜单',98,134,31,red)
+  label('我们都吃过',96,252,75)
+  label(shared.length+' 道',96,390,108,red,516)
+  if(coverImg){
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(808,263,151,0,2*Math.PI)
+    ctx.clip()
+    drawCoverSlice(ctx,coverImg,657,112,302,302)
+    ctx.restore()
+  }
+  ctx.strokeStyle=red
+  ctx.lineWidth=3
+  ctx.setLineDash([10,9])
+  for(const y of [455,1165]){
+    ctx.beginPath()
+    ctx.moveTo(95,y)
+    ctx.lineTo(985,y)
+    ctx.stroke()
+  }
+  if(!shared.length){
+    label('第一道共同的味道，',105,755,56)
+    label('等我们一起去发现。',105,840,56)
+  }else{
+    const cols=shared.length<=8?1:shared.length<=24?2:shared.length<=48?3:5
+    const rows=Math.ceil(shared.length/cols)
+    const gap=Math.min(80,640/rows)
+    const size=[0,48,38,31,0,24][cols]
+    shared.forEach((dish,i)=>label(dish,100+i%cols*(888/cols),
+      810+(Math.floor(i/cols)-(rows-1)/2)*gap+size*.35,size,i%2?dark:red,888/cols-14))
+  }
+  label(next?'下次一起尝尝':'百味收集纪念',100,1240,30,red)
+  label(next||(shared.length===100?'我们都尝过了这 100 道！':'我们合起来尝遍了 100 道！'),98,1340,61)
+  const url=canvas.toDataURL('image/png')
+  lastTrigger=trigger
+  el('story').replaceChildren()
+  el('dlg-status').textContent=''
+  $('dialog img').src=url
+  el('save').onclick=()=>{
+    download(url,'双人菜单海报.png')
+    el('dlg-status').textContent='已请求保存双人海报。'
+  }
+  dlg.showModal()
+  dlg.scrollTop=0
+}
 </script>
 </body>
 </html>

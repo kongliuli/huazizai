@@ -1,0 +1,17 @@
+# 生活纪念册
+
+从仓库根目录执行 node keepsakes/build.mjs（Node 26 已验证），用共享 TypeScript、内容表和 HTML 模板重建 apps 下的四个独立页面。运行 python keepsakes/test.py 需要 Python Playwright 和 Edge。测试使用临时浏览器与临时下载目录。
+
+## 2026-12-14 设计依据
+
+下面的产品描述来自官网。对应的体验取舍是本项目的设计假设，尚无真实转化数据。
+
+| 参考 | 用户如何参与 | 本版取舍与验证方向 |
+| --- | --- | --- |
+| [TasteAtlas](https://shop.tasteatlas.com/pages/about-us) | 从地方菜、食材和餐馆了解饮食文化 | 固定百道，统计五类数量。观察朋友能否独立交换口味码，数量相同无法推断吃过同一道菜。 |
+| [YearCompass](https://www.yearcompass.com/gb/) | 免费手册回顾过去、计划未来 | 8 题分别给出回忆提示，支持跳题与跨年回看。实测首次完成时间是否在三分钟内。 |
+| [11pets](https://www.11pets.com/en/feature) | 持续维护健康与喂食记录 | 纪念日选填，相遇当天算第一天，只呈现勾选的快乐经历。观察是否愿意添加照片。 |
+| [Storyworth](https://welcome.storyworth.com/what-is-storyworth) | 每周接收问题，故事与照片可汇编成书 | 让子女按年代现场提问，用接力文件异步补写。测试两位家人能否独立完成一次往返。 |
+| [Remento](https://www.remento.co/our-books) | 口述整理成书，扫码听原声 | 保留署名文字，海报不印家庭故事。原声授权、长期存储与实体交付另行验证。 |
+
+当前无后台、埋点或支付。文字和选择使用浏览器本地存储，换路径或浏览器不保证可迁移。照片在切换年度或刷新时释放。家庭接力文件为明文，只发给信任的家人。

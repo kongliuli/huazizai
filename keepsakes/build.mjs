@@ -31,6 +31,8 @@ for(const config of configs){
  const path='../apps/'+config[1]
  mkdirSync(path,{recursive:true})
  const extension=config[1]==='food'?'\n'+stripTypeScriptTypes(readFileSync('dinner.ts','utf8')):''
- const html=base.replaceAll('NAME',config[0]).replace('CODE',()=>code.replace('CONFIG',JSON.stringify(config))+extension)
+ // Local file URLs cannot safely share image pixels with an exportable canvas.
+ const cover='data:image/jpeg;base64,'+readFileSync('../exhibit/'+config[1]+'-small.jpg').toString('base64')
+ const html=base.replaceAll('NAME',config[0]).replace('CODE',()=>code.replace('CONFIG',JSON.stringify(config)).replace('COVER_DATA',JSON.stringify(cover))+extension)
  writeFileSync(path+'/index.html',html)
 }

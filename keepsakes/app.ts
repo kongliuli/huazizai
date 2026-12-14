@@ -36,7 +36,7 @@ function notify(msg:string,actionLabel?:string,actionFn?:()=>void){
 // 异步加载实景封面图用于实时海报装裱（离线或未加载时优雅降级）
 const preCover=new Image()
 preCover.onload=()=>{coverImg=preCover;renderPoster(el('preview-canvas'))}
-preCover.src='../../exhibit/'+kind+'-small.jpg'
+preCover.src=COVER_DATA
 
 async function loadDownsampled(file:File):Promise<HTMLImageElement>{
  const url=URL.createObjectURL(file)

@@ -44,6 +44,10 @@ function notify(msg:string,actionLabel?:string,actionFn?:()=>void){
  const t=el('toast');t.replaceChildren()
  if(!msg)return
  const span=document.createElement('span');span.textContent=msg;t.append(span)
+ const close=btn('关闭',()=>t.replaceChildren())
+ close.setAttribute('aria-label','关闭提示')
+ t.append(close)
+ if(!actionFn)setTimeout(()=>{if(t.contains(span))t.replaceChildren()},4000)
  if(actionLabel&&actionFn){
   const b=btn(actionLabel,()=>{actionFn();t.replaceChildren()})
   t.append(b)
@@ -53,6 +57,8 @@ function notify(msg:string,actionLabel?:string,actionFn?:()=>void){
 // 异步加载实景封面图用于实时海报装裱（离线或未加载时优雅降级）
 const preCover=new Image()
 preCover.onload=()=>{coverImg=preCover;renderPoster(el('preview-canvas'))}
+preCover.alt=''
+$('.intro-head').append(preCover)
 preCover.src=COVER_DATA
 
 async function loadDownsampled(file:File):Promise<HTMLImageElement>{
@@ -349,7 +355,7 @@ function draw(){
    tools.innerHTML='<small>没有找到匹配的风味，换个关键词试试。</small>'
   }else{
    const label=document.createElement('small')
-   label.textContent=query?'搜索结果共 '+items.length+' 项':'点选即可实时印到左侧海报'
+   label.textContent=query?'搜索结果共 '+items.length+' 项':'可多选，生成后预览'
    const toggleAll=btn('',()=>{
     const full=items.every(x=>state.items.includes(x))
     state.items=full?state.items.filter(x=>!items.includes(x)):[...new Set([...state.items,...items])]

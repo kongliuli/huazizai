@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script src="../../support.js"></script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>水拓漆扇 · 浮光入扇</title>
   <style>
     :root {
@@ -1148,7 +1149,7 @@
 <style>
  #comment-preview-text,#comment-text{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
  .stage.is-active .poster-preview-img,.stage.is-active #poster-img,.stage.is-active #card-img{-webkit-touch-callout:default!important;pointer-events:auto!important;user-select:auto!important;-webkit-user-select:auto!important}
- body:has(dialog[open]){overflow:hidden}
+ body.dialog-open{overflow:hidden}
  #share-dialog .dialog-inner{max-height:85vh;overflow:auto}
  #share-dialog button{min-height:42px}
  .web-status{display:block;min-height:20px;color:#695a4b;font-size:13px;text-align:center;line-height:1.6;margin-top:6px}
@@ -1193,7 +1194,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 .ink-launch{z-index:15;position:relative}
 #stage-5 .ink-launch{position:absolute;bottom:calc(var(--safe-bottom) + 110px)}
 #stage-6 .ink-launch{padding-inline:21px}
-#stage-6 .poster-preview-img{max-height:calc(100dvh - 218px - var(--safe-bottom) - var(--host-top) - var(--safe-top))}
+#stage-6 .poster-preview-img{max-height:calc(100vh - 218px - var(--safe-bottom) - var(--host-top) - var(--safe-top))}
 #stage-5 .showcase-wrap{padding-bottom:126px}
 #stage-5 #showcase-canvas{height:auto;width:min(90vw,55vh,440px);aspect-ratio:1}
 #stage-1 .top-right-tools{display:flex;align-items:start;gap:15px}
@@ -1201,6 +1202,73 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 #stage-1 .water-tools button{font:13px sans-serif;border:0;color:#175042;background:none;cursor:pointer;min-width:40px;height:28px}
 #stage-1 .water-tools button:disabled{opacity:.4}
 @media(max-height:650px){#stage-5 .ink-launch{bottom:calc(85px + var(--safe-bottom))}#stage-6 .step6-actions{gap:26px}}
+</style><style>:root{--fine-body:"Microsoft YaHei","PingFang SC",sans-serif;--fine-serif:"STSong","Songti SC","SimSun",serif}
+.stage:not(.is-active),.stage:not(.is-active) *{pointer-events:none!important}
+#stage-0{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:0;overflow:hidden;padding:calc(12px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));text-align:center}
+#stage-0 .cover-title{font:600 clamp(36px,min(11vw,6.5vh),58px)/1.22 var(--fine-serif);letter-spacing:.07em;margin:0}
+.cover-desc{font:14px/1.7 var(--fine-body);margin:13px auto 0}
+.cover-cta{font:600 15px/1.4 var(--fine-body);letter-spacing:.12em;display:flex;align-items:center;justify-content:center;gap:26px;margin:25px auto 0;padding:14px 32px;border-radius:35px;min-width:210px}
+.cover-cta i{font:24px/1 Georgia;letter-spacing:0}
+.cover-kicker{font:14px/1.35 Georgia,serif;letter-spacing:.25em}
+.art-source{display:none!important}
+.book-link{font-family:var(--fine-body);font-size:14px;min-height:40px;cursor:pointer;background:none;color:inherit;border:0}
+.studio .remove-record{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.studio .remove-record button{color:#774433;border:0;padding:6px 8px;font-size:13px;background:transparent}
+.studio .remove-record .dangerous{color:#973529;border:1px solid currentColor}
+.studio button{min-height:42px;word-break:normal}
+.studio img{display:block;max-width:100%;object-fit:cover}
+.studio p[role=status]{color:#225345;font-size:14px}
+.studio .list-line{display:flex;align-items:center;gap:12px}
+.studio .list-line b,.studio .list-line small{display:block;margin:0;overflow-wrap:anywhere}
+.studio .list-line>div{flex:1;min-width:0}
+.studio .list-line b{font:600 18px/1.55 var(--fine-serif)}
+.studio .list-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.studio article{padding:14px 0;border-bottom:1px dashed #b9ac93}
+.studio .rule{margin:13px 0;border:0;border-top:1px solid #a793674d}
+@media(max-height:670px){.cover-cta{margin-top:15px;padding:10px 24px}.cover-desc{margin-top:7px}.cover-kicker{font-size:12px}}
+@media(max-height:490px){#stage-0{overflow-y:auto;justify-content:flex-start;padding-block:12px}.stage.is-active{overflow-y:auto}.studio footer{position:static}}
+@media(prefers-reduced-motion:reduce){#stage-0 *,#stage-0{animation:none!important;transition:none!important}}
+
+body{background:#e5dfcf}
+#stage-0{background:radial-gradient(ellipse at 55% 44%,#fff9e9 0%,#f5edd9 58%,#e7dcc3);color:#153e37}
+#stage-0:before,#stage-0:after{content:"";position:absolute;pointer-events:none}
+#stage-0:before{inset:13px;border:1px solid #ae9d6d6e;outline:1px solid #b4a7784d;outline-offset:-5px}
+#stage-0:after{inset:0;background:repeating-linear-gradient(72deg,#886c4512 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.4}
+.fan-open .cover-kicker{color:#8d6736;font-size:12px}
+#stage-0 .cover-title{font-family:"STKaiti","KaiTi",var(--fine-serif);font-size:clamp(41px,13vw,63px);display:flex;align-items:center;line-height:1.3;gap:5px;margin:19px auto 0;letter-spacing:.08em;justify-content:center}
+.cover-title span{font:600 16px/25px "KaiTi",serif;width:25px;height:25px;border-radius:3px;color:#fdf3ce;background:#a64028;transform:rotate(6deg);letter-spacing:0}
+.fan-open .cover-desc{letter-spacing:.13em;color:#685638}
+.ink-hero{position:relative;width:min(110%,57vh);aspect-ratio:960/830;margin:16px auto 10px;flex:none}
+#stage-0 #intro-canvas{position:absolute;width:100%;height:100%;animation:floatFan 8s ease-in-out infinite}
+@keyframes floatFan{0%,100%{transform:translateY(0) rotate(-2deg)}55%{transform:translateY(-4px) rotate(1deg)}}
+.fan-legend{display:flex;align-items:center;gap:8px;color:#775427;font:14px var(--fine-serif);letter-spacing:.15em}
+.fan-legend i{width:16px;height:16px;border-radius:100%;background:#17473f;border:1px solid #4e503047;box-shadow:inset 0 2px 5px #ffffff3d}
+.fan-legend i+i{background:#2e7e72}.fan-legend i+i+i{background:#90ab99}.fan-legend i+i+i+i{background:#c99845}
+#stage-0 .cover-cta{color:#fff2d5;background:#164e43;box-shadow:0 8px 16px #073b3527}
+#stage-1 .step1-bottom-bar{bottom:calc(16px + var(--safe-bottom));left:13px;right:70px;gap:7px;align-items:center;justify-content:center}
+#stage-1 .pearl-row{padding:6px 7px;gap:clamp(6px,2vw,11px)}
+#stage-1 .pearl-row button{width:clamp(23px,6vw,28px);height:clamp(23px,6vw,28px)}
+#stage-1 .begonia-entry-btn{padding:5px 6px;gap:3px;flex-shrink:0}
+#stage-1 .begonia-entry-btn svg{width:25px;height:25px}
+#stage-1 .next-fab{right:13px;bottom:calc(13px + var(--safe-bottom));background:#17493e}
+#stage-1 .water-tools button{min-height:35px}
+#stage-1 .top-right-tools{right:16px;top:calc(16px + var(--safe-top));gap:7px}
+#stage-1 .top-right-tools .hairline-btn{flex-direction:row-reverse;width:68px;justify-content:flex-start;gap:6px;font-size:12px}
+#stage-1 .hairline-circle{width:32px;height:32px}
+#stage-1 .porcelain-basin{width:min(75vw,50vh,362px);height:min(75vw,50vh,362px);box-shadow:inset 7px 9px 17px #ffffffbf,inset -9px -10px 20px #86754940,0 19px 28px #46351b38}
+#stage-1 .basin-stage-wrap{padding-bottom:20px}
+#stage-1 .basin-gesture-hint{font-size:13px;letter-spacing:.09em;margin-top:19px;color:#685937}
+.mix-actions{position:absolute;bottom:calc(82px + var(--safe-bottom));left:0;right:0;display:flex;gap:11px;align-items:center;justify-content:center;z-index:10}
+.mix-actions button,#stage-6 #collect-fan{border:1px solid #b8a57f;border-radius:24px;color:#15493e;background:#fffbf0;padding:9px 16px;font-size:14px;min-height:40px}
+#stage-6 .poster-buttons{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:center}
+#stage-6 .poster-buttons .ink-launch{font-size:13px;padding:10px 12px}
+#stage-6 .poster-frame-wrap{flex:1}
+#stage-6 .step6-actions{gap:30px}
+.recipe-detail{display:flex;align-items:center;gap:15px;margin:6px 0 14px}
+.recipe-detail img,#recipe-list .list-line img{height:72px;width:72px;border-radius:50%;border:4px solid #fffaf0;box-shadow:0 2px 9px #66513029}
+.recipe-detail>label{flex:1;min-width:0}
+@media(max-width:359px){#stage-1 .pearl-row{padding:5px;gap:5px}#stage-1 .begonia-mini{display:none}#stage-1 .begonia-entry-btn{font-size:11px}#stage-6 .poster-buttons button{font-size:12px!important;padding-inline:9px!important}}
+@media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:6px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .mix-actions{bottom:calc(71px + var(--safe-bottom))}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{width:42px;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
 </style></head>
 <body>
   <div class="theater-root" id="app">
@@ -1221,15 +1289,15 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
     </svg>
 
     
-    <section class="stage is-active" id="stage-0" role="button" tabindex="0" aria-label="开屏情绪页">
-      <canvas id="intro-canvas"></canvas>
-      <div class="intro-brand">
-        <h1 class="intro-title">水拓漆扇</h1>
-        <span class="tiny-seal" aria-hidden="true">漆</span>
-      </div>
-      <div class="intro-subtitle">一池水纹 · 折扇、团扇和书签</div>
-      <div class="intro-hint">轻触屏幕开始</div>
-    </section>
+    <section class="stage is-active" id="stage-0" role="button" tabindex="0" aria-label="水拓漆扇，入水试色">
+ <div class="fan-open"><div class="cover-kicker">MARBLING　 /　 01</div>
+  <h1 class="cover-title">水拓漆扇<span>漆</span></h1>
+  <p class="cover-desc">点漆、旋扇，让水纹落在纸上。</p></div>
+ <div class="ink-hero"><canvas id="intro-canvas" width="960" height="830"></canvas></div>
+ <div class="fan-legend"><span>石青</span><i></i><i></i><i></i><i></i><span>鎏金</span></div>
+ <div class="cover-cta">入水试色 <i>→</i></div>
+</section>
+
 
     
     <section class="stage" id="stage-1" aria-label="瓷盆滴漆与选色">
@@ -1269,7 +1337,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
         <div class="basin-gesture-hint" id="basin-hint">轻点或长按滴墨 · 滑动搅纹</div>
       </div>
 
-      <div class="step1-bottom-bar">
+      <div class="mix-actions"><button id="golden-water">描金</button><button id="water-open">水纹谱 · 留样与续作</button></div><div class="step1-bottom-bar">
         <div class="pearl-row" id="pearl-row" role="radiogroup" aria-label="选择漆色"></div>
         <button type="button" class="begonia-entry-btn" id="btn-open-palette" aria-label="打开四叶海棠配色">
           <svg class="begonia-mini" id="begonia-mini-svg" viewBox="0 0 40 40" aria-hidden="true"></svg>
@@ -1419,7 +1487,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
         <img id="poster-preview-img" class="poster-preview-img" alt="水拓漆扇 3:4 装裱成品卡" />
       </div>
 
-      <button class="ink-launch hz-action">同纹做书签与团扇</button><div class="step6-actions">
+      <div class="poster-buttons"><button class="ink-launch hz-action">书签与团扇</button><button id="collect-fan">收入本机扇匣</button></div><div class="step6-actions">
         <button type="button" class="hairline-btn" id="btn-save-work" aria-label="下载作品">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
@@ -1545,7 +1613,12 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
     <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
   </div>
 
-<dialog class="studio" id="ink-studio" aria-label="一纹三作">
+<dialog class="studio" id="water-book" aria-label="水纹谱"><header class="studio-head"><h2>水纹谱</h2><button class="close-studio" aria-label="关闭水纹谱">×</button></header>
+  <div class="inner"><div class="recipe-detail"><img id="water-preview" alt="当前水面"><label>给这池水纹起名<input id="water-name" maxlength="18"></label></div>
+  <button class="primary" id="water-save">留存当前水面</button>
+  <p>保存此刻的漆纹、配色和名称，最多 8 份。只留在本机，不保存题款或成品图。</p>
+  <p role="status" id="recipe-status"></p><hr class="rule"><div id="recipe-list"></div></div></dialog>
+  <dialog class="studio" id="ink-studio" aria-label="一纹三作">
 <header class="studio-head"><h2>一纹三作</h2><button type="button" class="close-studio" aria-label="关闭一纹三作">×</button></header>
 <div class="inner">
 <p>同一池漆色，落在三种轮廓里。点选一件，单独调整取景。</p>

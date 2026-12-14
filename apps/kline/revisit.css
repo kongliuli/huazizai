@@ -1,0 +1,73 @@
+.book-mode{display:flex;align-items:center;gap:4px;margin-top:0}
+.book-mode>button[aria-pressed]{height:40px;background:transparent;border:none;border-bottom:2px solid transparent;letter-spacing:.04em}
+.book-mode>button[aria-pressed=true]{color:var(--accent-primary);font-weight:700;border-bottom-color:var(--accent-primary);background:var(--accent-soft)}
+.book-mode .local-file-open{margin-left:auto}
+#century-timeline{background-image:linear-gradient(90deg,var(--accent-soft),transparent 25%)!important;border-radius:0!important;box-shadow:0 7px 15px -15px #342314}
+#century-timeline .chart-heading{padding:5px 0 12px;border-bottom:1px solid var(--border-hairline)}
+#century-timeline .chart-heading h2{font-size:21px;font-family:Georgia,"Songti SC",serif}
+#century-timeline .chart-heading h2>span:last-child{display:inline-block;color:var(--accent-primary);font:600 15px Georgia,"Microsoft YaHei",sans-serif}
+#century-timeline .chart-heading [role=tablist]{padding:0}
+#century-timeline .chart-heading [role=tab]{border-radius:2px;min-height:42px}
+#century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button{border-radius:3px}
+#century-timeline .reading-head{align-items:center;padding:8px 9px 8px 12px;border-left:3px solid var(--accent-primary);background:var(--bg-surface-muted)}
+#century-timeline .reading-title b{font-size:40px}
+#century-timeline .reading-remark{max-width:35em}
+#century-timeline .year-numbers{gap:6px}
+#century-timeline .year-numbers strong{font-size:26px;letter-spacing:0}
+.personal-book{background-image:repeating-linear-gradient(90deg,var(--bg-surface-muted) 0 1px,transparent 1px 17px);background-size:9px 100%;background-position:left;background-repeat:no-repeat}
+.personal-book .personal-heading{padding:19px 21px 24px;background:var(--text-primary);color:var(--bg-surface);position:relative;isolation:isolate;overflow:hidden}
+.personal-book .personal-heading:after{content:'';z-index:-1;position:absolute;right:-17%;bottom:-40%;width:78%;height:150%;background:repeating-radial-gradient(ellipse 108px 56px at 50% 90%,transparent 0 7px,#d6b37341 7px 8px,transparent 8px 11px);transform:rotate(-28deg)}
+.personal-book .personal-heading p,.personal-book .personal-heading h1{color:var(--bg-surface)}
+.personal-book .personal-heading h1{font-size:clamp(22px,5vw,33px);line-height:1.65}
+.personal-book .personal-stat{padding:12px 0;border-block:1px solid var(--border-strong);margin-top:15px}
+.personal-book .memory-page{border-top:3px double var(--border-strong);background:var(--bg-surface-muted);position:relative}
+.personal-book .memory-page h3{font-size:25px}
+.personal-book .memory-page span{font-size:13px;color:var(--accent-primary)}
+.personal-book .review-choose,.personal-book .review-again{row-gap:8px}
+.personal-book .review-choose button,.personal-book .review-again button,.personal-book .past-list button{min-height:44px}
+.personal-book .review-pages{scroll-margin:80px 0}
+.personal-book .pair-shelf{margin:16px 0 20px;border-block:1px solid var(--border-strong);padding:13px 0 11px}
+.pair-header,.pair-actions,.pair-items>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pair-header h2{font:600 21px/1.5 Georgia,"Songti SC",serif;color:var(--text-primary)}
+.personal-book .pair-header p,.personal-book .pair-actions p{font-size:13px}
+.pair-shelf button{min-height:44px;justify-content:center}
+.pair-header button,.pair-items button{white-space:nowrap}
+.pair-actions{flex-wrap:wrap;margin:12px 0 4px;gap:6px}
+.pair-actions button{border:1px solid var(--border-strong);font-weight:500}
+.pair-actions button[data-hz-keep]{background:var(--accent-primary);color:var(--accent-on-primary);border-color:transparent}
+.personal-book .pair-note{font-size:12px;color:var(--text-muted);margin-top:8px}
+.pair-items>div{border-bottom:1px dotted var(--border-strong)}
+.pair-items>div button:first-child{font-size:14px}
+@media(max-width:520px){
+ #century-timeline .chart-heading{gap:6px;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:nowrap}
+ #century-timeline .chart-heading h2{font-size:18px}
+ #century-timeline .chart-heading h2>span:last-child{display:block;margin:3px 0 0;font-size:13px}
+ #century-timeline .reading-head{gap:5px}
+ #century-timeline .reading-title b{font-size:33px}
+ #century-timeline .year-numbers strong{font-size:25px}
+ .personal-book{padding:12px 12px 18px 16px}
+ .personal-book .personal-heading{padding:16px 14px}
+ .personal-book .personal-heading svg{display:none}
+ .personal-book .review-choose button{padding-inline:5px}
+ .personal-book .review-choose select{max-width:118px}
+ .personal-book .pair-header {gap:5px}
+ .personal-book .pair-header button{padding:0 5px}
+ .personal-book .pair-actions button{font-size:12px;padding:0 7px}
+ .pair-actions{justify-content:flex-start}
+}
+@media(max-width:600px){
+ #century-timeline .chart-heading{display:grid;grid-template-columns:minmax(0,1fr);row-gap:7px;padding:0 0 7px}
+ #century-timeline .chart-heading>div:nth-child(2){display:flex;gap:4px;flex-wrap:nowrap;justify-content:space-between}
+ #century-timeline .chart-heading>div:nth-child(2)>button{min-height:42px}
+ #century-timeline .chart-heading h2{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+ #century-timeline .chart-heading h2>span:last-child{white-space:nowrap;font-size:14px}
+ #century-timeline .chart-heading [role=tab]{min-height:40px}
+ #century-timeline .chart-heading + [role=group]{margin-top:8px}
+ .personal-book .review-choose select{max-width:148px}
+}
+@media(max-width:360px){
+ #century-timeline .chart-heading{padding-bottom:3px;row-gap:3px}
+ #century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button{min-height:41px}
+ #century-timeline .chart-heading>div:nth-child(2)>button{padding-inline:7px}
+ .personal-book .review-choose select{max-width:118px}
+}

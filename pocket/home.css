@@ -1,0 +1,17 @@
+#my-pocket{display:inline-flex;align-items:center;gap:7px;color:#194737}
+#my-pocket svg{flex-shrink:0}
+@media(max-width:900px){header nav{gap:15px}header nav #about{display:none}}
+@media(max-width:680px){header nav{gap:13px}#my-pocket{font-size:14px;gap:5px}header nav>a[href="#showroom"]{display:none}header nav #random{display:none}}
+@media(max-width:376px){header nav{gap:12px}#my-pocket,header nav>a[href="#cinema"]{font-size:13px}#my-pocket svg{display:none}.logo{font-size:21px}.logo img{width:26px}}
+@media(max-width:335px){header nav{gap:9px}.logo{gap:3px;font-size:20px;letter-spacing:0}}
+@supports not (height:100dvh){#player{max-height:94vh}#player .screen{width:min(48vh,45vw,545px)}#note{max-height:85vh}#artview{max-height:94vh}#artview img{max-height:77vh}}
+@media(max-width:710px) and (orientation:portrait){
+ @supports not (height:100dvh){#player .projection{width:min(94vw,50vh,475px)}#player .screen{width:100%;height:min(65vh,165vw)}}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+@media(max-width:680px){
+ #about{display:none}
+ #works .toolbar{position:relative}
+ #random-small{display:inline-flex!important;position:absolute;right:0;top:16px;align-items:center;gap:7px;padding:6px 9px;background:#eceade;border-radius:18px;font-size:13px}
+}

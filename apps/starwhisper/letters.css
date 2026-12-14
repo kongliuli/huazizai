@@ -1,0 +1,106 @@
+:root{--letter-mint:#b7d3c7;--letter-gold:#f5d6a0}
+body .celestial-backdrop{background:radial-gradient(ellipse at 33% 25%,#203c46,transparent 52%),linear-gradient(156deg,#0e1d2b,#0c1422 69%,#141523)}
+body .celestial-grid,body .celestial-aura{opacity:.17}
+body .theater-header{background:#0a1621da;border-bottom-color:#a6bcb733}
+body .theater-stage{max-width:1180px;padding-top:14px}
+body .altar-stage{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:1120px;gap:5%;min-height:calc(100vh - 128px);padding:16px 0;align-items:center}
+.night-window{position:relative;aspect-ratio:5/4;width:100%;margin:auto}
+.star-path,.whisper-arc{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.whisper-arc img{position:absolute;left:50%;top:50%;height:54%;width:auto;transform-origin:50% 100%;border:3px solid #efd29b;outline:1px solid #724e24;box-shadow:0 12px 28px #02060c80;border-radius:6px}
+.whisper-arc img:first-child{transform:translate(-83%,-43%) rotate(-19deg)}
+.whisper-arc img:nth-child(2){transform:translate(-17%,-43%) rotate(19deg)}
+.whisper-arc img:last-child{transform:translate(-50%,-54%) scale(1.12)}
+.letter-desk{max-width:480px;width:100%;margin:auto;min-width:0}
+.desk-date{display:block;color:var(--letter-mint);font:500 13px/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.16em}
+body .altar-title{margin:9px 0 6px;font-size:clamp(24px,2.5vw,35px);letter-spacing:.03em;color:#fff3d9}
+.desk-invite{font:14px/1.6 sans-serif;color:#c9d8d4;margin:0 auto 22px}
+body .inscription-stage{margin:0 auto 15px}
+body .inscription-input{height:58px;background:#f9f1df;color:#193842;caret-color:#6d3c1d;border-radius:5px;text-align:left;padding:10px 66px 10px 16px;font:16px/1.5 "SimSun",serif;-webkit-user-select:text;user-select:text}
+body .inscription-input::placeholder{color:#627374;opacity:1}
+body .inscription-counter{color:#496164;right:10px}
+body .inscription-glow-rule{display:none}
+body .whisper-constellation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto 18px}
+body .whisper-constellation .tag-btn{border:1px solid #9eccc938;min-height:43px;font:14px/1.25 sans-serif;color:#dae3dd;background:#d7f1e909;padding:6px 4px;border-radius:5px}
+body .whisper-constellation .tag-btn:hover,body .whisper-constellation .tag-btn.is-active{background:#42706354;color:#fff8d9}
+body .altar-controls-row{gap:12px}
+.letter-desk .altar-switchers-stack,.letter-desk .dial-switcher{width:100%;max-width:none}
+.letter-desk .dial-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:10px}
+.letter-desk .mode-option{min-width:0;width:auto;padding:9px 4px;border-radius:6px}
+.letter-desk #enter-spread-btn{width:100%;max-width:none;min-height:50px;background:#f4d5a0;color:#182635;border:0;border-radius:8px;box-shadow:none}
+.letter-links,.letter-prefs{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+.letter-links{margin-top:9px;border-bottom:1px solid #d3dac62e}
+.letter-links #open-ledger,.letter-links #altar-history-btn{min-height:45px;margin:0;color:#ffdfa5;text-decoration:none;font-size:15px}
+.letter-prefs .reading-privacy{margin:0;padding:0;font:13px/1.5 sans-serif;min-height:44px;color:#d3dddc}
+.letter-prefs input{vertical-align:middle}
+.letter-desk .reading-note{display:block;color:#a9bdbd;line-height:1.65;margin:7px 0 0}
+body #star-reader{background:#112533;border-color:#bed2bc52;max-width:680px}
+#star-reader .focus-star{grid-template-columns:30% minmax(0,1fr);gap:18px;padding-block:8px 15px}
+#star-reader .prompt-box{margin:9px 0;background:#f6ecd6;border-radius:6px;padding:9px 15px 15px}
+#star-reader .prompt-box p{font:600 18px/1.6 'SimSun',serif;color:#1e3a42}
+#star-reader .prompt-box small,#star-reader .prompt-box button{color:#315853}
+#star-reader .single-nav button{background:#162c39}
+#star-reader .single-nav [aria-pressed=true]{background:#e9d2aa;color:#102b34}
+#star-reader textarea,.sky-box .reply-input{background:#0a1722;font-size:16px}
+#star-reader .reply-due{display:flex;align-items:center;justify-content:space-between;color:#e7dbb9;margin:10px 0 6px;font-size:14px}
+#reply-days{background:#193046;min-height:44px;min-width:111px;border:1px solid #b1bca657;border-radius:8px;color:#fff8e2;padding:5px;font:15px sans-serif}
+#star-reader .reply-hint{font-size:12px;color:#c0cfce;line-height:1.65;margin-bottom:12px}
+body button{touch-action:manipulation}
+body .history-icon-btn,#sky-ledger button,#star-reader button{min-height:44px}
+body dialog.sky-box{max-height:88vh;max-height:88dvh;overscroll-behavior:contain;position:fixed;overflow:auto;margin:auto}
+#sky-ledger{width:min(94vw,540px)}
+#ledger-cards article{grid-template-columns:65px minmax(0,1fr)}
+#ledger-cards article[hidden],#ledger-cards [hidden]{display:none!important}
+#ledger-cards article img{width:65px}
+#ledger-cards .reply-box{grid-column:1/-1;border-left:2px solid #8dbdad;background:#1d3041;padding:11px 14px 7px}
+.reply-box .reply-state{color:#bcd9ce}
+.reply-box .reply-view{white-space:pre-wrap;overflow-wrap:anywhere}
+.reply-box button{padding-inline:3px}
+.reply-box .reply-save{color:#a9ecd6;font-weight:600}
+.reply-box .reply-delete{margin-left:12px}
+.reply-box .reply-feedback{font-size:13px;color:#f0d69c}
+.reply-input{font:16px/1.6 sans-serif;display:block;border:1px solid #556c7a;color:#f2ede3;padding:8px;width:100%;min-height:90px;resize:vertical;border-radius:6px;-webkit-user-select:text;user-select:text}
+.ledger-filter{display:flex;justify-content:space-between;gap:3px;border-block:1px solid #d5dbcd44}
+.ledger-filter button{font-size:13px;padding:4px 6px;color:#cdc8ba;border-bottom:2px solid transparent}
+.ledger-filter [aria-pressed=true]{color:#f5d6a0;border-bottom-color:currentColor}
+@media(max-width:830px){
+ body .altar-stage{display:block;min-height:0;padding:0}
+ body .theater-stage{padding:5px 16px 34px}
+ .night-window{width:clamp(168px,28vh,261px);max-width:86%;margin-bottom:0}
+ .whisper-arc img{border-width:2px;border-radius:3px}
+ .desk-date{font-size:12px;letter-spacing:.1em}
+ .desk-invite{margin-bottom:14px;font-size:13px}
+ body .altar-title{margin:4px 0}
+ body .inscription-input{height:48px;font-size:16px;padding:8px 12px}
+ body .inscription-stage{margin-bottom:10px}
+ .letter-desk .inscription-counter{background:#f9f1df;font-size:11px;bottom:0;top:auto;transform:none}
+ body .whisper-constellation{margin-bottom:12px}
+ body .whisper-constellation .tag-btn{font-size:13px}
+ .letter-desk .dial-switcher{padding:4px}
+ .letter-desk .mode-option{padding:7px 2px}
+ .letter-desk .mode-sub{font-size:12px}
+ .letter-desk .mode-title{font-size:14px}
+ .letter-links{margin-top:5px}
+ .letter-prefs{gap:10px}
+ #star-reader .focus-star{gap:11px}
+ #star-reader .prompt-box p{font-size:16px}
+}
+@media(max-width:360px){
+ body .theater-stage{padding-inline:11px}
+ .night-window{width:162px}
+ .letter-prefs .reading-privacy{font-size:12px}
+ .letter-desk .mode-title{font-size:13px}
+ body .inscription-input{font-size:15px}
+ #star-reader .one-star{padding:10px}
+ #star-reader .single-row button{font-size:13px;padding-inline:11px}
+ #star-reader #star-name{font-size:19px}
+ #sky-ledger{padding:12px}
+ #ledger-cards article{gap:9px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+body .history-icon-btn{min-width:44px}
+.letter-desk .mode-option:not(.is-active) .mode-sub{color:#b9b6b1}
+.letter-desk .mode-option[aria-checked=true] .mode-sub{color:#eed099}
+#star-reader .single-top button,#star-reader summary{min-height:44px}
+#star-reader summary{line-height:44px}
+#sky-ledger .sky-close{min-width:44px}

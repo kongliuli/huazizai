@@ -975,7 +975,7 @@ function windowDiagram(c,p,bounds,forExport=false){
   const {w,h,m,g,d,n,cols,rows,cap}=p,{x,y,width,height}=bounds;
   const k=Math.min(width/w,height/h);const bw=w*k,bh=h*k,x0=x+(width-bw)/2,y0=y+(height-bh)/2;
   c.save();
-  c.fillStyle='#fffaf3';c.strokeStyle='#b6897e';c.lineWidth=3;c.beginPath();c.roundRect(x0,y0,bw,bh,16);c.fill();c.stroke();
+  c.fillStyle='#fffaf3';c.strokeStyle='#b6897e';c.lineWidth=3;roundRectPath(c,x0,y0,bw,bh,16);c.fill();c.stroke();
   c.strokeStyle='#ae8178';c.lineWidth=1.8;c.setLineDash([9,7]);c.strokeRect(x0+m*k,y0+m*k,bw-2*m*k,bh-2*m*k);c.setLineDash([]);
   c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia';c.fillStyle='#764645';c.fillText(w+' mm',x0+bw/2,y0-25);
   c.save();c.translate(x0-30,y0+bh/2);c.rotate(-Math.PI/2);c.fillText(h+' mm',0,0);c.restore();
@@ -1019,7 +1019,7 @@ planner.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{$('win-d').value
 document.querySelectorAll('.plan-open').forEach(e=>e.onclick=()=>{paintPlan();planner.showModal();planner.scrollTop=0});
 planner.querySelector('.close-studio').onclick=$('preview-arrangement').onclick=()=>planner.close();
 $('export-plan').onclick=()=>{
- const p=paintPlan();if(!p)return;
+ const p=paintPlan();if(!p)return;let fees;try{fees=extraCost()}catch(e){$('plan-error').textContent=e.message;return}
  const out=document.createElement('canvas');out.width=1440;out.height=1920;
  const c=out.getContext('2d');const bg=c.createLinearGradient(0,0,1250,1920);bg.addColorStop(0,'#fbf3e7');bg.addColorStop(1,'#f1d9d6');c.fillStyle=bg;c.fillRect(0,0,1440,1920);
  c.strokeStyle='#c39185';c.lineWidth=2;c.strokeRect(49,49,1342,1822);
@@ -1029,8 +1029,141 @@ $('export-plan').onclick=()=>{
  windowDiagram(c,p,{x:160,y:512,width:1166,height:872},true);
  c.font='bold 73px "SimSun",serif';c.fillStyle='#492633';c.fillText($('max-count').textContent,108,1535,1214);
  c.font='50px "Microsoft YaHei",sans-serif';c.fillStyle='#8b4040';c.fillText('已有 '+p.n+' 枚　'+$('estimate').textContent,112,1644,1200);
+ c.font='36px "Microsoft YaHei",sans-serif';c.fillText(summaryAmount(p,fees),112,1714,1180);
  c.font='29px "Microsoft YaHei",sans-serif';c.fillText('电子痛包　 /　矩形直排估算，虚线空位待补。实际请核对拉链和弧边。',112,1793,1190);
  webOutput.save(out,'电子痛包-排布单.png');
 };
+
+/* Only runs on deliberate save, never during a visit or share. */
+function recordStore(key,capacity,valid){
+ function read(){
+  const raw=localStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('本机记录异常，未覆盖已有内容。');
+  return list
+ }
+ function save(data,old){
+  const prior=read();
+  if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
+  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
+  const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
+  if(!valid(v))throw Error('当前内容无效，没有保存。');
+  localStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
+ }
+ function remove(old){
+  const rows=read();
+  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('本机内容已更新，请重开后再试。');
+  localStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
+ }
+ return {read,save,remove};
+}
+const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'本机存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
+const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
+function control(text,fn,cls=''){
+ const el=element('button',text,cls);el.type='button';el.onclick=fn;return el
+}
+function deliberateDelete(parent,action){
+ const group=element('div','','remove-record');
+ group.append(control('删除',()=>{
+  group.replaceChildren(control('取消',()=>{group.remove();deliberateDelete(parent,action)}),control('确认删除',action,'dangerous'))
+ }));
+ parent.appendChild(group);
+}
+function loadImageFrom(url){
+ return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('这张图片无法读取，原记录已保留。'));img.src=url})
+}
+function localDownload(link,name){
+ const a=document.createElement('a');a.href=link;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove()
+}
+function synchronizeHidden(){
+ document.querySelectorAll('.stage').forEach(s=>{
+   const hide=!s.classList.contains('is-active');
+   s.setAttribute('aria-hidden',String(hide));
+   s.querySelectorAll('button,input,a[download],[tabindex="0"]').forEach(n=>{
+    if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
+    else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
+   });
+   if(s.id==='stage-0')s.tabIndex=hide?-1:0;
+ });
+}
+document.querySelectorAll('.stage').forEach(section=>new MutationObserver(synchronizeHidden).observe(section,{attributes:true,attributeFilter:['class']}));
+synchronizeHidden();
+
+const shell=document.querySelector('.theater-root'),entry=$('stage-0');
+function headerMode(){shell.classList.toggle('show-entry',entry.classList.contains('is-active'))}
+new MutationObserver(headerMode).observe(entry,{attributes:true,attributeFilter:['class']});headerMode();
+const shopping=recordStore('huazizai:bag:shopping:v1',12,r=>typeof r.name==='string'&&r.name.length<=24&&Number.isInteger(r.bag)&&!!BAGS[r.bag]&&Number.isInteger(r.cloth)&&!!CLOTHS[r.cloth]&&Array.isArray(r.values)&&r.values.length===7&&r.values.every(v=>typeof v==='string'&&v.length<=16)&&typeof r.cap==='number'&&typeof r.limit==='string'&&typeof r.extra==='string');
+let linkedPlan=null;
+let inProgress=false;
+const notifyPlan=s=>$('plan-status').textContent=s;
+function extraCost(){
+ const fee=$('shipping').value.trim(),limit=$('ceiling').value.trim();
+ const allowed=s=>s===''||(/^[0-9]+([.][0-9]{1,2})?$/.test(s)&&Number(s)<=1000000);
+ if(!allowed(fee)||!allowed(limit))throw Error('运费与预算请填非负金额，最多两位小数。');
+ return {fee,limit}
+}
+function totalAmount(vals,extra,cap){const n=Number(vals[5]),cost=vals[6];return n>=cap?0:cost===''?null:(cap-n)*Math.round(Number(cost)*100)+Math.round(Number(extra)*100)}
+function summaryAmount(p,extra){
+ const amount=totalAmount(rawPlan(),extra.fee,p.cap);
+ if(amount==null)return '填入单价后就能估算总额。';
+ let msg='含运费 '+(amount/100).toFixed(2)+' 元';
+ if(extra.limit!==''){
+  const balance=Math.round(Number(extra.limit)*100)-amount;
+  msg+='　'+(balance<0?'超出 ':'还余 ')+(Math.abs(balance)/100).toFixed(2)+' 元';
+ }
+ return msg
+}
+function updateBudget(){
+ try{
+  const p=calculatePlan(),extra=extraCost();
+  $('buy-delta').textContent=summaryAmount(p,extra);
+  $('save-plan').disabled=false;$('export-plan').disabled=false;
+ }catch(e){$('buy-delta').textContent=e.message;$('save-plan').disabled=true;$('export-plan').disabled=true}
+}
+function planValues(){
+ const p=calculatePlan(),extra=extraCost();
+ return {name:$('plan-name').value.trim()||BAGS[state.bagIdx].name+' · '+p.d+' mm',bag:state.bagIdx,cloth:state.clothIdx,values:rawPlan(),limit:extra.limit,extra:extra.fee,cap:p.cap}
+}
+function listPlans(){
+ const list=$('saved-plans');list.replaceChildren();
+ try{
+  const rows=shopping.read();
+  $('saved-count').textContent='我的清单 · '+rows.length;
+  if(!rows.length){list.append(element('p','还没有清单。把手里的数量、单价与用得上的尺寸存下来。'));return}
+  rows.forEach(row=>{
+   const c=element('article',''),d=element('div','','list-line'),s=element('div',''),a=element('div','','list-actions');
+   const quote=totalAmount(row.values,row.extra,row.cap),need=Math.max(0,row.cap-Number(row.values[5]));
+   s.append(element('b',row.name),element('small',row.values[0]+' × '+row.values[1]+' mm　·　'+row.cap+' 枚 / 缺 '+need+' 枚'),element('small',(quote===null?'未计单价':(quote/100).toFixed(2)+' 元含运费')+'　·　'+when(row.time),'saved-metrics'));d.append(s);
+   a.append(control('载入重算',()=>{
+    row.values.forEach((v,i)=>$(ids[i]).value=v);$('plan-name').value=row.name;$('shipping').value=row.extra;$('ceiling').value=row.limit;
+    linkedPlan=row;$('update-plan').hidden=false;
+    if(state.step===1){state.bagIdx=row.bag;state.clothIdx=row.cloth;renderChoices()}
+    paintPlan();updateBudget();notifyPlan('已载入「'+row.name+'」，请修改数量或单价后重算。');
+    planner.scrollTop=0;
+   },'load-plan'));
+   a.append(control('对比当前',()=>{
+    const p=paintPlan();if(!p)return;
+    try{
+     const now=totalAmount(rawPlan(),extraCost().fee,p.cap),diff=p.cap-row.cap;
+     const money=quote==null||now==null?'请补齐单价后比较。':now===quote?'补购金额相同。':'本次'+(now<quote?'省 ':'多付 ')+(Math.abs(now-quote)/100).toFixed(2)+' 元。';
+     notifyPlan('与「'+row.name+'」相比，'+(diff===0?'可放数量相同。':'当前'+(diff<0?'少放 ':'多放 ')+Math.abs(diff)+' 枚。')+money);
+    }catch(e){notifyPlan(e.message)}
+   },'compare-plan'));
+   deliberateDelete(a,()=>{try{shopping.remove(row);if(linkedPlan?.id===row.id){linkedPlan=null;$('update-plan').hidden=true}listPlans();notifyPlan('本机清单已删除。')}catch(e){notifyPlan(problem(e))}});
+   c.append(d,a);list.append(c)
+  });
+ }catch(e){notifyPlan(problem(e))}
+}
+function writePlan(update){
+ try{if(update&&!linkedPlan)return;const record=shopping.save(planValues(),update?linkedPlan:null);linkedPlan=record;$('update-plan').hidden=false;listPlans();notifyPlan('已存「'+record.name+'」。没有保存徽章照片。')}
+ catch(e){notifyPlan(problem(e))}
+}
+$('save-plan').onclick=()=>writePlan(false);$('update-plan').onclick=()=>writePlan(true);
+planner.addEventListener('input',updateBudget);
+planner.addEventListener('click',e=>{if(e.target.closest('[data-mm],#restore-plan'))updateBudget()});
+document.querySelectorAll('.plan-open').forEach(b=>b.addEventListener('click',()=>{
+ notifyPlan('');listPlans();updateBudget()
+}));
+$('saved-count').onclick=()=>{$('purchase-details').open=true;$('saved-plans').scrollIntoView({block:'start'})};
 
 })();

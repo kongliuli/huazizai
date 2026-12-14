@@ -1066,7 +1066,7 @@ const webOutput = (() => {
     document.getElementById('btn-fanbox').addEventListener('click', () => {
       const box = document.getElementById('fanbox-content');
       if (!state.fanBox.length) {
-        box.innerHTML = '<div class="fanbox-empty">扇匣尚空，完成作品保存后会收录于此</div>';
+        box.innerHTML = '<div class="fanbox-empty">成扇后选「收入本机扇匣」，可在此回看。</div>';
       } else {
         const grid = document.createElement('div');
         grid.className = 'fanbox-grid';
@@ -1079,6 +1079,10 @@ const webOutput = (() => {
           const title=document.createElement('span'),kind=document.createElement('span');
           title.textContent=item.title;kind.textContent=item.shape==='folding'?'折扇':'团扇';
           meta.append(title,kind);card.append(image,meta);
+          deliberateDelete(card,()=>{
+             const prior=state.fanBox;state.fanBox=prior.filter(x=>x!==item);
+             if(persistFanBox())card.remove();else{state.fanBox=prior;card.append(element('small','未能删除，请检查浏览器权限。'))}
+          });
           grid.appendChild(card);
         });
         box.innerHTML = '';
@@ -2070,9 +2074,9 @@ const webOutput = (() => {
         shape: state.shape,
         thumb: thumbC.toDataURL('image/jpeg', 0.78)
       };
-      state.fanBox=state.fanBox.filter(x=>x.thumb!==entry.thumb);state.fanBox.unshift(entry);
+      const previous=state.fanBox;state.fanBox=state.fanBox.filter(x=>x.thumb!==entry.thumb);state.fanBox.unshift(entry);
       if (state.fanBox.length > 8) state.fanBox.length = 8;
-      return persistFanBox();
+      if(!persistFanBox()){state.fanBox=previous;return false}return true;
     }
 
     function buildCommentCopy() {
@@ -2086,7 +2090,7 @@ const webOutput = (() => {
       
       try {
         const msg = webOutput.save(state.posterCanvas, `水拓漆扇-${state.title}.png`);
-        showToast(saveToFanBox()?msg:'已请求下载，扇匣未能保存。');
+        showToast(msg);
       } catch (err) {
         showToast(err && err.message ? err.message : '保存未完成，请重试');
       }
@@ -2102,7 +2106,7 @@ const webOutput = (() => {
     document.getElementById('btn-publish-comment').addEventListener('click', async () => {
       if (!state.posterCanvas) return;
       const text = buildCommentCopy();
-      saveToFanBox();
+
       
       try {
         const msg = await webOutput.share(state.posterCanvas,text,'水拓漆扇.png');
@@ -2130,9 +2134,9 @@ const webOutput = (() => {
     });
 
     
-    loopIntroCanvas();
+
     window.addEventListener('resize', () => {
-      if (state.step === 0) renderIntroCanvas();
+
     });
 
     basinEngine.clearWater();
@@ -2242,7 +2246,7 @@ byId('ink-apply').onclick=()=>{
  desk.close();
 };
 const undos=[],redos=[];
-function waterSnapshot(){return {data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function waterSnapshot(){return {palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
  clearSeedQueue();fallingDrops.length=0;activeBlooms.length=0;stirAnimFrames=0;stirTrails.length=0;ripples.length=0;pointerState=null;
 }
@@ -2253,7 +2257,7 @@ function checkpoint(){
 function returnWater(from,to){
  if(!from.length)return;
  cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);
- basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
+ state.paletteIndex=item.palette;state.activeColor=item.active;renderPaletteControls();basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
 }
 byId('water-undo').onclick=()=>returnWater(undos,redos);
 byId('water-redo').onclick=()=>returnWater(redos,undos);
@@ -2261,5 +2265,156 @@ byId('btn-stir').addEventListener('click',checkpoint,true);
 byId('btn-clear').addEventListener('click',()=>{checkpoint();cancelWet()},true);
 byId('basin-well').addEventListener('pointerdown',checkpoint,true);
 setUndoButtons();
+
+/* Only runs on deliberate save, never during a visit or share. */
+function recordStore(key,capacity,valid){
+ function read(){
+  const raw=localStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('本机记录异常，未覆盖已有内容。');
+  return list
+ }
+ function save(data,old){
+  const prior=read();
+  if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
+  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
+  const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
+  if(!valid(v))throw Error('当前内容无效，没有保存。');
+  localStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
+ }
+ function remove(old){
+  const rows=read();
+  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('本机内容已更新，请重开后再试。');
+  localStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
+ }
+ return {read,save,remove};
+}
+const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'本机存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
+const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
+function control(text,fn,cls=''){
+ const el=element('button',text,cls);el.type='button';el.onclick=fn;return el
+}
+function deliberateDelete(parent,action){
+ const group=element('div','','remove-record');
+ group.append(control('删除',()=>{
+  group.replaceChildren(control('取消',()=>{group.remove();deliberateDelete(parent,action)}),control('确认删除',action,'dangerous'))
+ }));
+ parent.appendChild(group);
+}
+function loadImageFrom(url){
+ return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('这张图片无法读取，原记录已保留。'));img.src=url})
+}
+function localDownload(link,name){
+ const a=document.createElement('a');a.href=link;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove()
+}
+function synchronizeHidden(){
+ document.querySelectorAll('.stage').forEach(s=>{
+   const hide=!s.classList.contains('is-active');
+   s.setAttribute('aria-hidden',String(hide));
+   s.querySelectorAll('button,input,a[download],[tabindex="0"]').forEach(n=>{
+    if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
+    else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
+   });
+   if(s.id==='stage-0')s.tabIndex=hide?-1:0;
+ });
+}
+document.querySelectorAll('.stage').forEach(section=>new MutationObserver(synchronizeHidden).observe(section,{attributes:true,attributeFilter:['class']}));
+synchronizeHidden();
+
+function paintOpening(){
+ const canvas=byId('intro-canvas'),c=canvas.getContext('2d'),d=document.createElement('canvas');d.width=d.height=660;
+ const brush=d.getContext('2d'),palette=['#063e3e','#1e665b','#d8d3a1','#658d73','#10473c','#285b59','#bb9149','#ecd998','#326e65','#859475'];
+ const pi=Math.PI,tau=2*pi;
+ function whirl(x,y,rad,turn){
+  for(let i=0;i<47;i++){
+   const k=1-i/49;brush.beginPath();
+   for(let j=0;j<192;j++){
+    const a=j*tau/192,r=a+turn+k*.81;
+    const q=k*rad*(1+.18*Math.cos(r*3+2.8*k)+.11*Math.sin(r*8-.4*k)+.027*Math.cos(22*r-7*k));
+    brush.lineTo(x+q*Math.cos(a)+77*k*Math.sin(3*k),y+q*Math.sin(a)+31*k*Math.cos(5*k));
+   }
+   brush.closePath();brush.fillStyle=palette[(i*7+Math.floor(turn*3))%palette.length];brush.fill();
+   if(i%3===0){brush.lineWidth=i%2===0?2.4:1;brush.strokeStyle='#E6C574';brush.stroke()}
+  }
+ }
+ brush.fillStyle='#29574c';brush.fillRect(0,0,660,660);
+ whirl(275,390,750,.5);whirl(468,145,198,2.86);whirl(140,224,185,1.3);
+ c.clearRect(0,0,960,830);const g=c.createRadialGradient(565,399,8,530,433,386);g.addColorStop(0,'#b4c7ad');g.addColorStop(1,'#cfdac100');
+ c.fillStyle=g;c.fillRect(0,0,960,830);
+ for(let n=0;n<5;n++){c.beginPath();c.ellipse(490,480,365+22*n,248+20*n,-.31,0,tau);c.lineWidth=2;c.strokeStyle='#b695504b';c.stroke()}
+ for(let i=0;i<192;i++){c.fillStyle=['#b993457e','#e3c383','#9c853868'][i%3];c.fillRect(45+(i*i*3.65)%840,75+(i*134.75)%574,3+i%5,3)}
+ drawRealisticFan(c,{cx:455,cy:393,scale:2.77,shape:'folding',textureCanvas:d,rotation:-.12});
+ const ox=455+98*2.77*Math.sin(.12),oy=393+98*2.77*Math.cos(.12);
+ c.lineWidth=4;c.strokeStyle='#9c3e29';c.beginPath();c.moveTo(ox,oy);c.bezierCurveTo(ox-12,747,597,731,618,741);c.stroke();
+ c.fillStyle='#ab3f2f';c.beginPath();c.arc(622,742,10,0,tau);c.fill();
+ for(let i=0;i<15;i++){c.strokeStyle=i%4?'#a6472f':'#bd7949';c.lineWidth=2;c.beginPath();c.moveTo(630,742+i*.6);c.bezierCurveTo(657,766,685,736,724+i,756+2*i);c.stroke()}
+}
+paintOpening();
+const recipeBook=recordStore('huazizai:fan:water:v1',8,x=>typeof x.title==='string'&&x.title.length<=18&&Number.isInteger(x.palette)&&!!PALETTES[x.palette]&&typeof x.surface==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.surface)&&Number.isSafeInteger(x.drops)&&x.drops>=0&&Array.isArray(x.colors)&&x.colors.every(c=>typeof c==='string')&&/^#[0-9a-f]{6}$/i.test(x.active));
+const recipeDialog=byId('water-book'),recipeInfo=byId('recipe-status');
+function renderRecipes(){
+ const list=byId('recipe-list');list.replaceChildren();
+ try{
+  const rows=recipeBook.read();
+  if(!rows.length){list.append(element('p','还没有留样。选好水纹后，给它起个名字吧。'));return}
+  rows.forEach(row=>{
+   const item=element('article',''),header=element('div','','list-line'),pic=new Image(),meta=element('div',''),acts=element('div','','list-actions');
+   pic.src=row.surface;pic.alt='水纹缩略图';meta.append(element('b',row.title),element('small',PALETTES[row.palette].name+' · '+when(row.time)));
+   header.append(pic,meta);item.append(header,acts);
+   acts.append(control('接着点漆',()=>applyRecipe(row,false),'resume-water'),control('换把扇形',()=>applyRecipe(row,true),'new-shape'));
+   deliberateDelete(acts,()=>{try{recipeBook.remove(row);renderRecipes();recipeInfo.textContent='已删除本机留样。'}catch(e){recipeInfo.textContent=problem(e)}});
+   list.append(item)
+  })
+ }catch(e){recipeInfo.textContent=problem(e)}
+}
+async function applyRecipe(row,shape){
+ try{
+  const pic=await loadImageFrom(row.surface);
+  const z=basinEngine.size;
+  if(pic.width!==z||pic.height!==z)throw Error('水纹尺寸不匹配，当前水面未改动。');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=z;const c=canvas.getContext('2d');c.drawImage(pic,0,0);
+  const paint=new Uint32Array(c.getImageData(0,0,z,z).data.buffer);checkpoint();cancelWet();
+  basinEngine.pixels.set(paint);basinEngine.usedColors=row.colors.slice();basinEngine.dropCount=row.drops;basinEngine.render();
+  state.paletteIndex=row.palette;state.activeColor=row.active;state.title=PALETTES[row.palette].name;
+  [state.line1,state.line2]=PALETTES[row.palette].couplet;renderPaletteControls();basinHint.classList.add('is-hidden');
+  recipeDialog.close();if(shape)goToStep(2);else showToast('水面已恢复，可以继续点漆。')
+ }catch(e){recipeInfo.textContent=problem(e)}
+}
+function openRecipes(){
+ byId('water-name').value=PALETTES[state.paletteIndex].name;
+ recipeInfo.textContent='';byId('water-preview').src=basinCanvas.toDataURL('image/png');
+ renderRecipes();recipeDialog.showModal();recipeDialog.scrollTop=0;
+}
+byId('water-open').onclick=openRecipes;
+byId('water-book').querySelector('.close-studio').onclick=()=>recipeDialog.close();
+byId('water-save').onclick=()=>{
+ try{
+  if(!basinEngine.dropCount)throw Error('请先在水面点一滴漆。');
+  const name=byId('water-name').value.trim()||PALETTES[state.paletteIndex].name;
+  const surface=basinCanvas.toDataURL('image/png');
+  recipeBook.save({title:name,palette:state.paletteIndex,active:state.activeColor,surface,drops:basinEngine.dropCount,colors:basinEngine.usedColors.slice()});
+  byId('water-preview').src=surface;renderRecipes();recipeInfo.textContent='已留在这台设备。下次打开「水纹谱」可继续。';
+ }catch(e){recipeInfo.textContent=problem(e)}
+};
+byId('collect-fan').onclick=()=>{
+ try{showToast(saveToFanBox()?'已收进扇匣，保留最近 8 枚成品缩略图。':'扇匣没有写入，请先下载作品。')}catch(e){showToast(problem(e))}
+};
+
+byId('golden-water').onclick=()=>{
+ if(!basinEngine.dropCount){showToast('先在水中点几滴颜色。');return}
+ checkpoint();cancelWet();
+ const field=basinEngine.pixels.slice(),n=basinEngine.size;
+ const swatch=PALETTES[state.paletteIndex].colors.map(c=>basinEngine.hexToRGB(c)),leaf=basinEngine.hexToRGB('#d9b868');
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const u=x/n,v=y/n,dx=u-.49,dy=v-.52,rad=Math.hypot(dx,dy),a=Math.atan2(dy,dx)+1.65*Math.sin(4.3*rad);
+  const p=field[y*n+x],hue=((p&255)+((p>>8)&255)+((p>>16)&255))/765;
+  const t=rad*18.2+Math.sin(2*a+6*rad)*.64+Math.sin(6*a)*rad*.81+Math.sin(4*u+v)*1.58+hue*3.4;
+  const band=Math.abs(t-Math.round(t)),shade=swatch[Math.abs(Math.floor(t))%swatch.length];
+  const w=band<.076?.94:band<.14?.61:.29,ink=band<.076?leaf:shade;
+  const rgb=ink.map((value,i)=>Math.round(((p>>>(8*i))&255)*(1-w)+value*w));
+  basinEngine.pixels[y*n+x]=basinEngine.packRGBA(rgb[0],rgb[1],rgb[2]);
+ }
+ basinEngine.render();basinHint.classList.add('is-hidden');showToast('已沿水纹描金。想保留这一池，请打开水纹谱。');
+};
 
 })();

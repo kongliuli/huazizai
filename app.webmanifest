@@ -1,0 +1,26 @@
+{
+  "name": "化自在 · 随身作品夹",
+  "short_name": "化自在",
+  "description": "在手机上创作、阅读，挑常用作品带走。",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./pocket/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f2e8",
+  "theme_color": "#153e36",
+  "icons": [
+    {
+      "src": "./pocket/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pocket/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

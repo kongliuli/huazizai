@@ -1,25 +1,28 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<script src="../../support.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>胶卷档案袋 · 留下这一年的光</title>
 <meta name="description" content="挑选四张、六张或九张照片，做一张属于你的年度档案。照片只在本机处理。">
 <link rel="stylesheet" href="style.css">
-<script src="scenes.js" defer></script><script src="editor.js" defer></script><script src="album.js" defer></script>
+<script src="scenes.js" defer></script><script src="editor.js" defer></script><script src="album.js" defer></script><script src="negative.js" defer></script><link rel="stylesheet" href="negative.css">
 <meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
 <body>
 <header><h1><svg width="29" height="27" viewBox="0 0 29 27" fill="none" aria-hidden="true"><path fill="currentColor" d="M0 4Q0 1 3 1H12L15 5H26Q29 5 29 8V23Q29 26 26 26H3Q0 26 0 23Z"/><path d="M4 9H25M4 22H25" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path fill="#f4c269" d="M4 12H13V19H4ZM16 12H25V19H16Z"/></svg>胶卷档案袋</h1>
 <button id="save" class="solid"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1V12M4.5 7.5L9 12L13.5 7.5M2 12V16H16V12"/></svg>保存成图</button></header>
 <main>
 <section class="stage" aria-label="作品预览">
+ <div class="rail-bar"><span>拾光暗房</span><span id="frame-total"></span></div>
 <div id="display"><canvas width="1200" height="1600" id="poster" aria-label="年度照片档案预览"></canvas><div id="targets"></div></div>
 <div class="caption"><span id="status" aria-live="polite">原创样片</span><span>轻点照片，裁切或换序</span></div>
 </section>
 <section class="options" aria-label="编辑档案">
-<div class="book-bar"><button id="book" type="button">我的纪念册 <span id="bookcount">0 页</span></button><button id="addPage" type="button">＋ 收进这一页</button></div>
+<div id="desk"><button id="reels" type="button">我的底片 <span id="reel-count">打开</span></button><button id="neg-store" type="button">保存草稿</button></div>
+ <div class="book-bar"><button id="book" type="button">我的纪念册 <span id="bookcount">0 页</span></button><button id="addPage" type="button">＋ 收进这一页</button></div>
 <div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
 <div id="counts" class="segmented" role="group" aria-label="照片数量"></div></div>
-<p class="note" id="notice">照片只在此页面处理，关闭前请保存成图。</p>
+<p class="note" id="notice">导入后不会自动保存。想下次接着排，可手动保存草稿。</p>
 <div class="block"><h2>装帧</h2><div id="layouts" class="choices"></div></div>
 <div class="block"><h2>色调</h2><div id="filters" class="choices"></div></div>
 <div class="block text">
@@ -32,7 +35,18 @@
 </section>
 </main>
 <input type="file" multiple accept="image/*" id="batch" hidden><input type="file" accept="image/*" id="single" hidden>
-<dialog id="album" aria-labelledby="album-heading">
+<dialog id="drawer" aria-labelledby="drawer-title">
+  <div class="line"><h2 id="drawer-title">我的底片</h2><button type="button" id="shut">回到暗房</button></div>
+  <p class="note">只在当前浏览器保存。底片含这一页的照片、文字、顺序与裁切，不含整本纪念册。公用设备上请及时删除。</p>
+  <div id="library"></div><p id="drawer-msg" role="status"></p>
+  <button class="solid full" id="fresh">将这一页存为新底片</button>
+ </dialog>
+ <dialog id="negative-confirm" aria-labelledby="confirm-negative">
+  <h2 id="confirm-negative">收好这一页</h2><p id="negative-info"></p>
+  <label>底片名称<input maxlength="20" id="negative-name" placeholder="留一个好记的名字"></label>
+  <div class="line"><button id="negative-stop">取消</button><button id="negative-ok" class="solid">确认保存</button></div>
+ </dialog>
+ <dialog id="album" aria-labelledby="album-heading">
 <div class="line"><h2 id="album-heading">我的纪念册</h2><button id="back-edit">继续排版</button></div>
 <p class="note" id="book-help"></p><ol id="leaves"></ol>
 <p role="status" id="book-msg"></p>
@@ -45,6 +59,6 @@
 <button class="solid full" id="done">完成调整</button></dialog>
 <dialog id="result"><div class="line"><h2>保存档案</h2><button id="closeResult">继续编辑</button></div>
 <img id="finished" alt="导出的年度档案"><p class="note">手机上也可以长按上图保存。</p>
-<a id="download" class="solid full" download>下载 PNG 原图</a></dialog>
+<button id="file-share" class="file-share" hidden>用系统分享图片</button><a id="download" class="solid full" download>下载 PNG 原图</a></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

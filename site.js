@@ -1,16 +1,16 @@
 'use strict';
 const q=s=>document.querySelector(s);
 const items=[
- ['film','胶卷档案袋','动手做','为照片换装帧，把几页回忆装成一本纪念册。','film'],
- ['tongpin','同频','一起玩','同屏三道题、好友猜题，或隔空互发口令。','cups'],
- ['shijing','史镜','看看自己','从日常选择里，遇见一东一西两位历史人物。','history'],
- ['fan','水拓漆扇','动手做','在水面滴墨、拨纹，给自己的扇子盖一方印。','fan'],
- ['itabag','电子痛包','动手做','试搭徽章，量尺寸，算一算还要补几枚。','bag'],
- ['photocard','小卡工作室','动手做','为照片换装裱，把四张小卡排进一页 A4。','card'],
- ['wardrobe','今日穿搭签','动手做','把衣服收进衣橱，用颜色和天气搭出今天的一身。','wear'],
- ['starwhisper','星语塔罗','看看自己','带着一个问题，翻开一张或三张牌。','night'],
- ['stars','星星发牌了','看看自己','读一张经典牌画，把每天的心情收进月历。','day'],
- ['kline','人生 K 线','看看自己','把真实经历写在时间线上，选两个年份放在一起读。','year']
+ ['film','胶卷档案袋','动手做','存一份底片，下次接着排。','film'],
+ ['tongpin','同频','一起玩','同屏互猜，给下次见面留三道新题。','cups'],
+ ['shijing','史镜','看看自己','测测你像谁，夹一枚书签，下次接着读。','history'],
+ ['fan','水拓漆扇','动手做','随手一拨，给昨天的水纹添一笔金。','fan'],
+ ['itabag','电子痛包','动手做','给徽章排个位，再比比两份补购清单。','bag'],
+ ['photocard','小卡工作室','动手做','为照片做一套小卡，留个底稿再续作。','card'],
+ ['wardrobe','今日穿搭签','动手做','把试过的三种颜色再穿一次。','wear'],
+ ['starwhisper','星语塔罗','看看自己','带着问题翻牌，过几天写一封回信。','night'],
+ ['stars','星星发牌了','看看自己','翻开三张牌，把三天的小行动收成一本星册。','day'],
+ ['kline','人生 K 线','看看自己','沿时间线找两个年份，下次打开就能对读。','year']
 ];
 const img=(n,cls='')=>'<img loading="lazy" class="'+cls+'" alt="" src="./images/'+n+'">';
 const filmArt='<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'.webp')).join('')+'</div>';
@@ -63,3 +63,5 @@ q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
 q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
 q('#note').addEventListener('click',e=>{const d=q('#note'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
 q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('.piece:not([hidden]) > a:first-child'));location.href=list[Math.floor(Math.random()*list.length)].href};
+
+q('#random-small').onclick=()=>q('#random').click();

@@ -113,6 +113,8 @@ function drawImage(c,photo,x,y,w,h,t){
 }
 function draw(){
   mark('filters',tone);
+  $('frame-total').textContent=presets[layout].name+'    /    '+String(count).padStart(2,'0')+' 张';
+  document.body.dataset.paper=String(layout);
   const {paper,ink,accent}=presets[layout];
   rect(paper,0,0,W,H);
   const year=$('year').value.trim()||'━━';
@@ -121,10 +123,12 @@ function draw(){
   const code=String(count).padStart(2,'0')+' FRAMES';
   if(layout===0){
     for(let i=0;i<34;i++)for(const x of [21,1145]){
-      pen.beginPath();pen.roundRect(x,22+i*46,34,23,4);pen.fillStyle='#e1dfcf';pen.fill();
+      pen.beginPath();if(pen.roundRect)pen.roundRect(x,22+i*46,34,23,4);else pen.rect(x,22+i*46,34,23);pen.fillStyle='#e1dfcf';pen.fill();
     }
     label(year,88,115,410,ink,129,mono,700);
     label('拾 光 档 案',1104,85,520,ink,51,font,600,'right');
+    for(let j=0;j<5;j++)rect(['#ce6e38','#e6b05c','#f4db8b','#688b83','#376459'][j],508+j*29,76,23,63);
+    rect('#fff3cb77',694,75,2,64);
     label('35 mm   /   '+code,1104,150,580,accent,31,mono,400,'right');
     rect('#b9ac8866',96,191,1008,1.5);
   } else if(layout===1){
@@ -154,6 +158,15 @@ function draw(){
     else{
       rect(layout===0?'#39484a':'#efeee7',x,y,w,h);
       label('＋ 添加照片',x+w/2,y+h/2,w*.84,ink,36,font,550,'center');
+    }
+    if(layout===0){
+      const g=pen.createLinearGradient(x,y,x+w,y+h);
+      g.addColorStop(0,'#080d0e30');g.addColorStop(.3,'#ffedbc03');g.addColorStop(1,'#29120f19');
+      rect(g,x,y,w,h);
+      if(photos[i]){
+       pen.strokeStyle='#c9aa7647';pen.lineWidth=2;pen.strokeRect(x+2,y+2,w-4,h-4);
+       label('◆   '+String(i+1).padStart(2,'0')+' A',x+w,y+h+19,w*.45,'#f3be77',18,mono,400,'right');
+      }
     }
     if(layout===0||layout===2)label((layout===0?'▶    ':'No. ')+String(i+1).padStart(2,'0'),x,y+h+19,w,accent,22,mono,550);
   });
@@ -204,7 +217,7 @@ $('batch').onchange=async(e)=>{
     const ready=[];
     for(const f of files.slice(0,indices.length))ready.push(await decode(f));
     if(!add)photos.length=0;
-    inDemo=false;ready.forEach((photo,i)=>photos[indices[i]]=photo);refresh();
+    if(!add)window.dispatchEvent(new Event("film:new"));inDemo=false;ready.forEach((photo,i)=>photos[indices[i]]=photo);refresh();
     if(files.length>indices.length)msg('本次使用前 '+indices.length+' 张，多出的照片未导入。');
   }catch{msg('读取失败，已保留原图。请选用 35 MB 以内的 JPEG、PNG 或 WebP。')}
   finally{lock(false);$('notice').textContent='照片只在此页面处理，关闭前请保存成图。'}
@@ -273,10 +286,20 @@ $('save').onclick=()=>{
   const name='胶卷档案袋-'+($('year').value||'留影')+'-'+presets[layout].name+'.png';
   canvas.toBlob(blob=>{
     lock(false);if(!blob){msg('导出失败，请重试。');return}
+    const share=$('file-share');share.hidden=true;
+    if(navigator.share&&navigator.canShare){
+     try{
+      const file=new File([blob],name,{type:'image/png'});
+      if(navigator.canShare({files:[file]})){
+       share.hidden=false;
+       share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('result').querySelector('.note').textContent='分享暂不可用，请长按成图或下载 PNG。'}};
+      }
+     }catch{}
+    }
     resultUrl=URL.createObjectURL(blob);$('finished').src=resultUrl;
     $('download').href=resultUrl;$('download').download=name;
     $('result').showModal();
   },'image/png');
 };
 $('closeResult').onclick=()=>$('result').close();
-$('result').onclose=()=>{URL.revokeObjectURL(resultUrl);$('finished').removeAttribute('src');$('download').removeAttribute('href')};
+$('result').onclose=()=>{URL.revokeObjectURL(resultUrl);$('file-share').onclick=null;$('finished').removeAttribute('src');$('download').removeAttribute('href')};

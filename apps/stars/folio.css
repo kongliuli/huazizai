@@ -1,0 +1,117 @@
+/* A different, landscape-like table for the daily three. */
+.field .hero-spread{background:radial-gradient(ellipse at 71% 15%,#65406570,transparent 60%),linear-gradient(125deg,#090f28 1%,#19253e 49%,#2a284a 84%,#182136)!important;min-height:400px;padding:31px 36px;border:1px solid #bd9b61!important;isolation:isolate}
+.field .hero-spread:before,.field .hero-spread:after{content:"";position:absolute;pointer-events:none;z-index:0;display:block;opacity:1;inset:0;width:auto;height:auto;transform:none;aspect-ratio:auto;background:none;border:0;border-radius:0}
+.field .hero-spread:before{background:linear-gradient(100deg,#111632e6,#11163222),url(./media/9822ffdbdb099fae.jpg) center 48%/cover!important;filter:saturate(.82);opacity:.37}
+.field .hero-spread:after{inset:10px;border:1px solid #ae93544f;border-radius:10px;background:radial-gradient(ellipse 40% 77% at 72% 42%,transparent 80%,#e3c89566 80.3%,transparent 80.8%),radial-gradient(ellipse 51% 103% at 74% 49%,transparent 81%,#d4b47469 81.2%,transparent 81.5%)}
+.field .night-pier:before{background-image:linear-gradient(135deg,#0a1e2c88,#073446b8),url(./media/9822ffdbdb099fae.jpg)!important;mask:none;-webkit-mask:none}
+.field .hero-spread__copy{max-width:42%;margin-top:14px}
+.field .hero-spread__copy h1{font:600 clamp(30px,3.6vw,49px)/1.28 "Songti SC",SimSun,serif;margin:13px 0}
+.field .hero-spread__copy p{font-size:13px;letter-spacing:.09em}
+.field .hero-spread__copy span{font-size:15px;line-height:1.65;color:#ece5db!important}
+.field .hero-spread__cards{height:auto;position:absolute;left:auto;right:5%;bottom:16%;transform:none;display:flex;align-items:center;justify-content:center;gap:15px;width:49%}
+.field .hero-spread__card{width:30%;min-width:0;max-width:162px;flex:none;height:auto;padding:6px;aspect-ratio:3/5;border-radius:7px;position:relative;transform-origin:50% 100%;transition:transform .34s,box-shadow .34s}
+.field .hero-spread__card--0{transform:rotate(-7deg) translateY(9px)}
+.field .hero-spread__card--1{transform:translateY(-13px)}
+.field .hero-spread__card--2{transform:rotate(7deg) translateY(9px)}
+.field .hero-spread__card.is-open{transform:rotate(0);background:#e7ce9c;outline:1px solid #eac883;box-shadow:0 6px 14px #100e1e80}
+.field .hero-spread__card--0:not(.is-open){--tone:#263652;--shape:'☾'}
+.field .hero-spread__card--1:not(.is-open){--tone:#57354b;--shape:'✧'}
+.field .hero-spread__card--2:not(.is-open){--tone:#27484d;--shape:'☼'}
+.field .hero-spread__card:not(.is-open){display:flex;justify-content:center;align-items:center;isolation:isolate;background-color:var(--tone);background-image:repeating-radial-gradient(ellipse at center,transparent 0,transparent 19px,#fddfa414 20px,transparent 21px);box-shadow:0 10px 18px #070513ab,0 0 0 1px #f4d999!important}
+.field .hero-spread__card:not(.is-open)>*:not(.hero-spread__number):not(.hero-spread__name){display:none!important}
+.field .hero-spread__card:not(.is-open):before{content:"";position:absolute;inset:5%;border:1px solid #f1ddac90;border-radius:32% 32% 8% 8%;background:radial-gradient(ellipse at center,transparent 0,transparent 39%,#ffe7bd8f 40%,transparent 41%),linear-gradient(33deg,transparent 49.4%,#f1deab3b 49.8%,transparent 50.2%),linear-gradient(-33deg,transparent 49.4%,#f1deab3b 49.8%,transparent 50.2%);box-shadow:inset 0 0 0 3px var(--tone),inset 0 0 0 4px #f7debb36}
+.field .hero-spread__card:not(.is-open):after{content:var(--shape);font:clamp(32px,4vw,65px)/1 Georgia,"Segoe UI Symbol",serif;color:#f5d9a5;position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);text-shadow:0 3px 8px #150f26}
+.field .hero-spread__card:not(.is-open) .hero-spread__number{position:absolute;top:9%!important;font-size:12px!important;background:var(--tone)!important}
+.field .hero-spread__name{display:block;z-index:3;background:linear-gradient(transparent,#111229ed 38%);color:#fff0c8;line-height:1.3;padding:15px 0 9px;font-size:15px;text-shadow:0 1px 3px #071123}
+.field .hero-spread__card.is-open .hero-spread__name{background:#201938dc;color:#ffedbd;padding:6px 0;font-size:14px}
+.field .hero-spread__actions{left:36px;bottom:40px;gap:9px}
+.field .hero-spread__actions button,.field .field-toolbar button,.field .field-rail button,.field .reading-links button,.field .spread-roles button{min-height:44px;touch-action:manipulation}
+.field .field-rail{scroll-margin-top:68px}
+.field .field-reading{border-left:3px solid #d6aa62;padding:15px;align-items:start}
+.field .field-reading .card-observation{line-height:1.75}
+.field .field-reading img{height:100%;object-fit:cover}
+.field .field-toolbar .field-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.field .field-toolbar .field-nav button{padding:6px 10px}
+star-folio{display:block;border-top:1px solid #caa86a69;margin:8px 0 13px;padding:16px 18px 13px;background:linear-gradient(105deg,#cf9f4712,#a581c312);border-radius:3px;color:var(--text-primary);font:14px/1.6 "Microsoft YaHei",sans-serif}
+star-folio.ready{position:relative;padding:22px 23px 16px;background:linear-gradient(131deg,#e6cc8910,#957ad818),var(--bg-surface);border:1px solid #b7945e75;border-radius:10px}
+star-folio p,star-folio h2,star-folio h3{margin:0}
+star-folio button{cursor:pointer;min-height:44px;touch-action:manipulation;box-sizing:border-box;border:1px solid transparent;padding:6px 10px;font:500 14px/1.3 "Microsoft YaHei",sans-serif;border-radius:7px;color:inherit}
+star-folio button:disabled{opacity:.4;cursor:default}
+.folio-top,.folio-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.folio-kicker,.folio-stamp{color:var(--accent-primary);font-size:12px}
+.folio-title{font:700 23px/1.42 SimSun,serif}
+.folio-open,.folio-done{border-color:#c6a56888;color:var(--accent-primary)}
+star-folio .folio-reading{font:17px/1.91 SimSun,serif;margin:12px 0 19px;padding-bottom:14px;border-bottom:1px solid #cfae7159}
+.folio-card{color:var(--accent-primary);font-weight:650}
+star-folio .folio-step{font:600 15px/1.7 sans-serif}
+.folio-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+.folio-choice button{background:#d4b7710d;border:1px solid #c6ae7547}
+.folio-choice [aria-pressed=true]{background:#f1d39c;color:#252341}
+star-folio .folio-task{font-size:15px;line-height:1.7;margin:12px 0;color:var(--text-primary)}
+.folio-save{color:#1d1930;background:#edd399;font-weight:650;padding-inline:22px}
+star-folio .folio-how,.folio-privacy,.folio-status{margin-top:7px;font-size:13px;line-height:1.7;color:var(--text-muted)}
+.folio-status:not(:empty){color:var(--accent-primary)}
+.folio-privacy{display:block;font-size:12px}
+.folio-shelf{padding-top:16px;margin-top:12px;border-top:1px dashed #b89f696b}
+.folio-leaf{margin:13px 0 0;padding:14px 0 0;border-top:1px solid #b89f6952}
+.folio-prints{display:flex;gap:9px;margin:6px 0 12px}
+.folio-art{height:112px;width:auto;max-width:30%;object-fit:cover;border:1px solid #c9ae6e90;border-radius:3px;box-shadow:0 4px 10px #080a1827}
+.folio-stamp,.folio-triplet{display:block}
+.folio-triplet{font:600 16px/1.6 SimSun,serif}
+.folio-delete{color:var(--text-muted)}
+.folio-prev,.folio-next{color:var(--accent-primary)}
+@media(max-width:860px){
+ .field .hero-spread{padding:20px 21px;min-height:335px}
+ .field .hero-spread__copy{max-width:45%;margin-top:8px}
+ .field .hero-spread__actions{left:20px;bottom:25px;gap:6px}
+ .field .hero-spread__actions button{padding:7px 10px}
+ .field .hero-spread__cards{bottom:24%;right:4%;gap:8px}
+}
+@media(max-width:700px){
+ .field .hero-spread{display:flex;flex-direction:column;align-items:center;text-align:center;padding:17px 12px 19px;min-height:0;gap:0}
+ .field .hero-spread:after{inset:6px;background:radial-gradient(ellipse 68% 39% at 50% 59%,transparent 80%,#e1bf844c 80.5%,transparent 81%)}
+ .field .hero-spread__copy{margin:0 auto;max-width:none;width:100%}
+ .field .hero-spread__copy p{font-size:12px;letter-spacing:.07em;line-height:1.45}
+ .field .hero-spread__copy h1{font-size:clamp(22px,6.2vw,29px);margin:7px auto 5px;letter-spacing:0}
+ .field .hero-spread__copy h1 br{display:none}
+ .field .hero-spread__copy span{font-size:13px}
+ .field .hero-spread__cards{position:relative;inset:auto;width:min(100%,390px);margin:22px auto 23px;gap:8px;flex:none;transform:none}
+ .field .hero-spread__card{width:28%;max-width:106px;min-width:0;height:auto;aspect-ratio:3/5;border-radius:5px;padding:3px}
+ .field .hero-spread__card:not(.is-open):after{font-size:clamp(30px,8.6vw,42px)}
+ .field .hero-spread__card:not(.is-open) .hero-spread__number{width:18px!important;height:18px!important;font-size:11px!important}
+ .field .hero-spread__card--1{transform:translateY(-6px)}
+ .field .hero-spread__card--0{transform:rotate(-6deg) translateY(7px)}
+ .field .hero-spread__card--2{transform:rotate(6deg) translateY(7px)}
+ .field .hero-spread__name,.field .hero-spread__card.is-open .hero-spread__name{font-size:12px;line-height:1.4;padding:6px 0 5px}
+ .field .hero-spread__actions{position:relative;inset:auto;display:flex;width:100%;justify-content:center;gap:8px;flex-wrap:nowrap}
+ .field .hero-spread__actions button{min-height:45px;padding:7px 8px;gap:4px;font-size:13px}
+ .field .field-toolbar .field-nav{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 0 100%}
+ .field .field-toolbar .field-nav button{font-size:13px;padding:6px 1px;white-space:nowrap}
+ .field .field-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px}
+ .field .field-rail button{justify-content:center;font-size:13px;padding:4px 0;white-space:nowrap}
+ .field .field-rail button svg{display:none}
+ .field .field-reading{padding:10px;gap:11px}
+ .field .field-reading small,.field .field-reading .card-observation{font-size:13px;line-height:1.75}
+ .field .field-reading p{line-height:1.7}
+ .field .field-reading>button{max-width:95px}
+ .field .field-toolbar{flex-wrap:wrap}
+ .field textarea,.field input{font-size:16px}
+ star-folio,star-folio.ready{padding:15px 12px 12px}
+ .folio-choice{gap:5px}
+ .folio-choice button{font-size:13px;padding:4px}
+ .folio-save{width:100%}
+ .folio-title{font-size:21px}
+ .folio-open{padding-inline:7px;font-size:13px}
+}
+@media(max-width:360px){
+ .field .hero-spread__copy h1{font-size:20px}
+ .field .hero-spread__copy span,.field .field-toolbar .field-nav button,.field .field-rail button{font-size:12px}
+ .field .hero-spread__actions button{font-size:12px;padding-inline:6px}
+ .field .hero-spread__actions button svg{display:none}
+ .field .hero-spread__card.is-open .hero-spread__name{font-size:11px}
+ .folio-reading{font-size:16px}
+ .folio-title{font-size:19px}
+ .folio-art{height:93px}
+ .folio-leaf .folio-row button{font-size:13px;padding-inline:4px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}

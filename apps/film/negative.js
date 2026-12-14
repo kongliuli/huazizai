@@ -1,0 +1,146 @@
+/* No implicit backup. Save only the visible, normalized images on explicit confirmation. */
+(() => {
+ const keys=['year','tag0','tag1','tag2','closing','from','to'];
+ const dbName='huazizai-film-shelf',bin='negatives';
+ let pending=false,activeId=null,activeRevision=null,task,connection,requestVersion=0;
+ function resetSave(){activeId=null;activeRevision=null;$('neg-store').textContent='保存草稿'}
+ window.addEventListener('film:new',resetSave);
+ let saver;try{if(typeof BroadcastChannel==='function')saver=new BroadcastChannel('hzz-film-changes')}catch{}
+ if(saver)saver.onmessage=()=>{updateCount();if($('drawer').open&&!pending)fill()};
+ const conflict='另一页刚更新或删除了这份底片。请从「我的底片」重新打开，或将当前画面另存为新底片。';
+ async function commit(current,next){
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+   const t=db.transaction(bin,'readwrite'),s=t.objectStore(bin);
+   t.oncomplete=()=>{saver?.postMessage('changed');resolve()};
+   t.onabort=t.onerror=()=>reject(t.error||Error('write'));
+   if(!current){s.add(next);return}
+   const q=s.get(current.id);
+   q.onsuccess=()=>{
+    const prev=q.result;
+    if(!prev||(prev.version||prev.time)!==(current.version||current.time)){reject(Error('conflict'));t.abort();return}
+    if(next)s.put(next);else s.delete(current.id);
+   }
+  })
+ }
+ function openDB(){
+  if(connection)return Promise.resolve(connection);
+  return new Promise((resolve,reject)=>{
+   const op=indexedDB.open(dbName,1);
+   op.onupgradeneeded=()=>op.result.createObjectStore(bin,{keyPath:'id'});
+   op.onblocked=()=>reject(Error('blocked'));op.onerror=()=>reject(op.error||new Error('无法打开存储'));
+   op.onsuccess=()=>{connection=op.result;connection.onversionchange=()=>{connection.close();connection=null};resolve(connection)};
+  })
+ }
+ async function store(method,arg){
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+   const t=db.transaction(bin,['get','getAll','count'].includes(method)?'readonly':'readwrite');
+   const q=t.objectStore(bin)[method](arg);
+   t.oncomplete=()=>resolve(q.result);
+   t.onabort=t.onerror=()=>reject(t.error||Error('storage'));
+  });
+ }
+ const encode=(c,q)=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('无法编码')),q?'image/jpeg':'image/png',q));
+ const revoke=()=>document.querySelectorAll('#library img').forEach(im=>URL.revokeObjectURL(im.src));
+ const say=m=>{if($('drawer').open)$('drawer-msg').textContent=m;else msg(m)};
+ const warning='没有保存。请允许浏览器使用本地存储或检查空间，也可以直接导出成图。';
+ async function updateCount(){
+  try{const n=await store('count');$('reel-count').textContent=n?n+' 份':'打开'}
+  catch{$('reel-count').textContent='存储不可用'}
+ }
+ function ask(title,desc,ok,entry,doIt){
+  if(pending||busy)return;
+  const name=$('negative-name');
+  name.parentElement.hidden=entry===null;
+  name.value=entry||'';
+  $('confirm-negative').textContent=title;
+  $('negative-info').textContent=desc;
+  $('negative-ok').textContent=ok;
+  task=doIt;$('negative-confirm').showModal()
+ }
+ function save(current){
+  if(pending||busy)return;
+  if(current&&current.count>count){say('已切换为另存，原底片的其余照片会保留。');current=null}
+  if(missing()){say('再补齐 '+missing()+' 张照片，就能保存底片。');return}
+  ask(current?'更新这份底片':'保存可编辑底片','把当前 '+count+' 张照片、裁切位置与文字存到这个浏览器。不会上传，也不包含已收进纪念册的页面。'+(current?'确认后会替换「'+current.name+'」旧版。':'不会替换旧底片。'),current?'确认更新':'存到本机',current?.name||($('year').value+' · '+presets[layout].name),async name=>{
+   draw();
+   const doc={version:Date.now()+'-'+Math.random().toString(36).slice(2),id:current?.id||(Date.now()+'-'+Math.random().toString(36).slice(2)),name:name.trim()||'我的底片',time:Date.now(),layout,count,tone,inDemo,values:keys.map(k=>$(k).value),tiles:[]};
+   const preview=document.createElement('canvas');preview.width=240;preview.height=320;preview.getContext('2d').drawImage(canvas,0,0,240,320);
+   doc.preview=await encode(preview,.83);
+   for(const photo of photos.slice(0,count)){
+    doc.tiles.push({data:photo.sourceBlob||await encode(photo.image,.965),x:photo.x,y:photo.y,scale:photo.scale});
+   }
+   await commit(current,doc);activeRevision=doc.version;
+   activeId=doc.id;$('neg-store').textContent='更新草稿';
+   if($('drawer').open)await fill();
+   say('已保存在本机的「我的底片」。')
+  })
+ }
+ async function unpack(page){
+  if(!page||![4,6,9].includes(page.count)||!presets[page.layout]||!tones[page.tone]||page.values?.length!==7||page.tiles?.length!==page.count)throw Error('invalid');
+  const tmp=[];
+  for(const frame of page.tiles){
+   const img=new Image(),url=URL.createObjectURL(frame.data);
+   try{
+    img.src=url;await img.decode();
+    const fixed=document.createElement('canvas');
+    fixed.width=img.naturalWidth;fixed.height=img.naturalHeight;
+    fixed.getContext('2d').drawImage(img,0,0);
+    if(![frame.x,frame.y,frame.scale].every(Number.isFinite))throw Error('invalid');
+    tmp.push({image:fixed,sourceBlob:frame.data,scale:frame.scale,x:frame.x,y:frame.y});
+   }finally{URL.revokeObjectURL(url)}
+  }
+  cancelAnimationFrame(redrawId);
+  layout=page.layout;tone=page.tone;count=page.count;inDemo=page.inDemo;
+  photos.splice(0,photos.length,...tmp);keys.forEach((k,i)=>$(k).value=page.values[i]);
+  activeId=page.id;activeRevision=page.version||page.time;$('neg-store').textContent='更新草稿';
+  refresh();$('drawer').close();window.scrollTo({top:0,behavior:'auto'});
+ }
+ async function fill(){
+  const revision=++requestVersion;
+  $('drawer-msg').textContent='';
+  try{
+   const list=await store('getAll');
+   if(!list||revision!==requestVersion||!$('drawer').open)return;
+   revoke();$('library').replaceChildren();
+   for(const page of list.sort((a,b)=>b.time-a.time)){
+    const div=document.createElement('article'),img=new Image(),label=document.createElement('strong'),copy=document.createElement('div'),line=document.createElement('p');
+    label.textContent=page.name;
+    img.alt='底片预览';img.src=URL.createObjectURL(page.preview);
+    line.textContent=new Date(page.time).toLocaleDateString('zh-CN')+' · '+page.count+' 张 · '+presets[page.layout].name;
+    copy.append(label,line);
+    const open=document.createElement('button');open.className='re-open';open.textContent='继续编辑';
+    open.onclick=()=>ask('打开这份底片？','当前编辑页将被替换。已收进纪念册的页面保持不变。','打开',null,async()=>unpack(await store('get',page.id)));
+    const remove=document.createElement('button');remove.className='re-remove';remove.textContent='删除';
+    remove.onclick=()=>ask('删除这份底片？','本机保存的底片将被移除，当前编辑画面和原始照片不受影响。','确认删除',null,async()=>{
+     await commit(page,null);
+     if(activeId===page.id){activeId=null;$('neg-store').textContent='保存草稿'}
+     await fill();say('底片已删除。')
+    });
+    copy.append(open,remove);div.append(img,copy);$('library').append(div);
+   }
+   if(!list.length)$('drawer-msg').textContent='还没有底片。今天排不完，存好就能下次继续。'
+  }catch{say('本机存储目前不可用。你仍可排版和保存图片。')}
+ }
+ $('drawer').onclose=()=>{requestVersion++;revoke();$('library').replaceChildren()};
+ $('negative-ok').onclick=async()=>{
+  if(pending||!task)return;
+  const run=task;task=null;pending=true;$('negative-ok').disabled=$('negative-stop').disabled=true;
+  try{await run($('negative-name').value);$('negative-confirm').close();await updateCount()}
+  catch(e){const opening=$('negative-ok').textContent==='打开';$('negative-confirm').close();say(e.message==='conflict'?conflict:opening?'读取失败，已保留当前页面。':warning)}
+  finally{pending=false;$('negative-ok').disabled=$('negative-stop').disabled=false}
+ };
+ $('negative-confirm').oncancel=e=>{if(pending)e.preventDefault()};
+ $('negative-stop').onclick=()=>{task=null;$('negative-confirm').close()};
+ $('negative-confirm').onclose=()=>task=null;
+ $('shut').onclick=()=>$('drawer').close();
+ $('fresh').onclick=()=>save();
+ $('neg-store').onclick=async()=>{try{
+  const active=activeId?await store('get',activeId):null;
+  if(activeId&&(!active||(active.version||active.time)!==activeRevision)){resetSave();say(conflict);return}
+  save(active)
+ }catch{msg(warning)}};
+ $('reels').onclick=()=>{$('drawer').showModal();fill()};
+ updateCount()
+})();

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#153e36">
+<meta name="referrer" content="no-referrer">
+<title>随身作品夹 · 化自在</title>
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="./icon192.png">
+<link rel="manifest" href="../app.webmanifest">
+<link rel="stylesheet" href="shelf.css">
+<script defer src="./collection.js"></script>
+<script defer src="./shelf.js"></script>
+</head>
+<body>
+<header><a href="../" class="brand"><img src="../icon.svg" width="34" height="34" alt="">化自在</a><a href="../" class="back">返回首页 ↗</a></header>
+<main>
+<section class="welcome">
+<div><p id="count">挑几件，留在手边</p><h1>随身作品夹</h1><p>把常用的作品存到这个浏览器。下次没网时，也能继续上色、排照片、读故事。</p></div>
+<svg viewBox="0 0 320 230" aria-hidden="true"><defs><pattern patternUnits="userSpaceOnUse" id="paper" width="7" height="7"><path d="M0 7 7 0" stroke="#e5cc9d" opacity=".4"/></pattern></defs>
+<path d="M32 51H131L150 69H280V211H32Z" fill="#b88745" stroke="#f5dbab"/>
+<g transform="translate(56,8) rotate(-11 74 84)"><rect width="129" height="160" fill="#fff3d9"/><path d="M7 7h115v132H7Z" fill="#54948c"/><circle cx="41" cy="54" r="19" fill="#f9ce8f"/><path d="M7 129L48 81 78 103 122 66V139H7Z" fill="#1c4848"/></g>
+<g transform="translate(143 32) rotate(14 77 60)"><rect width="113" height="131" fill="#f5e6c9"/><path d="M10 9H103V121H10Z" fill="none" stroke="#bd9b65"/><path d="M56 100 11 47Q54 -1 102 47Z" fill="#ce7951"/><path d="M56 100 34 28M56 100V19M56 100 81 31" stroke="#fdedc7"/></g>
+<path d="M31 212 15 99H303L278 212Z" fill="#dfbd7f" stroke="#f8deac"/><path d="M31 212 15 99H303L278 212Z" fill="url(#paper)"/><path d="M36 202H269L289 110H28Z" stroke="#83623b" stroke-dasharray="4 5" fill="none"/><circle cx="154" cy="152" r="26" fill="#af4b32"/><circle cx="154" cy="152" r="20" stroke="#f8d9a3" fill="none"/><path d="m143 151 8 8 14-16" stroke="#ffe4b7" fill="none" stroke-width="2"/></svg>
+</section>
+<div class="tools"><p id="availability" role="status"></p><button id="install" type="button">如何放到桌面？</button></div>
+<p class="intro" id="storage-note">首次下载需联网，除所选作品外，会一起保存入口和封面缩略图。大小为估算。影片、天气服务和平台搜索仍需联网。资料只放在你的浏览器，清理网站数据或设备释放空间可能导致离线资源和个人记录丢失，请另存重要成品。</p>
+<div id="updates" role="status"></div>
+<div id="all"></div>
+<details><summary>离线包和我的作品有什么区别？</summary><p>离线包包含网页、图像和程序。移除离线包不会删除你在应用内保存的个人记录，删除记录请进入相应作品操作。书签、回看夹、复搭色夹和同频话题不包含在旧版备份里。浏览器之间不会自动同步。请在安装后实际使用的浏览器或桌面图标内下载。</p></details>
+<dialog id="guide"><form method="dialog"><button aria-label="关闭说明">×</button></form><h2>下次从桌面打开</h2><p>在支持安装的浏览器菜单里选择「添加到主屏幕」或「安装应用」。iPhone 或 iPad 可在 Safari 的分享菜单里找「添加到主屏幕」。如果当前内置浏览器没有这个选项，可以在系统浏览器打开本页。</p><p>安装入口不会自动带走所有作品。请从桌面图标打开后，选择喜欢的作品下载，在这里确认「已离线保存」。</p></dialog>
+</main>
+</body></html>

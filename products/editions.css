@@ -156,3 +156,10 @@ dialog::backdrop{background:#101916df;backdrop-filter:blur(8px)}
  #lightbox img{max-width:calc(94vw - 16px);max-height:82dvh}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.return-note{margin:25px 0 0;border:1px solid var(--rule);padding:20px 22px;border-radius:8px}
+.return-note h3{font:600 19px/1.4 var(--head);color:var(--accent)}
+.return-note p{font-size:15px;line-height:1.85;margin:9px 0}
+.return-note a{font-size:14px;border-bottom:1px solid var(--rule);color:var(--accent);display:inline-block;padding:4px 0}
+@media(max-width:700px){.return-note{padding:15px 16px}}
+@supports not (height:100dvh){dialog{max-height:92vh}#lightbox img{max-height:78vh}}

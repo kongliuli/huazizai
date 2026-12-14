@@ -1,0 +1,50 @@
+:root{--paper:#fcf6e8;--teal:#93402a;--muted:#655d50;--rule:#c0ae8c99;color:#39342a}
+body{background-color:#1b2d30;background-image:radial-gradient(ellipse at 22% 26%,#86502040 0,transparent 58%),repeating-linear-gradient(0deg,#ffffff00 0 4px,#fff1d504 4px 5px)}
+body[data-paper="2"]{background-color:#3b4942}
+body[data-paper="3"]{background-color:#1a3641}
+header{background:#142529f2;color:#efe3c7;border-bottom:1px solid #f2dba72b;padding-top:max(13px,env(safe-area-inset-top));box-shadow:0 2px 17px #060a0a35}
+header h1{font-family:SimSun,serif;font-weight:600;letter-spacing:.07em}
+header h1 svg{color:#e6b064}
+header .solid{background:#e3ae64;color:#201c17;border-radius:6px}
+#display{margin:0 auto;box-shadow:0 0 0 1px #f8dfb647,0 0 0 8px #0a161b75,0 19px 40px #080a0c7d}
+.stage{top:18px;width:min(100%,max(340px,calc((100vh - 223px)*.75)));isolation:isolate}
+.rail-bar,.caption{position:relative;color:#dbc8a8;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rail-bar{font-size:13px;margin-bottom:20px;color:#edcb90;letter-spacing:.13em}
+.rail-bar:before{content:"";flex:1;order:1;height:7px;border-block:1px solid #ab7d3e88}
+#frame-total{order:2;letter-spacing:0;font-variant-numeric:tabular-nums}
+.caption{margin-top:23px;font-size:12px}
+.options{position:relative;border-radius:3px;box-shadow:0 14px 28px #07181d55,0 -8px 0 -4px #dfbf8f;background:linear-gradient(112deg,#fffaed,#f2e6d1)}
+.options .choices button{color:#4b4438}.options .choices button[aria-pressed=true]{color:#803a27;font-weight:700}
+.options .segmented{background:#e6d8c2}.options .segmented button{color:#40372a}.options .segmented [aria-pressed=true]{color:var(--teal)}
+.options .block h2,#drawer h2,#negative-confirm h2{font-family:SimSun,serif;letter-spacing:.075em}
+#desk{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b9a58066;margin:0 0 8px;padding-bottom:10px}
+#desk button{min-height:39px;color:#663720;padding:0 10px;gap:9px;border-radius:4px}
+#desk #neg-store{color:#fff6e7;background:#753c29}#desk #reels{font-weight:600;padding-left:0}#reel-count{font-size:12px;padding:3px 7px;border-radius:5px;background:#ead9b9}
+#drawer,#negative-confirm{width:min(92vw,490px);padding:22px;color:#3c3325;background:var(--paper);max-height:88vh;overflow:auto}
+#drawer article{display:flex;align-items:center;gap:14px;border-top:1px solid var(--rule);padding:13px 0}
+#library img{width:72px;height:96px;object-fit:cover}
+#library p,#drawer-msg{font-size:13px;color:var(--muted)}
+#library strong{display:block;overflow-wrap:anywhere}
+#library div{min-width:0}
+#library button{display:inline-flex;margin:4px 5px 0 0;font-size:14px;min-height:39px;padding:0 11px;background:#e7e0cd}
+#library .re-remove{color:#91351c;background:transparent}
+#negative-confirm label{display:block;margin-bottom:19px}#negative-confirm label[hidden],.file-share[hidden]{display:none}
+#negative-confirm input{width:100%;display:block;margin-top:7px;font-size:16px}
+#negative-info,#drawer-msg{margin:12px 0 18px}#drawer .note{margin:3px 0 13px}
+.file-share{width:100%;margin:8px 0;color:#713c26;background:#efe2ca}
+@media(max-width:760px){
+ header{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}main{padding-top:14px}
+ .stage{width:min(calc(100% - 58px),max(215px,36vh),384px)}
+ .rail-bar{font-size:12px;margin-bottom:12px}
+ .caption{margin-top:14px;line-height:1.55;letter-spacing:0;font-size:11px}
+ .options{border-radius:12px 12px 0 0;margin:20px auto 0}
+ #desk{padding-bottom:6px;margin-bottom:5px}.book-bar{padding-bottom:6px;margin-bottom:11px}
+ #targets button{touch-action:manipulation}
+ #drawer,#negative-confirm,#album{padding:16px;max-height:86vh}
+}
+@media(max-width:385px){#drawer article{gap:10px}#library button{padding:0 7px;margin-right:0}#desk button{font-size:14px;padding-inline:9px}#library img{width:57px;height:76px}}
+
+@supports not (height:100dvh){#edit,#result{max-height:90vh;overflow-y:auto}#crop,#finished{max-height:44vh;object-fit:contain}}
+
+@media(max-width:760px){.stage{width:min(calc(100% - 52px),max(230px,36vh),384px)}}
+@media(max-width:375px){#desk button{padding-inline:9px}.rail-bar{margin-bottom:12px}}

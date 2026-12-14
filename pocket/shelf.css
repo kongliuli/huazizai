@@ -1,0 +1,41 @@
+:root{background:#f7f5ef;color:#1c3933;font:16px/1.8 system-ui,"Microsoft Yahei",sans-serif;--serif:"Songti SC",STSong,SimSun,serif;--line:#18463528}
+body,h1,h2,h3,p{margin:0}
+*{box-sizing:border-box}body{padding:0 max(4vw,env(safe-area-inset-right)) calc(52px + env(safe-area-inset-bottom))}
+main,header{margin:auto;max-width:1030px}
+a,button{color:inherit;background:none;text-decoration:none;font:inherit;cursor:pointer;border:0;padding:0;touch-action:manipulation}
+button:disabled{opacity:.6;cursor:wait}a:hover,button:hover{text-decoration:underline;text-underline-offset:4px}
+button:focus-visible,a:focus-visible{outline:3px solid #b04b2c;outline-offset:4px}
+header,.brand,.welcome,.tools,section article,.actions,.details{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header{height:78px;font-size:14px}
+.brand{font:700 26px var(--serif);gap:7px}.welcome{border-radius:14px;background:radial-gradient(ellipse at 85% 20%,#366451,#133f36 68%);color:#fdf4d9;overflow:hidden;padding:38px 7%}
+.welcome svg{width:min(34%,283px);flex-shrink:0;transform:rotate(1.5deg)}
+h1{font:600 clamp(32px,4vw,52px)/1.2 var(--serif);margin:9px 0 16px}
+.welcome p{max-width:460px;color:#f6f2dc}#count{color:#eec588;font-size:15px}
+.tools{margin:22px 0 6px;font-size:15px;flex-wrap:wrap;gap:5px 10px}
+#install,.tools button{color:#923f29;text-decoration:underline;text-underline-offset:4px}
+.intro,details p{max-width:54em;color:#5c675e;font-size:14px}
+main section+section{margin-top:31px}
+#updates{color:#983817;font-size:14px;line-height:1.55;margin:9px 0}
+#all{margin:25px 0 36px}
+#all h2{font:600 25px var(--serif);padding:0 0 17px;border-bottom:1px solid var(--line)}
+section article{position:relative;gap:20px;padding:18px 12px 18px 0;border-bottom:1px solid var(--line)}
+article.selected{background:#efe7d5;box-shadow:-10px 0 #efe7d5;padding-right:14px}
+article img{width:68px;height:85px;object-fit:cover;box-shadow:0 3px 8px #1c393325;flex-shrink:0}
+.copy{flex:1}.copy a{font:600 22px var(--serif)}.copy p{font-size:14px;color:#546459;line-height:1.55;margin:5px 0}
+small{font-size:13px;color:#88452f}.actions{font-size:14px;flex-wrap:wrap;gap:8px 15px;justify-content:flex-end}
+.actions button,.actions a{border-radius:5px;padding:8px 16px;min-height:41px;background:#e4e8dd}.actions button{background:#185047;color:#fffdf2}
+.actions .remove{background:transparent;color:#943e2c;padding-inline:6px}
+details{padding:15px 0;border-top:1px solid var(--line)}summary{cursor:pointer}details p{margin-top:12px}
+dialog{padding:25px;max-width:min(90vw,520px);border:0;color:inherit;background:#fffaf0;border-radius:10px}
+dialog h2{font:600 24px var(--serif);margin-bottom:18px}dialog form{float:right}form button{font:29px Arial}
+dialog::backdrop{background:#0a2b26ad}dialog p{margin-top:14px}
+@media(max-width:720px){
+ header{height:65px}.brand{font-size:22px}body{padding-inline:5vw}.intro{font-size:13px}.welcome{padding:23px;position:relative}.welcome svg{width:95px;position:absolute;right:14px;top:11px}
+ .welcome h1{font-size:29px}.welcome p{font-size:14px}#count{font-size:13px}
+ section article{display:grid;grid-template-columns:59px minmax(0,1fr);gap:8px 17px;padding-right:0}
+ article img{width:59px;height:79px}.copy a{font-size:20px}.actions{grid-column:2;justify-content:flex-start;gap:8px}.actions button,.actions a{padding:7px 12px;min-height:40px}.actions .remove{padding:6px}
+ .tools{font-size:14px}#all h2{font-size:22px}
+}
+@media(max-width:362px){.welcome svg{width:68px;top:26px}.welcome{padding:18px}.actions{grid-column:1/3}.actions button,.actions a{padding-inline:10px}}
+
+@media(max-width:420px){.welcome h1{max-width:calc(100% - 55px);font-size:clamp(25px,7.2vw,29px)}.welcome svg{opacity:.93;top:11px}.actions{row-gap:12px}}

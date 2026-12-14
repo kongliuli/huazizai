@@ -61,6 +61,8 @@ const webOutput = (() => {
       LAYOUTS.forEach((l, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'layout-card' + (i === state.layoutIdx ? ' is-selected' : '');
         b.innerHTML = `<div style="height:86px;border-radius:6px;background:${l.bg};border:1px solid #CFC8BC;margin-bottom:10px;display:flex;align-items:center;justify-content:center;color:${l.ink};font-size:13px;">3:4</div>${l.name}`;
+        const image=new Image();image.src=filmImages[i].src;image.alt='';image.className='sample-image';
+        b.replaceChildren(image,document.createTextNode(l.name));b.setAttribute('aria-pressed',String(i===state.layoutIdx));
         b.onclick = () => { state.layoutIdx = i; renderLayouts();  };
         g.appendChild(b);
       });
@@ -102,7 +104,10 @@ const webOutput = (() => {
       for (let i = 0; i <= 2; i++) document.getElementById('stage-' + i).classList.toggle('is-active', i === n);
       
       if (n === 1) renderLayouts();
-      if (n === 2) buildPoster();
+      if(n===2){
+        if(!state.img){const image=new Image();image.onload=()=>{if(!state.img){state.img=image;buildPoster()}};image.src=filmImages[state.layoutIdx].src}
+        buildPoster()
+      }
     }
 
     function commentLine() { return `我用「小卡工作室」做了一张「${LAYOUTS[state.layoutIdx].name}」3:4 典藏小卡——${state.title}✨ 附成品图～`; }
@@ -284,5 +289,128 @@ field('series-photo').onchange=async e=>{
  temp.getContext('2d').drawImage(image,0,0,temp.width,temp.height);target.img=temp;Object.assign(target,defaults());reloadControls()}
  catch{field('series-error').textContent='这张照片暂时无法读取，原小卡保留。'}finally{URL.revokeObjectURL(url)}
 };
+
+/* Only runs on deliberate save, never during a visit or share. */
+function recordStore(key,capacity,valid){
+ function read(){
+  const raw=localStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('本机记录异常，未覆盖已有内容。');
+  return list
+ }
+ function save(data,old){
+  const prior=read();
+  if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
+  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
+  const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
+  if(!valid(v))throw Error('当前内容无效，没有保存。');
+  localStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
+ }
+ function remove(old){
+  const rows=read();
+  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('本机内容已更新，请重开后再试。');
+  localStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
+ }
+ return {read,save,remove};
+}
+const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'本机存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
+const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
+function control(text,fn,cls=''){
+ const el=element('button',text,cls);el.type='button';el.onclick=fn;return el
+}
+function deliberateDelete(parent,action){
+ const group=element('div','','remove-record');
+ group.append(control('删除',()=>{
+  group.replaceChildren(control('取消',()=>{group.remove();deliberateDelete(parent,action)}),control('确认删除',action,'dangerous'))
+ }));
+ parent.appendChild(group);
+}
+function loadImageFrom(url){
+ return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('这张图片无法读取，原记录已保留。'));img.src=url})
+}
+function localDownload(link,name){
+ const a=document.createElement('a');a.href=link;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove()
+}
+function synchronizeHidden(){
+ document.querySelectorAll('.stage').forEach(s=>{
+   const hide=!s.classList.contains('is-active');
+   s.setAttribute('aria-hidden',String(hide));
+   s.querySelectorAll('button,input,a[download],[tabindex="0"]').forEach(n=>{
+    if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
+    else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
+   });
+   if(s.id==='stage-0')s.tabIndex=hide?-1:0;
+ });
+}
+document.querySelectorAll('.stage').forEach(section=>new MutationObserver(synchronizeHidden).observe(section,{attributes:true,attributeFilter:['class']}));
+synchronizeHidden();
+
+const filmImages=Array.from(document.querySelectorAll('#stage-0 img.art-source'));
+let selectedSaved=null;
+const cardBook=recordStore('huazizai:photocard:sets:v1',6,s=>typeof s.name==='string'&&s.name.length<=12&&['night','red','warm'].includes(s.paper)&&Array.isArray(s.frames)&&s.frames.length===4&&s.frames.every(q=>
+ q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover));
+const collections=field('card-ledger'),keepNote=field('keep-status');
+function reducedPhoto(src,size){
+ if(!src)return null;
+ const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
+ if(!w||!h)throw Error('这张图尚未准备好，请稍后再存。');
+ const c=document.createElement('canvas'),scale=Math.min(1,size/Math.max(w,h));
+ c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));
+ const g=c.getContext('2d');g.fillStyle='#f5eddd';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.82)
+}
+function rememberSeries(update){
+ if(!field('consent-series').checked){keepNote.textContent='请先勾选「保存四张缩略图和题字」。';return}
+ try{
+  const frames=slots.map(({img,...q})=>({...q,picture:reducedPhoto(img,850)}));
+  const model={name:field('series').value.trim()||'一日光影',paper:field('stock').value,frames,cover:reducedPhoto(field('series-preview'),220)};
+  if(update&&!selectedSaved)return;
+  selectedSaved=cardBook.save(model,update?selectedSaved:null);
+  keepNote.textContent='已存到本机小卡集。打印请优先使用本次的原图。';field('update-set').hidden=false;field('consent-series').checked=false;
+ }catch(e){keepNote.textContent=problem(e)}
+}
+function showSerial(){
+ if(!serial.open)serial.showModal();
+ field('consent-series').checked=false;keepNote.textContent='';field('update-set').hidden=!selectedSaved;reloadControls();serial.scrollTop=0
+}
+async function useSeries(book,duplicate){
+ try{
+  const incoming=await Promise.all(book.frames.map(async({picture,...f})=>({...f,img:picture?await loadImageFrom(picture):null})));
+  if(!collections.open)return;
+  selectedSaved=duplicate?null:book;readToken++;slots=incoming;which=0;
+  field('stock').value=book.paper;field('series').value=duplicate?book.name.slice(0,9)+'·续作':book.name;
+  collections.close();showSerial();
+  if(duplicate)keepNote.textContent='续作会另存一组，原系列不受影响。'
+ }catch(e){field('collection-status').textContent=problem(e)}
+}
+function viewCollection(){
+ const list=field('card-items'),status=field('collection-status');if(!collections.open)collections.showModal();
+ list.replaceChildren();status.textContent='';
+ try{
+  const saved=cardBook.read();
+  if(!saved.length){list.append(element('p','还没有保存的套卡。选一组风景试做，或换上自己的照片。'));return}
+  saved.forEach(v=>{
+   const row=element('article',''),line=element('div','','list-line'),meta=element('div',''),img=new Image(),actions=element('div','','list-actions');
+   img.src=v.cover;img.className='cover-card';img.alt=v.name;meta.append(element('b',v.name),element('small',when(v.time)+' · '+({warm:'奶油纸',red:'朱砂红',night:'暗房蓝'})[v.paper]));
+   line.append(img,meta);row.append(line,actions);list.append(row);
+   actions.append(control('继续编辑',()=>useSeries(v,false),'edit-set'),control('复制为续作',()=>useSeries(v,true),'duplicate-set'));
+   deliberateDelete(actions,()=>{try{cardBook.remove(v);if(selectedSaved?.id===v.id){selectedSaved=null;field('update-set').hidden=true}viewCollection();status.textContent='这组本机收藏已删除。'}catch(e){status.textContent=problem(e)}})
+  });
+ }catch(e){status.textContent=problem(e)}
+}
+async function introSet(){
+ try{
+  await Promise.all(filmImages.map(n=>n.decode()));
+  const words=['海风','雪线','午后','远山'];
+  slots=await Promise.all(filmImages.map(async(img,i)=>({...restartSlot(i),img:await loadImageFrom(img.src),title:words[i],sub:'风景来信　/　0'+(i+1),layout:i,seal:'山海回信'[i]})));
+  selectedSaved=null;which=0;field('series').value='山海回信';field('stock').value='night';showSerial()
+ }catch{toast('样片未能打开，请再试一次。')}
+}
+field('sample-set').onclick=introSet;
+field('card-shelf').onclick=field('show-series').onclick=viewCollection;
+field('keep-series').onclick=()=>rememberSeries(false);
+field('update-set').onclick=()=>rememberSeries(true);
+collections.querySelector('.close-studio').onclick=()=>collections.close();
+field('collection-open').onclick=()=>{if(!slots)slots=[0,1,2,3].map(restartSlot);showSerial()};
 
 })();

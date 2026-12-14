@@ -1,0 +1,64 @@
+.home-showcase{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 51% 33%,#296151 0,#174738 53%,#0d3029 100%);box-shadow:0 14px 28px -17px #271b0a5e}
+.home-showcase::before{content:'';position:absolute;z-index:-1;inset:2px;border:1px solid #e4d8b043;border-radius:inherit;pointer-events:none;background:repeating-radial-gradient(ellipse 70% 60% at 50% 44%,transparent 0 20px,#e0c07a17 21px,transparent 22px 29px)}
+.home-showcase .home-person{position:relative;display:flex;flex-direction:column;align-items:center}
+.home-showcase .home-person::after{content:'东';position:absolute;right:7%;bottom:69px;display:grid;place-items:center;width:29px;height:32px;background:#973c2a;color:#ffe9bb;border:1px solid #fcdda6;box-shadow:0 0 0 2px #973c2a;transform:rotate(-5deg);font:600 19px serif}
+.home-showcase .home-person+.home-person::after{content:'西';transform:rotate(5deg)}
+.home-showcase .home-person>.figure-portrait{width:100%;border:1px solid #e3cfa1;box-shadow:0 0 0 3px #10372a,0 0 0 4px #d7b77588}
+.home-showcase .home-person strong{margin-top:14px;font-family:Georgia,"Songti SC",serif;letter-spacing:.07em}
+.home-showcase .home-showcase-header{letter-spacing:.09em;color:#f9e3b3}
+.hz-r,.hz-r *{box-sizing:border-box}
+.hz-r button{font:inherit;cursor:pointer;min-height:44px}
+.hz-r button:focus-visible{outline:2px solid #b48955;outline-offset:3px}
+.museum-shelf{border-top:1px solid #cbac765f;position:relative;margin-top:15px;padding:13px 0 0;color:#fbefd2;text-align:left}
+.museum-label,.shelf-front,.reading-bar,.reader-footer,.museum-list>div,.museum-shelf [data-sj-book],.museum-list [data-sj-book]{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.museum-label{margin-bottom:9px;font-size:12px;color:#e3c796}
+.museum-label b{font-size:15px;color:#fff5e3;font-weight:600}
+.museum-shelf [data-sj-book],.museum-list [data-sj-book]{flex:1;justify-content:flex-start;min-width:0;text-align:left}
+.hz-r [data-sj-book] span{min-width:0;display:flex;flex-direction:column;gap:3px}
+.hz-r [data-sj-book] img{width:43px;height:50px;object-fit:cover;object-position:center 20%;border-radius:28px 28px 3px 3px;border:1px solid #d4c194;flex-shrink:0}
+.hz-r [data-sj-book] b{font-size:15px;font-weight:500}
+.hz-r [data-sj-book] small{font-size:12px;opacity:.85}
+.museum-shelf [data-sj-open]{padding:0 7px;font-size:13px;color:#ffefc7;white-space:nowrap}
+.museum-link button{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#efeee2;border-left:3px solid #ad7646;padding:11px 15px;width:100%;margin-top:12px;font-size:14px;color:#254e42}
+.museum-reader{border:none;border-radius:9px;padding:0;margin:auto;width:min(570px,calc(100vw - 24px));max-width:none;background:#f8f5e9;color:#1a332b;max-height:89vh;max-height:89dvh;overscroll-behavior:contain;overflow:auto}
+.museum-reader::backdrop{background:#101e18b5;backdrop-filter:blur(5px)}
+.reading-bar{padding:5px 17px;background:#123f36;color:#fff4d9;position:sticky;top:0;z-index:2;font-size:14px}
+.reading-bar span{font-size:12px;color:#ebd3a6}
+.reader-page{padding:18px 22px 20px}
+.reader-image{display:grid;grid-template-columns:30% minmax(0,1fr);gap:21px;align-items:center}
+.reader-image img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 15%;border-radius:50% 50% 0 0 / 40% 40% 0 0;outline:1px solid #b48c5b;outline-offset:3px}
+.reader-image h2{font:600 clamp(21px,6vw,34px)/1.35 Georgia,"Songti SC",serif;margin:8px 0;overflow-wrap:anywhere}
+.reader-image p,.shelf-credit,.reader-page .shelf-privacy,.museum-reader>.shelf-privacy,.museum-reader>[role=status]{font-size:12px;line-height:1.7;color:#5a685f}
+.shelf-credit{padding-block:15px;text-align:left;border-bottom:1px solid #d8cdb9}
+.shelf-credit a{color:#1b5145;text-decoration:underline}
+.reader-page nav{display:flex;gap:5px;align-items:stretch;margin:17px 0 0}
+.reader-page nav button{flex:1;min-width:0;overflow-wrap:anywhere;color:#526053;background:#ece5d3;font-size:13px;border-radius:5px;padding:5px}
+.reader-page nav [aria-pressed=true]{background:#1a4d3f;color:#fff4e2}
+.chapter-story{padding:12px 0 21px}
+.chapter-story h3,.museum-reader>h3{font:600 21px/1.55 Georgia,"Songti SC",serif;color:#263d34}
+.chapter-story h3{margin:6px 0 12px}
+.chapter-story p{font-size:16px;line-height:1.9}
+.reader-footer{border-top:1px solid #cabb9f;padding:12px 0}
+.reader-footer button{padding:0 11px;font-size:14px;border:1px solid #bfab85;border-radius:5px}
+.reader-footer [data-sj-pin]{background:#1a4d3f;color:#fff8e8;border-color:transparent}
+.museum-reader>h3,.museum-reader>.shelf-privacy,.museum-reader>[role=status],.museum-blank,.museum-list{padding:7px 20px}
+.museum-reader>.shelf-privacy{margin-top:11px}
+.museum-blank{line-height:1.8;font-size:14px}
+.museum-list>div,.museum-list>[data-sj-book]{display:flex;border-bottom:1px solid #d8cdb9;padding-block:12px}
+.museum-remove{color:#8e432e;font-size:13px!important;padding:0 8px}
+@media(max-width:760px){
+ .home-showcase .home-people{gap:18px}
+ .home-showcase .home-person>.figure-portrait{aspect-ratio:1.04}
+ .home-showcase .home-person::after{bottom:59px;width:23px;height:26px;font-size:15px}
+ .home-showcase .home-person strong{font-size:15px;margin-top:9px}
+ .home-showcase .home-person small{font-size:12px}
+ .home-showcase .home-showcase-header{margin-bottom:13px;font-size:12px}
+ .museum-shelf{margin-top:11px;padding-top:9px}
+ .museum-label{margin-bottom:4px}
+ .museum-label b{font-size:13px}
+ .museum-link button{font-size:13px}
+}
+@media(max-width:360px){.reader-page{padding-inline:14px}.reading-bar{font-size:13px;padding-inline:11px}.reader-footer button{font-size:13px}.shelf-front{gap:1px}.museum-shelf [data-sj-open]{padding:0 2px}.museum-shelf [data-sj-book] img{width:34px;height:39px}.shelf-front [data-sj-book] b{font-size:13px}}
+.home-showcase .home-person::after{z-index:3;pointer-events:none}
+@media(max-width:760px){.home-showcase .home-person::after{bottom:64px}}
+.museum-reader .reader-footer{position:sticky;bottom:-1px;background:#f8f5e9;z-index:1}

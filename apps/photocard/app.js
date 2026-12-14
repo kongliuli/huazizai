@@ -166,4 +166,123 @@ const webOutput = (() => {
  const initial=document.getElementById('stage-0');
  initial.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();initial.click()}});
  document.getElementById('share-dialog').addEventListener('close',()=>{const p=document.querySelector('.web-status');if(p)p.remove()});
+const serial=document.getElementById('serial-desk'),field=id=>document.getElementById(id),a4=field('save-print');
+let slots=null,which=0,readToken=0;
+const defaults=()=>({zoom:100,x:0,y:0,mirror:false});
+function restartSlot(i){
+ return {img:state.img,layout:(state.layoutIdx+i)%4,title:state.title,sub:state.sub,seal:'卡',...defaults()}
+}
+function fitImage(ctx,pic,x,y,w,h,q){
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ const scale=Math.max(w/pic.width,h/pic.height)*q.zoom/100;
+ const a=pic.width*scale,b=pic.height*scale;
+ ctx.translate(x,y);
+ if(q.mirror){ctx.translate(w,0);ctx.scale(-1,1)}
+ ctx.drawImage(pic,(w-a)*(q.x+100)/200,(h-b)*(q.y+100)/200,a,b);ctx.restore()
+}
+function stampCard(ctx,q,x,y,w,h,idx){
+ const l=LAYOUTS[q.layout];
+ ctx.save();ctx.translate(x,y);ctx.scale(w/630,h/880);ctx.fillStyle=l.bg;ctx.fillRect(0,0,630,880);
+ ctx.lineWidth=1.9;ctx.strokeStyle=q.layout===1?'#938678':'#bdaf95';ctx.strokeRect(20,20,590,840);
+ const top=52,sz=530,imgH=[596,502,561,542][q.layout];
+ if(q.img)fitImage(ctx,q.img,50,top,sz,imgH,q);
+ else{
+  const z=ctx.createLinearGradient(15,35,630,620);z.addColorStop(0,'#dcc79a');z.addColorStop(.5,'#86a68c');z.addColorStop(1,'#254e45');
+  ctx.fillStyle=z;ctx.fillRect(50,top,sz,imgH);ctx.fillStyle='#ffe8b8aa';ctx.beginPath();ctx.arc(285,240,86,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fffcf3';ctx.font='36px "STSong",serif';ctx.textAlign='center';ctx.fillText('等一张照片',315,450)
+ }
+ if(q.layout===1){
+  ctx.fillStyle='#b9b2a2';for(let k=0;k<20;k++)for(let j of [70,top+imgH-45])ctx.fillRect(63+k*25,j,11,17);
+  ctx.fillStyle='#eedbb4';ctx.font='21px Georgia';ctx.textAlign='left';ctx.fillText('FRAME    0'+(idx+1)+'    /    04',52,600);
+ }
+ if(q.layout===2){
+  ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.strokeRect(50,top,sz,imgH);
+  ctx.save();ctx.translate(310,54);ctx.rotate(-.067);ctx.fillStyle='#c8b484bb';ctx.fillRect(-84,-18,168,36);ctx.restore()
+ }
+ if(q.layout===3){
+  ctx.strokeStyle='#709188';ctx.lineWidth=2;ctx.strokeRect(42,top-8,sz+16,imgH+16);ctx.strokeRect(34,34,562,810)
+ }
+ const tx=q.layout===3?315:54;
+ ctx.fillStyle=l.ink;ctx.font='bold 49px "STSong",serif';ctx.textAlign=q.layout===3?'center':'left';
+ ctx.fillText(q.title.trim()||'无题',tx,718,q.layout===3?408:450);
+ ctx.font='25px "Microsoft YaHei",sans-serif';ctx.fillText(q.sub,tx,772,q.layout===3?407:461);
+ ctx.fillStyle=l.accent;ctx.beginPath();ctx.arc(538,721,36,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#F6F0E0';ctx.font='bold 38px "KaiTi",serif';ctx.textAlign='center';ctx.fillText(q.seal||'卡',538,735);
+ ctx.fillStyle=l.ink;ctx.font='20px Georgia,"STSong",serif';ctx.textAlign='left';ctx.fillText((field('series').value||'一日光影')+'    /    0'+(idx+1),54,831,510);
+ ctx.restore()
+}
+function sheet(){
+ const c=field('series-preview').getContext('2d'),night=field('stock').value==='night';
+ c.fillStyle=({warm:'#d9cbac',night:'#152839',red:'#7c332a'})[field('stock').value];c.fillRect(0,0,1440,1920);
+ c.fillStyle=night||field('stock').value==='red'?'#f8e4b4':'#332717';c.font='bold 73px "STSong",serif';c.textAlign='center';c.fillText(field('series').value||'一日光影',720,132,1230);
+ c.font='27px Georgia';c.fillText('P H O T O   A R C H I V E       /       I    —    I V',720,195);
+ slots.forEach((q,i)=>{
+  const x=125+i%2*610,y=250+Math.floor(i/2)*814;
+  c.save();c.shadowColor='#25150551';c.shadowBlur=22;c.shadowOffsetY=15;c.fillStyle='#f3eddd';c.fillRect(x,y,573,788);c.restore();
+  stampCard(c,q,x,y,573,788,i)
+ });
+}
+function reloadControls(){
+ const q=slots[which];
+ for(const id of ['title','sub','zoom','x','y'])field('series-'+id).value=q[id];
+ field('series-mark').value=q.seal;field('series-frame').selectedIndex=q.layout;
+ serial.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.id)===which)));
+ field('series-mirror').setAttribute('aria-pressed',String(q.mirror));field('series-error').textContent='';
+ sheet()
+}
+function printCards(){
+ const c=document.createElement('canvas');c.width=2480;c.height=3508;const g=c.getContext('2d'),u=300/25.4;
+ g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);
+ const w=63*u,h=88*u,pad=10*u;
+ slots.forEach((q,i)=>{
+  const x=1240-w-pad/2+(w+pad)*(i%2),y=1754-h-pad/2+(h+pad)*Math.floor(i/2);
+  stampCard(g,q,x,y,w,h,i);
+  g.lineWidth=2;g.strokeStyle='#48433b';
+  for(let a of [-1,1])for(let b of [-1,1]){
+   let dx=x+(a===1?w:0),dy=y+(b===1?h:0);
+   g.beginPath();g.moveTo(dx+a*9,dy);g.lineTo(dx+a*46,dy);g.moveTo(dx,dy+b*9);g.lineTo(dx,dy+b*46);g.stroke()
+  }
+ });
+ const k=1240-25*u;
+ g.font='38px "SimSun",serif';g.fillStyle='#5c594d';g.textAlign='center';
+ g.fillText('A4   /   63 × 88 毫米   ·   请沿裁切标记修剪',1240,382);g.fillText('50 毫米校准线',1240,3138);
+ g.fillStyle='#4c4a42';g.fillRect(k,3192,50*u,3);g.fillRect(k,3177,3,32);g.fillRect(1240+25*u-3,3177,3,32);
+ return c;
+}
+function png300(c){
+ const s=atob(c.toDataURL().split(',')[1]),raw=Uint8Array.from(s,x=>x.charCodeAt(0));
+ const unit=Uint8Array.of(0,0,0,9,112,72,89,115,0,0,46,35,0,0,46,35,1,0,0,0,0);
+ let crc=0xffffffff;for(const b of unit.subarray(4,17)){crc^=b;for(let n=0;n<8;n++)crc=(crc>>>1)^(crc&1?0xedb88320:0)}
+ new DataView(unit.buffer).setUint32(17,(crc^0xffffffff)>>>0);
+ const pieces=[raw.slice(0,33),unit],view=new DataView(raw.buffer);
+ for(let pos=33;pos<raw.length;){const length=view.getUint32(pos)+12;
+  if(view.getUint32(pos+4)!==0x70485973)pieces.push(raw.slice(pos,pos+length));pos+=length
+ }
+ return new Blob(pieces,{type:'image/png'})
+}
+a4.onclick=()=>{const url=URL.createObjectURL(png300(printCards())),a=document.createElement('a');a.href=url;a.download='四格套印-A4-300dpi.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),25000)};
+field('save-set').onclick=()=>webOutput.save(field('series-preview'),'四格套印-'+field('series').value+'.png');
+serial.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{which=Number(b.dataset.id);reloadControls()});
+serial.querySelector('.close-studio').onclick=()=>serial.close();
+field('collection-open').onclick=()=>{if(!slots)slots=[0,1,2,3].map(restartSlot);serial.showModal();reloadControls();serial.scrollTop=0};
+field('series').oninput=sheet;field('stock').oninput=sheet;
+for(const k of ['title','sub','zoom','x','y'])field('series-'+k).oninput=e=>{slots[which][k]=['title','sub'].includes(k)?e.target.value:Number(e.target.value);sheet()};
+field('series-mark').oninput=e=>{slots[which].seal=Array.from(e.target.value)[0]||'卡';sheet()};
+field('series-frame').onchange=e=>{slots[which].layout=e.target.selectedIndex;sheet()};
+field('series-fill').onclick=()=>{slots.forEach(q=>q.layout=slots[which].layout);sheet()};
+field('series-mirror').onclick=()=>{slots[which].mirror=!slots[which].mirror;reloadControls()};
+field('series-reset').onclick=()=>{Object.assign(slots[which],defaults());reloadControls()};
+field('series-use').onclick=()=>{slots[which].img=state.img;Object.assign(slots[which],defaults());reloadControls()};
+field('series-next').onclick=()=>{const next=(which+1)%4;[slots[which],slots[next]]=[slots[next],slots[which]];which=next;reloadControls()};
+field('series-photo').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>16*1024*1024){field('series-error').textContent='请选 16 MB 以内的 JPG、PNG 或 WebP 图片。';return}
+ const target=slots[which],url=URL.createObjectURL(f);let seq=++readToken;
+ try{const image=new Image();image.src=url;await image.decode();if(seq!==readToken)return;
+ const temp=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(image.width,image.height));
+ temp.width=Math.max(1,Math.round(image.width*scale));temp.height=Math.max(1,Math.round(image.height*scale));
+ temp.getContext('2d').drawImage(image,0,0,temp.width,temp.height);target.img=temp;Object.assign(target,defaults());reloadControls()}
+ catch{field('series-error').textContent='这张照片暂时无法读取，原小卡保留。'}finally{URL.revokeObjectURL(url)}
+};
+
 })();

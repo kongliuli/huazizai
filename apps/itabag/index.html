@@ -128,7 +128,52 @@
  .web-status{display:block;min-height:20px;color:#695a4b;font-size:13px;text-align:center;line-height:1.6;margin-top:6px}
  dialog:not([open]){display:none}
  #stage-0:focus-visible{outline:3px solid #8d3928;outline-offset:-8px}
- </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+ </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><style>
+dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:auto;padding:0;max-width:min(93vw,560px);width:93vw;max-height:92vh;max-height:92dvh;border-radius:19px;overflow:auto;overscroll-behavior:contain;font:15px/1.55 -apple-system,'Microsoft YaHei',sans-serif;box-shadow:0 30px 85px #1014134f;-webkit-user-select:auto;user-select:auto}
+.studio::backdrop{background:#121713b0;backdrop-filter:blur(5px)}
+.studio .studio-head{display:flex;justify-content:space-between;align-items:center;position:sticky;z-index:6;background:#f8f4eb;top:0;border-bottom:1px solid #dad2c3;padding:12px 19px}
+.studio h2{font:600 24px/1.4 'STSong','SimSun',serif;margin:0;letter-spacing:.05em}
+.studio button,.hz-action{border:1px solid #bdb6a5;color:#24463b;background:#fffdf7;padding:8px 13px;font-size:14px;line-height:1.25;min-height:41px;border-radius:10px;cursor:pointer;font-weight:500}
+.studio button:disabled{opacity:.44;cursor:default}
+.studio button:hover:not(:disabled){border-color:#27685a}
+.studio button[aria-pressed=true],.studio .primary{background:#1f5042;border-color:#1f5042;color:#fff9ed}
+.studio button:focus-visible,.studio input:focus-visible,.studio select:focus-visible,.hz-action:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
+.studio .inner{padding:16px clamp(12px,4vw,22px) 21px}
+.studio p,.studio small{font-size:13px;line-height:1.6;color:#655f53;margin:8px 0}
+.studio .actions,.studio .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:12px}
+.studio .actions:last-child{margin-bottom:0}
+.studio label{display:block;font-size:13px;color:#514e40;line-height:1.55}
+.studio input:not([type=checkbox]),.studio select,.studio textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box;display:block;border:1px solid #d4cbbc;background:#fffdf8;color:#1b332e;border-radius:8px;font:16px/1.4 system-ui,sans-serif;padding:8px 10px;margin:5px 0 0;min-height:39px;user-select:text}
+.studio input[type=range]{accent-color:#266354;background:none;border:0;padding:0;min-height:27px}
+.studio .bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0}
+.studio .bar button{flex:1 1 auto}
+.studio .err{color:#983526;font-size:14px}
+.studio .note{background:#efe9dc;padding:13px 16px;border-radius:11px;color:#5f5344;font-size:13px}
+.studio canvas{display:block;width:100%;max-width:100%;height:auto}
+.studio footer{position:sticky;bottom:0;display:flex;gap:8px;border-top:1px solid #ded6c4;background:#f8f4eb;padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+.studio footer button{flex:1}
+.hz-action{padding-inline:18px;border-radius:999px;background:#185146;color:#fbf3dc;line-height:1.3;letter-spacing:.08em;border:0;box-shadow:0 4px 12px #132f251a}
+.hz-action:hover{filter:brightness(1.12)}
+.studio .close-studio{width:42px;height:42px;display:grid;place-content:center;border-radius:50%;background:transparent;border:0;font-size:23px}
+@media(max-width:360px){.studio button{font-size:13px;padding:6px 9px}.studio h2{font-size:21px}.studio label,.studio p{font-size:12px}.studio .actions,.studio .grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){.stage,.studio,.studio *{transition:none!important}}
+
+#planner{color:#472a33;background:#fff8f1}
+#planner .studio-head,#planner footer{background:#fff8f1}
+#planner .primary,#planner button[aria-pressed=true]{background:#7d4248;color:white;border-color:#7d4248}
+#planner input:not([type=checkbox]){padding:6px 8px}
+#planner .d-sizes{gap:10px}
+#planner .d-sizes button{margin-top:24px}
+#planner .d-sizes label{flex:1;min-width:74px}
+#planner .countLine{font:600 20px 'SimSun',serif;text-align:center;color:#613636}
+#planner #estimate{background:#f0dcd8;color:#632e39;text-align:center;padding:13px 8px;font-weight:600;border-radius:11px}
+#planner .measures{grid-template-columns:repeat(4,minmax(0,1fr))}
+#planner #matrix{max-height:30vh;object-fit:contain;border-radius:10px;background:#f3e8df}
+#stage-1 .plan-open{width:100%;margin-top:10px;background:#6e3742;color:white}
+#stage-4 .plan-open{display:block;margin:0 auto 5px;padding:5px;font-size:13px;min-height:31px;background:none;border:0;color:#6e3742;text-decoration:underline;text-underline-offset:3px}
+#stage-4 .card-frame{padding-bottom:172px}
+@media(max-width:400px){#planner .measures{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -151,7 +196,7 @@
         <p class="intro-eyebrow">一只空包 · 等你放喜欢的东西</p>
         <h1 class="intro-title">先搭一版</h1>
         <h2 class="intro-title">再决定买不买</h2>
-        <p class="intro-sub">选择照片做成圆形吧唧<br />拖一拖排好，再导出 3:4 成品卡</p>
+        <p class="intro-sub">选择照片做成圆形吧唧<br />试摆、量尺寸，再算还差几枚</p>
       </div>
       <span class="intro-hint">轻触屏幕开始</span>
     </section>
@@ -170,7 +215,7 @@
         <div class="choice-row" id="bag-row"></div>
         <h3 class="choice-title">痛 布</h3>
         <div class="choice-row" id="cloth-row"></div>
-        <p class="pick-note">包型定整体气质，痛布定吧唧压在什么底上。选错了也不要紧，进来还能返回换。</p>
+        <button class="hz-action plan-open">量尺寸 · 算容量与补购</button><p class="pick-note">包型定整体气质，痛布定吧唧压在什么底上。选错了也不要紧，进来还能返回换。</p>
       </div>
       <div class="dock"><button type="button" class="primary-btn" id="btn-to-s2" style="width:100%;">开始放吧唧</button></div>
     </section>
@@ -212,7 +257,7 @@
     <section class="stage" id="stage-4">
       <div class="card-frame"><img id="card-img" alt="3:4 电子痛包成品卡" /></div>
       <div class="dock">
-        <p class="dock-hint">1080×1440 · 3:4 成品卡</p>
+        <button class="plan-open">用我的吧唧试算容量和预算</button>
         <div class="btn-row">
           <button type="button" class="ghost-btn" id="btn-save">下载成品卡</button>
           <button type="button" class="primary-btn" id="btn-share">分享成品卡</button>
@@ -233,6 +278,23 @@
 
     <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
   </div>
+<dialog class="studio" id="planner" aria-label="容量与补购">
+<header class="studio-head"><h2>容量与补购</h2><button class="close-studio" aria-label="关闭容量与补购">×</button></header>
+<div class="inner"><p>量透明窗内部的平直区域。按矩形直排计算，尺寸单位为毫米。</p>
+<div class="grid measures"><label>内宽<input type="number" id="win-w" min="1" max="2000" value="280"></label><label>内高<input type="number" id="win-h" min="1" max="2000" value="200"></label>
+<label>每边留白<input type="number" id="margin" min="0" value="0"></label><label>徽章间隙<input type="number" id="gutter" min="0" value="0"></label></div>
+<div class="bar d-sizes"><button data-mm="58" aria-pressed="true">58 mm</button><button data-mm="75">75 mm</button><label>直径<input aria-label="自定义直径" type="number" id="win-d" value="58"></label></div>
+<canvas id="matrix" width="920" height="580" aria-label="徽章直排预览"></canvas>
+<p class="countLine" id="max-count" role="status"></p>
+<div class="grid"><label>手里已有（枚）<input type="number" min="0" id="owned" value="10"></label><label>单价（元，可留空）<input type="number" id="cost" step="0.01" min="0" value="12"></label></div>
+<div id="estimate" role="status"></div>
+<p id="plan-error" class="err" role="alert"></p>
+<p>示意图按照片顺序循环排图。留白和间隔只影响测算，不改变自由试摆。圆角、拉链和弧边请再核对实物。</p>
+<div class="bar"><button id="pin-plan">记住此方案</button><button id="restore-plan" disabled>换回上个方案</button></div>
+<p class="note" id="plan-note">可在这次打开期间记住一个方案，随时切回来比较。</p></div>
+<footer><button id="preview-arrangement">返回试摆</button><button class="primary" id="export-plan">下载排布图</button></footer>
+</dialog>
+
   <script src="./app.js"></script>
 </body>
 </html>

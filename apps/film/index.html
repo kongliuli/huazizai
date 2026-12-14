@@ -5,7 +5,7 @@
 <title>胶卷档案袋 · 留下这一年的光</title>
 <meta name="description" content="挑选四张、六张或九张照片，做一张属于你的年度档案。照片只在本机处理。">
 <link rel="stylesheet" href="style.css">
-<script src="scenes.js" defer></script><script src="editor.js" defer></script>
+<script src="scenes.js" defer></script><script src="editor.js" defer></script><script src="album.js" defer></script>
 <meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
 <body>
 <header><h1><svg width="29" height="27" viewBox="0 0 29 27" fill="none" aria-hidden="true"><path fill="currentColor" d="M0 4Q0 1 3 1H12L15 5H26Q29 5 29 8V23Q29 26 26 26H3Q0 26 0 23Z"/><path d="M4 9H25M4 22H25" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path fill="#f4c269" d="M4 12H13V19H4ZM16 12H25V19H16Z"/></svg>胶卷档案袋</h1>
@@ -16,6 +16,7 @@
 <div class="caption"><span id="status" aria-live="polite">原创样片</span><span>轻点照片，裁切或换序</span></div>
 </section>
 <section class="options" aria-label="编辑档案">
+<div class="book-bar"><button id="book" type="button">我的纪念册 <span id="bookcount">0 页</span></button><button id="addPage" type="button">＋ 收进这一页</button></div>
 <div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
 <div id="counts" class="segmented" role="group" aria-label="照片数量"></div></div>
 <p class="note" id="notice">照片只在此页面处理，关闭前请保存成图。</p>
@@ -31,6 +32,12 @@
 </section>
 </main>
 <input type="file" multiple accept="image/*" id="batch" hidden><input type="file" accept="image/*" id="single" hidden>
+<dialog id="album" aria-labelledby="album-heading">
+<div class="line"><h2 id="album-heading">我的纪念册</h2><button id="back-edit">继续排版</button></div>
+<p class="note" id="book-help"></p><ol id="leaves"></ol>
+<p role="status" id="book-msg"></p>
+<div class="line"><button id="undo" hidden>撤销移除</button><button id="toPDF" class="solid full">下载整本 PDF</button></div>
+<p class="note">只保留当前页面里的成品，最多六页。下载后再关闭网页。</p></dialog>
 <dialog id="edit"><div class="line"><h2 id="frameTitle">调整照片</h2><button id="cancel">取消</button></div>
 <canvas id="crop" aria-label="拖动照片调整构图"></canvas>
 <label class="zoom">缩放<input type="range" min="1" max="4" step="0.01" id="zoom"></label>

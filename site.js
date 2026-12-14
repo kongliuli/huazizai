@@ -1,12 +1,12 @@
 'use strict';
 const q=s=>document.querySelector(s);
 const items=[
- ['film','胶卷档案袋','动手做','选几张照片，装进一份自己的年度档案。','film'],
+ ['film','胶卷档案袋','动手做','为照片换装帧，把几页回忆装成一本纪念册。','film'],
  ['tongpin','同频','一起玩','同屏三道题、好友猜题，或隔空互发口令。','cups'],
  ['shijing','史镜','看看自己','从日常选择里，遇见一东一西两位历史人物。','history'],
  ['fan','水拓漆扇','动手做','在水面滴墨、拨纹，给自己的扇子盖一方印。','fan'],
- ['itabag','电子痛包','动手做','选包型、换痛布，用喜欢的照片排一排徽章。','bag'],
- ['photocard','小卡工作室','动手做','为一张照片挑好装裱，写下一句想留住的话。','card'],
+ ['itabag','电子痛包','动手做','试搭徽章，量尺寸，算一算还要补几枚。','bag'],
+ ['photocard','小卡工作室','动手做','为照片换装裱，把四张小卡排进一页 A4。','card'],
  ['wardrobe','今日穿搭签','动手做','把衣服收进衣橱，用颜色和天气搭出今天的一身。','wear'],
  ['starwhisper','星语塔罗','看看自己','带着一个问题，翻开一张或三张牌。','night'],
  ['stars','星星发牌了','看看自己','读一张经典牌画，把每天的心情收进月历。','day'],
@@ -27,7 +27,7 @@ const artwork={
  year:img('years.jpg','fill')
 };
 q('.gallery-film').innerHTML=filmArt;
-q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><button class="piece-play" data-reel="'+id+'" aria-label="播放'+name+'短片"><span class="play-mark"></span>短片</button></article>').join('');
+q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><a class="learn" href="./products/'+id+'/" aria-label="查看'+name+'专题">看做法与成品 ↗</a><button class="piece-play" data-reel="'+id+'" aria-label="播放'+name+'短片"><span class="play-mark"></span>短片</button></article>').join('');
 const groups=Array.from(document.querySelectorAll('.filters button'));
 groups.forEach((b,i)=>b.onclick=()=>{
  groups.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -41,7 +41,7 @@ groups.forEach((b,i)=>b.onclick=()=>{
  q('.toolbar h2').firstChild.nodeValue=i===0?'全部作品':b.textContent;
 });
 const covers=[
- ['fan','水拓漆扇','滴几笔颜色，轻拨水纹。提扇出水，把这一刻的流动留在扇面上。','开始制扇'],
+ ['fan','水拓漆扇','在扇面上轻轻划过，看水纹荡开。再试试亲手调色、入水、提扇。','开始制扇'],
  ['film','胶卷档案袋','用几张照片拼出那一年的故事，写一句话，留给当时的自己。','整理照片'],
  ['tongpin','同频','一个人出题，一个人猜。答完了，聊聊哪道题最让你们意外。','一起答题']
 ];
@@ -62,4 +62,4 @@ select(0);
 q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
 q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
 q('#note').addEventListener('click',e=>{const d=q('#note'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
-q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('.piece:not([hidden]) > a'));location.href=list[Math.floor(Math.random()*list.length)].href};
+q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('.piece:not([hidden]) > a:first-child'));location.href=list[Math.floor(Math.random()*list.length)].href};

@@ -6,3 +6,49 @@ body .poster-preview-img{pointer-events:auto;user-select:auto;-webkit-touch-call
 body .poster-modal-actions button{font-size:15px;min-height:44px}
 button,input,textarea{touch-action:manipulation}
 @media(max-width:420px){.altar-controls-row{gap:8px}.reading-privacy,.reading-note{padding:0 10px}}
+
+.one-star,.sky-box{font-size:15px;color:#fff5da;background:#121b2d;line-height:1.65;border:1px solid #b8965d60;border-radius:15px;text-align:left}
+.one-star{padding:18px min(4vw,22px);margin:12px auto;max-width:620px;width:100%;box-sizing:border-box}
+.one-star button,.sky-box button,#open-ledger{font-size:14px;min-height:41px;color:#efce8e;background:transparent;padding:6px 9px;border:0;cursor:pointer}
+#open-ledger{display:block;margin:2px auto;text-decoration:underline;text-underline-offset:4px}
+.single-top,.prompt-box>div,.sky-header,.single-row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.single-top span{font:600 22px "STSong",serif}
+.single-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,74px),1fr));gap:5px;margin:10px 0 18px}
+.single-nav button{border-radius:7px;border:1px solid #e5bc704f;line-height:1.55;padding:7px 4px}
+.single-nav [aria-pressed=true]{background:#efdcad;color:#111b32}
+.one-star #star-name{font:600 23px/1.45 "STSong",serif;color:#f9e9c6}
+.one-star .star-keywords{margin:4px 0 6px;color:#efcd91;font-size:14px;line-height:1.6}
+.star-simple,.prompt-box p{font-size:16px;color:#f9f4ea;margin:0;line-height:1.65}
+.prompt-box{margin-top:12px;background:#202c44;padding:9px 14px 15px;border-radius:11px}
+.prompt-box small,.sky-box p,.one-star details p{font-size:13px;color:#bdc7da;line-height:1.65}
+.prompt-box button{font-size:13px}
+.one-star details{margin:8px auto}
+.one-star summary{padding-block:9px;cursor:pointer;color:#f3daab}
+.one-star textarea{display:block;width:100%;padding:10px;background:#091326;border:1px solid #685c4b;color:#fff4d5;box-sizing:border-box;font:16px/1.55 sans-serif;resize:vertical;border-radius:9px;user-select:text;-webkit-user-select:text}
+.one-star details p{margin:9px 0}
+.one-star #star-postcard,.sky-box #sky-download,.one-star #star-store{display:block;width:100%;background:#ecd195;color:#151b2d;border-radius:30px;padding:12px 10px;min-height:45px;font-size:15px;font-weight:600}
+.one-star #star-store{width:auto;padding-inline:20px}
+.star-status,#ledger-error{color:#f4d298;font-size:14px}
+dialog.sky-box{position:fixed;inset:0;z-index:1500;margin:auto;box-sizing:border-box;width:min(92vw,460px);max-height:90dvh;padding:14px 18px 18px;overscroll-behavior:contain;overflow:auto}
+.sky-box:not([open]),.sky-box #sky-download[hidden]{display:none}
+.sky-box::backdrop{background:#080e1bc9;backdrop-filter:blur(3px)}
+.sky-box .sky-header{position:sticky;top:-15px;z-index:1;padding-top:5px;background:#121b2d;font:600 21px "STSong",serif}
+.sky-box .sky-close{min-width:42px;font-size:24px}
+#sky-image{display:block;max-height:55vh;margin:12px auto;max-width:100%;width:auto;object-fit:contain;-webkit-touch-callout:default}
+#sky-caption,.ledger-info{margin:8px 0 13px}
+#ledger-cards article{display:grid;grid-template-columns:74px 1fr;border-top:1px solid #dfc88752;gap:14px;padding:15px 0;overflow-wrap:anywhere}
+#ledger-cards img{width:74px;border-radius:6px}
+#ledger-cards article p+p{margin-top:6px;color:white;font-size:15px;white-space:pre-wrap}
+#ledger-cards article h3{color:#ebce94;margin-bottom:5px;font-size:15px}
+#star-reader button:focus-visible,.sky-box button:focus-visible{outline:2px solid #e2be74;outline-offset:3px}
+.quiet-stars *{animation:none!important;transition-duration:.001ms!important}
+@media(prefers-reduced-motion:reduce){.theater-view *{animation:none!important;transition-duration:.001ms!important}}
+@media(max-width:360px){.single-nav button{font-size:12px}.one-star{padding:13px 10px}.prompt-box{padding:7px 10px 13px}}
+
+.single-nav button b,.single-nav button span{display:block}
+.single-nav button span{font-size:12px;opacity:.8}
+.single-nav button b{font:600 15px/1.5 "STSong",serif}
+.focus-star{display:grid;grid-template-columns:24% minmax(0,1fr);align-items:center;gap:13px}
+.focus-star #star-thumb{display:block;padding:0;width:100%;min-height:0}
+.focus-star img{display:block;width:100%;border:1px solid #cbb77a;border-radius:5px;aspect-ratio:4/7}
+@media(max-width:420px){.focus-star .star-simple{font-size:14px}.one-star .star-keywords{font-size:12px}.one-star #star-name{font-size:18px}.single-nav button b{font-size:14px}}

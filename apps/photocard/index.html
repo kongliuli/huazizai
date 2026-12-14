@@ -67,7 +67,48 @@
  .web-status{display:block;min-height:20px;color:#695a4b;font-size:13px;text-align:center;line-height:1.6;margin-top:6px}
  dialog:not([open]){display:none}
  #stage-0:focus-visible{outline:3px solid #8d3928;outline-offset:-8px}
- </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+ </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><style>
+dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:auto;padding:0;max-width:min(93vw,560px);width:93vw;max-height:92vh;max-height:92dvh;border-radius:19px;overflow:auto;overscroll-behavior:contain;font:15px/1.55 -apple-system,'Microsoft YaHei',sans-serif;box-shadow:0 30px 85px #1014134f;-webkit-user-select:auto;user-select:auto}
+.studio::backdrop{background:#121713b0;backdrop-filter:blur(5px)}
+.studio .studio-head{display:flex;justify-content:space-between;align-items:center;position:sticky;z-index:6;background:#f8f4eb;top:0;border-bottom:1px solid #dad2c3;padding:12px 19px}
+.studio h2{font:600 24px/1.4 'STSong','SimSun',serif;margin:0;letter-spacing:.05em}
+.studio button,.hz-action{border:1px solid #bdb6a5;color:#24463b;background:#fffdf7;padding:8px 13px;font-size:14px;line-height:1.25;min-height:41px;border-radius:10px;cursor:pointer;font-weight:500}
+.studio button:disabled{opacity:.44;cursor:default}
+.studio button:hover:not(:disabled){border-color:#27685a}
+.studio button[aria-pressed=true],.studio .primary{background:#1f5042;border-color:#1f5042;color:#fff9ed}
+.studio button:focus-visible,.studio input:focus-visible,.studio select:focus-visible,.hz-action:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
+.studio .inner{padding:16px clamp(12px,4vw,22px) 21px}
+.studio p,.studio small{font-size:13px;line-height:1.6;color:#655f53;margin:8px 0}
+.studio .actions,.studio .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:12px}
+.studio .actions:last-child{margin-bottom:0}
+.studio label{display:block;font-size:13px;color:#514e40;line-height:1.55}
+.studio input:not([type=checkbox]),.studio select,.studio textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box;display:block;border:1px solid #d4cbbc;background:#fffdf8;color:#1b332e;border-radius:8px;font:16px/1.4 system-ui,sans-serif;padding:8px 10px;margin:5px 0 0;min-height:39px;user-select:text}
+.studio input[type=range]{accent-color:#266354;background:none;border:0;padding:0;min-height:27px}
+.studio .bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0}
+.studio .bar button{flex:1 1 auto}
+.studio .err{color:#983526;font-size:14px}
+.studio .note{background:#efe9dc;padding:13px 16px;border-radius:11px;color:#5f5344;font-size:13px}
+.studio canvas{display:block;width:100%;max-width:100%;height:auto}
+.studio footer{position:sticky;bottom:0;display:flex;gap:8px;border-top:1px solid #ded6c4;background:#f8f4eb;padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+.studio footer button{flex:1}
+.hz-action{padding-inline:18px;border-radius:999px;background:#185146;color:#fbf3dc;line-height:1.3;letter-spacing:.08em;border:0;box-shadow:0 4px 12px #132f251a}
+.hz-action:hover{filter:brightness(1.12)}
+.studio .close-studio{width:42px;height:42px;display:grid;place-content:center;border-radius:50%;background:transparent;border:0;font-size:23px}
+@media(max-width:360px){.studio button{font-size:13px;padding:6px 9px}.studio h2{font-size:21px}.studio label,.studio p{font-size:12px}.studio .actions,.studio .grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){.stage,.studio,.studio *{transition:none!important}}
+
+#series-preview{width:auto;display:block;margin:5px auto;max-height:34vh;aspect-ratio:3/4;box-shadow:0 6px 16px #20171227}
+#series-pick,.crop-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.crop-row{grid-template-columns:repeat(3,1fr)}
+#series-pick button{font-family:Georgia,serif}
+.studio .series-file{font-size:14px;display:grid;place-items:center;position:relative;cursor:pointer;overflow:hidden;border:1px solid #bdb6a5;border-radius:10px;color:#24463b;background:#fffdf7}
+.studio .series-file input{width:100%;height:100%;position:absolute;inset:0;opacity:0;cursor:pointer}
+#collection-open{position:absolute;bottom:calc(88px + var(--safe-bottom));left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap}
+#stage-2 .poster-frame-wrap{padding-bottom:160px}
+#stage-2 .poster-preview-img{max-height:calc(100dvh - 200px - var(--safe-bottom) - var(--safe-top))}
+@media(max-height:640px){#stage-2 .bottom-actions{gap:14px}#stage-2 .poster-frame-wrap{padding-bottom:140px}}
+@media(max-width:360px){#stage-2 .bottom-actions{gap:13px}}
+</style></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -79,7 +120,7 @@
         <div style="margin-top:10px;font-family:var(--font-calligraphy);font-size:15px;letter-spacing:0.16em;text-align:center;">今日小卡</div>
       </div>
       <div class="intro-brand"><h1 class="intro-title">小卡工作室</h1><span class="tiny-seal">卡</span></div>
-      <div class="intro-sub">一帧装裱 · 典藏此刻</div>
+      <div class="intro-sub">一帧装裱 · 四张成套</div>
       <div class="intro-hint">轻触屏幕开始</div>
     </section>
 
@@ -93,7 +134,7 @@
 
     <section class="stage" id="stage-2">
       <div class="poster-frame-wrap"><img id="poster-img" class="poster-preview-img" alt="3:4 装裱小卡" /></div>
-      <div class="bottom-actions">
+      <button class="hz-action" id="collection-open">四格套印 · A4 打印</button><div class="bottom-actions">
         <button type="button" class="hairline-btn" id="btn-pick"><span class="hairline-circle"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span><span>换照片</span></button>
         <button type="button" class="hairline-btn" id="btn-edit"><span class="hairline-circle"><svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L8.5 19.5 4 21l1.5-4.5Z"/></svg></span><span>改题字</span></button>
         <button type="button" class="hairline-btn" id="btn-save"><span class="hairline-circle"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span><span>保存小卡</span></button>
@@ -106,6 +147,26 @@
     <dialog class="sheet-dialog" id="share-dialog"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title">分享我的小卡</h3><button type="button" class="dialog-close" data-close="share-dialog">×</button></div><div class="comment-box" id="comment-text"></div><button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button><button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button></div></dialog>
     <div class="toast-pill" id="toast"></div>
   </div>
+<dialog class="studio" id="serial-desk" aria-label="小卡套印">
+<header class="studio-head"><h2>四格套印</h2><button class="close-studio" aria-label="关闭四格套印">×</button></header>
+<div class="inner">
+<div class="grid"><label>系列名称<input id="series" maxlength="12" value="一日光影"></label>
+<label>底纸<select id="stock"><option value="warm">奶油纸</option><option value="night">暗房蓝</option><option value="red">朱砂红</option></select></label></div>
+<canvas id="series-preview" aria-label="四张小卡合页" width="1440" height="1920"></canvas>
+<div id="series-pick" role="group" aria-label="选中要编辑的小卡"><button data-id="0">01</button><button data-id="1">02</button><button data-id="2">03</button><button data-id="3">04</button></div>
+<div class="grid"><label>这张的标题<input id="series-title" maxlength="12"></label><label>边角小字<input id="series-sub" maxlength="20"></label>
+<label>图框<select id="series-frame"><option>画展典藏</option><option>复古电影</option><option>日杂拍立得</option><option>宋瓷留白</option></select></label><label>圆章（一个字）<input id="series-mark" maxlength="2"></label></div>
+<div class="crop-row"><label>放大<input type="range" id="series-zoom" min="100" max="220"></label><label>左右<input type="range" id="series-x" min="-100" max="100"></label><label>上下<input type="range" id="series-y" min="-100" max="100"></label></div>
+<div class="actions"><label class="series-file">换这张照片<input id="series-photo" aria-label="换这张照片" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="series-mirror">水平翻转</button>
+<button id="series-next">与下一张交换</button><button id="series-fill">四张用同一款图框</button>
+<button id="series-use">换成主图</button><button id="series-reset">恢复此张取景</button></div>
+<p class="err" id="series-error" role="alert"></p>
+<p>当前套卡只保留在本页。换主图后可点「换成主图」更新选中的卡。导出内容包含照片和题字，分享前请核对。</p>
+<div class="note">打印版为 A4，四张 63 × 88 毫米小卡，含裁切标记与 50 毫米校准线。建议用实际大小打印，关闭“适应纸张”，先量校准线。</div>
+</div>
+<footer><button id="save-print">A4 打印版</button><button id="save-set" class="primary">保存四格合页</button></footer>
+</dialog>
+
   <script src="./app.js"></script>
 </body>
 </html>

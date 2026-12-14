@@ -1154,7 +1154,54 @@
  .web-status{display:block;min-height:20px;color:#695a4b;font-size:13px;text-align:center;line-height:1.6;margin-top:6px}
  dialog:not([open]){display:none}
  #stage-0:focus-visible{outline:3px solid #8d3928;outline-offset:-8px}
- </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+ </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><style>
+dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:auto;padding:0;max-width:min(93vw,560px);width:93vw;max-height:92vh;max-height:92dvh;border-radius:19px;overflow:auto;overscroll-behavior:contain;font:15px/1.55 -apple-system,'Microsoft YaHei',sans-serif;box-shadow:0 30px 85px #1014134f;-webkit-user-select:auto;user-select:auto}
+.studio::backdrop{background:#121713b0;backdrop-filter:blur(5px)}
+.studio .studio-head{display:flex;justify-content:space-between;align-items:center;position:sticky;z-index:6;background:#f8f4eb;top:0;border-bottom:1px solid #dad2c3;padding:12px 19px}
+.studio h2{font:600 24px/1.4 'STSong','SimSun',serif;margin:0;letter-spacing:.05em}
+.studio button,.hz-action{border:1px solid #bdb6a5;color:#24463b;background:#fffdf7;padding:8px 13px;font-size:14px;line-height:1.25;min-height:41px;border-radius:10px;cursor:pointer;font-weight:500}
+.studio button:disabled{opacity:.44;cursor:default}
+.studio button:hover:not(:disabled){border-color:#27685a}
+.studio button[aria-pressed=true],.studio .primary{background:#1f5042;border-color:#1f5042;color:#fff9ed}
+.studio button:focus-visible,.studio input:focus-visible,.studio select:focus-visible,.hz-action:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
+.studio .inner{padding:16px clamp(12px,4vw,22px) 21px}
+.studio p,.studio small{font-size:13px;line-height:1.6;color:#655f53;margin:8px 0}
+.studio .actions,.studio .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:12px}
+.studio .actions:last-child{margin-bottom:0}
+.studio label{display:block;font-size:13px;color:#514e40;line-height:1.55}
+.studio input:not([type=checkbox]),.studio select,.studio textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box;display:block;border:1px solid #d4cbbc;background:#fffdf8;color:#1b332e;border-radius:8px;font:16px/1.4 system-ui,sans-serif;padding:8px 10px;margin:5px 0 0;min-height:39px;user-select:text}
+.studio input[type=range]{accent-color:#266354;background:none;border:0;padding:0;min-height:27px}
+.studio .bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0}
+.studio .bar button{flex:1 1 auto}
+.studio .err{color:#983526;font-size:14px}
+.studio .note{background:#efe9dc;padding:13px 16px;border-radius:11px;color:#5f5344;font-size:13px}
+.studio canvas{display:block;width:100%;max-width:100%;height:auto}
+.studio footer{position:sticky;bottom:0;display:flex;gap:8px;border-top:1px solid #ded6c4;background:#f8f4eb;padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+.studio footer button{flex:1}
+.hz-action{padding-inline:18px;border-radius:999px;background:#185146;color:#fbf3dc;line-height:1.3;letter-spacing:.08em;border:0;box-shadow:0 4px 12px #132f251a}
+.hz-action:hover{filter:brightness(1.12)}
+.studio .close-studio{width:42px;height:42px;display:grid;place-content:center;border-radius:50%;background:transparent;border:0;font-size:23px}
+@media(max-width:360px){.studio button{font-size:13px;padding:6px 9px}.studio h2{font-size:21px}.studio label,.studio p{font-size:12px}.studio .actions,.studio .grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){.stage,.studio,.studio *{transition:none!important}}
+
+.ink-shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.studio .ink-shapes button{padding:0 4px 7px}
+.studio .ink-shapes canvas{max-height:120px;object-fit:contain}
+.studio .ink-shapes button[aria-pressed=true]{background:#eee2c8;color:#194c3e;outline:2px solid #245648}
+.studio .ink-focus{max-height:31vh;object-fit:contain}
+.studio .crop-rows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.ink-launch{z-index:15;position:relative}
+#stage-5 .ink-launch{position:absolute;bottom:calc(var(--safe-bottom) + 110px)}
+#stage-6 .ink-launch{padding-inline:21px}
+#stage-6 .poster-preview-img{max-height:calc(100dvh - 218px - var(--safe-bottom) - var(--host-top) - var(--safe-top))}
+#stage-5 .showcase-wrap{padding-bottom:126px}
+#stage-5 #showcase-canvas{height:auto;width:min(90vw,55vh,440px);aspect-ratio:1}
+#stage-1 .top-right-tools{display:flex;align-items:start;gap:15px}
+#stage-1 .water-tools{display:flex;flex-direction:column;gap:5px}
+#stage-1 .water-tools button{font:13px sans-serif;border:0;color:#175042;background:none;cursor:pointer;min-width:40px;height:28px}
+#stage-1 .water-tools button:disabled{opacity:.4}
+@media(max-height:650px){#stage-5 .ink-launch{bottom:calc(85px + var(--safe-bottom))}#stage-6 .step6-actions{gap:26px}}
+</style></head>
 <body>
   <div class="theater-root" id="app">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -1180,7 +1227,7 @@
         <h1 class="intro-title">水拓漆扇</h1>
         <span class="tiny-seal" aria-hidden="true">漆</span>
       </div>
-      <div class="intro-subtitle">以水为纸 · 落色成扇</div>
+      <div class="intro-subtitle">一池水纹 · 折扇、团扇和书签</div>
       <div class="intro-hint">轻触屏幕开始</div>
     </section>
 
@@ -1191,7 +1238,7 @@
         <span class="tiny-seal" aria-hidden="true">染</span>
       </div>
 
-      <div class="top-right-tools">
+      <div class="top-right-tools"><div class="water-tools"><button id="water-undo" aria-label="撤销水纹">↶ 撤销</button><button id="water-redo" aria-label="重做水纹">↷ 重做</button></div>
         <button type="button" class="hairline-btn" id="btn-fanbox" aria-label="扇匣">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10h16"/><path d="M10 14h4"/></svg>
@@ -1343,7 +1390,7 @@
         <canvas id="showcase-canvas"></canvas>
       </div>
 
-      <div class="step5-actions">
+      <button class="ink-launch hz-action">一纹三作 · 换个形状</button><div class="step5-actions">
         <button type="button" class="hairline-btn" id="btn-open-inscription" aria-label="题款">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L8.5 19.5 4 21l1.5-4.5Z"/><path d="M15 5l4 4"/></svg>
@@ -1372,7 +1419,7 @@
         <img id="poster-preview-img" class="poster-preview-img" alt="水拓漆扇 3:4 装裱成品卡" />
       </div>
 
-      <div class="step6-actions">
+      <button class="ink-launch hz-action">同纹做书签与团扇</button><div class="step6-actions">
         <button type="button" class="hairline-btn" id="btn-save-work" aria-label="下载作品">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
@@ -1497,6 +1544,27 @@
 
     <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
   </div>
+
+<dialog class="studio" id="ink-studio" aria-label="一纹三作">
+<header class="studio-head"><h2>一纹三作</h2><button type="button" class="close-studio" aria-label="关闭一纹三作">×</button></header>
+<div class="inner">
+<p>同一池漆色，落在三种轮廓里。点选一件，单独调整取景。</p>
+<div class="ink-shapes" role="group" aria-label="选择取景作品">
+<button data-ink="folding"><canvas width="270" height="263"></canvas>折扇</button>
+<button data-ink="round"><canvas width="270" height="263"></canvas>团扇</button>
+<button data-ink="mark"><canvas width="270" height="263"></canvas>书签</button>
+</div>
+<canvas class="ink-focus" width="660" height="530" aria-label="当前作品大图"></canvas>
+<div class="crop-rows">
+<label>取景大小<input type="range" id="ink-scale" min="100" max="210" step="5" value="100"></label>
+<label>左右<input type="range" id="ink-x" min="-100" max="100" value="0"></label>
+<label>上下<input type="range" id="ink-y" min="-100" max="100" value="0"></label>
+</div>
+<div class="actions"><button id="ink-reset">重置取景</button><button id="ink-current">下载这件</button></div>
+<div class="note">取景只调整当前这件，不改变原来的水纹。想移动图案时，请先放大。题款和印章沿用扇面的设置。</div>
+</div>
+<footer><button id="ink-apply">用这把扇</button><button id="ink-all" class="primary">保存三件合页</button></footer>
+</dialog>
 
   <script src="./app.js"></script>
 </body>

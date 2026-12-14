@@ -109,7 +109,7 @@
 <div class="inscription-stage">
 <label class="sr-only" for="question-input">默念并输入你想探索的困惑</label>
 <div class="inscription-line-wrap">
-<input autocomplete="off" class="inscription-input" id="question-input" maxlength="40" placeholder="默念此刻心事…" type="text"/>
+<input autocomplete="off" class="inscription-input" id="question-input" maxlength="40" placeholder="可留空 · 今天想留意什么？" type="text"/>
 <span aria-live="polite" class="inscription-counter" hidden="" id="char-counter">0 / 40</span>
 <span aria-hidden="true" class="inscription-glow-rule"></span>
 </div>
@@ -151,7 +151,7 @@
 </svg>
 <span id="altar-history-label">本机记录</span>
 </button>
-</div><label class="reading-privacy"><input id="save-private" type="checkbox"/> 在本机保存这次提问与追问</label><p class="reading-note">本地解读 · 仅供娱乐　/　分享图默认隐去问题</p>
+</div><label class="reading-privacy"><input id="save-private" type="checkbox"/> 在本机保存这次提问与追问</label><label class="reading-privacy"><input type="checkbox" id="motion-opt"/> 跳过抽牌动效</label><button id="open-ledger">星语手记</button><p class="reading-note">本地解读 · 仅供娱乐　/　分享图隐去提问与手记</p>
 </div>
 </section>
 
@@ -206,6 +206,20 @@
 </div>
 
 <article class="oracle-folio">
+<section class="one-star" id="star-reader" aria-label="逐张读牌">
+ <div class="single-top"><span>逐张看牌</span><button id="star-zoom">放大牌面 ↗</button></div>
+ <div class="single-nav" id="star-tabs" role="group" aria-label="选择牌面"></div>
+ <div class="focus-star"><button id="star-thumb" aria-label="查看所选牌大图"><img id="star-active-art" alt=""></button><div><h3 id="star-name"></h3><p class="star-keywords" id="star-keywords"></p>
+ <p class="star-simple" id="star-simple"></p></div></div>
+ <div class="prompt-box"><div><small>留给自己的一问</small><button id="star-change">换一个问题</button></div><p id="reflection-question"></p></div>
+ <details id="star-compose"><summary>写下我的回答</summary>
+ <textarea aria-label="我的回答" id="star-note" maxlength="180" rows="3" placeholder="写下一件小事，或此刻的想法"></textarea>
+ <p>只在本页保存草稿。点「留在本机」才会保存所选牌、问题和回答。不会写入分享卡。</p>
+ <div class="single-row"><button id="star-store">留在本机</button><button id="star-shelf">翻看手记</button></div>
+ <div class="star-status" role="status" id="star-message"></div></details>
+ <button type="button" id="star-postcard">生成这张牌的留白卡</button>
+</section>
+
 <div class="reading-section oracle-headline-act" data-reveal-order="1">
 <div aria-hidden="true" class="celestial-rule"><span></span></div>
 <h2 class="reading-headline" id="reading-headline"></h2>
@@ -398,6 +412,12 @@
 </div>
 
 <div aria-atomic="true" aria-live="polite" class="toast-region" id="toast-region" role="status"></div>
+
+<dialog class="sky-box" id="sky-viewer"><div class="sky-header"><b id="sky-title">牌面细节</b><button class="sky-close" aria-label="关闭牌面细节">×</button></div>
+<img id="sky-image" alt="本次牌面预览"><p id="sky-caption"></p><button id="sky-download" hidden>下载留白卡</button></dialog>
+<dialog class="sky-box" id="sky-ledger"><div class="sky-header"><b>我的星语手记</b><button class="sky-close" aria-label="关闭手记">×</button></div>
+<p class="ledger-info">手动保存在这台设备的记录，最多 60 条。打开手记可回看当时的牌面与问题。</p>
+<div id="ledger-cards"></div><div role="status" id="ledger-error"></div></dialog>
 
 <script src="./app.js"></script></body>
 </html>

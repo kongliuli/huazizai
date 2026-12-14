@@ -957,4 +957,80 @@ const webOutput = (() => {
  const initial=document.getElementById('stage-0');
  initial.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();initial.click()}});
  document.getElementById('share-dialog').addEventListener('close',()=>{const p=document.querySelector('.web-status');if(p)p.remove()});
+const planner=$('planner'),ids=['win-w','win-h','margin','gutter','win-d','owned','cost'];
+let lastPlan=null;
+const rawPlan=()=>ids.map(id=>$(id).value.trim());
+function calculatePlan(){
+  const vals=rawPlan(),[w,h,m,g,d,n,price]=vals.map(Number);
+  if(vals.slice(0,6).some((v,i)=>!v||!Number.isFinite(+v)||!new RegExp(i===5?'^[0-9]+$':'^[0-9]+([.][0-9]{1,2})?$').test(v)))throw Error('请检查尺寸和数量。尺寸最多两位小数，数量填整数。');
+  if(w<1||h<1||w>2000||h>2000||d<5||d>500||m<0||g<0||g>500||n<0||n>100000)throw Error('内宽、内高为 1–2000，直径为 5–500，间隙为 0–500，数量不超过十万枚。');
+  if(m*2>=Math.min(w,h))throw Error('两侧留白已占满内窗，请减小每边留白。');
+  if(vals[6]!==''&&(!Number.isFinite(price)||!/^[0-9]+([.][0-9]{1,2})?$/.test(vals[6])||price<0||price>100000))throw Error('单价请填写 0–100000 元，最多两位小数，也可留空。');
+  const unit=v=>Math.round(v*100);
+  const axis=len=>Math.floor((unit(len)-2*unit(m)+unit(g))/(unit(d)+unit(g)));
+  const cols=axis(w),rows=axis(h),cap=cols*rows,short=Math.max(0,cap-n),extra=Math.max(0,n-cap);
+  return {w,h,m,g,d,n,price,cols,rows,cap,short,extra,total:vals[6]===''?null:unit(price)*short/100}
+}
+function windowDiagram(c,p,bounds,forExport=false){
+  const {w,h,m,g,d,n,cols,rows,cap}=p,{x,y,width,height}=bounds;
+  const k=Math.min(width/w,height/h);const bw=w*k,bh=h*k,x0=x+(width-bw)/2,y0=y+(height-bh)/2;
+  c.save();
+  c.fillStyle='#fffaf3';c.strokeStyle='#b6897e';c.lineWidth=3;c.beginPath();c.roundRect(x0,y0,bw,bh,16);c.fill();c.stroke();
+  c.strokeStyle='#ae8178';c.lineWidth=1.8;c.setLineDash([9,7]);c.strokeRect(x0+m*k,y0+m*k,bw-2*m*k,bh-2*m*k);c.setLineDash([]);
+  c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia';c.fillStyle='#764645';c.fillText(w+' mm',x0+bw/2,y0-25);
+  c.save();c.translate(x0-30,y0+bh/2);c.rotate(-Math.PI/2);c.fillText(h+' mm',0,0);c.restore();
+  if(cap>650){
+   c.fillStyle='#754841';c.font='32px "Microsoft YaHei",sans-serif';c.fillText('密集网格 · '+cap+' 枚',x+width/2,y+height/2,width-30);
+  }else if(!cap){
+   c.fillStyle='#754841';c.font='30px "Microsoft YaHei",sans-serif';c.fillText('这个尺寸放不下',x+width/2,y+height/2,width-30);
+  }else{
+   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+     const i=row*cols+col,b=state.badges[i%state.badges.length];
+     const dx=x0+bw/2+(col-(cols-1)/2)*k*(d+g),dy=y0+bh/2+(row-(rows-1)/2)*k*(d+g);
+     const r=d*k*.455;
+     if(i<n&&b)drawBadge(c,{img:b.img,x:dx,y:dy,r,rot:b.rot},false);
+     else{
+      c.lineWidth=2;c.strokeStyle=i<n?'#cb978f':'#b38376';c.fillStyle=i<n?'#e8bdb7':'#efe3db';
+      if(i>=n)c.setLineDash([4,4]);
+      c.beginPath();c.arc(dx,dy,r,0,Math.PI*2);c.fill();c.stroke();c.setLineDash([]);
+      if(r>13){c.fillStyle='#833e37';c.font='bold '+Math.min(r*.65,32)+'px Georgia';c.fillText(i<n?String(i+1):'+',dx,dy)}
+     }
+   }
+  }c.restore()
+}
+function paintPlan(){
+  const preview=$('matrix'),c=preview.getContext('2d');
+  c.clearRect(0,0,preview.width,preview.height);
+  planner.querySelectorAll('[data-mm]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.mm)===Number($('win-d').value))));
+  try{
+    const p=calculatePlan();$('plan-error').textContent='';$('export-plan').disabled=false;$('pin-plan').disabled=false;
+    windowDiagram(c,p,{x:74,y:60,width:800,height:478});
+    $('max-count').textContent=p.cols+' 列 × '+p.rows+' 行　可放 '+p.cap+' 枚';
+    const desc=(p.short?'差 '+p.short+' 枚':p.extra?'余 '+p.extra+' 枚':'数量正好');
+    $('estimate').textContent=desc+(p.total===null?'':'　·　补购 '+p.total.toFixed(2)+' 元');
+    return p
+  }catch(e){$('plan-error').textContent=e.message;$('max-count').textContent='请检查输入';$('estimate').textContent='';$('export-plan').disabled=true;$('pin-plan').disabled=true;return null}
+}
+function memoLine(p){return p.w+' × '+p.h+' 毫米，直径 '+p.d+'，留白 '+p.m+'，间隙 '+p.g+'，可放 '+p.cap+' 枚。'}
+$('pin-plan').onclick=()=>{const p=paintPlan();if(!p)return;lastPlan=rawPlan();$('restore-plan').disabled=false;$('plan-note').textContent='已记住　'+memoLine(p)};
+$('restore-plan').onclick=()=>{if(!lastPlan)return;const now=paintPlan(),previous=rawPlan();lastPlan.forEach((x,i)=>$(ids[i]).value=x);paintPlan();if(now){lastPlan=previous;$('plan-note').textContent='可换回　'+memoLine(now)}};
+planner.querySelectorAll('input').forEach(e=>e.oninput=paintPlan);
+planner.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{$('win-d').value=b.dataset.mm;paintPlan()});
+document.querySelectorAll('.plan-open').forEach(e=>e.onclick=()=>{paintPlan();planner.showModal();planner.scrollTop=0});
+planner.querySelector('.close-studio').onclick=$('preview-arrangement').onclick=()=>planner.close();
+$('export-plan').onclick=()=>{
+ const p=paintPlan();if(!p)return;
+ const out=document.createElement('canvas');out.width=1440;out.height=1920;
+ const c=out.getContext('2d');const bg=c.createLinearGradient(0,0,1250,1920);bg.addColorStop(0,'#fbf3e7');bg.addColorStop(1,'#f1d9d6');c.fillStyle=bg;c.fillRect(0,0,1440,1920);
+ c.strokeStyle='#c39185';c.lineWidth=2;c.strokeRect(49,49,1342,1822);
+ c.fillStyle='#8b4645';c.font='36px Georgia';c.fillText('MY COLLECTION    /    LAYOUT STUDY',111,151);
+ c.font='bold 111px "SimSun",serif';c.fillStyle='#3e2830';c.fillText('我的痛包排布单',106,311);
+ c.font='39px "Microsoft YaHei",sans-serif';c.fillStyle='#934e4d';c.fillText('直径 '+p.d+' mm     /     留边 '+p.m+' mm     /     间隙 '+p.g+' mm',112,403,1170);
+ windowDiagram(c,p,{x:160,y:512,width:1166,height:872},true);
+ c.font='bold 73px "SimSun",serif';c.fillStyle='#492633';c.fillText($('max-count').textContent,108,1535,1214);
+ c.font='50px "Microsoft YaHei",sans-serif';c.fillStyle='#8b4040';c.fillText('已有 '+p.n+' 枚　'+$('estimate').textContent,112,1644,1200);
+ c.font='29px "Microsoft YaHei",sans-serif';c.fillText('电子痛包　 /　矩形直排估算，虚线空位待补。实际请核对拉链和弧边。',112,1793,1190);
+ webOutput.save(out,'电子痛包-排布单.png');
+};
+
 })();

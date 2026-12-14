@@ -1034,7 +1034,7 @@ const webOutput = (() => {
           state.title = p.name;
           state.line1 = p.couplet[0];
           state.line2 = p.couplet[1];
-          animatedSeedPalette(p.colors);
+          cancelWet();undos.length=0;redos.length=0;setUndoButtons();animatedSeedPalette(p.colors);
           renderPaletteControls();
           renderBegoniaDialog();
           document.getElementById('palette-dialog').close();
@@ -1635,6 +1635,7 @@ const webOutput = (() => {
 
     function completeDipAndEmerge() {
       state.dyedTexture = basinEngine.createDyedTexture(state.dipMethod, state.freeOffset, freeDipPath);
+      setRawSurface(state.dyedTexture);
       dyedFanSprite = bakeFanSprite(state.shape, state.dyedTexture, false);
       
       goToStep(4);
@@ -2152,4 +2153,113 @@ const webOutput = (() => {
  const initial=document.getElementById('stage-0');
  initial.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();initial.click()}});
  document.getElementById('share-dialog').addEventListener('close',()=>{const p=document.querySelector('.web-status');if(p)p.remove()});
+const desk=document.querySelector('#ink-studio');
+const byId=id=>document.getElementById(id);
+const newFrame=()=>({x:0,y:0,zoom:100});
+let frames={},current='folding',baseTexture=null;
+function setRawSurface(texture){
+  baseTexture=texture;frames={folding:newFrame(),round:newFrame(),mark:newFrame()};
+}
+function framed(kind){
+  const a=frames[kind],k=a.zoom/100;
+  const buf=document.createElement('canvas');buf.width=baseTexture.width;buf.height=baseTexture.height;
+  const w=buf.width,h=buf.height,fw=w/k,fh=h/k;
+  buf.getContext('2d').drawImage(baseTexture,(w-fw)*(a.x+100)/200,(h-fh)*(a.y+100)/200,fw,fh,0,0,w,h);
+  return buf;
+}
+function drawMark(ctx,tex,x,y,s){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.save();ctx.fillStyle='#fff5dc';ctx.shadowColor='#14261e51';ctx.shadowBlur=15;ctx.shadowOffsetY=8;
+  ctx.fillRect(-44,-121,88,242);ctx.restore();
+  ctx.drawImage(tex,tex.width*.315,0,tex.width*.37,tex.height,-41,-118,82,236);
+  ctx.strokeStyle='#dbbd74';ctx.lineWidth=1.4;ctx.strokeRect(-38,-115,76,230);
+  ctx.fillStyle='#f1eadd';ctx.fillRect(-18,-87,36,123);
+  ctx.font='bold 20px "KaiTi",serif';ctx.fillStyle='#133e33';ctx.textAlign='center';
+  [...(state.title||'浮光')].slice(0,5).forEach((v,i)=>ctx.fillText(v,0,-63+i*21));
+  ctx.fillStyle='#af382d';ctx.beginPath();ctx.arc(0,-103,5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a05331';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-106);ctx.quadraticCurveTo(-15,-138,12,-143);ctx.stroke();
+  drawSealOnContext(ctx,-12,77,24,state.sealText,state.sealMode);ctx.restore();
+}
+function inkItem(c,k,x,y,s){
+  const textureCanvas=framed(k);
+  if(k==='mark')drawMark(c,textureCanvas,x,y,s);
+  else drawRealisticFan(c,{cx:x,cy:y,scale:s,shape:k,textureCanvas,isBlank:false});
+}
+function displayInk(){
+  const frame=frames[current];
+  [['ink-x','x'],['ink-y','y'],['ink-scale','zoom']].forEach(([id,prop])=>{
+   const field=byId(id);field.value=frame[prop];field.disabled=prop!=='zoom'&&frame.zoom===100;
+  });
+  desk.querySelectorAll('[data-ink]').forEach(b=>{
+    const k=b.dataset.ink;const c=b.querySelector('canvas').getContext('2d');
+    b.setAttribute('aria-pressed',String(k===current));c.clearRect(0,0,270,263);inkItem(c,k,135,k==='round'?104:124,k==='folding'?.8:k==='round'?.65:.76);
+  });
+  const c=desk.querySelector('.ink-focus').getContext('2d');
+  c.clearRect(0,0,660,530);inkItem(c,current,330,current==='round'?205:259,current==='folding'?2:current==='round'?1.34:1.58);
+  byId('ink-apply').disabled=current==='mark';
+  byId('ink-apply').textContent=current==='mark'?'返回扇面':'用这把扇';
+  byId('ink-apply').disabled=false;
+}
+function createFolio(single){
+  const sheet=document.createElement('canvas');sheet.width=1440;sheet.height=1920;
+  const c=sheet.getContext('2d');const grd=c.createLinearGradient(0,0,1200,1900);grd.addColorStop(0,'#f7f1e2');grd.addColorStop(.7,'#e4e6d8');grd.addColorStop(1,'#f5ecdb');
+  c.fillStyle=grd;c.fillRect(0,0,1440,1920);
+  for(let j=0;j<2800;j++){c.fillStyle=j%2?'#a28e6511':'#fffdf925';c.fillRect((j*251.43)%1440,(j*746.16)%1920,1+j%24,2)}
+  c.strokeStyle='#a89770';c.lineWidth=2;c.strokeRect(47,47,1346,1826);c.strokeRect(58,58,1324,1804);
+  c.fillStyle='#204236';c.font='bold 116px "KaiTi","STKaiti",serif';c.fillText(state.title||'水色留痕',126,248,965);
+  drawSealOnContext(c,1196,150,104,state.sealText,state.sealMode);
+  c.fillStyle='#776441';c.font='39px "SimSun",serif';c.fillText(single?'水拓漆扇　 /　 '+({folding:'折扇',round:'团扇',mark:'书签'})[current]:'水拓漆扇　 /　 一纹三作',129,330);
+  c.beginPath();c.moveTo(129,388);c.lineTo(1311,388);c.stroke();
+  if(single)inkItem(c,current,720,current==='round'?890:1030,current==='mark'?4.25:current==='round'?3.31:3.96);
+  else{
+   inkItem(c,'folding',640,730,3.09);
+   inkItem(c,'round',544,1297,1.90);
+   c.save();c.translate(1091,1218);c.rotate(.128);inkItem(c,'mark',0,0,3.12);c.restore()
+  }
+  const palette=PALETTES[state.paletteIndex];c.font='33px "SimSun",serif';c.fillStyle='#705a36';c.fillText(palette.name+'　·　'+(state.line1||'落色于水')+'　'+(state.line2||'浮光入扇'),125,1788,955);
+  palette.colors.forEach((color,j)=>{c.fillStyle=color;c.beginPath();c.arc(1140+j*41,1776,17,0,Math.PI*2);c.fill()});
+  return sheet;
+}
+function inkOpen(){
+ if(!baseTexture)return;
+ current=state.shape;displayInk();desk.showModal();desk.scrollTop=0;
+}
+document.querySelectorAll('.ink-launch').forEach(btn=>btn.onclick=inkOpen);
+desk.querySelector('.close-studio').onclick=()=>desk.close();
+desk.querySelectorAll('[data-ink]').forEach(b=>b.onclick=()=>{current=b.dataset.ink;displayInk()});
+desk.querySelectorAll('input').forEach(q=>q.oninput=()=>{
+ const f=frames[current];f.zoom=Number(byId('ink-scale').value);f.x=Number(byId('ink-x').value);f.y=Number(byId('ink-y').value);displayInk();
+});
+byId('ink-reset').onclick=()=>{frames[current]=newFrame();displayInk()};
+byId('ink-current').onclick=()=>webOutput.save(createFolio(true),'水拓漆扇-'+({folding:'折扇',round:'团扇',mark:'书签'})[current]+'.png');
+byId('ink-all').onclick=()=>webOutput.save(createFolio(false),'一纹三作-'+state.title+'.png');
+byId('ink-apply').onclick=()=>{
+ if(current!=='mark'){
+   state.shape=current;state.dyedTexture=framed(current);
+   byId('card-'+current).click();
+   if(state.step===6)buildAndShowPoster();else renderShowcaseFan();
+ }
+ desk.close();
+};
+const undos=[],redos=[];
+function waterSnapshot(){return {data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function cancelWet(){
+ clearSeedQueue();fallingDrops.length=0;activeBlooms.length=0;stirAnimFrames=0;stirTrails.length=0;ripples.length=0;pointerState=null;
+}
+function setUndoButtons(){byId('water-undo').disabled=!undos.length;byId('water-redo').disabled=!redos.length}
+function checkpoint(){
+ undos.push(waterSnapshot());if(undos.length>12)undos.shift();redos.length=0;setUndoButtons()
+}
+function returnWater(from,to){
+ if(!from.length)return;
+ cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);
+ basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
+}
+byId('water-undo').onclick=()=>returnWater(undos,redos);
+byId('water-redo').onclick=()=>returnWater(redos,undos);
+byId('btn-stir').addEventListener('click',checkpoint,true);
+byId('btn-clear').addEventListener('click',()=>{checkpoint();cancelWet()},true);
+byId('basin-well').addEventListener('pointerdown',checkpoint,true);
+setUndoButtons();
+
 })();

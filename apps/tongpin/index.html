@@ -120,7 +120,16 @@ button:hover{filter:brightness(.96)}
 @media(max-width:350px){.mode .glyph{width:36px;height:36px}.mode{gap:9px}.mode.hero em{font-size:11px}.mode small{font-size:12px}.page{padding:11px 15px}.top .sub{font-size:12px}.brand{font-size:21px}.action button{font-size:14px}.brand svg{width:34px}.quiz h1{font-size:22px}.callout .between{flex-wrap:wrap;gap:2px}.callout h2{font-size:18px}}
 @media(max-height:700px) and (max-width:670px){.art{height:142px}.mode{padding:8px 3px}.mode.hero{padding:10px 9px}.intro{margin-top:6px}.top{margin-bottom:10px}}
 @media(prefers-reduced-motion:no-preference){#app>div,#app>section{animation:enter .22s ease-out}@keyframes enter{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}}
-</style><style>.more-games{display:flex;gap:12px;margin:16px 0 0}.more-games a{display:flex;flex-direction:column;text-decoration:none;color:#793c2b;font-size:16px;font-weight:600;flex:1;text-align:center;border:1px solid #c78a7059;padding:10px 4px;border-radius:14px;background:#fffbf4}.more-games small{font-size:12px;color:#7c6056;font-weight:400;margin-top:3px}</style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script></head>
+</style><style>.more-games{display:flex;gap:12px;margin:16px 0 0}.more-games a{display:flex;flex-direction:column;text-decoration:none;color:#793c2b;font-size:16px;font-weight:600;flex:1;text-align:center;border:1px solid #c78a7059;padding:10px 4px;border-radius:14px;background:#fffbf4}.more-games small{font-size:12px;color:#7c6056;font-weight:400;margin-top:3px}</style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><style>
+ #promise label{display:block;margin:11px 0;font-size:14px;color:#21463c}
+ #promise input:not([type=checkbox]){display:block;box-sizing:border-box;border:1px solid #c4b9a4;color:var(--ink);display:block;width:100%;border-radius:4px;padding:9px;background:#fffdf7;min-height:42px;margin-top:5px;font:16px inherit}
+ #promise .prompts{display:flex;gap:20px;color:#953e25;font-size:14px}
+ #promise #inspiration{margin:15px 0 6px;font-size:15px}
+ .ask-again{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 16px;margin:11px 0;background:#f3dfbd;color:#803a23;font-size:16px;border:1px solid #b277504d;border-radius:8px}
+ #pact{max-height:32svh;width:100%;display:block;object-fit:contain;margin:10px auto}
+ #promise .agreed{display:flex;align-items:center;gap:8px}#both-agree{accent-color:#194937;width:19px;height:19px;flex-shrink:0}
+ #promise #safe-share{font-size:12px;margin:5px 0 0}#keep:disabled{opacity:.48;cursor:default}
+ </style></head>
 <body data-scene="home">
 <main>
 <div class="art" aria-hidden="true"><div class="sign">一张桌子　·　两个视角</div><div class="poem">刚好不同，<br>也可以很懂你。<small>看看同一道题，我们各自怎么想。</small></div></div>
@@ -130,7 +139,18 @@ button:hover{filter:brightness(.96)}
  <footer>只用这台设备，不上传、不留答卷。刷新或退出会清空本局。<br>结果只描述这三道题，不给关系打分。</footer>
 </div>
 </main>
-<dialog id="help" aria-label="玩法说明"><h2>想知道的是哪件事？</h2><p><strong>选得一样吗</strong>　两个人各答三题，看选到一起的有几题。适合第一次见面。</p><p><strong>你有多懂我</strong>　第一位答三题，第二位猜第一位。计分只看猜中几题。可以换位再玩。</p><p><strong>互猜一局</strong>　两个人先选自己的答案，也猜对方怎么选。会分别看到同选次数和各自猜中的题数。</p><p>第一位锁定后再递手机。两人都答完才显示答案，请与信任的人一起玩。</p><button class="primary" data-do="close">知道了</button></dialog>
+<dialog id="promise" aria-labelledby="plan-title">
+ <div class="between"><h2 id="plan-title">写一张下次见面卡</h2><button data-do="close">关闭</button></div>
+ <p id="inspiration"></p>
+ <div class="prompts"><button id="suggest" type="button">换个灵感 ↻</button><button id="use-prompt">用这句</button></div>
+ <label>第一位，想一起做什么？<input maxlength="18" id="first-wish" placeholder="例如，找一家有窗的书店"></label>
+ <label>第二位，想再加点什么？<input maxlength="18" id="second-wish" placeholder="例如，一人挑一本书"></label>
+ <label>什么时候碰面？<input maxlength="14" id="when" placeholder="下个有空的周末"></label>
+ <canvas width="1080" height="1440" id="pact" aria-label="下次见面卡预览"></canvas>
+ <p id="safe-share">只画上面三行，不带题目、答卷或分数。请避开敏感地点和联系方式。</p>
+ <label class="agreed"><input type="checkbox" id="both-agree">两个人都看过并同意保存这张卡</label>
+ <button class="primary" id="keep" disabled>保存见面卡</button></dialog>
+ <dialog id="help" aria-label="玩法说明"><h2>想知道的是哪件事？</h2><p><strong>选得一样吗</strong>　两个人各答三题，看选到一起的有几题。适合第一次见面。</p><p><strong>你有多懂我</strong>　第一位答三题，第二位猜第一位。计分只看猜中几题。可以换位再玩。</p><p><strong>互猜一局</strong>　两个人先选自己的答案，也猜对方怎么选。会分别看到同选次数和各自猜中的题数。</p><p>第一位锁定后再递手机。两人都答完才显示答案，请与信任的人一起玩。</p><button class="primary" data-do="close">知道了</button></dialog>
 <dialog id="leave"><h2>要结束这一局吗？</h2><p>已经选的内容会清空，两人都不能继续这一局。</p><button class="primary" data-do="close">继续玩</button><button class="ghost" data-do="exit" style="margin-top:8px">清空并返回</button></dialog>
 <dialog id="share"><h2>匿名纪念卡</h2><p>仅含主题和次数，不显示逐题选择或昵称。两人都同意后再分享。</p><canvas width="1080" height="1440" aria-label="纪念卡预览"></canvas><button data-do="download" class="primary">保存图片</button><button data-do="close" class="subtle">返回结果</button></dialog>
 <script>
@@ -157,6 +177,7 @@ function show(state,view){
  app.focus({preventScroll:true});window.scrollTo(0,0)
 }
 function home(){
+ clearPlan();
  answers=[];showDemo=false;spot=0;sets=[];party=0;step=0;
  document.querySelector('#share canvas').width=1080;
  show('home','<div><div class="overline">三道题　·　两个人</div><h1>今天想怎么玩？</h1><p class="intro">坐近一点，轮流拿手机，选完再一起看答案。</p><div class="modes">'+modes.map((m,i)=>'<button data-do="mode" data-value="'+i+'" class="mode '+(i===2?'hero':'')+'"><span class="glyph">'+icon(i)+'</span><span><strong>'+m.name+(i===2?'<em>新玩法</em>':'')+'</strong><small>'+m.hint+'</small></span><span class="go">↗</span></button>').join('')+'</div><nav class="more-games"><a href="../quiz/">好友猜题 <small>5 至 15 题 ↗</small></a><a href="../pair/">异地同玩 <small>互发口令 ↗</small></a></nav><button class="preview" data-do="demo">一个人？看看示例结果</button></div>')
@@ -166,6 +187,7 @@ function setup(m){
  show('setup','<div><div class="overline">'+label()+'</div><h1>'+modes[m].sub+'</h1><p class="intro">'+modes[m].start+'</p><h2 style="margin:25px 0 14px">选个话题</h2><div class="tags">'+topics.map((t,i)=>'<button data-do="topic" data-value="'+i+'" aria-pressed="'+(i===group)+'">'+t.name+'</button>').join('')+'</div><div class="explain"><h2>'+topics[group].intro+'</h2><p>第一题　'+pick(0)[1]+'</p><button class="subtle" data-do="swap">换一组三题</button></div><button class="primary" data-do="go">第一位，开始作答</button><button id="back" class="subtle" data-do="exit">重选玩法</button></div>')
 }
 function start(){
+ clearPlan();
  answers=[[],[]];party=0;step=0;showDemo=false;quiz()
 }
 function rhythm(){
@@ -210,7 +232,7 @@ function result(){
  const {values,rows,focus}=scores(),r=focus[spot];
  const title=mode===2?'选得像吗？猜得准吗？':mode===1?'这一次，你猜中了几道？':'哪里想得一样？';
  const subtitle=mode===2?'第一栏看两人偏好。后两栏分别看各自猜中了几次。':mode===1?'只有第一位提供自己的答案，第二位负责猜。':'只比较两个人各自的偏好。';
- show('result','<section class="results"><div class="overline">'+(showDemo?'示例结果　/　':'本局揭晓　/　')+topics[group].name+'　·　'+label()+'</div><h1>'+title+'</h1><p class="intro">'+subtitle+'</p><div class="summary" style="--cols:'+values.length+'">'+values.map(([t,x])=>'<div class="score"><small>'+t+'</small><b>'+x+'</b><em>/ 3</em></div>').join('')+'</div><div class="callout"><div class="between"><span class="tag">聊聊这一题　'+(spot+1)+' / 3</span><button data-do="chat">换一题聊 ↻</button></div><h2>'+story(r)+'</h2><p class="story">'+r.q[1]+'</p>'+lines(r)+'<hr><strong>'+r.q[5]+'</strong></div><details><summary>查看三题的全部选择</summary><div class="details">'+rows.map((item,i)=>'<p><b>'+(i+1)+'　'+item.q[1]+'</b>'+lines(item)+story(item)+'</p>').join('')+'</div></details><div class="actions"><button class="primary" data-do="again">'+(showDemo?'亲自玩一局':mode===1?'换位再猜':'换三题再玩')+'</button><button class="ghost" data-do="share">匿名纪念卡</button></div><button class="subtle" data-do="exit">清空并返回首页</button></section>')
+ show('result','<section class="results"><div class="overline">'+(showDemo?'示例结果　/　':'本局揭晓　/　')+topics[group].name+'　·　'+label()+'</div><h1>'+title+'</h1><p class="intro">'+subtitle+'</p><div class="summary" style="--cols:'+values.length+'">'+values.map(([t,x])=>'<div class="score"><small>'+t+'</small><b>'+x+'</b><em>/ 3</em></div>').join('')+'</div><div class="callout"><div class="between"><span class="tag">聊聊这一题　'+(spot+1)+' / 3</span><button data-do="chat">换一题聊 ↻</button></div><h2>'+story(r)+'</h2><p class="story">'+r.q[1]+'</p>'+lines(r)+'<hr><strong>'+r.q[5]+'</strong></div><details><summary>查看三题的全部选择</summary><div class="details">'+rows.map((item,i)=>'<p><b>'+(i+1)+'　'+item.q[1]+'</b>'+lines(item)+story(item)+'</p>').join('')+'</div></details><button class="ask-again" data-do="plan">写一张下次见面卡 <span>↗</span></button><div class="actions"><button class="primary" data-do="again">'+(showDemo?'亲自玩一局':mode===1?'换位再猜':'换三题再玩')+'</button><button class="ghost" data-do="share">匿名纪念卡</button></div><button class="subtle" data-do="exit">清空并返回首页</button></section>')
 }
 function share(){
  const d=document.getElementById('share'),c=d.querySelector('canvas'),g=c.getContext('2d');
@@ -252,11 +274,60 @@ document.addEventListener('click',e=>{
  case 'second':party=1;step=0;quiz();break
  case 'chat':spot=(spot+1)%3;result();break
  case 'again':spot=0;if(showDemo){setup(mode)}else{changeDeck();start()}break
+ case 'plan':openPlan();break
  case 'share':share();break
  case 'download':const a=document.createElement('a');a.href=document.querySelector('#share canvas').toDataURL('image/png');a.download='两人的三道题.png';a.click();break
  }
 })
 
+
+const datePlan=document.getElementById('promise');
+const fields=['first-wish','second-wish','when'].map(k=>document.getElementById(k));
+const both=document.getElementById('both-agree'),keep=document.getElementById('keep');
+let seedIndex=0;
+const promptLabel=document.getElementById('inspiration');
+function clearPlan(){
+ for(const f of fields)f.value='';
+ both.checked=false;keep.disabled=true;
+ const c=document.getElementById('pact');c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+function paintPlan(){
+ both.checked=false;keep.disabled=true;
+ const paper=document.getElementById('pact'),c=paper.getContext('2d');
+ c.fillStyle='#faf2df';c.fillRect(0,0,1080,1440);
+ c.fillStyle='#e5ceab';c.fillRect(55,60,970,1320);c.fillStyle='#fff9ea';c.fillRect(58,63,964,1314);
+ function line(v,x,y,size,color='#124c46',width=885){
+  c.fillStyle=color;c.textAlign='center';c.font='600 '+size+'px "Songti SC",SimSun,serif';c.fillText(v,x,y,width);
+ }
+ c.lineWidth=4;
+ for(const [sign,col] of [[1,'#ac4b34'],[-1,'#23605b']]){
+  c.strokeStyle=col;c.beginPath();c.moveTo(88,457);c.bezierCurveTo(330,457+sign*140,305,457-sign*174,540,457);c.bezierCurveTo(720,457+sign*154,815,457-sign*126,990,457);c.stroke();
+ }
+ line('同 频   ·   两 个 人 的 约 定',540,196,37,'#9a492f');
+ line('下次见面',540,346,109);
+ const [a,b,day]=fields.map(f=>f.value.trim());
+ line('你 想',540,631,35,'#a04c35');line(a||'写下第一件小事',540,732,63);
+ line('我 也 想',540,868,35,'#a04c35');line(b||'再添一点心意',540,971,63);
+ c.fillStyle='#1b5047';c.fillRect(122,1101,836,167);
+ line(day||'下个有空的周末',540,1206,52,'#fff3d7',750);
+}
+function openPlan(){
+ seedIndex=spot;promptLabel.textContent=scores().focus[seedIndex].q[5];
+ paintPlan();datePlan.showModal();
+}
+document.getElementById('suggest').onclick=()=>{seedIndex=(seedIndex+1)%3;promptLabel.textContent=scores().focus[seedIndex].q[5]};
+document.getElementById('use-prompt').onclick=()=>{
+ const target=fields.find((f,i)=>i<2&&!f.value.trim());
+ if(!target){promptLabel.textContent='想换一句？先清空其中一行。';return}
+ target.value=Array.from(scores().focus[seedIndex].q[5]).slice(0,18).join('');paintPlan();target.focus();
+};
+for(const f of fields)f.oninput=paintPlan;
+both.onchange=()=>{keep.disabled=!both.checked||!fields[0].value.trim()||!fields[1].value.trim()};
+keep.onclick=()=>{
+ if(!both.checked||keep.disabled)return;
+ const a=document.createElement('a');a.download='下次见面卡.png';a.href=document.getElementById('pact').toDataURL('image/png');a.click();
+};
+datePlan.addEventListener('close',()=>{both.checked=false;keep.disabled=true});
 
 window.addEventListener('pagehide',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());home()})
 home()

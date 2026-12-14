@@ -17,6 +17,23 @@
 | 星星发牌了 | [牌画与日记](https://kongliuli.github.io/huazizai/apps/stars/) |
 | 人生 K 线 | [记录年份](https://kongliuli.github.io/huazizai/apps/kline/) |
 
+## 从成品开始
+
+[看十件成品](https://kongliuli.github.io/huazizai/#showroom)。轻点图片查看细节，进入「看做法」了解作品、演示和可用入口。首页的水纹可以触摸或随鼠标划动，也能手动关闭。启用减少动态效果时，水纹默认关闭。
+
+| 专题 | 这一次可以带走什么 |
+| --- | --- |
+| [水拓漆扇](products/fan/) | 同一池水纹制成的折扇、团扇和书签 |
+| [胶卷档案袋](products/film/) | 最多六页的本地 PDF 纪念册 |
+| [史镜](products/shijing/) | 东西方双人物六维对照卡 |
+| [同频](products/tongpin/) | 两人同意后保存的下次见面卡 |
+| [电子痛包](products/itabag/) | 按展示窗和徽章尺寸计算的容量与补购排布单 |
+| [小卡工作室](products/photocard/) | 四格套印和带校准线的 A4 打印图 |
+| [今日穿搭签](products/wardrobe/) | 按日期或明暗排列的配色手册 |
+| [星语塔罗](products/starwhisper/) | 个人手记和可分享的留白卡 |
+| [星星发牌了](products/stars/) | 从三张牌里选主角生成的行动签 |
+| [人生 K 线](products/kline/) | 可以单独控制自评与模拟分的回顾卡 |
+
 ## 短片放映室
 
 [进入放映室](https://kongliuli.github.io/huazizai/#cinema)　[看水拓漆扇](https://kongliuli.github.io/huazizai/#film/fan/15)　[看史镜](https://kongliuli.github.io/huazizai/#film/shijing/18)

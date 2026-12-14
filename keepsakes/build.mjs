@@ -36,7 +36,7 @@ for(const config of configs){
  const path=target??'../apps/'+config[1]
  mkdirSync(path,{recursive:true})
  const moduleFile={food:'dinner.ts',book:'memoir.ts',year:'annual.ts',pet:'album.ts'}[config[1]]
- const modules=config[1]==='food'?[moduleFile,'collections.ts']:[moduleFile]
+ const modules=config[1]==='food'?[moduleFile,'collections.ts','medals.ts']:[moduleFile]
  const extension=modules.map(moduleFile=>moduleFile?'\n'+stripTypeScriptTypes(readFileSync(moduleFile,'utf8')).replace(/[ \t]+$/gm,''):'').join('')
  // Local file URLs cannot safely share image pixels with an exportable canvas.
  const cover='data:image/jpeg;base64,'+readFileSync('../exhibit/'+config[1]+'-small.jpg').toString('base64')

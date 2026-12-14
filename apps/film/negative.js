@@ -42,6 +42,8 @@
   });
  }
  const encode=(c,q)=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('无法编码')),q?'image/jpeg':'image/png',q));
+ // ArrayBuffer works in WebKit contexts where structured cloning a Blob into IndexedDB fails.
+ const jpeg=data=>data instanceof Blob?data:new Blob([data],{type:'image/jpeg'});
  const revoke=()=>document.querySelectorAll('#library img').forEach(im=>URL.revokeObjectURL(im.src));
  const say=m=>{if($('drawer').open)$('drawer-msg').textContent=m;else msg(m)};
  const warning='没有保存。请允许浏览器使用本地存储或检查空间，也可以直接导出成图。';
@@ -67,9 +69,10 @@
    draw();
    const doc={version:Date.now()+'-'+Math.random().toString(36).slice(2),id:current?.id||(Date.now()+'-'+Math.random().toString(36).slice(2)),name:name.trim()||'我的底片',time:Date.now(),layout,count,tone,inDemo,values:keys.map(k=>$(k).value),tiles:[]};
    const preview=document.createElement('canvas');preview.width=240;preview.height=320;preview.getContext('2d').drawImage(canvas,0,0,240,320);
-   doc.preview=await encode(preview,.83);
+   doc.preview=await (await encode(preview,.83)).arrayBuffer();
    for(const photo of photos.slice(0,count)){
-    doc.tiles.push({data:photo.sourceBlob||await encode(photo.image,.965),x:photo.x,y:photo.y,scale:photo.scale});
+    const bytes=photo.sourceBytes||await (await encode(photo.image,.965)).arrayBuffer();
+    doc.tiles.push({data:bytes,x:photo.x,y:photo.y,scale:photo.scale});
    }
    await commit(current,doc);activeRevision=doc.version;
    activeId=doc.id;$('neg-store').textContent='更新草稿';
@@ -81,14 +84,14 @@
   if(!page||![4,6,9].includes(page.count)||!presets[page.layout]||!tones[page.tone]||page.values?.length!==7||page.tiles?.length!==page.count)throw Error('invalid');
   const tmp=[];
   for(const frame of page.tiles){
-   const img=new Image(),url=URL.createObjectURL(frame.data);
+   const img=new Image(),url=URL.createObjectURL(jpeg(frame.data));
    try{
     img.src=url;await img.decode();
     const fixed=document.createElement('canvas');
     fixed.width=img.naturalWidth;fixed.height=img.naturalHeight;
     fixed.getContext('2d').drawImage(img,0,0);
     if(![frame.x,frame.y,frame.scale].every(Number.isFinite))throw Error('invalid');
-    tmp.push({image:fixed,sourceBlob:frame.data,scale:frame.scale,x:frame.x,y:frame.y});
+    tmp.push({image:fixed,sourceBytes:frame.data instanceof Blob?await frame.data.arrayBuffer():frame.data,scale:frame.scale,x:frame.x,y:frame.y});
    }finally{URL.revokeObjectURL(url)}
   }
   cancelAnimationFrame(redrawId);
@@ -107,7 +110,7 @@
    for(const page of list.sort((a,b)=>b.time-a.time)){
     const div=document.createElement('article'),img=new Image(),label=document.createElement('strong'),copy=document.createElement('div'),line=document.createElement('p');
     label.textContent=page.name;
-    img.alt='底片预览';img.src=URL.createObjectURL(page.preview);
+    img.alt='底片预览';img.src=URL.createObjectURL(jpeg(page.preview));
     line.textContent=new Date(page.time).toLocaleDateString('zh-CN')+' · '+page.count+' 张 · '+presets[page.layout].name;
     copy.append(label,line);
     const open=document.createElement('button');open.className='re-open';open.textContent='继续编辑';

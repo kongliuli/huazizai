@@ -28,63 +28,165 @@ const init=(selector,label,small,palette,load)=>{
  const [ink,muted,paper,accent,light,border,cta]=palette;
  shadow.innerHTML=`<style>
  *{box-sizing:border-box}
- :host{font:14px/1.5 "Microsoft YaHei",sans-serif;color:${ink}}
- button,select{cursor:pointer;color:inherit;font:inherit;min-height:42px}
- button{padding:0 10px;border:0;background:transparent}
+ :host{font:14px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;color:${ink}}
+ button,select{cursor:pointer;color:inherit;font:inherit;min-height:44px;touch-action:manipulation}
+ button{padding:0 12px;border:0;background:transparent}
  button:disabled{cursor:default;opacity:.45}
- button:focus-visible,select:focus-visible{outline:2px solid ${accent};outline-offset:2px}
- .entry{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;width:100%;text-align:left;background:${light};color:${ink};border:1px solid ${border};border-radius:8px;margin:14px 0 8px}
- .entry b{font-size:15px;color:${accent};font-weight:600}
- .entry em{display:block;font-size:12px;line-height:1.6;color:${muted};font-style:normal;margin-top:4px}
- .entry>span+span{font:24px Georgia;color:${accent}}
- dialog{position:fixed;inset:0;margin:auto;width:min(875px,calc(100vw - 24px));max-width:none;max-height:91vh;max-height:91dvh;overflow:auto;background:${paper};color:${ink};border:1px solid ${border};border-radius:15px;padding:20px 22px;overscroll-behavior:contain;font:14px/1.6 "Microsoft YaHei",sans-serif}
- dialog::backdrop{background:#0d131eab;backdrop-filter:blur(4px)}
+ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid ${accent};outline-offset:2px}
+ .entry{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:15px 18px;width:100%;text-align:left;
+  background:
+   repeating-linear-gradient(0deg,rgba(120,88,56,.024) 0 1px,transparent 1px 5px),
+   linear-gradient(135deg,${paper} 0%,${light} 100%);
+  color:${ink};border:1px solid ${border};border-radius:10px;margin:14px 0 8px;
+  box-shadow:0 3px 10px rgba(69,56,44,.06);
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+ }
+ .entry:hover{border-color:${accent};box-shadow:0 6px 16px rgba(69,56,44,.11);transform:translateY(-1px)}
+ .entry:active{transform:translateY(0)}
+ .entry b{font:600 16px/1.4 Georgia,"Songti SC",serif;color:${accent};letter-spacing:.03em}
+ .entry em{display:block;font-size:12px;line-height:1.65;color:${muted};font-style:normal;margin-top:4px}
+ .entry>span+span{
+  font:20px Georgia;color:${accent};
+  width:34px;height:34px;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1px solid ${border};background:${paper};
+  transition:transform .18s ease,background-color .18s ease,color .18s ease,border-color .18s ease;
+ }
+ .entry:hover>span+span{transform:translate(2px,-1px);background:${accent};border-color:${accent};color:${cta}}
+ dialog{
+  position:fixed;inset:0;margin:auto;
+  width:min(880px,calc(100vw - 24px));max-width:none;max-height:91vh;max-height:91dvh;
+  overflow:auto;
+  background:
+   repeating-linear-gradient(0deg,rgba(120,88,56,.018) 0 1px,transparent 1px 5px),
+   ${paper};
+  color:${ink};border:1px solid ${border};border-radius:16px;padding:20px 24px;
+  overscroll-behavior:contain;font:14px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;
+  box-shadow:0 24px 60px rgba(24,18,12,.28),0 2px 8px rgba(24,18,12,.12);
+ }
+ dialog::backdrop{background:rgba(19,17,14,.72);backdrop-filter:blur(5px)}
  h2,p,small{margin:0}
  header,.row,.buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
- header{border-bottom:1px solid ${border};margin-bottom:16px;padding-bottom:6px;position:sticky;z-index:4;top:-15px;background:${paper}}
- h2{font:600 22px Georgia,"SimSun",serif}
- .close{font-size:24px;min-width:41px}
- .studio{display:grid;grid-template-columns:1.03fr 1fr;gap:24px;align-items:start}
- .visual{position:relative;display:flex;align-items:center;justify-content:center;padding:14px;background:${light};border:1px solid ${border}}
- canvas{width:100%;height:auto;max-height:69vh;object-fit:contain;display:block}
+ header{
+  border-bottom:1px solid ${border};margin:-20px -24px 18px;padding:12px 24px 10px;
+  position:sticky;z-index:4;top:-20px;
+  background:rgba(255,250,242,.94);backdrop-filter:blur(6px);
+ }
+ h2{font:600 21px Georgia,"Songti SC","SimSun",serif;letter-spacing:.04em}
+ .close{
+  font-size:22px;min-width:44px;min-height:44px;
+  border-radius:8px;border:1px solid ${border};background:${light};color:${ink};
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background-color .16s ease,border-color .16s ease;
+ }
+ .close:hover{background:${border};border-color:${accent}}
+ .studio{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:start}
+ .visual{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  padding:18px;border-radius:10px;
+  background:
+   radial-gradient(rgba(120,88,56,.11) 1px,transparent 1px) 0 0/14px 14px,
+   ${light};
+  border:1px solid ${border};
+  box-shadow:inset 0 1px 5px rgba(69,56,44,.08);
+ }
+ canvas,.visual img.fallback-img{
+  width:100%;height:auto;max-height:69vh;object-fit:contain;display:block;
+  border-radius:4px;
+  box-shadow:0 10px 28px rgba(48,36,20,.16),0 1px 3px rgba(48,36,20,.1);
+ }
  .controls{min-width:0}
  p{font-size:14px;line-height:1.75;color:${muted};margin:7px 0 11px}
- .key,fieldset legend{font-size:15px;line-height:1.6;font-weight:600;color:${ink}}
- .draw-state{color:${accent};margin:9px 0;font-size:13px;display:block}
- .note{font-size:12px;line-height:1.7}
+ .key,fieldset legend{font-size:14px;line-height:1.6;font-weight:600;color:${ink};letter-spacing:.03em;margin-bottom:6px}
+ .draw-state{
+  color:${accent};margin:0 0 10px;font-size:12px;line-height:1.55;display:block;
+  padding:6px 10px;border-radius:6px;background:${light};border:1px solid ${border};
+ }
+ .draw-state:empty{display:none}
+ .note{font-size:12px;line-height:1.7;color:${muted};margin-top:10px}
  fieldset{display:block;margin:0 0 14px;border:none;padding:0}
  label{display:block;margin:5px 0}
- select{display:block;width:100%;min-width:0;padding:5px 8px;background:${paper};border:1px solid ${border};border-radius:5px}
+ select{
+  display:block;width:100%;min-width:0;padding:6px 10px;
+  background:${paper};border:1px solid ${border};border-radius:6px;
+  transition:border-color .16s ease;
+ }
+ select:hover{border-color:${accent}}
  .row{align-items:end}
  .row label{flex:1;min-width:0}
- input[type=checkbox]{width:16px;height:16px;accent-color:${accent};margin:0 7px 0 0;flex-shrink:0}
- .check{display:flex;align-items:center;gap:3px;min-height:40px;line-height:1.55}
- .check input{margin-right:6px}
+ .days{gap:6px;margin:4px 0 10px}
+ input[type=checkbox]{width:16px;height:16px;accent-color:${accent};margin:0 8px 0 0;flex-shrink:0}
+ .check{
+  display:flex;align-items:center;gap:2px;min-height:44px;line-height:1.5;
+  padding:0 10px;margin:0;border-radius:7px;
+  border:1px solid ${border};background:${paper};
+  font-variant-numeric:tabular-nums;
+  transition:background-color .16s ease,border-color .16s ease;
+ }
+ .check:hover{background:${light};border-color:${accent}}
+ .check:has(input:checked){background:${light};border-color:${accent};font-weight:500}
+ .controls>.check{margin:6px 0 12px}
  .line{height:1px;background:${border};margin:12px 0}
- .chip{padding:6px 9px;line-height:1.5;background:${paper};border:1px solid ${border};border-radius:6px}
- .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
- .chip[aria-pressed=true]{font-weight:600;border:1px solid ${accent};color:${accent};background:${light}}
- .focus{padding:13px 15px;background:${light};border-left:3px solid ${accent};line-height:1.7;margin:10px 0;color:${ink}}
+ .chip{
+  padding:6px 13px;line-height:1.5;
+  background:${paper};border:1px solid ${border};border-radius:7px;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
+ }
+ .chip:hover{background:${light};border-color:${accent}}
+ .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+ .chip[aria-pressed=true]{
+  font-weight:600;border:1px solid ${accent};color:${cta};background:${accent};
+  box-shadow:0 2px 6px rgba(120,88,56,.22);
+ }
+ .focus{
+  padding:12px 14px;border-radius:7px;
+  background:${light};border:1px solid ${border};border-left:3px solid ${accent};
+  line-height:1.7;margin:10px 0 14px;color:${ink};
+ }
+ .focus strong{letter-spacing:.02em}
  .focus small{color:${muted}}
- .save{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 8px;border-radius:6px;color:${cta};background:${accent};width:100%;font-weight:600;min-height:46px}
+ .footer{
+  margin-top:14px;padding-top:12px;border-top:1px solid ${border};
+  padding-bottom:env(safe-area-inset-bottom);
+ }
+ .save{
+  display:flex;justify-content:center;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:8px;
+  color:${cta};background:linear-gradient(180deg,${accent} 0%,#63462a 100%);
+  width:100%;font-weight:600;letter-spacing:.03em;min-height:46px;
+  box-shadow:0 3px 10px rgba(99,70,42,.24);
+  transition:filter .16s ease,transform .14s ease,box-shadow .16s ease;
+ }
+ .save:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 5px 14px rgba(99,70,42,.3)}
+ .save:active:not(:disabled){transform:translateY(1px)}
  .lbl{margin-top:7px;font-size:12px;color:${muted}}
  .meta{font-size:13px;word-break:break-word}
  .error{color:${accent};padding:10px 0}
  .workspace-problem{padding:12px 2px;font-size:14px;line-height:1.8}
  .workspace-problem strong{color:${accent}}
  @media(max-width:680px){
- dialog{padding:14px}
- .studio{display:block}
- .visual{padding:6px}
- canvas{height:auto;max-height:37vh;max-height:37dvh}
- .controls{padding-top:10px}
- .entry{padding:12px}
- .entry b{font-size:14px}
- .row{gap:7px}
- header{margin-bottom:9px;padding:0 0 4px}
- h2{font-size:18px}
- .save{font-size:14px}
- .footer{background:${paper};padding:4px 0 12px}
+  dialog{padding:14px}
+  header{margin:-14px -14px 12px;padding:10px 14px 8px;top:-14px}
+  .studio{display:block}
+  .visual{padding:10px}
+  canvas,.visual img.fallback-img{height:auto;max-height:37vh;max-height:37dvh}
+  .controls{padding-top:12px}
+  .entry{padding:13px 14px}
+  .entry b{font-size:15px}
+  .row{gap:7px}
+  h2{font-size:18px}
+  .save{font-size:14px}
+  .footer{
+   position:sticky;bottom:-14px;z-index:3;
+   background:rgba(255,250,242,.96);backdrop-filter:blur(6px);
+   margin:12px -14px 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+ }
+ @media(prefers-reduced-motion:reduce){
+  .entry,.entry>span+span,.close,select,.check,.chip,.save{transition:none!important}
+  .entry:hover,.entry:hover>span+span,.save:active:not(:disabled){transform:none}
  }
  </style><button class="entry" type="button"><span><b>${label}</b><em>${small}</em></span><span aria-hidden="true">↗</span></button>
  <dialog aria-label="${label}"><header><h2>${label}</h2><button class="close" aria-label="关闭工作台" type="button">×</button></header><div class="body"></div></dialog>`;
@@ -98,7 +200,12 @@ const init=(selector,label,small,palette,load)=>{
  update();
  let run=0;
  $('.close',d).onclick=()=>d.close();
- d.addEventListener('close',()=>{run++;body.replaceChildren();entry.focus({preventScroll:true})});
+ d.addEventListener('click',e=>{
+   if(e.target!==d)return;
+   const r=d.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+ });
+ d.addEventListener('close',()=>{run++;body.replaceChildren();if(entry.isConnected)entry.focus({preventScroll:true})});
  entry.setAttribute('aria-label',label);
  entry.addEventListener('click',async()=>{
    const id=++run;
@@ -107,9 +214,10 @@ const init=(selector,label,small,palette,load)=>{
      const spec=await load();if(id!==run||!d.open)return;
      if(spec.empty){body.innerHTML='<div class="workspace-problem">'+spec.empty+'</div>';return}
      body.innerHTML=`<div class="studio"><div class="visual"><canvas role="img" aria-label="${label}预览" width="1080" height="1440"></canvas></div><div class="controls">${spec.controls}<div class="footer"><span class="draw-state" role="status"></span><button type="button" class="save">保存${spec.noun} PNG</button></div><p class="note">${spec.privacy}</p></div></div>`;
-     const canvas=$('canvas',body),state=$('.draw-state',body),save=$('.save',body);
+     const canvas=$('canvas',body),visual=$('.visual',body),state=$('.draw-state',body),save=$('.save',body);
+     const clearFallback=()=>{const img=$('.fallback-img',visual);if(img)img.remove();canvas.hidden=false};
      const refresh=()=>{
-       save.disabled=true;canvas.hidden=false;
+       save.disabled=true;clearFallback();
        try{const result=spec.draw(body,art(canvas));state.textContent=result.hint;save.disabled=!result.ok;}
        catch(e){state.textContent='未能完成绘图，请关闭后重新打开。'}
      };
@@ -124,8 +232,16 @@ const init=(selector,label,small,palette,load)=>{
      refresh();
      save.onclick=()=>{
        if(save.disabled)return;
-       try{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=spec.file+'.png';a.click();state.textContent='已请求保存 · 1080 × 1440';}
-       catch(e){state.textContent='未能下载，可长按预览图保存。'}
+       let url='';
+       try{url=canvas.toDataURL('image/png')}catch(e){state.textContent='未能生成图片，请稍后重试。';return}
+       try{const a=document.createElement('a');a.href=url;a.download=spec.file+'.png';a.click();state.textContent='已请求保存 · 1080 × 1440';}
+       catch(e){
+         clearFallback();
+         const img=document.createElement('img');
+         img.className='fallback-img';img.src=url;img.alt=spec.noun+'预览图，可长按保存';
+         canvas.hidden=true;visual.append(img);
+         state.textContent='未能自动下载，已切换为图片，请长按预览图保存。';
+       }
      };
    }catch(error){if(id===run&&d.open)body.innerHTML='<div class="error" role="alert">资料还没准备好。请检查当前页面，稍后重试。</div>'}
  });

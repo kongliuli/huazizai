@@ -566,12 +566,23 @@ const webOutput = (() => {
     }
 
     function goToStep(nextStep) {
+      const prevStep = state.step;
+      const appRoot = document.getElementById('app');
+      if (appRoot) {
+        appRoot.dataset.navDir = nextStep < prevStep ? 'back' : 'forward';
+      }
       state.step = nextStep;
       for (let i = 0; i <= 6; i++) {
         const el = document.getElementById('stage-' + i);
         if (el) el.classList.toggle('is-active', i === nextStep);
       }
       
+
+      if (nextStep === 1) {
+        startRippleLoop();
+      } else {
+        stopRippleLoop();
+      }
 
       if (nextStep === 3) {
         startDipScene();
@@ -590,119 +601,6 @@ const webOutput = (() => {
     }
 
     
-    let introRaf = null;
-    let introT = 0;
-
-    function renderIntroCanvas() {
-      const canvas = document.getElementById('intro-canvas');
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(320, rect.width);
-      const h = Math.max(540, rect.height);
-      const targetW = Math.round(w * dpr);
-      const targetH = Math.round(h * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const driftX = Math.sin(introT * 0.55) * 9;
-      const driftY = Math.cos(introT * 0.42) * 6;
-
-      const blobs = [
-        { x: w * 0.66 + driftX, y: h * 0.28 + driftY, r: w * 0.44, c: 'rgba(62, 102, 88, 0.115)' },
-        { x: w * 0.44 - driftX * 0.7, y: h * 0.38 - driftY * 0.6, r: w * 0.36, c: 'rgba(138, 162, 146, 0.105)' },
-        { x: w * 0.72 + driftY * 0.8, y: h * 0.50 - driftX * 0.5, r: w * 0.34, c: 'rgba(35, 32, 29, 0.055)' },
-        { x: w * 0.26 - driftY * 0.5, y: h * 0.24 + driftX * 0.4, r: w * 0.28, c: 'rgba(205, 185, 145, 0.12)' }
-      ];
-      blobs.forEach(b => {
-        const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.08, b.x, b.y, b.r);
-        g.addColorStop(0, b.c);
-        g.addColorStop(1, 'rgba(246, 242, 234, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.save();
-      ctx.strokeStyle = 'rgba(110, 103, 95, 0.18)';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 4; i++) {
-        const phase = ((introT * 0.22 + i * 0.25) % 1);
-        const r = 34 + phase * 145;
-        ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.52;
-        ctx.beginPath();
-        ctx.ellipse(w * 0.56, h * 0.38, r, r * 0.52, -0.18, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const sway = Math.sin(introT * 0.9) * 0.035;
-      ctx.save();
-      ctx.translate(w * 0.56, h * 0.37);
-
-      ctx.save();
-      ctx.rotate(sway * 0.6);
-      const leafGrad = ctx.createRadialGradient(-28, 10, 4, -22, 14, 72);
-      leafGrad.addColorStop(0, 'rgba(46, 86, 72, 0.27)');
-      leafGrad.addColorStop(1, 'rgba(46, 86, 72, 0.03)');
-      ctx.fillStyle = leafGrad;
-      ctx.beginPath();
-      ctx.ellipse(-28, 16, 62, 28, -0.22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.strokeStyle = 'rgba(55, 50, 44, 0.28)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(14 + Math.sin(introT * 0.9) * 3, 4);
-      ctx.quadraticCurveTo(22, 54, 12, 118);
-      ctx.stroke();
-
-      const petals = [
-        { ang: -0.45, rx: 12, ry: 28, alpha: 0.16 },
-        { ang: 0.45, rx: 12, ry: 28, alpha: 0.16 },
-        { ang: -0.20, rx: 14, ry: 34, alpha: 0.22 },
-        { ang: 0.20, rx: 14, ry: 34, alpha: 0.22 },
-        { ang: 0, rx: 13, ry: 38, alpha: 0.28 }
-      ];
-      petals.forEach(p => {
-        ctx.save();
-        ctx.translate(14 + Math.sin(introT * 0.9) * 3, 2);
-        ctx.rotate(p.ang + sway);
-        const pg = ctx.createLinearGradient(0, -p.ry, 0, 8);
-        pg.addColorStop(0, `rgba(169, 59, 47, ${p.alpha})`);
-        pg.addColorStop(0.65, `rgba(218, 164, 158, ${p.alpha * 0.7})`);
-        pg.addColorStop(1, 'rgba(246, 242, 234, 0.05)');
-        ctx.fillStyle = pg;
-        ctx.beginPath();
-        ctx.moveTo(0, 6);
-        ctx.quadraticCurveTo(-p.rx, -p.ry * 0.45, 0, -p.ry);
-        ctx.quadraticCurveTo(p.rx, -p.ry * 0.45, 0, 6);
-        ctx.fill();
-        ctx.restore();
-      });
-      ctx.restore();
-    }
-
-    let introLastTime = 0;
-    function loopIntroCanvas(now) {
-      if (state.step === 0) {
-        const dt = introLastTime ? Math.min(0.05, (now - introLastTime) / 1000) : 0.016;
-        introLastTime = now || performance.now();
-        introT += dt * 1.15;
-        renderIntroCanvas();
-        introRaf = requestAnimationFrame(loopIntroCanvas);
-      } else {
-        introRaf = null;
-        introLastTime = 0;
-      }
-    }
-
     let step1IntroPlayed = false;
     document.getElementById('stage-0').addEventListener('click', () => {
       if (state.step === 0) {
@@ -792,13 +690,29 @@ const webOutput = (() => {
       seedQueueTimers.push(stirTid);
     }
 
-    function animateRipples() {
-      waterShimmerT += 0.025;
+    let rippleRaf = null;
 
-      if (state.step !== 1) {
-        requestAnimationFrame(animateRipples);
-        return;
+    function stopRippleLoop() {
+      if (rippleRaf !== null) {
+        cancelAnimationFrame(rippleRaf);
+        rippleRaf = null;
       }
+    }
+
+    function startRippleLoop() {
+      if (state.step !== 1 || document.hidden || rippleRaf !== null) return;
+      rippleRaf = requestAnimationFrame(animateRipples);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopRippleLoop();
+      else startRippleLoop();
+    });
+
+    function animateRipples() {
+      rippleRaf = null;
+      if (state.step !== 1 || document.hidden) return;
+      waterShimmerT += 0.025;
 
       for (let i = activeBlooms.length - 1; i >= 0; i--) {
         const b = activeBlooms[i];
@@ -913,9 +827,9 @@ const webOutput = (() => {
         rippleCtx.restore();
       }
 
-      requestAnimationFrame(animateRipples);
+      rippleRaf = requestAnimationFrame(animateRipples);
     }
-    animateRipples();
+    startRippleLoop();
 
     const basinWell = document.getElementById('basin-well');
     const basinHint = document.getElementById('basin-hint');
@@ -988,6 +902,16 @@ const webOutput = (() => {
       `;
     }
 
+    function syncActivePearl() {
+      const pearlRow = document.getElementById('pearl-row');
+      const target = state.activeColor.toLowerCase();
+      pearlRow.querySelectorAll('.pearl-dot').forEach(btn => {
+        const isActive = (btn.dataset.color || '').toLowerCase() === target;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+    }
+
     function renderPaletteControls() {
       const palette = PALETTES[state.paletteIndex];
       const pearlRow = document.getElementById('pearl-row');
@@ -1000,15 +924,17 @@ const webOutput = (() => {
       swatches.forEach((hex, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'pearl-dot' + (state.activeColor.toLowerCase() === hex.toLowerCase() ? ' is-active' : '');
+        const isActive = state.activeColor.toLowerCase() === hex.toLowerCase();
+        btn.className = 'pearl-dot' + (isActive ? ' is-active' : '');
+        btn.dataset.color = hex;
+        btn.setAttribute('aria-pressed', String(isActive));
         btn.style.setProperty('--pearl-color', hex);
         const isInk = hex.toLowerCase() === '#23201d';
         btn.setAttribute('aria-label', isInk ? '松烟墨' : `${palette.name} 漆色 ${idx + 1}`);
         btn.title = isInk ? '松烟墨（滴墨）' : `${palette.name} 色 ${idx + 1}`;
         btn.addEventListener('click', () => {
           state.activeColor = hex;
-          renderPaletteControls();
-          
+          syncActivePearl();
         });
         pearlRow.appendChild(btn);
       });
@@ -1357,10 +1283,23 @@ const webOutput = (() => {
     }
 
     
+    function setupHiDpiCanvas(canvas, logicalW, logicalH) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(logicalW * dpr);
+      const targetH = Math.round(logicalH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return ctx;
+    }
+
     const dipCanvas = document.getElementById('dip-canvas');
-    dipCanvas.width = 420;
-    dipCanvas.height = 420;
-    const dipCtx = dipCanvas.getContext('2d');
+    const DIP_W = 420;
+    const DIP_H = 420;
+    const dipCtx = setupHiDpiCanvas(dipCanvas, DIP_W, DIP_H);
 
     let dipRaf = null;
     let dipProgress = 0; // 0 = hovering above water, 1 = fully dipped
@@ -1558,8 +1497,8 @@ const webOutput = (() => {
       const dt = dipLastTime ? Math.min(0.05, (now - dipLastTime) / 1000) : 0.016;
       dipLastTime = now;
 
-      const w = dipCanvas.width;
-      const h = dipCanvas.height;
+      const w = DIP_W;
+      const h = DIP_H;
       const waterY = 296;
       const rx = 162;
       const ry = 42;
@@ -1626,6 +1565,7 @@ const webOutput = (() => {
       dipLastTime = 0;
       freeDipPath = [];
       state.freeOffset = { x: 0, y: 0, tilt: 0 };
+      setupHiDpiCanvas(dipCanvas, DIP_W, DIP_H);
       refreshLiveDipTexture();
       if (dipRaf) cancelAnimationFrame(dipRaf);
       dipRaf = requestAnimationFrame(renderDipFrame);
@@ -1654,12 +1594,19 @@ const webOutput = (() => {
           b.classList.toggle('is-selected', active);
           b.setAttribute('aria-pressed', String(active));
         });
-        document.getElementById('dip-tip-capsule').textContent = DIP_METHODS[state.dipMethod].tip;
+        const tipEl = document.getElementById('dip-tip-capsule');
+        tipEl.classList.add('is-switching');
+        clearTimeout(tipEl._switchTimer);
+        tipEl._switchTimer = setTimeout(() => {
+          tipEl.textContent = DIP_METHODS[state.dipMethod].tip;
+          tipEl.classList.remove('is-switching');
+        }, 90);
         dipProgress = 0;
         dipMaxReached = 0;
         freeDipPath = [];
         dipAutoPlaying = false;
-        refreshLiveDipTexture();
+        setupHiDpiCanvas(dipCanvas, DIP_W, DIP_H);
+      refreshLiveDipTexture();
         
       });
     });
@@ -1709,9 +1656,7 @@ const webOutput = (() => {
     
     function runEmergeAnimation() {
       const canvas = document.getElementById('emerge-canvas');
-      canvas.width = 400;
-      canvas.height = 400;
-      const ctx = canvas.getContext('2d');
+      const ctx = setupHiDpiCanvas(canvas, 400, 400);
       const start = performance.now();
       const duration = 1520;
       const waterY = 292;
@@ -1751,9 +1696,7 @@ const webOutput = (() => {
     
     function renderShowcaseFan() {
       const canvas = document.getElementById('showcase-canvas');
-      canvas.width = 520;
-      canvas.height = 520;
-      const ctx = canvas.getContext('2d');
+      const ctx = setupHiDpiCanvas(canvas, 520, 520);
       ctx.clearRect(0, 0, 520, 520);
 
       drawRealisticFan(ctx, {
@@ -1767,6 +1710,21 @@ const webOutput = (() => {
 
       document.getElementById('step5-title').textContent = state.title || '水拓成扇';
       document.getElementById('step5-tiny-seal').textContent = (state.sealText || '印').slice(0, 1);
+      const placardTitle = document.getElementById('placard-title');
+      const placardMeta = document.getElementById('placard-meta');
+      if (placardTitle && placardMeta) {
+        const paletteName = (PALETTES[state.paletteIndex] && PALETTES[state.paletteIndex].name) || '水拓';
+        const shapeLabel = state.shape === 'folding' ? '折扇' : '团扇';
+        const dipLabel = (DIP_METHODS[state.dipMethod] && DIP_METHODS[state.dipMethod].label) || '垂直';
+        placardTitle.textContent = state.title || '水拓成扇';
+        placardMeta.replaceChildren();
+        [shapeLabel, paletteName, dipLabel + '入水'].forEach((part, idx) => {
+          if (idx > 0) placardMeta.appendChild(document.createElement('i'));
+          const sp = document.createElement('span');
+          sp.textContent = part;
+          placardMeta.appendChild(sp);
+        });
+      }
     }
 
     function drawSealOnContext(ctx, x, y, size, text, mode = 'yin') {
@@ -1845,18 +1803,31 @@ const webOutput = (() => {
     }
 
     const sealSubpage = document.getElementById('seal-subpage');
-    document.getElementById('btn-open-seal').addEventListener('click', () => {
+    let sealTriggerEl = null;
+    document.getElementById('btn-open-seal').addEventListener('click', (event) => {
+      sealTriggerEl = event.currentTarget;
       document.getElementById('seal-text-input').value = state.sealText;
       updateSealPreview();
       sealSubpage.classList.add('is-open');
       sealSubpage.setAttribute('aria-hidden', 'false');
-      
+      document.getElementById('seal-text-input').focus();
     });
 
     function closeSealSubpage() {
+      if (!sealSubpage.classList.contains('is-open')) return;
       sealSubpage.classList.remove('is-open');
       sealSubpage.setAttribute('aria-hidden', 'true');
+      const target = sealTriggerEl || document.getElementById('btn-open-seal');
+      sealTriggerEl = null;
+      if (target && typeof target.focus === 'function') target.focus();
     }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && sealSubpage.classList.contains('is-open')) {
+        event.preventDefault();
+        closeSealSubpage();
+      }
+    });
 
     document.getElementById('btn-close-seal').addEventListener('click', closeSealSubpage);
     document.getElementById('btn-confirm-seal').addEventListener('click', () => {
@@ -2136,10 +2107,6 @@ const webOutput = (() => {
 
     
 
-    window.addEventListener('resize', () => {
-
-    });
-
     basinEngine.clearWater();
     renderPaletteControls();
     updateSealPreview();
@@ -2201,9 +2168,7 @@ function displayInk(){
   });
   const c=desk.querySelector('.ink-focus').getContext('2d');
   c.clearRect(0,0,660,530);inkItem(c,current,330,current==='round'?205:259,current==='folding'?2:current==='round'?1.34:1.58);
-  byId('ink-apply').disabled=current==='mark';
   byId('ink-apply').textContent=current==='mark'?'返回扇面':'用这把扇';
-  byId('ink-apply').disabled=false;
 }
 function createFolio(single){
   const sheet=document.createElement('canvas');sheet.width=1440;sheet.height=1920;
@@ -2227,7 +2192,7 @@ function createFolio(single){
 }
 function inkOpen(){
  if(!baseTexture)return;
- current=state.shape;displayInk();desk.showModal();desk.scrollTop=0;
+ current=state.shape;displayInk();webOutput.open(desk);desk.scrollTop=0;
 }
 document.querySelectorAll('.ink-launch').forEach(btn=>btn.onclick=inkOpen);
 desk.querySelector('.close-studio').onclick=()=>desk.close();
@@ -2236,8 +2201,14 @@ desk.querySelectorAll('input').forEach(q=>q.oninput=()=>{
  const f=frames[current];f.zoom=Number(byId('ink-scale').value);f.x=Number(byId('ink-x').value);f.y=Number(byId('ink-y').value);displayInk();
 });
 byId('ink-reset').onclick=()=>{frames[current]=newFrame();displayInk()};
-byId('ink-current').onclick=()=>webOutput.save(createFolio(true),'水拓漆扇-'+({folding:'折扇',round:'团扇',mark:'书签'})[current]+'.png');
-byId('ink-all').onclick=()=>webOutput.save(createFolio(false),'一纹三作-'+state.title+'.png');
+byId('ink-current').onclick=()=>{
+ try{showToast(webOutput.save(createFolio(true),'水拓漆扇-'+({folding:'折扇',round:'团扇',mark:'书签'})[current]+'.png'))}
+ catch(e){showToast(e&&e.message?e.message:'保存未完成，请重试')}
+};
+byId('ink-all').onclick=()=>{
+ try{showToast(webOutput.save(createFolio(false),'一纹三作-'+state.title+'.png'))}
+ catch(e){showToast(e&&e.message?e.message:'保存未完成，请重试')}
+};
 byId('ink-apply').onclick=()=>{
  if(current!=='mark'){
    state.shape=current;state.dyedTexture=framed(current);
@@ -2386,7 +2357,7 @@ async function applyRecipe(row,shape){
 function openRecipes(){
  byId('water-name').value=PALETTES[state.paletteIndex].name;
  recipeInfo.textContent='';byId('water-preview').src=basinCanvas.toDataURL('image/png');
- renderRecipes();recipeDialog.showModal();recipeDialog.scrollTop=0;
+ renderRecipes();webOutput.open(recipeDialog);recipeDialog.scrollTop=0;
 }
 byId('water-open').onclick=openRecipes;
 byId('water-book').querySelector('.close-studio').onclick=()=>recipeDialog.close();
@@ -2491,7 +2462,7 @@ function renderFolio(){
  applyLayers(folioPreview,currentFolio,phase)
 }
 function openFolio(i=0){
- currentFolio=i;phase=2;byId('folio-labels').checked=false;renderFolio();library.showModal();library.scrollTop=0
+ currentFolio=i;phase=2;byId('folio-labels').checked=false;renderFolio();webOutput.open(library);library.scrollTop=0
 }
 folios.forEach((f,i)=>{
  const b=control('',()=>{currentFolio=i;phase=2;renderFolio();library.scrollTop=0});

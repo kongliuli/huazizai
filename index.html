@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f9f7f1">
-<meta name="description" content="在化自在，染一把漆扇，做一张小卡，或者和朋友玩三道默契题。十款打开就能玩的作品，十二支有声短片。">
+<meta name="description" content="在化自在，染一把漆扇，做一张小卡，和朋友玩三道默契题，或写下吃货图鉴、年度总结与家庭回忆录。十四款打开就能玩的作品，十二支有声短片。">
 <meta property="og:title" content="化自在 · 作品与短片">
 <meta property="og:description" content="在浏览器里做点喜欢的小东西。">
 <meta property="og:image" content="https://kongliuli.github.io/huazizai/images/lacquer.webp">
@@ -19,7 +19,7 @@
 <body>
 <header class="wrap">
  <a class="logo" href="./"><img src="./icon.svg" width="38" height="38" alt="">化自在</a>
- <nav aria-label="主导航"><a href="./pocket/" id="my-pocket"><svg width="18" height="19" viewBox="0 0 22 23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h14v17l-7-4-7 4z M8 8h6" stroke-linejoin="round"/></svg>随身作品夹</a><a href="#showroom">成品展</a><a href="#works">作品集</a><a href="#cinema">短片放映室</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button></nav>
+ <nav aria-label="主导航"><a href="./pocket/" id="my-pocket"><svg width="18" height="19" viewBox="0 0 22 23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h14v17l-7-4-7 4z M8 8h6" stroke-linejoin="round"/></svg>随身作品夹</a><a href="#showroom">成品展</a><a href="#keepsakes">生活纪念册</a><a href="#works">经典作品</a><a href="#cinema">短片放映室</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button></nav>
 </header>
 <main class="wrap">
  <section class="hero" aria-label="推荐作品">
@@ -70,8 +70,9 @@
   </div>
   <div id="posters" tabindex="0" aria-label="短片列表，可横向滚动"></div>
  </section>
+ <section id="keepsakes" aria-labelledby="keepsakes-title"><div class="ks-head"><h2 id="keepsakes-title">生活纪念册<sup>4</sup></h2><a class="ks-hub" href="./keepsakes/">单独打开 4 款合集页 ↗</a></div><div class="keepsake-grid"><a class="ks-card" data-ks="food" href="./apps/food/"><strong>吃货图鉴</strong><span>比比百道美食的口味码 <i aria-hidden="true">↗</i></span></a><a class="ks-card" data-ks="year" href="./apps/year/"><strong>年度总结</strong><span>写下这一年的八个回答 <i aria-hidden="true">↗</i></span></a><a class="ks-card" data-ks="pet" href="./apps/pet/"><strong>毛孩子成就</strong><span>收藏相伴的日子 <i aria-hidden="true">↗</i></span></a><a class="ks-card" data-ks="book" href="./apps/book/"><strong>家庭回忆录</strong><span>和家人接着写故事 <i aria-hidden="true">↗</i></span></a></div></section>
  <section id="works">
-   <div class="toolbar"><h2>全部作品<sup>10</sup></h2>
+   <div class="toolbar"><h2>经典作品<sup>10</sup></h2>
     <button hidden id="random-small">随便玩玩 ↗</button><div class="filters" aria-label="作品分类"><button aria-pressed="true">全部</button><button aria-pressed="false">动手做</button><button aria-pressed="false">一起玩</button><button aria-pressed="false">看看自己</button></div>
    </div>
    <div id="collection"></div>
@@ -109,7 +110,7 @@
 <dialog id="note">
  <form method="dialog"><button aria-label="关闭说明">×</button></form>
  <h2>关于化自在</h2>
- <p>这里收集了十款可以直接在浏览器里玩的作品。你可以用一张照片做小卡，把手机递给朋友，也可以一个人慢慢读一张牌。</p>
+ <p>这里收集了十四款可以直接在浏览器里玩的作品（十款经典作品与四款生活纪念册）。你可以用一张照片做小卡，把手机递给朋友，记录一年的回答或家庭故事，也可以一个人慢慢读一张牌。</p>
  <h3>你的内容留在哪里？</h3>
  <p>无需注册。照片、衣橱、答题和日记在浏览器里处理。播放短片时会从本站加载所选视频。随身作品夹可以按需下载离线网页，只缓存作品程序和配图。移除离线包不会删除个人作品。部分作品会在当前浏览器保存记录，清除网站数据或更换设备可能会丢失。想留下的成品，请下载到本机。底片与小卡需主动确认后才会保存照片。书签、复搭色夹、回看夹和下次话题不随原有备份导出。</p>
  <p>打开网页时由 GitHub Pages 提供文件。穿搭签的可选天气查询会向 Open-Meteo 请求所选城市的天气。异地同玩使用含口令的链接，请只发给对方。分享前请核对图片和文字中是否含有个人信息。</p>

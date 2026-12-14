@@ -68,14 +68,29 @@ const webOutput = (() => {
       });
     }
 
+    const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function pulseSurface(el) {
+      if (!el || reducedMotion()) return;
+      el.classList.add('is-updating');
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-updating')));
+    }
+    function formatOffset(v) { const n = Number(v) || 0; return n > 0 ? '+' + n : String(n); }
+
     function buildPoster() {
       const W = 1080, H = 1440, c = document.createElement('canvas'); c.width = W; c.height = H;
       const ctx = c.getContext('2d'), l = LAYOUTS[state.layoutIdx];
-      ctx.fillStyle = l.bg; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = l.id === 'cinema' ? 'rgba(242,236,224,0.28)' : '#B8AF9F'; ctx.lineWidth = 1.5; ctx.strokeRect(36, 36, W - 72, H - 72);
-      ctx.strokeStyle = l.id === 'cinema' ? 'rgba(242,236,224,0.14)' : '#CFC8BC'; ctx.lineWidth = 1; ctx.strokeRect(48, 48, W - 96, H - 96);
+      const stage2 = document.getElementById('stage-2');
+      if (stage2) stage2.dataset.layout = l.id;
 
-      const px = 110, py = 120, pw = W - 220, ph = 920;
+      ctx.fillStyle = l.bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = l.id === 'cinema' ? 'rgba(242,236,224,0.28)' : (l.id === 'porcelain' ? '#8CA59D' : '#B8AF9F');
+      ctx.lineWidth = l.id === 'porcelain' ? 2 : 1.5;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = l.id === 'cinema' ? 'rgba(242,236,224,0.14)' : (l.id === 'porcelain' ? 'rgba(112,145,136,0.45)' : '#CFC8BC');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(48, 48, W - 96, H - 96);
+
+      const px = 110, py = l.id === 'cinema' ? 136 : 120, pw = W - 220, ph = l.id === 'cinema' ? 840 : (l.id === 'porcelain' ? 884 : 920);
       ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
       if (state.img) {
         const sc = Math.max(pw / state.img.width, ph / state.img.height);
@@ -88,15 +103,47 @@ const webOutput = (() => {
       }
       ctx.restore();
 
-      ctx.fillStyle = l.ink; ctx.font = '64px "ZCOOL XiaoWei", "Kaiti SC", serif'; ctx.textAlign = 'left';
-      ctx.fillText(state.title,px,py+ph+116,pw-90);
-      ctx.fillStyle = l.id === 'cinema' ? 'rgba(242,236,224,0.72)' : '#6E675F'; ctx.font = '26px "Noto Serif SC", serif';
-      ctx.fillText(state.sub,px,py+ph+172,pw);
-      ctx.fillStyle = l.accent; ctx.fillRect(W - px - 54, py + ph + 78, 54, 54);
-      ctx.fillStyle = '#F6F2EA'; ctx.font = '26px "ZCOOL XiaoWei", serif'; ctx.textAlign = 'center'; ctx.fillText('卡', W - px - 27, py + ph + 114);
+      if (l.id === 'gallery') {
+        ctx.strokeStyle = 'rgba(35,32,29,0.16)'; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph);
+        ctx.strokeStyle = 'rgba(255,252,245,0.65)'; ctx.lineWidth = 1.5; ctx.strokeRect(px - 8, py - 8, pw + 16, ph + 16);
+      } else if (l.id === 'cinema') {
+        ctx.fillStyle = 'rgba(213,176,90,0.46)';
+        for (let k = 0; k < 20; k++) {
+          ctx.fillRect(px + 14 + k * 42, py - 34, 18, 22);
+          ctx.fillRect(px + 14 + k * 42, py + ph + 12, 18, 22);
+        }
+        ctx.fillStyle = 'rgba(238,219,180,0.86)'; ctx.font = '22px Georgia, serif'; ctx.textAlign = 'left';
+        ctx.fillText('FRAME  01  /  35MM  PROOF', px, py + ph + 66);
+      } else if (l.id === 'magazine') {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 14; ctx.strokeRect(px - 4, py - 4, pw + 8, ph + 8);
+        ctx.strokeStyle = 'rgba(46,43,39,0.12)'; ctx.lineWidth = 1.5; ctx.strokeRect(px - 11, py - 11, pw + 22, ph + 22);
+        ctx.save(); ctx.translate(W / 2, py - 6); ctx.rotate(-0.055);
+        ctx.fillStyle = 'rgba(209,189,144,0.72)'; ctx.fillRect(-130, -24, 260, 48);
+        ctx.restore();
+      } else if (l.id === 'porcelain') {
+        ctx.strokeStyle = '#709188'; ctx.lineWidth = 2; ctx.strokeRect(px - 12, py - 12, pw + 24, ph + 24);
+      }
+
+      const textBaseY = l.id === 'cinema' ? py + ph + 148 : py + ph + 116;
+      const isCentered = l.id === 'porcelain';
+      ctx.fillStyle = l.ink; ctx.font = '64px "ZCOOL XiaoWei", "Kaiti SC", serif'; ctx.textAlign = isCentered ? 'center' : 'left';
+      ctx.fillText(state.title, isCentered ? W / 2 : px, textBaseY, isCentered ? pw - 160 : pw - 90);
+      ctx.fillStyle = l.id === 'cinema' ? 'rgba(242,236,224,0.74)' : '#6E675F'; ctx.font = '26px "Noto Serif SC", serif';
+      ctx.fillText(state.sub, isCentered ? W / 2 : px, textBaseY + 56, isCentered ? pw - 140 : pw);
+
+      ctx.fillStyle = l.accent;
+      if (l.id === 'porcelain') {
+        ctx.beginPath(); ctx.arc(W - px - 28, textBaseY - 8, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#F6F2EA'; ctx.font = '26px "ZCOOL XiaoWei", serif'; ctx.textAlign = 'center'; ctx.fillText('卡', W - px - 28, textBaseY + 2);
+      } else {
+        ctx.fillRect(W - px - 54, textBaseY - 38, 54, 54);
+        ctx.fillStyle = '#F6F2EA'; ctx.font = '26px "ZCOOL XiaoWei", serif'; ctx.textAlign = 'center'; ctx.fillText('卡', W - px - 27, textBaseY - 2);
+      }
 
       state.posterCanvas = c;
-      document.getElementById('poster-img').src = c.toDataURL('image/png');
+      const posterEl = document.getElementById('poster-img');
+      posterEl.src = c.toDataURL('image/png');
+      pulseSurface(posterEl);
     }
 
     function goStep(n) {
@@ -117,42 +164,73 @@ const webOutput = (() => {
     document.getElementById('btn-back-s1').onclick = () => goStep(1);
     document.getElementById('btn-pick').onclick = () => document.getElementById('card-file').click();
     let photoRequest = 0;
-    document.getElementById('card-file').onchange = e => {
+    document.getElementById('card-file').onchange = async e => {
       const input = e.target;
       const file = input.files && input.files[0];
       if (!file) return;
-      input.value='';if(file&&file.size>16*1024*1024){toast('照片过大，请选择不超过 16 MB 的图片');return}
+      input.value = '';
+      if (file.size > 16 * 1024 * 1024) { toast('照片过大，请选择不超过 16 MB 的图片'); return; }
       const request = ++photoRequest;
       const save = document.getElementById('btn-save');
       const share = document.getElementById('btn-share');
       save.disabled = share.disabled = true;
       toast('正在读取照片');
 
-      function finish(photo) {
+      const url = URL.createObjectURL(file);
+      try {
+        const photo = new Image();
+        photo.src = url;
+        await photo.decode();
         if (request !== photoRequest) return;
-        save.disabled = share.disabled = false;
-        if (!photo) {
-          toast('照片未能打开，已保留原图。请重新选择 JPG 或 PNG。');
-          return;
-        }
-        state.img = photo;
+        const w = photo.naturalWidth || photo.width;
+        const h = photo.naturalHeight || photo.height;
+        const scale = Math.min(1, 2200 / Math.max(w, h));
+        const temp = document.createElement('canvas');
+        temp.width = Math.max(1, Math.round(w * scale));
+        temp.height = Math.max(1, Math.round(h * scale));
+        temp.getContext('2d').drawImage(photo, 0, 0, temp.width, temp.height);
+        state.img = temp;
         buildPoster();
         toast('已替换照片');
+      } catch {
+        if (request === photoRequest) toast('照片未能打开，已保留原图。请重新选择 JPG 或 PNG。');
+      } finally {
+        URL.revokeObjectURL(url);
+        if (request === photoRequest) save.disabled = share.disabled = false;
       }
-
-      const reader = new FileReader();
-      reader.onerror = reader.onabort = () => finish(null);
-      reader.onload = () => {
-        const photo = new Image();
-        photo.onerror = () => finish(null);
-        photo.onload = () => finish(photo);
-        photo.src = String(reader.result);
-      };
-      try { reader.readAsDataURL(file); } catch (error) { finish(null); }
     };
-    document.getElementById('btn-edit').onclick = () => { document.getElementById('in-title').value = state.title; document.getElementById('in-sub').value = state.sub; webOutput.open(document.getElementById('edit-dialog')); };
-    document.getElementById('btn-confirm-edit').onclick = () => { state.title = document.getElementById('in-title').value.trim() || '今日小卡'; state.sub = document.getElementById('in-sub').value.trim() || '见字如面'; document.getElementById('edit-dialog').close(); buildPoster(); };
-    document.getElementById('btn-save').onclick = async () => { if (!state.posterCanvas) return; try { toast(webOutput.save(state.posterCanvas, `小卡工作室-${state.title}.png`)); } catch (e) { toast(e && e.message ? e.message : '保存未完成'); } };
+    function syncEditCounts() {
+      const t = document.getElementById('in-title'), s = document.getElementById('in-sub');
+      const tc = document.getElementById('in-title-count'), sc = document.getElementById('in-sub-count');
+      if (t && tc) {
+        const len = Array.from(t.value).length;
+        tc.textContent = `${len} / 10`;
+        tc.classList.toggle('is-limit', len >= 10);
+      }
+      if (s && sc) {
+        const len = Array.from(s.value).length;
+        sc.textContent = `${len} / 16`;
+        sc.classList.toggle('is-limit', len >= 16);
+      }
+    }
+    document.getElementById('in-title').oninput = syncEditCounts;
+    document.getElementById('in-sub').oninput = syncEditCounts;
+    document.getElementById('in-title').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-confirm-edit').click(); } });
+    document.getElementById('in-sub').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-confirm-edit').click(); } });
+    document.getElementById('btn-edit').onclick = () => { document.getElementById('in-title').value = state.title; document.getElementById('in-sub').value = state.sub; syncEditCounts(); webOutput.open(document.getElementById('edit-dialog')); };
+    document.getElementById('btn-confirm-edit').onclick = () => { state.title = document.getElementById('in-title').value.trim() || '今日小卡'; state.sub = document.getElementById('in-sub').value.trim() || '见字如面'; document.getElementById('edit-dialog').close(); buildPoster(); toast('题字已更新'); };
+    document.getElementById('btn-save').onclick = async () => {
+      if (!state.posterCanvas) return;
+      const btn = document.getElementById('btn-save');
+      btn.dataset.busy = 'true';
+      try {
+        toast(webOutput.save(state.posterCanvas, `小卡工作室-${state.title}.png`));
+      } catch (e) {
+        toast(e && e.message ? e.message : '保存未完成');
+      } finally {
+        setTimeout(() => delete btn.dataset.busy, 420);
+      }
+    };
     document.getElementById('btn-share').onclick = () => { document.getElementById('comment-text').textContent = commentLine(); webOutput.open(document.getElementById('share-dialog')); };
     document.getElementById('btn-publish-comment').onclick = async () => { if (!state.posterCanvas) return; try { shareNote(await webOutput.share(state.posterCanvas,commentLine(),'小卡工作室.png')); } catch (e) { toast(e && e.message ? e.message : '请先保存小卡'); } };
     document.getElementById('btn-copy-comment').onclick = () => { copyShort(); };
@@ -227,12 +305,21 @@ function sheet(){
   stampCard(c,q,x,y,573,788,i)
  });
 }
+function syncCropReadout(){
+ const q=slots[which];
+ const zEl=field('series-zoom-val'),xEl=field('series-x-val'),yEl=field('series-y-val'),meta=field('series-active-meta');
+ if(zEl)zEl.textContent=Math.round(q.zoom)+'%';
+ if(xEl)xEl.textContent=formatOffset(q.x);
+ if(yEl)yEl.textContent=formatOffset(q.y);
+ if(meta)meta.textContent='正在编辑第 0'+(which+1)+' / 04 枚';
+}
 function reloadControls(){
  const q=slots[which];
  for(const id of ['title','sub','zoom','x','y'])field('series-'+id).value=q[id];
  field('series-mark').value=q.seal;field('series-frame').selectedIndex=q.layout;
  serial.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.id)===which)));
  field('series-mirror').setAttribute('aria-pressed',String(q.mirror));field('series-error').textContent='';
+ syncCropReadout();
  sheet()
 }
 function printCards(){
@@ -265,18 +352,58 @@ function png300(c){
  }
  return new Blob(pieces,{type:'image/png'})
 }
-a4.onclick=()=>{const url=URL.createObjectURL(png300(printCards())),a=document.createElement('a');a.href=url;a.download='四格套印-A4-300dpi.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),25000)};
-field('save-set').onclick=()=>webOutput.save(field('series-preview'),'四格套印-'+field('series').value+'.png');
-serial.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{which=Number(b.dataset.id);reloadControls()});
+a4.onclick=async()=>{
+ if(a4.disabled)return;
+ const idleLabel='A4 打印版';
+ a4.disabled=true;
+ a4.dataset.busy='true';
+ a4.textContent='正在打样 A4…';
+ keepNote.textContent='正在生成 A4 打印版（300 dpi）…';
+ try{
+  await new Promise(r=>requestAnimationFrame(r));
+  const url=URL.createObjectURL(png300(printCards()));
+  const title=(field('series').value.trim()||'一日光影').replace(/[\\/:*?"<>|\n]/g,'-');
+  localDownload(url,`四格套印-${title}-A4-300dpi.png`);
+  keepNote.textContent='已请求下载 A4 打印版（300 dpi，含 50 mm 校准线）。';
+  toast('已导出 A4 打印版（300 dpi）');
+  a4.textContent='已导出 A4';
+  setTimeout(()=>{if(!a4.disabled)a4.textContent=idleLabel},1600);
+  setTimeout(()=>URL.revokeObjectURL(url),25000);
+ }catch(e){
+  keepNote.textContent=e&&e.message?e.message:'A4 打印版生成失败，请稍后重试。';
+  a4.textContent=idleLabel;
+ }finally{
+  a4.disabled=false;
+  delete a4.dataset.busy;
+ }
+};
+field('save-set').onclick=()=>{
+ const saveSetBtn=field('save-set');
+ saveSetBtn.dataset.busy='true';
+ try{
+  const title=field('series').value.trim()||'一日光影';
+  const msg=webOutput.save(field('series-preview'),`四格套印-${title}.png`);
+  keepNote.textContent=msg;
+  toast(msg);
+  saveSetBtn.textContent='已保存合页';
+  setTimeout(()=>{saveSetBtn.textContent='保存四格合页'},1400);
+ }catch(e){
+  const msg=e&&e.message?e.message:'保存未完成，请稍后重试。';
+  keepNote.textContent=msg;
+  toast(msg);
+ }finally{
+  setTimeout(()=>delete saveSetBtn.dataset.busy,320);
+ }
+};
+serial.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{which=Number(b.dataset.id);reloadControls();pulseSurface(field('series-preview'))});
 serial.querySelector('.close-studio').onclick=()=>serial.close();
-field('collection-open').onclick=()=>{if(!slots)slots=[0,1,2,3].map(restartSlot);serial.showModal();reloadControls();serial.scrollTop=0};
-field('series').oninput=sheet;field('stock').oninput=sheet;
-for(const k of ['title','sub','zoom','x','y'])field('series-'+k).oninput=e=>{slots[which][k]=['title','sub'].includes(k)?e.target.value:Number(e.target.value);sheet()};
+field('series').oninput=sheet;field('stock').oninput=()=>{sheet();pulseSurface(field('series-preview'))};
+for(const k of ['title','sub','zoom','x','y'])field('series-'+k).oninput=e=>{slots[which][k]=['title','sub'].includes(k)?e.target.value:Number(e.target.value);if(!['title','sub'].includes(k))syncCropReadout();sheet()};
 field('series-mark').oninput=e=>{slots[which].seal=Array.from(e.target.value)[0]||'卡';sheet()};
-field('series-frame').onchange=e=>{slots[which].layout=e.target.selectedIndex;sheet()};
-field('series-fill').onclick=()=>{slots.forEach(q=>q.layout=slots[which].layout);sheet()};
+field('series-frame').onchange=e=>{slots[which].layout=e.target.selectedIndex;sheet();pulseSurface(field('series-preview'))};
+field('series-fill').onclick=()=>{slots.forEach(q=>q.layout=slots[which].layout);sheet();pulseSurface(field('series-preview'));keepNote.textContent='四张小卡已统一为「'+LAYOUTS[slots[which].layout].name+'」图框。'};
 field('series-mirror').onclick=()=>{slots[which].mirror=!slots[which].mirror;reloadControls()};
-field('series-reset').onclick=()=>{Object.assign(slots[which],defaults());reloadControls()};
+field('series-reset').onclick=()=>{Object.assign(slots[which],defaults());reloadControls();keepNote.textContent='已恢复第 0'+(which+1)+' 枚的默认取景。'};
 field('series-use').onclick=()=>{slots[which].img=state.img;Object.assign(slots[which],defaults());reloadControls()};
 field('series-next').onclick=()=>{const next=(which+1)%4;[slots[which],slots[next]]=[slots[next],slots[which]];which=next;reloadControls()};
 field('series-photo').onchange=async e=>{
@@ -370,7 +497,7 @@ function rememberSeries(update){
  }catch(e){keepNote.textContent=problem(e)}
 }
 function showSerial(){
- if(!serial.open)serial.showModal();field('switch-set').hidden=!activeBefore;
+ if(!serial.open)webOutput.open(serial);field('switch-set').hidden=!activeBefore;
  field('consent-series').checked=false;keepNote.textContent='';field('update-set').hidden=!selectedSaved;reloadControls();serial.scrollTop=0
 }
 async function useSeries(book,duplicate){
@@ -384,7 +511,7 @@ async function useSeries(book,duplicate){
  }catch(e){field('collection-status').textContent=problem(e)}
 }
 function viewCollection(){
- const list=field('card-items'),status=field('collection-status');if(!collections.open)collections.showModal();
+ const list=field('card-items'),status=field('collection-status');if(!collections.open)webOutput.open(collections);
  list.replaceChildren();status.textContent='';
  try{
   const saved=cardBook.read();
@@ -557,6 +684,7 @@ function showPaper(){
   const section=element('figure','');const img=drawEdition(setId,j,270,false);
   section.append(img,element('figcaption',style.titles[j]));samples.append(section)
  }
+ pulseSurface(samples);
  field('apply-series').textContent=storageTray.has(setId)?'接着编辑':'编辑整套'
 }
 prints.forEach((f,i)=>{
@@ -583,7 +711,7 @@ function openPaper(){
  const here=snapshotProject();
  if(here)storageTray.set(here.index,here);
  setId=activeSet<0?0:activeSet;field('back-project').hidden=!activeBefore;
- field('apply-lettering').disabled=!slots;showPaper();setsDialog.showModal();setsDialog.scrollTop=0
+ field('apply-lettering').disabled=!slots;showPaper();if(!setsDialog.open)webOutput.open(setsDialog);setsDialog.scrollTop=0
 }
 function startEdition(justText){
  const f=prints[setId],original=snapshotProject();

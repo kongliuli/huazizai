@@ -203,16 +203,17 @@ const webOutput = (() => {
     ctx.restore();
   }
 
-  function drawBadge(ctx, badge, isSelected) {
+  function drawBadge(ctx, badge, isSelected, isDragging) {
     var r = badge.r;
     ctx.save();
     ctx.translate(badge.x, badge.y);
     ctx.rotate((badge.rot * Math.PI) / 180);
+    if (isDragging) ctx.scale(1.035, 1.035);
 
     ctx.save();
-    ctx.shadowColor = 'rgba(35,32,29,0.26)';
-    ctx.shadowBlur = r * 0.22;
-    ctx.shadowOffsetY = r * 0.06;
+    ctx.shadowColor = isDragging ? 'rgba(35,32,29,0.34)' : 'rgba(35,32,29,0.26)';
+    ctx.shadowBlur = r * (isDragging ? 0.34 : 0.22);
+    ctx.shadowOffsetY = r * (isDragging ? 0.14 : 0.06);
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fillStyle = '#FDFBF6';
@@ -384,7 +385,7 @@ const webOutput = (() => {
     if(collection&&collection.cloth===state.clothIdx)dressWindow(ctx,win,collection);
     if (state.badges.length) {
       for (i = 0; i < state.badges.length; i += 1) {
-        drawBadge(ctx, state.badges[i], showSelection && i === state.selected);
+        drawBadge(ctx, state.badges[i], showSelection && i === state.selected, Boolean(showSelection && state.drag && state.drag.index === i));
       }
     } else {
       drawEmptyHint(ctx);
@@ -504,7 +505,9 @@ const webOutput = (() => {
     updateMiniBag();
   }
 
-  function updateMiniBag() {
+  var miniSwitchTimer = null;
+
+  function updateMiniBag(animate) {
     if (!el.miniBag) return;
     var bag = BAGS[state.bagIdx];
     var cloth = CLOTHS[state.clothIdx];
@@ -516,6 +519,11 @@ const webOutput = (() => {
       : 'none';
     el.miniPlate.style.color = bag.id === 'black' ? 'rgba(246,242,234,0.66)' : 'rgba(35,32,29,0.55)';
     el.miniCaption.textContent = bag.name + ' · ' + cloth.name;
+    if (animate) {
+      el.miniBag.classList.add('is-switching');
+      if (miniSwitchTimer) clearTimeout(miniSwitchTimer);
+      miniSwitchTimer = setTimeout(function () { el.miniBag.classList.remove('is-switching'); }, 220);
+    }
   }
 
   function makeChoiceCard(index, kind) {
@@ -549,7 +557,9 @@ const webOutput = (() => {
     button.addEventListener('click', function () {
       if (isBag) state.bagIdx = index;
       else state.clothIdx = index;
+      workingId = -1;
       renderChoices();
+      updateMiniBag(true);
       if (state.step === 2 || state.step === 3) {
         paintPreview();
         syncUI();
@@ -602,6 +612,7 @@ const webOutput = (() => {
     el.hint3.textContent = selected
       ? '已选中 1 个吧唧 · 共 ' + state.badges.length + ' 个：拖它，或用下面的按钮缩放、转角度'
       : '按住吧唧拖动；点选后可缩放、微调角度';
+    el.hint3.classList.toggle('is-selected-hint', Boolean(selected));
   }
 
   function buildCard() {
@@ -611,7 +622,10 @@ const webOutput = (() => {
     var ctx = card.getContext('2d');
     drawScene(ctx, { showSelection: false });
     state.card = card;
+    el.cardImg.classList.remove('is-revealed');
     el.cardImg.src = card.toDataURL('image/png');
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    raf(function () { el.cardImg.classList.add('is-revealed'); });
   }
 
   
@@ -629,16 +643,39 @@ const webOutput = (() => {
     return surface;
   }
 
+  var imageReadSeq = 0;
+
   function readImageFile(file, done) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      var image = new Image();
-      image.onload = function () { done(downscale(image)); };
-      image.onerror = function () { toast('这张图读不出来，换一张试试'); };
-      image.src = String(reader.result);
-    };
-    reader.onerror = function () { toast('这张图读不出来，换一张试试'); };
-    reader.readAsDataURL(file);
+    var seq = (imageReadSeq += 1);
+    toast('正在读取照片');
+    try {
+      var reader = new FileReader();
+      reader.onload = function () {
+        if (seq !== imageReadSeq) return;
+        var image = new Image();
+        image.onload = function () {
+          if (seq !== imageReadSeq) return;
+          try {
+            done(downscale(image));
+          } catch (error) {
+            toast('这张图读不出来，换一张试试');
+          }
+        };
+        image.onerror = function () {
+          if (seq !== imageReadSeq) return;
+          toast('这张图读不出来，换一张试试');
+        };
+        image.src = String(reader.result);
+      };
+      reader.onerror = function () {
+        if (seq !== imageReadSeq) return;
+        toast('这张图读不出来，换一张试试');
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      if (seq !== imageReadSeq) return;
+      toast('这张图读不出来，换一张试试');
+    }
   }
 
   function addBadge(image) {
@@ -762,6 +799,7 @@ const webOutput = (() => {
         dx: point.x - state.badges[state.selected].x,
         dy: point.y - state.badges[state.selected].y
       };
+      canvas.classList.add('is-dragging');
       try { canvas.setPointerCapture(event.pointerId); } catch (error) {  }
       event.preventDefault();
       syncUI();
@@ -770,7 +808,12 @@ const webOutput = (() => {
 
     canvas.addEventListener('pointermove', function (event) {
       var drag = state.drag;
-      if (!drag) return;
+      if (!drag) {
+        if (state.step === 2 || state.step === 3) {
+          canvas.classList.toggle('is-hover-badge', hitTest(pointToDesign(event)) >= 0);
+        }
+        return;
+      }
       var badge = state.badges[drag.index];
       if (!badge) return;
       var point = pointToDesign(event);
@@ -781,10 +824,15 @@ const webOutput = (() => {
       schedulePaint();
     });
 
+    canvas.addEventListener('pointerleave', function () {
+      if (!state.drag) canvas.classList.remove('is-hover-badge');
+    });
+
     function endDrag(event) {
       if (!state.drag) return;
       var drag = state.drag;
       state.drag = null;
+      canvas.classList.remove('is-dragging');
       try { canvas.releasePointerCapture(event.pointerId); } catch (error) {  }
       if (state.badges[drag.index]) {
         paintPreview();
@@ -1019,7 +1067,7 @@ $('pin-plan').onclick=()=>{const p=paintPlan();if(!p)return;lastPlan=rawPlan();$
 $('restore-plan').onclick=()=>{if(!lastPlan)return;const now=paintPlan(),previous=rawPlan();lastPlan.forEach((x,i)=>$(ids[i]).value=x);paintPlan();if(now){lastPlan=previous;$('plan-note').textContent='可换回　'+memoLine(now)}};
 planner.querySelectorAll('input').forEach(e=>e.oninput=paintPlan);
 planner.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{$('win-d').value=b.dataset.mm;paintPlan()});
-document.querySelectorAll('.plan-open').forEach(e=>e.onclick=()=>{paintPlan();planner.showModal();planner.scrollTop=0});
+document.querySelectorAll('.plan-open').forEach(e=>e.onclick=()=>{paintPlan();webOutput.open(planner);planner.scrollTop=0});
 planner.querySelector('.close-studio').onclick=$('preview-arrangement').onclick=()=>planner.close();
 $('export-plan').onclick=()=>{
  const p=paintPlan();if(!p)return;let fees;try{fees=extraCost()}catch(e){$('plan-error').textContent=e.message;return}
@@ -1034,7 +1082,8 @@ $('export-plan').onclick=()=>{
  c.font='50px "Microsoft YaHei",sans-serif';c.fillStyle='#8b4040';c.fillText('已有 '+p.n+' 枚　'+$('estimate').textContent,112,1644,1200);
  c.font='36px "Microsoft YaHei",sans-serif';c.fillText(summaryAmount(p,fees),112,1714,1180);
  c.font='29px "Microsoft YaHei",sans-serif';c.fillText('电子痛包　 /　矩形直排估算，虚线空位待补。实际请核对拉链和弧边。',112,1793,1190);
- webOutput.save(out,'电子痛包-排布单.png');
+ try{const msg=webOutput.save(out,'电子痛包-排布单.png');notifyPlan(msg);toast(msg);}
+ catch(e){const err='排布图导出失败，请再试一次';notifyPlan(err);toast(err);}
 };
 
 /* Only runs on deliberate save, never during a visit or share. */
@@ -1140,8 +1189,8 @@ function listPlans(){
    a.append(control('载入重算',()=>{
     row.values.forEach((v,i)=>$(ids[i]).value=v);$('plan-name').value=row.name;$('shipping').value=row.extra;$('ceiling').value=row.limit;
     linkedPlan=row;$('update-plan').hidden=false;
-    if(state.step===1){state.bagIdx=row.bag;state.clothIdx=row.cloth;renderChoices()}
-    paintPlan();updateBudget();notifyPlan('已载入「'+row.name+'」，请修改数量或单价后重算。');
+    if(state.step===1||state.step===4){state.bagIdx=row.bag;state.clothIdx=row.cloth;workingId=-1;renderChoices();if(state.step===4)buildCard()}
+    paintPlan();updateBudget();notifyPlan('已载入「'+row.name+'」，请修改数量或单价后重算。');toast('已载入「'+row.name+'」');
     planner.scrollTop=0;
    },'load-plan'));
    a.append(control('对比当前',()=>{
@@ -1369,7 +1418,7 @@ prints.forEach((f,i)=>{
  for(let j=0;j<4;j++)row.append(drawEdition(i,j,132,true));
  button.append(row);$('club-options').append(button)
 });
-$('open-club').onclick=()=>{clubId=workingId<0?0:workingId;formationId=clubId;rememberCurrent();makeBagPreview();$('badge-themes').showModal();$('badge-themes').scrollTop=0};
+$('open-club').onclick=()=>{clubId=workingId<0?0:workingId;formationId=clubId;rememberCurrent();makeBagPreview();webOutput.open($('badge-themes'));$('badge-themes').scrollTop=0};
 $('club-turn').onclick=()=>{formationId=(formationId+1)%formations.length;makeBagPreview()};
 $('club-use').onclick=()=>{
  const item=prints[clubId];rememberCurrent();const candidate=clubShelf.get(clubId),position=formations[formationId];

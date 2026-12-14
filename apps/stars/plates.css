@@ -1,37 +1,64 @@
 picture-study,picture-cabinet{display:block;min-width:0;width:100%;box-sizing:border-box;color:var(--text-primary)}
-picture-study{margin:13px 0;padding:16px;border:1px solid #c4a1646b;background:linear-gradient(130deg,#c9a0590d,#a487e814);border-radius:8px;font:15px/1.7 "Microsoft YaHei",sans-serif}
+picture-study{position:relative;margin:14px 0;padding:18px 18px 16px 20px;border:1px solid #c4a1645c;border-left:3px solid #cfa964;background:linear-gradient(135deg,#cfa55814,#9d82d912 62%,#cfa55808),var(--bg-surface);border-radius:10px;box-shadow:inset 0 1px 0 #f5dfb01c,0 8px 22px #090b161a;font:15px/1.75 "Microsoft YaHei",sans-serif}
+picture-study[data-place=glossary]{margin:16px 0;padding:16px 18px 14px 19px;border-color:#c6a3656e;background:linear-gradient(138deg,#d2aa5e18,#8f74cc12 68%,transparent),var(--bg-surface);box-shadow:inset 0 1px 0 #f7e2b522,0 6px 18px #090b1614}
 picture-study p,picture-study figure,picture-study h3{margin:0}
-picture-study .eye-kicker{color:var(--accent-primary);font:12px/1.5 sans-serif;letter-spacing:.09em}
-picture-study .eye-title{margin:6px 0 13px;font:650 21px/1.44 SimSun,serif}
-.eye-scene{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}
-.eye-glass{position:relative;isolation:isolate;aspect-ratio:1;overflow:hidden;border-radius:50%;width:100%;box-shadow:0 0 0 2px #c2a16166,0 0 0 5px #b79d6924;background:#1b2130}
-.eye-glass .eye-print{position:absolute!important;width:200%!important;height:345%!important;max-width:none!important;max-height:none!important;object-fit:fill!important;display:block}
-.eye-text{line-height:1.82;word-break:normal}
-picture-study .eye-ask{margin-top:14px;padding-top:12px;border-top:1px solid #c4a16442;font-size:15px}
-picture-study .eye-swap{background:transparent;display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;line-height:1.4;color:var(--accent-primary);padding:6px 0;border:0;cursor:pointer}
-picture-study .eye-swap:before{content:'↻';font-size:21px}
+picture-study .eye-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--accent-primary);font:500 12px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.12em}
+picture-study .eye-kicker:before{content:"";width:14px;height:1px;background:currentColor;opacity:.65}
+picture-study .eye-title{margin:7px 0 14px;font:650 21px/1.42 "Songti SC","STSong",SimSun,Georgia,serif;letter-spacing:.02em}
+.eye-scene{display:grid;grid-template-columns:112px 1fr;gap:18px;align-items:center}
+.eye-glass{position:relative;isolation:isolate;aspect-ratio:1;overflow:hidden;border-radius:50%;width:100%;background:#181d2c;box-shadow:0 0 0 1.5px #d4b27296,0 0 0 5px #b79a6224,0 8px 18px #07091438;transition:box-shadow .28s ease}
+.eye-glass:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 14px #090c1880,inset 0 1px 2px #ffecc738}
+.eye-glass .eye-print{position:absolute!important;width:200%!important;height:345%!important;max-width:none!important;max-height:none!important;object-fit:fill!important;display:block;transition:transform .42s cubic-bezier(.22,1,.36,1)}
+picture-study:hover .eye-glass{box-shadow:0 0 0 1.5px #e1c183c4,0 0 0 6px #c8a7682e,0 10px 22px #07091442}
+picture-study:hover .eye-glass .eye-print{transform:scale(1.045)}
+.eye-text{line-height:1.85;word-break:normal;color:var(--text-primary)}
+picture-study .eye-ask{margin-top:15px;padding-top:13px;border-top:1px dashed #c4a16454;font-size:15px}
+picture-study .eye-question,picture-study .eye-step{line-height:1.78;animation:eyeFade .24s ease}
+picture-study .eye-step{padding:8px 12px;border-left:2px solid #cfa964a8;background:#cfa55812;border-radius:0 6px 6px 0}
+picture-study .eye-swap{margin-top:10px;background:#c8a46212;border:1px solid #c6a36552;border-radius:999px;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:500;line-height:1.35;color:var(--accent-primary);padding:6px 15px 6px 13px;cursor:pointer;touch-action:manipulation;transition:background-color .22s ease,border-color .22s ease,transform .18s ease}
+picture-study .eye-swap:before{content:'↻';font-size:18px;line-height:1;transition:transform .32s cubic-bezier(.22,1,.36,1)}
+picture-study .eye-swap:hover{background:#c8a46224;border-color:#d4b16f99}
+picture-study .eye-swap:hover:before{transform:rotate(120deg)}
+picture-study .eye-swap:active{transform:scale(.98)}
+picture-study .eye-swap:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
 picture-study [hidden]{display:none!important}
-picture-cabinet{margin:8px 0 14px}
-picture-cabinet details{border-block:1px solid #bb9f6966;padding:0 12px}
-picture-cabinet summary{display:flex;align-items:center;gap:18px;cursor:pointer;list-style:none;min-height:92px}
-picture-cabinet summary::-webkit-details-marker{display:none}
-.cab-spines{padding:0 6px;display:flex;align-items:center;min-width:58px}
-.cab-spine{width:30px;height:52px;object-fit:cover;transform:rotate(-10deg);border:1px solid #dbc18d;box-shadow:0 2px 4px #0c132969}
-.cab-spine:nth-child(2){transform:rotate(0) translateY(-3px);margin-left:-12px}
+@keyframes eyeFade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+picture-cabinet{margin:10px 0 16px}
+picture-cabinet details{border:1px solid #be9f6659;border-left:3px solid #c8a46299;border-radius:10px;padding:0 14px;background:linear-gradient(135deg,#c9a2590d,#8c76c80c),var(--bg-surface);box-shadow:inset 0 1px 0 #f4ddb018,0 6px 18px #090b1614;transition:border-color .25s ease,box-shadow .25s ease}
+picture-cabinet details[open]{border-color:#cca86985;box-shadow:inset 0 1px 0 #f4ddb024,0 12px 26px #090b1622}
+picture-cabinet summary,.cab-toggle{display:flex;align-items:center;gap:18px;cursor:pointer;list-style:none;min-height:90px;padding:6px 2px;border-radius:8px;touch-action:manipulation;transition:opacity .2s ease}
+picture-cabinet summary::-webkit-details-marker,.cab-toggle::-webkit-details-marker{display:none}
+.cab-toggle:focus-visible{outline:2px solid var(--accent-primary);outline-offset:3px}
+.cab-spines{padding:4px 8px;display:flex;align-items:center;min-width:62px}
+.cab-spine{width:30px;height:52px;object-fit:cover;border-radius:3px;transform:rotate(-10deg);border:1px solid #dec38e;box-shadow:0 3px 8px #0a10246b;transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease}
+.cab-spine:nth-child(2){transform:rotate(0) translateY(-3px);margin-left:-12px;z-index:1}
 .cab-spine:nth-child(3){transform:rotate(11deg);margin-left:-12px}
+.cab-toggle:hover .cab-spine:nth-child(1),picture-cabinet details[open] .cab-spine:nth-child(1){transform:rotate(-14deg) translateX(-2px)}
+.cab-toggle:hover .cab-spine:nth-child(2),picture-cabinet details[open] .cab-spine:nth-child(2){transform:rotate(0) translateY(-5px)}
+.cab-toggle:hover .cab-spine:nth-child(3),picture-cabinet details[open] .cab-spine:nth-child(3){transform:rotate(15deg) translateX(2px)}
 .cab-title,.cab-sub,.cab-no,.cab-text,.cab-credit{display:block}
-.cab-title{font:650 19px/1.5 SimSun,serif}
+.cab-title{font:650 19px/1.46 "Songti SC","STSong",SimSun,Georgia,serif;letter-spacing:.02em}
 .cab-no,.cab-sub,.cab-credit{font-size:13px;line-height:1.6;color:var(--text-muted)}
-.cab-plus{font-size:22px;margin-left:auto;color:var(--accent-primary)}
-.cab-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}
-.cab-tab,.cab-item{min-height:44px;color:inherit;border:1px solid #b59c6944;background:#a9865a0e;cursor:pointer;font-size:14px;touch-action:manipulation;border-radius:6px}
-.cab-tab[aria-pressed=true]{background:#d9bb83;color:#241e2a}
-.cab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr));gap:8px}
-.cab-item{display:flex;align-items:center;gap:11px;text-align:left;padding:9px}
-.cab-item:hover{border-color:var(--accent-primary)}
-.cab-art{width:45px;height:78px;object-fit:cover;border-radius:3px}
-.cab-text{font:600 17px/1.5 SimSun,serif;padding-top:3px}
-.cab-credit{padding:12px 3px 16px}
+.cab-plus{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid #c5a36659;background:#c5a36614;font-size:20px;line-height:1;margin-left:auto;flex-shrink:0;color:var(--accent-primary);transition:background-color .22s ease,border-color .22s ease,transform .22s ease}
+.cab-toggle:hover .cab-plus{background:#c5a36628;border-color:#d4b27294}
+picture-cabinet details[open] .cab-plus{background:#c5a36624;border-color:#d4b27288}
+.cab-inside{padding:2px 0 4px;border-top:1px dashed #c4a26645;animation:eyeFade .24s ease}
+.cab-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 12px;padding:4px;border-radius:9px;background:#b5965a10;border:1px solid #b5965a2e}
+.cab-tab,.cab-item{min-height:44px;color:inherit;border:1px solid #b59c6940;background:#a9865a0b;cursor:pointer;font-size:14px;touch-action:manipulation;border-radius:7px;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+.cab-tab{border-color:transparent;background:transparent;font-weight:500}
+.cab-tab:hover{background:#c7a4621c;color:var(--text-primary)}
+.cab-tab[aria-pressed=true]{background:linear-gradient(180deg,#e4c78d,#d1af70);color:#201a28;border-color:#e9d09c;font-weight:650;box-shadow:0 2px 8px #0a0c182e,inset 0 1px 0 #fff2d180}
+.cab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr));gap:9px}
+.cab-item{display:flex;align-items:center;gap:12px;text-align:left;padding:9px 10px;background:linear-gradient(135deg,#c9a2590c,transparent 65%);border-color:#b89a6142}
+.cab-item:hover{border-color:#d3b170aa;background:linear-gradient(135deg,#cfa65b1c,#977fd10d);transform:translateY(-1px);box-shadow:0 6px 14px #090b161f}
+.cab-item:active{transform:translateY(0)}
+.cab-tab:focus-visible,.cab-item:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+.cab-art{width:46px;height:79px;object-fit:cover;border-radius:4px;border:1px solid #d4b77d75;padding:1.5px;background:#1a1d2b;box-shadow:0 3px 8px #080b1838;flex-shrink:0;transition:border-color .2s ease}
+.cab-item:hover .cab-art{border-color:#e3c58acc}
+.cab-names{min-width:0}
+.cab-no{font-size:12px;letter-spacing:.04em}
+.cab-text{font:600 16.5px/1.48 "Songti SC","STSong",SimSun,Georgia,serif;padding-top:3px}
+.cab-credit{padding:12px 4px 14px;border-top:1px solid #b89b632e;margin-top:12px;font-size:12px}
 @media(max-width:700px){
  .field .field-reading.with-study{display:grid;grid-template-columns:70px 1fr}
  .field .field-reading.with-study>div{display:contents}
@@ -41,12 +68,15 @@ picture-cabinet summary::-webkit-details-marker{display:none}
  .field .field-reading.with-study>div>h2{margin-bottom:0}
  .field .field-reading.with-study>div>p{margin:0}
  .field .field-reading.with-study{gap:4px 10px}
- picture-study{padding:13px}
- .eye-scene{grid-template-columns:84px minmax(0,1fr);gap:11px}
- .eye-text,picture-study .eye-question,picture-study .eye-step{font-size:14px!important;line-height:1.7}
- picture-cabinet summary{gap:11px}
+ picture-study,picture-study[data-place=glossary]{padding:14px 13px 13px 15px}
+ .eye-scene{grid-template-columns:84px minmax(0,1fr);gap:12px}
+ .eye-text,picture-study .eye-question,picture-study .eye-step{font-size:14px!important;line-height:1.72}
+ picture-cabinet details{padding:0 10px}
+ picture-cabinet summary,.cab-toggle{gap:11px;min-height:82px}
  .cab-title{font-size:17px}
- .cab-text{font-size:16px}
+ .cab-text{font-size:15.5px}
  .cab-no,.cab-sub{font-size:12px}
+ .cab-tabs{gap:4px;padding:3px}
 }
-@media(max-width:400px){.eye-scene{display:block}.eye-glass{float:left;width:78px;margin:4px 14px 7px 3px}.eye-scene:after{content:'';display:block;clear:both}.cab-title{font-size:16px}picture-cabinet details{padding-inline:7px}.cab-spines{padding-inline:4px}.cab-spine{width:25px;height:45px}.cab-tab{font-size:13px}}
+@media(max-width:400px){.eye-scene{display:block}.eye-glass{float:left;width:78px;margin:4px 14px 7px 3px}.eye-scene:after{content:'';display:block;clear:both}.cab-title{font-size:16px}picture-cabinet details{padding-inline:8px}.cab-spines{padding-inline:4px}.cab-spine{width:25px;height:45px}.cab-tab{font-size:13px}}
+@media(prefers-reduced-motion:reduce){picture-study *,picture-cabinet *{animation:none!important;transition-duration:.001ms!important}}

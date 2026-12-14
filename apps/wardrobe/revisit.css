@@ -1,52 +1,380 @@
-.weekstudio .cs-head{position:relative;border-radius:4px 18px 4px 4px;display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);overflow:hidden;border:1px solid #cab797}
-.weekstudio .cs-strip{padding:18px 18px 20px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(146deg,#f9f3e6 35%,#ece1cc);color:#433d34;min-width:0}
-.weekstudio .cs-strip>small{font-family:Georgia,"Songti SC",serif;color:#746247;font-size:12px;letter-spacing:.04em}
-.weekstudio .cs-strip h2{font-size:clamp(19px,3vw,27px);font-family:Georgia,"Songti SC",serif;margin:7px 0}
+/* 极简服装杂志色票 + 亚麻织物手账 — 复搭色夹与顶部色卡条 */
+.weekstudio .cs-head{
+ position:relative;
+ border-radius:6px 18px 6px 6px;
+ display:grid;
+ grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);
+ overflow:hidden;
+ border:1px solid #c8b696;
+ box-shadow:0 8px 24px rgba(56,43,24,.08),0 1px 3px rgba(56,43,24,.05);
+}
+.weekstudio .cs-strip{
+ padding:18px 18px 20px;
+ align-self:stretch;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ background:
+  repeating-linear-gradient(0deg,rgba(130,108,74,.025) 0 1px,transparent 1px 4px),
+  linear-gradient(148deg,#fbf6ea 32%,#ede2cd 100%);
+ color:#433d34;
+ min-width:0;
+}
+.weekstudio .cs-strip>small{font-family:Georgia,"Songti SC",serif;color:#746247;font-size:12px;letter-spacing:.05em}
+.weekstudio .cs-strip h2{font-size:clamp(19px,3vw,27px);font-family:Georgia,"Songti SC",serif;margin:7px 0;letter-spacing:.01em}
 .weekstudio .cs-strip p{font-size:14px;line-height:1.7;color:#64583f}
 .weekstudio .cs-cover{border-radius:0;min-height:215px;background-size:cover;background-position:center center}
 .weekstudio .cs-cover>img{object-fit:contain}
-.weekstudio .cs-cover span{bottom:9px;right:9px;padding:5px 8px;font-size:12px;background:#fff8e8df;color:#725c3e}
+.weekstudio .cs-cover span{
+ bottom:10px;right:10px;padding:5px 9px;font-size:12px;
+ background:rgba(255,248,232,.92);color:#6a5336;
+ border:1px solid rgba(182,160,124,.55);border-radius:4px;
+ box-shadow:0 2px 6px rgba(42,30,14,.1);
+}
 .weekstudio .cs-pick{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px;margin-top:13px}
-.weekstudio .cs-pick label{display:inline-flex;justify-content:center;align-items:center;min-height:44px;min-width:0;white-space:nowrap;border-radius:4px;padding:0 12px;font-size:14px}
-.weekstudio .cs-pick label:first-child{background:#324d42;color:#fff6dc}
+.weekstudio .cs-pick label{
+ display:inline-flex;justify-content:center;align-items:center;
+ min-height:44px;min-width:0;white-space:nowrap;border-radius:5px;padding:0 12px;font-size:14px;
+ transition:background-color .18s ease,border-color .18s ease,transform .15s ease;
+}
+.weekstudio .cs-pick label:first-child{background:#2f4a3f;color:#fff6dc;box-shadow:0 2px 6px rgba(34,54,46,.18)}
 .weekstudio .cs-entry button,.weekstudio .at-nav button{min-height:44px;padding-block:8px}
 .weekstudio .ws-days button{min-height:76px}
+
 .hz-r,.hz-r *{box-sizing:border-box}
-.palette-rail{grid-column:1/-1;display:flex;align-items:stretch;min-width:0;background:#344c43}
-.palette-rail button{width:100%;min-height:74px;display:flex;align-items:center;gap:16px;text-align:left;color:#fff8eb;padding:11px 16px}
-.palette-rail button>span:not(.swatch-trio){display:flex;flex-direction:column;gap:3px}
-.palette-rail button em{margin-left:auto;font-style:normal;font-weight:500;font-size:13px;color:#f7e9c7;white-space:nowrap}
-.palette-rail button b{font-size:15px;white-space:nowrap;font-weight:600;letter-spacing:.04em}
-.palette-rail button small{font-size:12px;color:#e1d2b4;letter-spacing:.02em}
-.swatch-trio{display:flex;align-items:center;justify-content:flex-start;gap:0;height:46px;width:111px;flex-shrink:0}
-.swatch-trio i{display:block;width:40px;height:46px;transform:rotate(-8deg);border:2px solid #f8f0df;box-shadow:0 2px 6px #120d0022}
-.swatch-trio i+i{margin-left:-6px;transform:rotate(0deg)}
-.swatch-trio i:last-child{transform:rotate(8deg)}
-.reuse-panel{border-block:1px solid #c9bca7;margin-block:13px;scroll-margin-top:75px}
+.hz-r button,.hz-r select{touch-action:manipulation}
+.hz-r button:focus-visible,.hz-r select:focus-visible{
+ outline:2px solid #8a5a32;
+ outline-offset:2px;
+}
+
+/* 顶部复搭色卡条 */
+.palette-rail{
+ grid-column:1/-1;
+ display:flex;
+ align-items:stretch;
+ min-width:0;
+ background:
+  repeating-linear-gradient(135deg,rgba(255,248,232,.035) 0 2px,transparent 2px 6px),
+  linear-gradient(100deg,#2d443b 0%,#365046 58%,#3e5a4f 100%);
+ border-top:1px solid rgba(248,238,216,.24);
+}
+.palette-rail button{
+ width:100%;
+ min-height:76px;
+ display:flex;
+ align-items:center;
+ gap:16px;
+ text-align:left;
+ color:#fff8eb;
+ padding:12px 18px;
+ background:transparent;
+ border:0;
+ transition:background-color .2s ease;
+}
+.palette-rail button:hover{background:rgba(255,248,232,.06)}
+.palette-rail button:active{background:rgba(0,0,0,.08)}
+.palette-rail button:focus-visible{outline-color:#f5e5c2;outline-offset:-3px}
+.palette-rail button>span:not(.swatch-trio){display:flex;flex-direction:column;gap:3px;min-width:0}
+.palette-rail button em{
+ margin-left:auto;
+ font-style:normal;
+ font-weight:500;
+ font-size:13px;
+ color:#f7e9c7;
+ white-space:nowrap;
+ padding:5px 10px;
+ border-radius:999px;
+ border:1px solid rgba(247,233,199,.28);
+ background:rgba(255,248,232,.07);
+ transition:transform .2s ease,background-color .2s ease,border-color .2s ease;
+}
+.palette-rail button:hover em{
+ transform:translateX(2px);
+ background:rgba(255,248,232,.14);
+ border-color:rgba(247,233,199,.48);
+}
+.palette-rail button b{font-size:15px;white-space:nowrap;font-weight:600;letter-spacing:.05em}
+.palette-rail button small{font-size:12px;color:#e3d4b7;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+
+/* 织物纸卡色票叠层 */
+.swatch-trio{
+ display:flex;
+ align-items:center;
+ justify-content:flex-start;
+ gap:0;
+ height:48px;
+ width:116px;
+ padding-left:4px;
+ flex-shrink:0;
+}
+.swatch-trio i{
+ display:block;
+ width:40px;
+ height:46px;
+ border-radius:3px;
+ transform:rotate(-7deg);
+ border:2px solid #faf3e4;
+ background-image:linear-gradient(145deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 48%,rgba(24,16,8,.11) 100%);
+ box-shadow:
+  inset 0 0 0 1px rgba(42,30,16,.16),
+  0 3px 8px rgba(18,13,0,.24);
+ transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease;
+}
+.swatch-trio i+i{margin-left:-4px;transform:rotate(0deg) translateY(-1px)}
+.swatch-trio i:last-child{transform:rotate(7deg)}
+.palette-rail button:hover .swatch-trio i:first-child{transform:rotate(-10deg) translate(-2px,-1px)}
+.palette-rail button:hover .swatch-trio i:nth-child(2){transform:rotate(0deg) translateY(-3px)}
+.palette-rail button:hover .swatch-trio i:last-child{transform:rotate(10deg) translate(2px,-1px)}
+
+/* 复搭色夹抽屉 */
+.reuse-panel{
+ border:1px solid #d2c3aa;
+ border-radius:8px;
+ background:
+  repeating-linear-gradient(0deg,rgba(130,108,74,.02) 0 1px,transparent 1px 5px),
+  linear-gradient(180deg,#fcf8ef 0%,#f5ede0 100%);
+ box-shadow:0 2px 10px rgba(68,52,30,.05);
+ margin-block:14px;
+ padding:2px 14px;
+ scroll-margin-top:75px;
+}
 .reuse-panel button,.reuse-panel select,.palette-rail button{cursor:pointer}
 .reuse-panel button,.reuse-panel select{min-height:44px;font-size:14px}
-.reuse-panel button:disabled{opacity:.6;cursor:default}
-.reuse-head button{display:flex;gap:6px;align-items:center;justify-content:flex-start;width:100%;text-align:left}
-.reuse-head button span{font-size:20px;margin-left:auto}
-.reuse-content>p{font-size:13px;line-height:1.65;color:inherit;margin:4px 0}
-.repeat-save{display:flex;justify-content:space-between;gap:7px;align-items:end;margin:11px 0}
-.repeat-save label{font-size:12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-.repeat-save select{background:#f9f3e6;border:1px solid #b4a387;border-radius:3px;color:#514537;padding:5px 9px}
-.repeat-save button{padding:8px 13px;border-radius:4px;background:#344c43;color:#fff6de;font-weight:600;flex-shrink:0}
-.repeat-status{font-size:12px!important;color:#7d603b!important;padding-bottom:8px}
-.repeat-filter,.repeat-list article,.repeat-tone,.repeat-trend{display:flex;align-items:center}
-.repeat-filter{gap:6px;border-top:1px dotted #c9bca7;justify-content:space-between;padding:8px 0}
-.repeat-filter button{flex:1;border-radius:4px}
-.repeat-filter button[aria-pressed=true]{background:#eee6d9;color:#5a4034;font-weight:600}
-.repeat-list article{border-top:1px dashed #cec1ae;justify-content:space-between;padding:12px 0 12px 4px;gap:6px;flex-wrap:wrap}
-.repeat-list article button{padding:4px 6px}
-.repeat-list [data-hz-apply]{border:1px solid #a99070;border-radius:4px;font-weight:600;background:#f9f2e2;color:#49301e}
-.repeat-list [data-hz-delete]{text-decoration:underline;text-underline-offset:3px}
-.repeat-tone{gap:8px;font-size:13px;white-space:nowrap}
-.repeat-tone .swatch-trio{width:82px}
-.repeat-tone i{width:30px;height:38px}
-.repeat-trend{padding:9px 11px;gap:12px;background:#f1e8d7;color:#544736;font-size:13px;line-height:1.6}
-.repeat-trend i{width:30px;height:30px;border-radius:50%}
+.reuse-panel button:disabled{opacity:.55;cursor:default}
+
+.reuse-head button{
+ display:flex;
+ gap:8px;
+ align-items:center;
+ justify-content:flex-start;
+ width:100%;
+ text-align:left;
+ padding:8px 2px;
+ background:transparent;
+ border:0;
+ color:#3c3227;
+ font-family:Georgia,"Songti SC",serif;
+ letter-spacing:.02em;
+}
+.reuse-head button strong{font-size:15px;font-weight:600;color:#2e261d}
+.reuse-head button span{
+ font-size:18px;
+ margin-left:auto;
+ width:28px;
+ height:28px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:50%;
+ border:1px solid #d1c2a8;
+ background:#fbf6eb;
+ color:#655139;
+ line-height:1;
+ transition:background-color .18s ease,border-color .18s ease,transform .18s ease;
+}
+.reuse-head button:hover span{background:#efe5d2;border-color:#b7a281}
+.reuse-head button[aria-expanded="true"]{
+ border-bottom:1px dashed #d3c5ad;
+ margin-bottom:6px;
+}
+.reuse-head button[aria-expanded="true"] span{
+ background:#2f4a3f;
+ border-color:#2f4a3f;
+ color:#fff8eb;
+}
+
+@keyframes hzDrawerReveal{
+ from{opacity:0;transform:translateY(-4px)}
+ to{opacity:1;transform:translateY(0)}
+}
+.reuse-content{
+ padding:4px 0 10px;
+ animation:hzDrawerReveal .2s ease-out;
+}
+.reuse-content>p{font-size:13px;line-height:1.68;color:#625542;margin:4px 0 8px}
+
+.repeat-save{
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ align-items:end;
+ margin:10px 0 12px;
+ padding:10px 12px;
+ border-radius:6px;
+ background:#fffcf6;
+ border:1px solid #dfd3bd;
+}
+.repeat-save label{
+ font-size:12px;
+ color:#685640;
+ display:flex;
+ gap:8px;
+ align-items:center;
+ flex-wrap:wrap;
+}
+.repeat-save select{
+ background:#faf4e7;
+ border:1px solid #bfa988;
+ border-radius:5px;
+ color:#463a2d;
+ padding:6px 10px;
+ transition:border-color .16s ease,background-color .16s ease;
+}
+.repeat-save select:hover{border-color:#967d59;background:#fffbf2}
+.repeat-save button{
+ padding:8px 15px;
+ border-radius:5px;
+ border:1px solid transparent;
+ background:#2f4a3f;
+ color:#fff6de;
+ font-weight:600;
+ letter-spacing:.02em;
+ flex-shrink:0;
+ box-shadow:0 2px 6px rgba(36,58,49,.18);
+ transition:background-color .16s ease,transform .14s ease,box-shadow .16s ease;
+}
+.repeat-save button:hover:not(:disabled){background:#253d33;box-shadow:0 4px 10px rgba(36,58,49,.22)}
+.repeat-save button:active:not(:disabled){transform:translateY(1px)}
+
+/* 状态条与撤销提示 */
+.repeat-status-bar{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ padding:8px 12px;
+ margin-bottom:10px;
+ border-radius:6px;
+ background:#f4ebda;
+ border:1px solid #ddd0b7;
+ border-left:3px solid #9d7b52;
+}
+.repeat-status{
+ font-size:12px!important;
+ line-height:1.55;
+ color:#6b5233!important;
+ margin:0;
+ padding-bottom:0;
+}
+.repeat-status-bar [data-hz-undo]{
+ flex-shrink:0;
+ padding:6px 13px;
+ border:1px solid #9c7a52;
+ border-radius:5px;
+ background:#fffaf0;
+ color:#4d311c;
+ font-weight:600;
+ font-size:13px;
+ box-shadow:0 1px 3px rgba(74,50,24,.1);
+ transition:background-color .16s ease,border-color .16s ease,transform .14s ease;
+}
+.repeat-status-bar [data-hz-undo]:hover{
+ background:#f2e4cc;
+ border-color:#7d5b34;
+}
+.repeat-status-bar [data-hz-undo]:active{transform:translateY(1px)}
+
+/* 高频主色便签条 */
+.repeat-trend{
+ padding:10px 12px;
+ margin-bottom:10px;
+ gap:12px;
+ border-radius:6px;
+ background:#f3ead8;
+ border:1px solid #ddd0b8;
+ color:#4e4131;
+ font-size:13px;
+ line-height:1.6;
+}
+.repeat-trend i{
+ width:30px;
+ height:30px;
+ border-radius:50%;
+ flex-shrink:0;
+ box-shadow:
+  inset 0 0 0 1px rgba(42,30,16,.16),
+  0 0 0 2px #fbf6ec,
+  0 0 0 3px #c8b698;
+}
+
+.repeat-filter,.repeat-list article,.repeat-tone,.repeat-trend,.repeat-actions{display:flex;align-items:center}
+.repeat-actions{gap:8px}
+
+/* 场景索引筛选栏 */
+.repeat-filter{
+ gap:6px;
+ border-top:1px dotted #c9bca7;
+ justify-content:space-between;
+ padding:10px 0 8px;
+}
+.repeat-filter button{
+ flex:1;
+ border-radius:5px;
+ border:1px solid transparent;
+ background:transparent;
+ color:#695843;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+.repeat-filter button:hover{background:#efe6d6;color:#3d2f22}
+.repeat-filter button[aria-pressed=true]{
+ background:#fffbf2;
+ color:#3c2a1d;
+ font-weight:600;
+ border-color:#bfa885;
+ box-shadow:0 1px 3px rgba(64,48,24,.08);
+}
+
+/* 色夹条目列表 */
+.repeat-list article{
+ border-top:1px dashed #d3c5ae;
+ justify-content:space-between;
+ padding:12px 6px;
+ gap:10px;
+ flex-wrap:wrap;
+ border-radius:4px;
+ transition:background-color .16s ease;
+}
+.repeat-list article:hover{background:rgba(255,251,242,.72)}
+.repeat-list article button{padding:5px 12px}
+.repeat-list [data-hz-apply]{
+ border:1px solid #a99070;
+ border-radius:5px;
+ font-weight:600;
+ background:#fffaf0;
+ color:#49301e;
+ box-shadow:0 1px 2px rgba(68,48,22,.08);
+ transition:background-color .16s ease,border-color .16s ease;
+}
+.repeat-list [data-hz-apply]:hover:not(:disabled){
+ background:#2f4a3f;
+ border-color:#2f4a3f;
+ color:#fff8eb;
+}
+.repeat-list [data-hz-delete]{
+ background:transparent;
+ border:0;
+ color:#7a6650;
+ text-decoration:underline;
+ text-underline-offset:3px;
+ text-decoration-color:rgba(122,102,80,.45);
+ transition:color .16s ease;
+}
+.repeat-list [data-hz-delete]:hover{color:#8a3822;text-decoration-color:#8a3822}
+
+.repeat-tone{gap:10px;font-size:13px;white-space:nowrap}
+.repeat-tone .swatch-trio{width:88px;height:42px;padding-left:2px}
+.repeat-tone i{width:30px;height:38px;border-width:1.5px}
+.repeat-tone>span:not(.swatch-trio){
+ padding:2px 8px;
+ border-radius:999px;
+ background:#efe6d5;
+ border:1px solid #d7c8ae;
+ color:#5b4936;
+ font-size:12px;
+ letter-spacing:.03em;
+}
+
 @media(max-width:600px){
  .weekstudio .cs-head{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
  .weekstudio .cs-strip{padding:13px 12px}
@@ -56,27 +384,30 @@
  .weekstudio .cs-pick label{font-size:13px;padding:0 10px}
  .weekstudio .cs-strip>small{font-size:11px}
  .weekstudio .cs-cover{min-height:188px}
- .palette-rail button{padding:12px 11px;gap:12px}
- .palette-rail .swatch-trio{width:92px;padding-left:4px}
+ .palette-rail button{padding:12px 12px;gap:12px}
+ .palette-rail .swatch-trio{width:94px;padding-left:4px}
  .palette-rail .swatch-trio i{width:32px;height:41px}
  .palette-rail button b{font-size:14px}
  .weekstudio .ws-days{gap:4px}
  .weekstudio .ws-tones button{min-height:68px}
- .repeat-save label{display:grid;gap:2px}
+ .reuse-panel{padding:2px 11px}
+ .repeat-save{padding:9px 10px}
+ .repeat-save label{display:grid;gap:3px}
+ .repeat-status-bar{padding:8px 10px}
 }
 @media(max-width:360px){
  .weekstudio .cs-strip{padding:12px 9px}
  .weekstudio .cs-strip h2{font-size:18px}
  .weekstudio .cs-pick label{font-size:12px;padding:0 9px}
  .weekstudio .cs-pick{gap:4px}
- .palette-rail button{gap:9px}
- .palette-rail button em{font-size:12px}
- .palette-rail .swatch-trio{width:75px}
+ .palette-rail button{gap:9px;padding:11px 10px}
+ .palette-rail button em{font-size:12px;padding:4px 8px}
+ .palette-rail .swatch-trio{width:78px}
  .palette-rail .swatch-trio i{width:26px;height:36px}
  .palette-rail small{font-size:11px}
- .repeat-tone .swatch-trio{width:72px}
- .repeat-list article button{padding-inline:4px;font-size:13px}
- .repeat-tone{gap:4px}
+ .repeat-tone .swatch-trio{width:76px}
+ .repeat-list article button{padding-inline:8px;font-size:13px}
+ .repeat-tone{gap:6px}
 }
 .weekstudio .cs-head .cs-strip h2{color:#302f25!important;background:transparent!important;max-width:none!important;overflow-wrap:anywhere;min-height:0!important;text-shadow:none}
 .weekstudio .cs-head .cs-strip small{color:#67533c!important;line-height:1.45;letter-spacing:0}
@@ -89,4 +420,31 @@
  .weekstudio .cs-head .cs-strip small{font-size:10px!important;max-width:none}
  .weekstudio .cs-head .cs-strip h2{font-size:18px;letter-spacing:-.02em}
  .weekstudio .at-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.pack-studio .pack-text,.at-weather button{min-height:44px}
+.weekstudio{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+
+@media(prefers-reduced-motion:reduce){
+ .weekstudio .cs-pick label,
+ .palette-rail button,
+ .palette-rail button em,
+ .swatch-trio i,
+ .reuse-head button span,
+ .reuse-content,
+ .repeat-save select,
+ .repeat-save button,
+ .repeat-status-bar [data-hz-undo],
+ .repeat-filter button,
+ .repeat-list article,
+ .repeat-list [data-hz-apply],
+ .repeat-list [data-hz-delete]{
+  transition:none!important;
+  animation:none!important;
+ }
+ .palette-rail button:hover em,
+ .palette-rail button:hover .swatch-trio i:first-child,
+ .palette-rail button:hover .swatch-trio i:nth-child(2),
+ .palette-rail button:hover .swatch-trio i:last-child{
+  transform:none;
+ }
 }

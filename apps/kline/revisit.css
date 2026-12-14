@@ -1,73 +1,415 @@
-.book-mode{display:flex;align-items:center;gap:4px;margin-top:0}
-.book-mode>button[aria-pressed]{height:40px;background:transparent;border:none;border-bottom:2px solid transparent;letter-spacing:.04em}
-.book-mode>button[aria-pressed=true]{color:var(--accent-primary);font-weight:700;border-bottom-color:var(--accent-primary);background:var(--accent-soft)}
-.book-mode .local-file-open{margin-left:auto}
-#century-timeline{background-image:linear-gradient(90deg,var(--accent-soft),transparent 25%)!important;border-radius:0!important;box-shadow:0 7px 15px -15px #342314}
-#century-timeline .chart-heading{padding:5px 0 12px;border-bottom:1px solid var(--border-hairline)}
-#century-timeline .chart-heading h2{font-size:21px;font-family:Georgia,"Songti SC",serif}
-#century-timeline .chart-heading h2>span:last-child{display:inline-block;color:var(--accent-primary);font:600 15px Georgia,"Microsoft YaHei",sans-serif}
-#century-timeline .chart-heading [role=tablist]{padding:0}
-#century-timeline .chart-heading [role=tab]{border-radius:2px;min-height:42px}
-#century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button{border-radius:3px}
-#century-timeline .reading-head{align-items:center;padding:8px 9px 8px 12px;border-left:3px solid var(--accent-primary);background:var(--bg-surface-muted)}
-#century-timeline .reading-title b{font-size:40px}
-#century-timeline .reading-remark{max-width:35em}
-#century-timeline .year-numbers{gap:6px}
-#century-timeline .year-numbers strong{font-size:26px;letter-spacing:0}
-.personal-book{background-image:repeating-linear-gradient(90deg,var(--bg-surface-muted) 0 1px,transparent 1px 17px);background-size:9px 100%;background-position:left;background-repeat:no-repeat}
-.personal-book .personal-heading{padding:19px 21px 24px;background:var(--text-primary);color:var(--bg-surface);position:relative;isolation:isolate;overflow:hidden}
-.personal-book .personal-heading:after{content:'';z-index:-1;position:absolute;right:-17%;bottom:-40%;width:78%;height:150%;background:repeating-radial-gradient(ellipse 108px 56px at 50% 90%,transparent 0 7px,#d6b37341 7px 8px,transparent 8px 11px);transform:rotate(-28deg)}
-.personal-book .personal-heading p,.personal-book .personal-heading h1{color:var(--bg-surface)}
-.personal-book .personal-heading h1{font-size:clamp(22px,5vw,33px);line-height:1.65}
-.personal-book .personal-stat{padding:12px 0;border-block:1px solid var(--border-strong);margin-top:15px}
-.personal-book .memory-page{border-top:3px double var(--border-strong);background:var(--bg-surface-muted);position:relative}
-.personal-book .memory-page h3{font-size:25px}
-.personal-book .memory-page span{font-size:13px;color:var(--accent-primary)}
-.personal-book .review-choose,.personal-book .review-again{row-gap:8px}
-.personal-book .review-choose button,.personal-book .review-again button,.personal-book .past-list button{min-height:44px}
-.personal-book .review-pages{scroll-margin:80px 0}
-.personal-book .pair-shelf{margin:16px 0 20px;border-block:1px solid var(--border-strong);padding:13px 0 11px}
-.pair-header,.pair-actions,.pair-items>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.pair-header h2{font:600 21px/1.5 Georgia,"Songti SC",serif;color:var(--text-primary)}
-.personal-book .pair-header p,.personal-book .pair-actions p{font-size:13px}
-.pair-shelf button{min-height:44px;justify-content:center}
-.pair-header button,.pair-items button{white-space:nowrap}
-.pair-actions{flex-wrap:wrap;margin:12px 0 4px;gap:6px}
-.pair-actions button{border:1px solid var(--border-strong);font-weight:500}
-.pair-actions button[data-hz-keep]{background:var(--accent-primary);color:var(--accent-on-primary);border-color:transparent}
-.personal-book .pair-note{font-size:12px;color:var(--text-muted);margin-top:8px}
-.pair-items>div{border-bottom:1px dotted var(--border-strong)}
-.pair-items>div button:first-child{font-size:14px}
-@media(max-width:520px){
- #century-timeline .chart-heading{gap:6px;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:nowrap}
- #century-timeline .chart-heading h2{font-size:18px}
- #century-timeline .chart-heading h2>span:last-child{display:block;margin:3px 0 0;font-size:13px}
- #century-timeline .reading-head{gap:5px}
- #century-timeline .reading-title b{font-size:33px}
- #century-timeline .year-numbers strong{font-size:25px}
- .personal-book{padding:12px 12px 18px 16px}
- .personal-book .personal-heading{padding:16px 14px}
- .personal-book .personal-heading svg{display:none}
- .personal-book .review-choose button{padding-inline:5px}
- .personal-book .review-choose select{max-width:118px}
- .personal-book .pair-header {gap:5px}
- .personal-book .pair-header button{padding:0 5px}
- .personal-book .pair-actions button{font-size:12px;padding:0 7px}
- .pair-actions{justify-content:flex-start}
+/* 百年走势与回看夹 · 精密档案图纸 × 温暖人生年鉴 */
+.book-mode{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:0;
+  padding-bottom:6px;
+  border-bottom:1px solid var(--border-hairline);
 }
+.book-mode>button{
+  min-height:44px;
+  border-radius:4px 4px 0 0;
+  touch-action:manipulation;
+  transition:color .18s ease,background-color .18s ease,border-color .18s ease;
+}
+.book-mode>button[aria-pressed]{
+  min-height:44px;
+  padding:0 12px;
+  background:transparent;
+  border:none;
+  border-bottom:2px solid transparent;
+  letter-spacing:.04em;
+  color:var(--text-secondary);
+  font-variant-numeric:tabular-nums;
+}
+.book-mode>button[aria-pressed]:hover{
+  color:var(--text-primary);
+  background:var(--bg-surface-hover);
+}
+.book-mode>button[aria-pressed=true]{
+  color:var(--accent-primary);
+  font-weight:700;
+  border-bottom-color:var(--accent-primary);
+  background:var(--accent-soft);
+}
+.book-mode>button:focus-visible,
+#century-timeline button:focus-visible,
+.personal-book button:focus-visible,
+.personal-book select:focus-visible{
+  outline:2px solid var(--accent-primary);
+  outline-offset:2px;
+}
+.book-mode .local-file-open{margin-left:auto}
+
+#century-timeline{
+  background-image:linear-gradient(90deg,var(--accent-soft),transparent 24%)!important;
+  border-radius:0!important;
+  box-shadow:0 10px 22px -18px #342314,inset 0 1px 0 color-mix(in srgb,var(--border-hairline) 65%,transparent);
+}
+#century-timeline .chart-heading{
+  padding:6px 0 13px;
+  border-bottom:1px solid var(--border-hairline);
+}
+#century-timeline .chart-heading h2{
+  font-size:21px;
+  font-family:var(--font-display,Georgia,"Songti SC",serif);
+  letter-spacing:.02em;
+}
+#century-timeline .chart-heading h2>span:last-child{
+  display:inline-block;
+  color:var(--accent-primary);
+  font:600 15px var(--font-display,Georgia,"Microsoft YaHei",sans-serif);
+  font-variant-numeric:tabular-nums;
+}
+#century-timeline .chart-heading [role=tablist]{
+  padding:3px;
+  gap:4px;
+  background:var(--bg-surface-muted);
+  border:1px solid var(--border-hairline);
+  border-radius:6px;
+}
+#century-timeline .chart-heading [role=tab]{
+  border-radius:4px;
+  min-height:44px;
+  padding-inline:12px;
+  font-variant-numeric:tabular-nums;
+  touch-action:manipulation;
+  transition:color .18s ease,background-color .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+#century-timeline .chart-heading [role=tab]:hover:not([aria-selected=true]){
+  background:var(--bg-surface-hover);
+  color:var(--text-primary);
+}
+#century-timeline .chart-heading [role=tab][aria-selected=true]{
+  box-shadow:0 1px 3px rgba(31,29,26,.12);
+}
+#century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button{
+  border-radius:4px;
+  min-height:44px;
+  font-variant-numeric:tabular-nums;
+  touch-action:manipulation;
+  transition:color .18s ease,background-color .18s ease,border-color .18s ease,transform .15s ease;
+}
+#century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button:hover{
+  background:var(--bg-surface-hover);
+}
+#century-timeline .reading-head{
+  align-items:center;
+  padding:10px 12px 10px 14px;
+  border:1px solid var(--border-hairline);
+  border-left:3px solid var(--accent-primary);
+  border-radius:0 6px 6px 0;
+  background:var(--bg-surface-muted);
+}
+#century-timeline .reading-title b{
+  font-size:40px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+}
+#century-timeline .reading-remark{max-width:35em;line-height:1.75}
+#century-timeline .year-numbers{gap:8px}
+#century-timeline .year-numbers strong{
+  font-size:26px;
+  letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+}
+
+.personal-book{
+  background-image:repeating-linear-gradient(90deg,var(--bg-surface-muted) 0 1px,transparent 1px 17px);
+  background-size:9px 100%;
+  background-position:left;
+  background-repeat:no-repeat;
+  padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
+}
+.personal-book .personal-heading{
+  padding:20px 22px 24px;
+  background:var(--text-primary);
+  color:var(--bg-surface);
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-bottom:2px solid #c79b52;
+}
+.personal-book .personal-heading:after{
+  content:'';
+  z-index:-1;
+  position:absolute;
+  right:-17%;
+  bottom:-40%;
+  width:78%;
+  height:150%;
+  background:repeating-radial-gradient(ellipse 108px 56px at 50% 90%,transparent 0 7px,#d6b37348 7px 8px,transparent 8px 11px);
+  transform:rotate(-28deg);
+}
+.personal-book .personal-heading p,.personal-book .personal-heading h1{color:var(--bg-surface)}
+.personal-book .personal-heading h1{
+  font-size:clamp(22px,5vw,33px);
+  line-height:1.65;
+  letter-spacing:.02em;
+}
+.personal-book .personal-stat{
+  padding:13px 0;
+  border-block:1px solid var(--border-strong);
+  margin-top:15px;
+  font-variant-numeric:tabular-nums;
+}
+.personal-book .personal-stat dd{font-variant-numeric:tabular-nums}
+.personal-book .past-list button{
+  min-height:44px;
+  font-variant-numeric:tabular-nums;
+  border-radius:4px;
+  touch-action:manipulation;
+  transition:color .18s ease,background-color .18s ease,border-color .18s ease;
+}
+.personal-book .past-list button[aria-current]{
+  font-weight:700;
+  border-color:var(--accent-primary);
+  color:var(--accent-primary);
+}
+.personal-book .review-choose,.personal-book .review-again{row-gap:8px}
+.personal-book .review-choose button,
+.personal-book .review-again button{
+  min-height:44px;
+  border-radius:4px;
+  touch-action:manipulation;
+  transition:color .18s ease,background-color .18s ease,border-color .18s ease;
+}
+.personal-book .review-choose select{
+  min-height:44px;
+  font-variant-numeric:tabular-nums;
+  border-radius:4px;
+}
+.personal-book .review-pages{scroll-margin:80px 0}
+
+/* 年鉴页与「默认隐藏原文」隐私封缄卡 */
+.personal-book .memory-page{
+  border:1px solid var(--border-hairline);
+  border-top:3px double var(--border-strong);
+  border-radius:0 0 6px 6px;
+  background:var(--bg-surface-muted);
+  box-shadow:0 6px 18px -14px rgba(31,29,26,.28);
+  position:relative;
+  transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease;
+}
+.personal-book .memory-page:hover{
+  border-color:var(--border-strong);
+}
+.personal-book .memory-page h3{
+  font-size:25px;
+  font-family:var(--font-display,Georgia,"Songti SC",serif);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+}
+.personal-book .memory-page span{
+  font-size:13px;
+  color:var(--accent-primary);
+  font-variant-numeric:tabular-nums;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--accent-soft);
+  font-weight:600;
+}
+.personal-book .memory-page>p:not(.private-entry){
+  position:relative;
+  margin:12px 0 4px;
+  padding:14px 16px 14px 40px;
+  border:1px dashed var(--border-strong);
+  border-radius:5px;
+  background:repeating-linear-gradient(
+    -45deg,
+    transparent 0 8px,
+    color-mix(in srgb,var(--border-hairline) 42%,transparent) 8px 9px
+  ),var(--bg-surface);
+  color:var(--text-secondary);
+  font-size:13px;
+  line-height:1.75;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;
+  transition:border-color .2s ease,background-color .2s ease;
+}
+.personal-book .memory-page>p:not(.private-entry)::before{
+  content:'封';
+  position:absolute;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+  width:20px;
+  height:20px;
+  display:grid;
+  place-items:center;
+  font:600 11px/1 var(--font-display,Georgia,"Songti SC",serif);
+  color:var(--accent-primary);
+  border:1px solid color-mix(in srgb,var(--accent-primary) 55%,transparent);
+  border-radius:3px;
+  background:var(--accent-soft);
+}
+@keyframes hz-memory-reveal{
+  from{opacity:0;transform:translateY(5px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.personal-book .memory-page .private-entry{
+  padding:8px 0 8px 13px;
+  margin:10px 0;
+  border-left:2px solid color-mix(in srgb,var(--accent-primary) 42%,var(--border-strong));
+  line-height:1.95;
+  color:var(--text-primary);
+  animation:hz-memory-reveal .26s cubic-bezier(.22,1,.36,1) both;
+}
+
+/* 回看夹书签列表 */
+.personal-book .pair-shelf{
+  margin:18px 0 22px;
+  border:1px solid var(--border-hairline);
+  border-block:1px solid var(--border-strong);
+  border-radius:6px;
+  padding:14px 16px 13px;
+  background:linear-gradient(180deg,var(--bg-surface) 0%,var(--bg-surface-muted) 100%);
+  box-shadow:0 4px 14px -12px rgba(31,29,26,.22);
+}
+.pair-header,.pair-actions,.pair-items>div{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:center;
+}
+.pair-header h2{
+  font:600 21px/1.45 var(--font-display,Georgia,"Songti SC",serif);
+  color:var(--text-primary);
+  letter-spacing:.02em;
+}
+.personal-book .pair-header p,.personal-book .pair-actions p{
+  font-size:13px;
+  color:var(--text-secondary);
+}
+.pair-shelf button{
+  min-height:44px;
+  justify-content:center;
+  border-radius:4px;
+  font-variant-numeric:tabular-nums;
+  touch-action:manipulation;
+  transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.pair-header button,.pair-items button{white-space:nowrap}
+.pair-header button[data-hz-show]{
+  padding:0 13px;
+  border:1px solid var(--border-strong);
+  background:var(--bg-surface);
+  color:var(--text-primary);
+  font-weight:600;
+}
+.pair-header button[data-hz-show]:hover{
+  background:var(--bg-surface-hover);
+  border-color:var(--accent-primary);
+}
+.pair-header button[data-hz-show][aria-expanded=true]{
+  background:var(--accent-soft);
+  border-color:var(--accent-primary);
+  color:var(--accent-primary);
+}
+.pair-actions{flex-wrap:wrap;margin:12px 0 6px;gap:8px}
+.pair-actions button{
+  padding:0 13px;
+  border:1px solid var(--border-strong);
+  background:var(--bg-surface);
+  font-weight:500;
+}
+.pair-actions button:hover:not(:disabled){
+  background:var(--bg-surface-hover);
+  border-color:var(--accent-primary);
+}
+.pair-actions button[data-hz-keep]{
+  background:var(--accent-primary);
+  color:var(--accent-on-primary);
+  border-color:transparent;
+  font-weight:600;
+}
+.pair-actions button[data-hz-keep]:hover:not(:disabled){
+  background:var(--accent-primary-hover,var(--accent-primary));
+  box-shadow:0 4px 10px -6px rgba(31,29,26,.45);
+}
+.pair-actions button:disabled{opacity:.55;cursor:default}
+.personal-book .pair-note{
+  font-size:12px;
+  color:var(--text-muted);
+  margin-top:9px;
+  line-height:1.65;
+}
+.pair-items{
+  margin-top:10px;
+  padding-top:6px;
+  border-top:1px solid var(--border-hairline);
+  animation:hz-memory-reveal .2s ease both;
+}
+.pair-items>div{
+  padding:2px 6px;
+  border-radius:4px;
+  border-bottom:1px dotted var(--border-strong);
+  transition:background-color .16s ease;
+}
+.pair-items>div:last-child{border-bottom:none}
+.pair-items>div:hover{background:var(--bg-surface-hover)}
+.pair-items>div button:first-child{
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+  padding:0 6px;
+  color:var(--text-primary);
+}
+.pair-items>div button[data-hz-erase]{
+  font-size:12px;
+  color:var(--text-muted);
+  padding:0 10px;
+}
+.pair-items>div button[data-hz-erase]:hover{
+  color:var(--accent-primary);
+  background:var(--accent-soft);
+}
+
 @media(max-width:600px){
- #century-timeline .chart-heading{display:grid;grid-template-columns:minmax(0,1fr);row-gap:7px;padding:0 0 7px}
- #century-timeline .chart-heading>div:nth-child(2){display:flex;gap:4px;flex-wrap:nowrap;justify-content:space-between}
- #century-timeline .chart-heading>div:nth-child(2)>button{min-height:42px}
- #century-timeline .chart-heading h2{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
- #century-timeline .chart-heading h2>span:last-child{white-space:nowrap;font-size:14px}
- #century-timeline .chart-heading [role=tab]{min-height:40px}
- #century-timeline .chart-heading + [role=group]{margin-top:8px}
- .personal-book .review-choose select{max-width:148px}
+  #century-timeline .chart-heading{display:grid;grid-template-columns:minmax(0,1fr);row-gap:7px;padding:0 0 8px}
+  #century-timeline .chart-heading>div:nth-child(2){display:flex;gap:4px;flex-wrap:nowrap;justify-content:space-between}
+  #century-timeline .chart-heading>div:nth-child(2)>button{min-height:44px}
+  #century-timeline .chart-heading h2{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  #century-timeline .chart-heading h2>span:last-child{white-space:nowrap;font-size:14px}
+  #century-timeline .chart-heading [role=tab]{min-height:44px}
+  #century-timeline .chart-heading + [role=group]{margin-top:8px}
+  .personal-book .review-choose select{max-width:148px}
+}
+@media(max-width:520px){
+  #century-timeline .chart-heading{gap:6px;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:nowrap}
+  #century-timeline .chart-heading h2{font-size:18px}
+  #century-timeline .chart-heading h2>span:last-child{display:block;margin:3px 0 0;font-size:13px}
+  #century-timeline .reading-head{gap:5px}
+  #century-timeline .reading-title b{font-size:33px}
+  #century-timeline .year-numbers strong{font-size:25px}
+  .personal-book{padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px)) 16px}
+  .personal-book .personal-heading{padding:16px 14px}
+  .personal-book .personal-heading svg{display:none}
+  .personal-book .pair-shelf{padding:12px 12px 11px}
+  .personal-book .review-choose button{padding-inline:6px}
+  .personal-book .review-choose select{max-width:118px}
+  .personal-book .pair-header{gap:6px}
+  .personal-book .pair-header button{padding:0 8px}
+  .personal-book .pair-actions button{font-size:12px;padding:0 9px}
+  .pair-actions{justify-content:flex-start}
 }
 @media(max-width:360px){
- #century-timeline .chart-heading{padding-bottom:3px;row-gap:3px}
- #century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button{min-height:41px}
- #century-timeline .chart-heading>div:nth-child(2)>button{padding-inline:7px}
- .personal-book .review-choose select{max-width:118px}
+  #century-timeline .chart-heading{padding-bottom:3px;row-gap:3px}
+  #century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button{min-height:44px}
+  #century-timeline .chart-heading>div:nth-child(2)>button{padding-inline:7px}
+  .personal-book .review-choose select{max-width:118px}
+}
+@media(prefers-reduced-motion:reduce){
+  .book-mode>button,
+  #century-timeline .chart-heading [role=tab],
+  #century-timeline [role=group][aria-label="显示或高亮人生分项曲线"] button,
+  .personal-book .past-list button,
+  .personal-book .review-choose button,
+  .personal-book .review-again button,
+  .personal-book .memory-page,
+  .personal-book .memory-page>p:not(.private-entry),
+  .pair-shelf button,
+  .pair-items>div{transition:none}
+  .personal-book .memory-page .private-entry,
+  .pair-items{animation:none}
 }

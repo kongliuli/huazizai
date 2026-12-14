@@ -51,7 +51,7 @@
     .dialog-inner { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
     .dialog-header { display: flex; justify-content: space-between; align-items: center; }
     .dialog-title { margin: 0; font-family: var(--font-calligraphy); font-size: 20px; letter-spacing: 0.16em; font-weight: 400; }
-    .dialog-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-hairline); background: transparent; color: var(--ink-secondary); cursor: pointer; }
+    .dialog-close { width: 42px; height: 42px; min-height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--line-hairline); background: transparent; color: var(--ink-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .line-input { width: 100%; border: none; border-bottom: 1px solid var(--line-hairline); background: transparent; padding: 8px 2px; text-align: center; font-family: var(--font-calligraphy); font-size: 19px; color: var(--ink-primary); outline: none; }
     .seal-primary-btn { width: 78%; max-width: 240px; height: 46px; border-radius: 999px; border: none; background: var(--accent-seal); color: #F6F2EA; font-family: var(--font-serif); font-size: 15px; letter-spacing: 0.22em; cursor: pointer; align-self: center; }
     .comment-box { padding: 14px; border-radius: 8px; border: 1px solid var(--line-hairline); background: rgba(242,236,224,0.72); font-family: var(--font-sans); font-size: 13px; line-height: 1.6; }
@@ -73,7 +73,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 .studio::backdrop{background:#121713b0;backdrop-filter:blur(5px)}
 .studio .studio-head{display:flex;justify-content:space-between;align-items:center;position:sticky;z-index:6;background:#f8f4eb;top:0;border-bottom:1px solid #dad2c3;padding:12px 19px}
 .studio h2{font:600 24px/1.4 'STSong','SimSun',serif;margin:0;letter-spacing:.05em}
-.studio button,.hz-action{border:1px solid #bdb6a5;color:#24463b;background:#fffdf7;padding:8px 13px;font-size:14px;line-height:1.25;min-height:41px;border-radius:10px;cursor:pointer;font-weight:500}
+.studio button,.hz-action{border:1px solid #bdb6a5;color:#24463b;background:#fffdf7;padding:8px 13px;font-size:14px;line-height:1.25;min-height:44px;border-radius:10px;cursor:pointer;font-weight:500}
 .studio button:disabled{opacity:.44;cursor:default}
 .studio button:hover:not(:disabled){border-color:#27685a}
 .studio button[aria-pressed=true],.studio .primary{background:#1f5042;border-color:#1f5042;color:#fff9ed}
@@ -122,7 +122,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 .studio .remove-record{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .studio .remove-record button{color:#774433;border:0;padding:6px 8px;font-size:13px;background:transparent}
 .studio .remove-record .dangerous{color:#973529;border:1px solid currentColor}
-.studio button{min-height:42px;word-break:normal}
+.studio button{min-height:44px;word-break:normal}
 .studio img{display:block;max-width:100%;object-fit:cover}
 .studio p[role=status]{color:#225345;font-size:14px}
 .studio .list-line{display:flex;align-items:center;gap:12px}
@@ -163,7 +163,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 #stage-1 .layout-card:nth-child(3) img{filter:sepia(.21) saturate(.84)}
 #stage-1 .layout-card:nth-child(2) img{filter:contrast(1.12)}
 .station-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
-.station-actions button{padding:10px 15px;min-height:41px;color:#174653;font:14px var(--fine-body);border-radius:34px;border:1px solid #384b4052;background:#fffbf0}
+.station-actions button{padding:10px 15px;min-height:44px;color:#174653;font:14px var(--fine-body);border-radius:34px;border:1px solid #384b4052;background:#fffbf0}
 .station-actions #card-shelf{color:#fcf0ce;background:#204958}
 #serial-desk .series-head{display:flex;justify-content:space-between;align-items:center;margin:2px auto 13px;gap:8px}
 #serial-desk .series-head button,#card-ledger .primary{background:#203f4b;color:#fff1ce;border:0}
@@ -204,30 +204,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 .studio .vol-preview canvas{width:100%;border-radius:100%;box-shadow:0 0 0 4px #fdf8e8,0 0 0 5px #bb9c68}
 .studio .vol-preview strong{display:block;font:600 22px/1.3 var(--fine-serif)}
 .studio .vol-preview p{line-height:1.6;margin-block:6px 0}
-#stage-1 .mix-actions #open-folio{background:#1c5148;color:#fffae7;border-color:#1c5148}
-#stage-1 .mix-actions{gap:7px}
-#stage-1 .mix-actions button{padding-inline:13px}
-#lacquer-folio #folio-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:13px 0 7px}
-#lacquer-folio #folio-steps button{font:13px var(--fine-body);border-radius:7px;padding:8px 2px}
-#lacquer-folio .poem-box{border-left:3px solid #b08445;padding:5px 0 5px 11px;color:#784e33;font:600 16px/1.5 var(--fine-serif)}
-#lacquer-folio #folio-apply{flex:1.2}
-#lacquer-folio .vol-pick{margin-top:14px}
-#lacquer-folio .vol-pick button{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:8px 4px}
-#lacquer-folio .vol-pick .chips{justify-content:center;gap:1px}
-#lacquer-folio .vol-pick .chips i{width:20%}
 @media(max-width:360px){.studio .vol-pick{gap:7px}.studio .vol-head h3{font-size:22px}.studio .vol-pick b{font-size:15px}.studio footer button{padding-inline:8px}}
-@media(min-width:440px){#lacquer-folio .vol-pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#club-board{width:100%;max-height:27vh;object-fit:contain;background:#ede4d7;border-radius:8px}
-#club-options .coin-list{display:flex;gap:0;align-items:center;justify-content:flex-start;margin-top:5px}
-#club-options .coin-list canvas{border-radius:50%;width:25%;max-width:42px;height:auto;border:1px solid #fffcfc;box-shadow:0 2px 2px #7d444430}
-#club-options small{font-family:Georgia,serif;letter-spacing:.05em;font-size:10px}
-#club-options button{background:#fffcf2;border-color:#dfb9ac}
-#club-options button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #80393d;color:#733634}
-#stage-1 #open-club{width:100%;padding:10px 12px;background:#ffe9cb;color:#6a3940;border:1px solid #cb957b;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:15px;text-align:left}
-#stage-1 #open-club small{font-size:12px;color:#955b54}
-#badge-themes .primary{background:#75353f;border-color:#75353f}
-#back-original{background:#fffbef;border-radius:9px;padding:7px 15px;border:1px solid #d2aaa0;color:#72313b;font-size:13px;margin-top:7px}
-#return-mine{width:100%}
 #stage-1 #print-library{width:min(78vw,36vh,358px);background:#234953;color:#fff1d0;border-radius:8px;padding:0 15px;min-height:44px;margin-top:0;display:flex;align-items:center;justify-content:space-between;letter-spacing:.075em;cursor:pointer;border:0;font-size:15px}
 #stage-1 #print-library span{font-size:12px;letter-spacing:.01em;color:#e0d4bd}
 #card-themes .card-range{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 16px;margin:10px auto;border-radius:7px}
@@ -240,8 +217,468 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 #card-themes .vol-pick small{font-family:Georgia,serif}
 #card-themes #print-title{font:600 23px var(--fine-serif);color:#234953}
 #serial-desk .edition-row{margin:8px 0;display:flex;align-items:center;justify-content:center;gap:10px}
-#serial-desk .edition-row button{font-size:14px;min-height:37px}
-@media(max-height:670px){#stage-1 .center-stage{gap:9px;padding:62px 0 74px}#stage-1 .layout-grid{width:min(66vw,35vh)}#stage-1 #print-library{width:min(73vw,45vh);min-height:38px}}
+#serial-desk .edition-row button{font-size:14px;min-height:44px}
+@media(max-height:670px){#stage-1 .center-stage{gap:9px;padding:62px 0 74px}#stage-1 .layout-grid{width:min(66vw,35vh)}#stage-1 #print-library{width:min(73vw,45vh);min-height:44px}}
+/* === 拍立得装裱桌 & 印刷打样工坊 视觉与微交互深化 === */
+:root{
+  --desk-ease:cubic-bezier(.22,1,.36,1);
+  --ink-teal:#1c4740;
+  --ink-teal-deep:#143630;
+  --ink-brass:#8e6438;
+  --paper-surface:#fcf8ef;
+  --paper-inset:#f1eadb;
+  --paper-rule:rgba(128,114,91,.28);
+  --focus-ring:#ba603f;
+}
+.tabular-nums{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* 全局焦点与 44px 热区兜底 */
+.hairline-btn,.back-fab,.next-fab,.dialog-close,.ghost-btn,.seal-primary-btn,.layout-card,.station-actions button,#print-library{
+  transition:transform .22s var(--desk-ease),box-shadow .24s var(--desk-ease),background-color .22s ease,border-color .22s ease,color .2s ease,opacity .2s ease;
+}
+.hairline-btn:focus-visible,.back-fab:focus-visible,.next-fab:focus-visible,.dialog-close:focus-visible,.ghost-btn:focus-visible,.seal-primary-btn:focus-visible,.layout-card:focus-visible,.station-actions button:focus-visible,#print-library:focus-visible,.line-input:focus-visible{
+  outline:3px solid var(--focus-ring);
+  outline-offset:2px;
+}
+.hairline-btn{min-width:44px;min-height:44px;padding:2px 4px;border-radius:10px}
+.hairline-circle{width:44px;height:44px;border:1px solid rgba(110,98,82,.34);background:rgba(252,248,239,.9);box-shadow:0 2px 6px rgba(35,32,29,.06),inset 0 1px 0 rgba(255,255,255,.75)}
+.hairline-btn:hover .hairline-circle{border-color:var(--ink-teal);background:#fffdf7;transform:translateY(-2px);box-shadow:0 6px 14px rgba(28,71,64,.12)}
+.hairline-btn:active .hairline-circle{transform:translateY(0) scale(.96)}
+.hairline-btn:disabled{opacity:.48;cursor:default}
+.hairline-btn[data-busy="true"] .hairline-circle{border-color:var(--ink-teal);background:#eaf1ee;color:var(--ink-teal)}
+.back-fab{width:44px;height:44px;background:rgba(252,248,239,.9);border-color:rgba(110,98,82,.34);box-shadow:0 3px 10px rgba(35,32,29,.08)}
+.back-fab:hover{border-color:var(--ink-teal);color:var(--ink-teal);transform:translateY(-1px)}
+.next-fab{background:var(--ink-teal);box-shadow:0 8px 22px rgba(20,54,48,.24)}
+.next-fab:hover{background:var(--ink-teal-deep);transform:translateY(-2px);box-shadow:0 12px 26px rgba(20,54,48,.3)}
+.next-fab:active,.back-fab:active{transform:scale(.95)}
+
+/* Stage 1: 版式陈列台 */
+#stage-1{
+  background:
+    radial-gradient(circle at 18% 12%,rgba(255,252,244,.75),transparent 46%),
+    repeating-linear-gradient(90deg,rgba(130,115,92,.045) 0 1px,transparent 1px 28px),
+    repeating-linear-gradient(0deg,rgba(130,115,92,.045) 0 1px,transparent 1px 28px),
+    linear-gradient(145deg,#f8f2e6 0%,#ede4d2 100%);
+}
+#stage-1 .layout-card{
+  position:relative;
+  padding:8px 8px 4px;
+  border:1px solid rgba(130,114,91,.28);
+  border-radius:6px;
+  box-shadow:0 2px 4px rgba(35,32,29,.05),0 8px 18px rgba(72,56,34,.09),inset 0 1px 0 rgba(255,255,255,.7);
+  min-height:44px;
+}
+#stage-1 .layout-card:hover{
+  transform:translateY(-3px);
+  box-shadow:0 4px 10px rgba(35,32,29,.07),0 14px 24px rgba(72,56,34,.13);
+}
+#stage-1 .layout-card.is-selected{
+  outline:2px solid var(--ink-teal);
+  outline-offset:3px;
+  transform:translateY(-2px);
+  box-shadow:0 6px 14px rgba(28,71,64,.14),0 14px 28px rgba(28,71,64,.12);
+}
+#stage-1 .layout-card.is-selected::after{
+  content:"选定";
+  position:absolute;
+  top:12px;
+  right:12px;
+  padding:2px 6px;
+  border-radius:3px;
+  background:var(--accent-seal);
+  color:#fdf8ee;
+  font:500 10px/1.3 var(--fine-body);
+  letter-spacing:.1em;
+  box-shadow:0 2px 6px rgba(169,59,47,.32);
+}
+#stage-1 .layout-card .sample-image{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#stage-1 #print-library{
+  background:linear-gradient(135deg,#1d4550 0%,#265460 100%);
+  box-shadow:0 6px 18px rgba(23,56,66,.2),inset 0 1px 0 rgba(255,244,214,.18);
+}
+#stage-1 #print-library:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(23,56,66,.26)}
+#stage-1 #print-library:active{transform:translateY(0) scale(.99)}
+.station-actions button{
+  box-shadow:0 2px 8px rgba(35,32,29,.06);
+}
+.station-actions button:hover{transform:translateY(-1px);border-color:var(--ink-teal);box-shadow:0 5px 14px rgba(28,71,64,.12)}
+.station-actions #card-shelf:hover{background:#183a47}
+
+/* Stage 2: 拍立得装裱舞台（随相纸样式联动衬底与光影） */
+#stage-2{
+  transition:background .4s ease,opacity .45s ease,transform .45s ease;
+  background:
+    radial-gradient(ellipse at 50% 38%,rgba(255,253,247,.72) 0%,rgba(235,227,211,.55) 68%,rgba(221,210,192,.78) 100%),
+    repeating-linear-gradient(90deg,rgba(125,112,92,.04) 0 1px,transparent 1px 24px),
+    repeating-linear-gradient(0deg,rgba(125,112,92,.04) 0 1px,transparent 1px 24px),
+    #efe8da;
+}
+#stage-2[data-layout="cinema"]{
+  background:
+    radial-gradient(ellipse at 50% 36%,rgba(48,55,62,.92) 0%,rgba(29,34,39,.96) 66%,rgba(20,23,27,1) 100%);
+}
+#stage-2[data-layout="cinema"] .hairline-btn{color:#d8cfc0}
+#stage-2[data-layout="cinema"] .hairline-circle{background:rgba(40,45,51,.88);border-color:rgba(224,212,189,.28);color:#f5ede0;box-shadow:0 4px 12px rgba(0,0,0,.32)}
+#stage-2[data-layout="cinema"] .hairline-btn:hover .hairline-circle{background:rgba(56,64,72,.96);border-color:#e5c37a;color:#fff7e4}
+#stage-2[data-layout="cinema"] .back-fab{background:rgba(36,41,47,.88);border-color:rgba(224,212,189,.3);color:#f2e8d4}
+#stage-2[data-layout="cinema"] #collection-open{background:#e2c284;color:#1b262b;box-shadow:0 8px 22px rgba(0,0,0,.34)}
+#stage-2[data-layout="magazine"]{
+  background:
+    radial-gradient(ellipse at 50% 36%,rgba(255,255,255,.85) 0%,rgba(241,237,228,.75) 70%,rgba(229,224,213,.88) 100%),
+    repeating-linear-gradient(90deg,rgba(94,142,123,.05) 0 1px,transparent 1px 20px),
+    repeating-linear-gradient(0deg,rgba(94,142,123,.05) 0 1px,transparent 1px 20px),
+    #f3efe6;
+}
+#stage-2[data-layout="porcelain"]{
+  background:
+    radial-gradient(ellipse at 50% 36%,rgba(247,250,247,.88) 0%,rgba(227,235,230,.78) 68%,rgba(210,221,215,.88) 100%),
+    #e5ece8;
+}
+#stage-2 .poster-frame-wrap{
+  position:relative;
+  padding:20px 26px 160px;
+}
+#stage-2 .poster-frame-wrap::before{
+  content:"";
+  position:absolute;
+  inset:24px 24px 156px;
+  border-radius:6px;
+  pointer-events:none;
+  background:
+    linear-gradient(to right,rgba(128,114,91,.36) 14px,transparent 14px) 0 0,
+    linear-gradient(to bottom,rgba(128,114,91,.36) 14px,transparent 14px) 0 0,
+    linear-gradient(to left,rgba(128,114,91,.36) 14px,transparent 14px) 100% 0,
+    linear-gradient(to bottom,rgba(128,114,91,.36) 14px,transparent 14px) 100% 0,
+    linear-gradient(to right,rgba(128,114,91,.36) 14px,transparent 14px) 0 100%,
+    linear-gradient(to top,rgba(128,114,91,.36) 14px,transparent 14px) 0 100%,
+    linear-gradient(to left,rgba(128,114,91,.36) 14px,transparent 14px) 100% 100%,
+    linear-gradient(to top,rgba(128,114,91,.36) 14px,transparent 14px) 100% 100%;
+  background-repeat:no-repeat;
+  background-size:14px 1px,1px 14px;
+  opacity:.72;
+}
+#stage-2[data-layout="cinema"] .poster-frame-wrap::before{
+  opacity:.42;
+  filter:brightness(1.8);
+}
+#stage-2 .poster-preview-img{
+  border-radius:3px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.72),
+    0 2px 5px rgba(24,20,16,.12),
+    0 14px 28px -6px rgba(28,23,18,.22),
+    0 32px 58px -12px rgba(24,20,16,.20);
+  transition:opacity .26s var(--desk-ease),transform .28s var(--desk-ease),box-shadow .32s var(--desk-ease);
+}
+#stage-2[data-layout="cinema"] .poster-preview-img{
+  box-shadow:
+    0 0 0 1px rgba(242,236,224,.16),
+    0 12px 30px rgba(0,0,0,.48),
+    0 32px 64px -10px rgba(0,0,0,.58);
+}
+.poster-preview-img.is-updating,#series-preview.is-updating,#print-sheet.is-updating{
+  opacity:.64;
+  transform:scale(.988);
+}
+#collection-open{
+  padding:10px 22px;
+  font-weight:500;
+  box-shadow:0 8px 20px rgba(24,81,70,.24),inset 0 1px 0 rgba(255,248,225,.2);
+  transition:transform .2s var(--desk-ease),box-shadow .2s var(--desk-ease),filter .2s ease;
+}
+#collection-open:hover{transform:translateX(-50%) translateY(-2px);box-shadow:0 12px 26px rgba(24,81,70,.3)}
+#collection-open:active{transform:translateX(-50%) scale(.97)}
+
+/* 轻弹窗 (#edit-dialog / #share-dialog) 表单与主次按钮打磨 */
+dialog.sheet-dialog{
+  border:1px solid rgba(154,140,117,.45);
+  background:var(--paper-surface);
+  box-shadow:0 28px 72px rgba(24,20,16,.28);
+}
+.dialog-close{width:44px;height:44px;min-height:44px;font-size:20px}
+.dialog-close:hover{border-color:var(--ink-teal);color:var(--ink-teal);background:rgba(28,71,64,.06)}
+.edit-field{display:flex;flex-direction:column;gap:6px}
+.edit-field-head{display:flex;justify-content:space-between;align-items:baseline;font:500 12px/1.4 var(--fine-body);color:var(--ink-secondary);letter-spacing:.06em}
+.char-count{font-size:12px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.char-count.is-limit{color:var(--accent-seal);font-weight:600}
+.line-input{
+  text-align:left;
+  padding:10px 12px;
+  border:1px solid var(--paper-rule);
+  border-radius:8px;
+  background:#fffdf8;
+  font-size:18px;
+  min-height:44px;
+  transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease;
+}
+.line-input:focus{border-color:var(--ink-teal);background:#fff;box-shadow:0 0 0 3px rgba(28,71,64,.12)}
+.line-input.is-sub{font-family:var(--font-serif);font-size:15px}
+.sheet-actions{display:grid;grid-template-columns:1fr 1.45fr;gap:10px;margin-top:6px}
+.sheet-actions .seal-primary-btn{width:100%;max-width:none;min-height:44px;height:44px;letter-spacing:.16em;font-weight:500;box-shadow:0 6px 16px rgba(169,59,47,.22)}
+.sheet-actions .seal-primary-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.sheet-secondary-btn{
+  min-height:44px;
+  border-radius:999px;
+  border:1px solid var(--line-hairline);
+  background:#fffdf7;
+  color:var(--ink-primary);
+  font:500 14px/1.2 var(--fine-body);
+  letter-spacing:.08em;
+  cursor:pointer;
+}
+.sheet-secondary-btn:hover{border-color:var(--ink-teal);color:var(--ink-teal)}
+#share-dialog .comment-box{
+  border-left:3px solid var(--accent-seal);
+  background:#f4eee2;
+  color:var(--ink-primary);
+}
+#share-dialog .seal-primary-btn{width:100%;max-width:none;min-height:44px;box-shadow:0 6px 16px rgba(169,59,47,.2)}
+#share-dialog .ghost-btn{
+  width:100%;
+  min-height:44px;
+  border-radius:999px;
+  border:1px solid var(--line-hairline);
+  background:#fffdf7;
+  color:var(--ink-primary);
+  font-size:13px;
+  letter-spacing:.06em;
+}
+#share-dialog .ghost-btn:hover{border-color:var(--ink-teal);color:var(--ink-teal)}
+
+/* 工作室大弹窗 (#serial-desk / #card-themes / #card-ledger) */
+dialog.studio{
+  background:var(--paper-surface);
+  border-color:rgba(154,140,117,.52);
+  box-shadow:0 32px 88px rgba(16,20,19,.36);
+}
+.studio .studio-head{
+  background:rgba(252,248,239,.94);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid rgba(176,162,138,.42);
+}
+.studio button{
+  transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .18s var(--desk-ease),box-shadow .2s ease;
+}
+.studio button:active:not(:disabled){transform:scale(.98)}
+.studio .primary{
+  background:var(--ink-teal);
+  border-color:var(--ink-teal);
+  color:#fff9ed;
+  font-weight:600;
+  box-shadow:0 5px 14px rgba(28,71,64,.22);
+}
+.studio .primary:hover:not(:disabled){background:var(--ink-teal-deep);border-color:var(--ink-teal-deep)}
+.studio .close-studio{width:44px;height:44px;min-height:44px;color:var(--ink-secondary)}
+.studio .close-studio:hover{background:rgba(28,71,64,.08);color:var(--ink-teal)}
+
+/* 分组工坊卡片 */
+.desk-section{
+  background:rgba(241,234,219,.46);
+  border:1px solid rgba(176,162,138,.36);
+  border-radius:12px;
+  padding:12px 13px;
+  margin-bottom:12px;
+}
+.desk-section:last-of-type{margin-bottom:8px}
+.desk-sec-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:0 0 10px;
+  padding-bottom:6px;
+  border-bottom:1px dashed rgba(154,140,117,.36);
+}
+.desk-sec-title{
+  font:600 12px/1.3 var(--fine-body);
+  letter-spacing:.12em;
+  color:#6c5c47;
+}
+.desk-sec-meta{
+  font:500 12px/1.3 var(--fine-body);
+  color:#7e715e;
+  font-variant-numeric:tabular-nums;
+}
+.desk-section .grid{margin-block:4px 0}
+.desk-section .actions{margin-block:8px 0 0}
+
+/* 打样合页预览托盘 */
+.proof-tray{
+  position:relative;
+  padding:12px 10px;
+  margin:4px 0 10px;
+  border-radius:10px;
+  background:
+    repeating-linear-gradient(90deg,rgba(35,32,29,.035) 0 1px,transparent 1px 16px),
+    repeating-linear-gradient(0deg,rgba(35,32,29,.035) 0 1px,transparent 1px 16px),
+    #e8e0cf;
+  border:1px solid rgba(154,140,117,.38);
+  box-shadow:inset 0 2px 8px rgba(35,32,29,.08);
+}
+#serial-desk #series-preview{
+  margin:0 auto;
+  border-radius:2px;
+  box-shadow:0 1px 2px rgba(24,20,16,.14),0 12px 26px rgba(24,20,16,.22);
+  transition:opacity .2s ease,transform .22s var(--desk-ease);
+}
+
+/* 四格编号选位钮 */
+#series-pick{margin-top:10px}
+#series-pick button{
+  font-family:Georgia,serif;
+  font-variant-numeric:tabular-nums;
+  font-weight:600;
+  letter-spacing:.08em;
+  position:relative;
+  background:#fffdf8;
+}
+#series-pick button[aria-pressed="true"]{
+  background:var(--ink-teal);
+  border-color:var(--ink-teal);
+  color:#fff8e8;
+  box-shadow:0 4px 12px rgba(28,71,64,.24);
+}
+#series-pick button[aria-pressed="true"]::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:5px;
+  width:14px;
+  height:2px;
+  border-radius:2px;
+  background:#e6c584;
+  transform:translateX(-50%);
+}
+
+/* 精密滑块与 tabular-nums 读数 */
+.crop-row{margin-top:10px;gap:10px}
+.crop-field{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  background:#fffdf8;
+  border:1px solid rgba(176,162,138,.38);
+  border-radius:9px;
+  padding:7px 9px 6px;
+}
+.crop-label-row{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px;
+  font-size:12px;
+  color:#5c5345;
+}
+.crop-val{
+  font:600 12px/1.2 var(--fine-body);
+  color:var(--ink-teal);
+  font-variant-numeric:tabular-nums;
+}
+.studio input[type=range]{
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+  height:30px;
+  margin:0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+}
+.studio input[type=range]::-webkit-slider-runnable-track{
+  height:4px;
+  border-radius:999px;
+  background:linear-gradient(90deg,#d8cebc,#c4b79f);
+}
+.studio input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:18px;
+  height:18px;
+  margin-top:-7px;
+  border-radius:50%;
+  background:var(--ink-teal);
+  border:2px solid #fffdf7;
+  box-shadow:0 1px 4px rgba(20,54,48,.32);
+  transition:transform .16s var(--desk-ease),background-color .16s ease;
+}
+.studio input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+.studio input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18);background:var(--accent-seal)}
+.studio input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:#cfc4b0}
+.studio input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink-teal);border:2px solid #fffdf7;box-shadow:0 1px 4px rgba(20,54,48,.32)}
+
+/* 套印弹窗操作层级与校准提示 */
+#serial-desk .edition-row{margin:6px 0 8px;justify-content:stretch}
+#serial-desk .edition-row button{flex:1;background:#fffdf7}
+#serial-desk .series-head{margin:0 0 6px}
+#serial-desk .series-head button#keep-series{background:var(--ink-teal);color:#fff8e8;border:1px solid var(--ink-teal)}
+#serial-desk .series-head button#show-series{background:#fffdf7;color:#1f3f4a;border:1px solid rgba(31,63,74,.34)}
+#serial-desk .series-head button#update-set{background:#8d4a2a;color:#fff8e8;border:1px solid #8d4a2a}
+#serial-desk .series-file{min-height:44px;font-weight:500;transition:border-color .2s ease,background-color .2s ease}
+#serial-desk .series-file:hover{border-color:var(--ink-teal);background:#fff}
+#serial-desk .note{
+  border-left:3px solid var(--ink-brass);
+  background:#efe8d9;
+  font-variant-numeric:tabular-nums;
+}
+#serial-desk footer{
+  background:rgba(252,248,239,.96);
+  backdrop-filter:blur(8px);
+}
+#serial-desk footer #save-print{
+  background:#fffdf7;
+  color:var(--ink-teal);
+  border:1px solid rgba(28,71,64,.45);
+  font-weight:600;
+}
+#serial-desk footer #save-print:hover:not(:disabled){background:#eef4f1;border-color:var(--ink-teal)}
+#serial-desk footer button[data-busy="true"]{opacity:.78;cursor:progress}
+
+/* 插画套卡馆 (#card-themes) 印样色卡优化 */
+#card-themes .vol-label{font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:rgba(146,96,61,.11)}
+#card-themes .card-range{
+  border:1px solid rgba(35,32,29,.12);
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.16);
+  transition:background-color .3s ease,opacity .22s ease,transform .22s var(--desk-ease);
+}
+#card-themes .card-range figure{
+  border-radius:3px;
+  box-shadow:0 3px 10px rgba(0,0,0,.2);
+}
+#card-themes .vol-pick button{
+  background:#fffdf7;
+  border-color:rgba(154,140,117,.45);
+  border-radius:10px;
+}
+#card-themes .vol-pick button:hover{border-color:#234953;transform:translateY(-1px)}
+#card-themes .vol-pick button[aria-pressed="true"]{
+  background:#fbf4e4;
+  box-shadow:inset 0 0 0 2px #234953,0 6px 14px rgba(35,73,83,.12);
+}
+#card-themes .vol-pick .chips i{box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+#card-themes footer #apply-lettering{
+  background:#fffdf7;
+  color:#234953;
+  border:1px solid rgba(35,73,83,.42);
+}
+
+/* Toast 质感 */
+.toast-pill{
+  background:rgba(28,42,38,.92);
+  border:1px solid rgba(246,242,234,.16);
+  box-shadow:0 10px 26px rgba(16,24,22,.28);
+  backdrop-filter:blur(6px);
+}
+
+@media(max-width:360px){
+  .crop-row{gap:6px}
+  .crop-field{padding:6px 6px 5px}
+  .desk-section{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .stage,.stage *,.studio,.studio *,.sheet-dialog,.sheet-dialog *,.toast-pill,.poster-preview-img,#series-preview,#print-sheet,#collection-open{
+    animation:none!important;
+    transition:none!important;
+  }
+}
 </style><script defer src="../../selection.js"></script></head>
 <body>
   <div class="theater-root">
@@ -279,32 +716,42 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
         <button type="button" class="hairline-btn" id="btn-save"><span class="hairline-circle"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span><span>保存小卡</span></button>
         <button type="button" class="hairline-btn" id="btn-share"><span class="hairline-circle"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span>分享</span></button>
       </div>
-      <button type="button" class="back-fab" id="btn-back-s1" style="bottom:calc(84px + var(--safe-bottom));" aria-label="换版式"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button>
+      <button type="button" class="back-fab" id="btn-back-s1" style="top:calc(18px + var(--host-top) + var(--safe-top));left:18px;bottom:auto;" aria-label="换版式"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button>
     </section>
 
-    <dialog class="sheet-dialog" id="edit-dialog"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title">小卡题字</h3><button type="button" class="dialog-close" data-close="edit-dialog">×</button></div><input type="text" id="in-title" class="line-input" maxlength="10" value="春日来信" /><input type="text" id="in-sub" class="line-input" style="font-size:15px;" maxlength="16" value="风轻云淡 · 见字如面" /><button type="button" class="seal-primary-btn" id="btn-confirm-edit">应用</button></div></dialog>
-    <dialog class="sheet-dialog" id="share-dialog"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title">分享我的小卡</h3><button type="button" class="dialog-close" data-close="share-dialog">×</button></div><div class="comment-box" id="comment-text"></div><button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button><button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button></div></dialog>
-    <div class="toast-pill" id="toast"></div>
+    <dialog class="sheet-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="edit-dialog-title">小卡题字</h3><button type="button" class="dialog-close" data-close="edit-dialog" aria-label="关闭">×</button></div><label class="edit-field" for="in-title"><span class="edit-field-head"><span>主标题</span><span class="char-count tabular-nums" id="in-title-count">4 / 10</span></span><input type="text" id="in-title" class="line-input" maxlength="10" value="春日来信" placeholder="输入主标题（最多 10 字）" /></label><label class="edit-field" for="in-sub"><span class="edit-field-head"><span>副题 · 边注</span><span class="char-count tabular-nums" id="in-sub-count">9 / 16</span></span><input type="text" id="in-sub" class="line-input is-sub" maxlength="16" value="风轻云淡 · 见字如面" placeholder="输入副标题（最多 16 字）" /></label><div class="sheet-actions"><button type="button" class="sheet-secondary-btn" data-close="edit-dialog">取消</button><button type="button" class="seal-primary-btn" id="btn-confirm-edit">应用题字</button></div></div></dialog>
+    <dialog class="sheet-dialog" id="share-dialog" aria-labelledby="share-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="share-dialog-title">分享我的小卡</h3><button type="button" class="dialog-close" data-close="share-dialog" aria-label="关闭">×</button></div><div class="comment-box" id="comment-text"></div><button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button><button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button></div></dialog>
+    <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
   </div>
 <dialog class="studio" id="serial-desk" aria-label="小卡套印">
 <header class="studio-head"><h2>四格套印</h2><button class="close-studio" aria-label="关闭四格套印">×</button></header>
 <div class="inner">
+<section class="desk-section" aria-label="合页设置">
+<div class="desk-sec-head"><span class="desk-sec-title">合页与底纸</span><span class="desk-sec-meta">4 枚 · 63 × 88 mm</span></div>
 <div class="grid"><label>系列名称<input id="series" maxlength="12" value="一日光影"></label>
 <label>底纸<select id="stock"><option value="warm">奶油纸</option><option value="night">暗房蓝</option><option value="red">朱砂红</option></select></label></div>
 <label class="keep-privacy"><input id="consent-series" type="checkbox">保存四张缩略图和题字到这台设备</label>
- <div class="edition-row"><button id="swap-volume">换一套插画</button><button id="switch-set" hidden>返回上一套</button></div><div class="series-head"><button id="keep-series">收藏这套</button><button id="update-set" hidden>保存修改</button><button id="show-series">小卡集</button></div>
- <p id="keep-status" role="status"></p>
- <canvas id="series-preview" aria-label="四张小卡合页" width="1440" height="1920"></canvas>
+<div class="edition-row"><button id="swap-volume">换一套插画</button><button id="switch-set" hidden>返回上一套</button></div>
+<div class="series-head"><button id="keep-series">收藏这套</button><button id="update-set" hidden>保存修改</button><button id="show-series">小卡集</button></div>
+<p id="keep-status" role="status"></p>
+</section>
+<section class="desk-section" aria-label="打样预览与卡位">
+<div class="desk-sec-head"><span class="desk-sec-title">打样合页</span><span class="desk-sec-meta" id="series-active-meta">正在编辑第 01 / 04 枚</span></div>
+<div class="proof-tray"><canvas id="series-preview" aria-label="四张小卡合页" width="1440" height="1920"></canvas></div>
 <div id="series-pick" role="group" aria-label="选中要编辑的小卡"><button data-id="0">01</button><button data-id="1">02</button><button data-id="2">03</button><button data-id="3">04</button></div>
+</section>
+<section class="desk-section" aria-label="单卡题字与取景">
+<div class="desk-sec-head"><span class="desk-sec-title">题字与取景微调</span><span class="desk-sec-meta">实时打样</span></div>
 <div class="grid"><label>这张的标题<input id="series-title" maxlength="12"></label><label>边角小字<input id="series-sub" maxlength="20"></label>
 <label>图框<select id="series-frame"><option>画展典藏</option><option>复古电影</option><option>日杂拍立得</option><option>宋瓷留白</option></select></label><label>圆章（一个字）<input id="series-mark" maxlength="2"></label></div>
-<div class="crop-row"><label>放大<input type="range" id="series-zoom" min="100" max="220"></label><label>左右<input type="range" id="series-x" min="-100" max="100"></label><label>上下<input type="range" id="series-y" min="-100" max="100"></label></div>
+<div class="crop-row"><label class="crop-field"><span class="crop-label-row"><span>放大</span><span class="crop-val" id="series-zoom-val">100%</span></span><input type="range" id="series-zoom" min="100" max="220"></label><label class="crop-field"><span class="crop-label-row"><span>左右</span><span class="crop-val" id="series-x-val">0</span></span><input type="range" id="series-x" min="-100" max="100"></label><label class="crop-field"><span class="crop-label-row"><span>上下</span><span class="crop-val" id="series-y-val">0</span></span><input type="range" id="series-y" min="-100" max="100"></label></div>
 <div class="actions"><label class="series-file">换这张照片<input id="series-photo" aria-label="换这张照片" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="series-mirror">水平翻转</button>
 <button id="series-next">与下一张交换</button><button id="series-fill">四张用同一款图框</button>
 <button id="series-use">换成主图</button><button id="series-reset">恢复此张取景</button></div>
 <p class="err" id="series-error" role="alert"></p>
+</section>
 <p>未收藏的内容只保留在当前页面。换主图后可点「换成主图」更新选中的卡。导出内容包含照片和题字，分享前请核对。</p>
-<div class="note">打印版为 A4，四张 63 × 88 毫米小卡，含裁切标记与 50 毫米校准线。建议用实际大小打印，关闭“适应纸张”，先量校准线。</div>
+<div class="note">打印版为 A4（300 dpi），四张 63 × 88 毫米小卡，含裁切标记与 50 毫米校准线。建议用实际大小打印，关闭“适应纸张”，先量校准线。</div>
 </div>
 <footer><button id="save-print">A4 打印版</button><button id="save-set" class="primary">保存四格合页</button></footer>
 </dialog>

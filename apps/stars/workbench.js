@@ -28,77 +28,95 @@ const init=(selector,label,small,palette,load)=>{
  const [ink,muted,paper,accent,light,border,cta]=palette;
  shadow.innerHTML=`<style>
  *{box-sizing:border-box}
- :host{font:14px/1.5 "Microsoft YaHei",sans-serif;color:${ink}}
- button,select{cursor:pointer;color:inherit;font:inherit;min-height:42px}
- button{padding:0 10px;border:0;background:transparent}
- button:disabled{cursor:default;opacity:.45}
- button:focus-visible,select:focus-visible{outline:2px solid ${accent};outline-offset:2px}
- .entry{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;width:100%;text-align:left;background:${light};color:${ink};border:1px solid ${border};border-radius:8px;margin:14px 0 8px}
- .entry b{font-size:15px;color:${accent};font-weight:600}
- .entry em{display:block;font-size:12px;line-height:1.6;color:${muted};font-style:normal;margin-top:4px}
- .entry>span+span{font:24px Georgia;color:${accent}}
- dialog{position:fixed;inset:0;margin:auto;width:min(875px,calc(100vw - 24px));max-width:none;max-height:91vh;max-height:91dvh;overflow:auto;background:${paper};color:${ink};border:1px solid ${border};border-radius:15px;padding:20px 22px;overscroll-behavior:contain;font:14px/1.6 "Microsoft YaHei",sans-serif}
- dialog::backdrop{background:#0d131eab;backdrop-filter:blur(4px)}
+ :host{font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;color:${ink}}
+ button,select{cursor:pointer;color:inherit;font:inherit;min-height:44px;touch-action:manipulation;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .18s ease,box-shadow .2s ease}
+ button{padding:0 12px;border:0;background:transparent}
+ button:active:not(:disabled){transform:scale(.98)}
+ button:disabled{cursor:default;opacity:.42}
+ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid ${accent};outline-offset:2px}
+ .entry{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;width:100%;text-align:left;background:linear-gradient(125deg,#d3ad621a,#8b6fc41a 65%,transparent),${light};color:${ink};border:1px solid ${border};border-left:3px solid ${accent};border-radius:10px;margin:14px 0 8px;box-shadow:inset 0 1px 0 #fff1cc1c,0 6px 18px #07081236}
+ .entry:hover{border-color:${accent};box-shadow:inset 0 1px 0 #fff1cc29,0 10px 24px #0708124d}
+ .entry b{font:650 16px/1.4 "Songti SC","STSong","SimSun",Georgia,serif;color:${accent};letter-spacing:.02em}
+ .entry em{display:block;font-size:12.5px;line-height:1.62;color:${muted};font-style:normal;margin-top:4px}
+ .entry>span+span{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid ${border};background:#ffdf9514;font:20px Georgia,serif;color:${accent};flex-shrink:0;transition:transform .24s cubic-bezier(.22,1,.36,1),background-color .2s ease,border-color .2s ease}
+ .entry:hover>span+span{transform:translate(2px,-2px);background:#ffdf9526;border-color:${accent}}
+ dialog{position:fixed;inset:0;margin:auto;width:min(900px,calc(100vw - 24px));max-width:none;max-height:91vh;max-height:91dvh;overflow:auto;background:radial-gradient(ellipse at 18% 0%,#4f3c6638,transparent 52%),${paper};color:${ink};border:1px solid #c8a5666e;border-radius:16px;padding:22px 24px calc(22px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;box-shadow:0 24px 60px #050610b8,inset 0 1px 0 #fff2cf24;font:14px/1.62 "PingFang SC","Microsoft YaHei",sans-serif}
+ dialog::backdrop{background:#090c17bf;backdrop-filter:blur(6px)}
  h2,p,small{margin:0}
- header,.row,.buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
- header{border-bottom:1px solid ${border};margin-bottom:16px;padding-bottom:6px;position:sticky;z-index:4;top:-15px;background:${paper}}
- h2{font:600 22px Georgia,"SimSun",serif}
- .close{font-size:24px;min-width:41px}
- .studio{display:grid;grid-template-columns:1.03fr 1fr;gap:24px;align-items:start}
- .visual{position:relative;display:flex;align-items:center;justify-content:center;padding:14px;background:${light};border:1px solid ${border}}
- canvas{width:100%;height:auto;max-height:69vh;object-fit:contain;display:block}
+ header,.row,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ header{border-bottom:1px solid #c8a5664a;margin:-22px -24px 18px;padding:18px 24px 13px;position:sticky;z-index:4;top:-22px;background:#161529eb;backdrop-filter:blur(8px)}
+ h2{font:650 22px/1.35 "Songti SC","STSong","SimSun",Georgia,serif;letter-spacing:.03em;color:${ink}}
+ .close{font-size:22px;line-height:1;min-width:44px;min-height:44px;border-radius:50%;border:1px solid #c8a56647;background:#ffdf950d;color:${muted};display:inline-flex;align-items:center;justify-content:center;padding:0}
+ .close:hover{color:${accent};border-color:${accent};background:#ffdf951f}
+ .studio{display:grid;grid-template-columns:1.06fr 1fr;gap:26px;align-items:start}
+ .visual{position:relative;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 34%,#322b4d,#18172b 76%);border:1px solid #c8a5665e;border-radius:12px;box-shadow:inset 0 0 0 1px #ffefc814,inset 0 14px 30px #06071159}
+ canvas,.save-fallback{width:100%;height:auto;max-height:69vh;object-fit:contain;display:block;border-radius:6px;border:1px solid #d9ba7b5e;box-shadow:0 16px 34px #050610a6}
  .controls{min-width:0}
- p{font-size:14px;line-height:1.75;color:${muted};margin:7px 0 11px}
- .key,fieldset legend{font-size:15px;line-height:1.6;font-weight:600;color:${ink}}
- .draw-state{color:${accent};margin:9px 0;font-size:13px;display:block}
- .note{font-size:12px;line-height:1.7}
+ p{font-size:13.5px;line-height:1.75;color:${muted};margin:7px 0 12px}
+ .key,fieldset legend{font-size:15px;line-height:1.55;font-weight:600;color:${ink};letter-spacing:.02em}
+ .key{font-family:"Songti SC","STSong","SimSun",Georgia,serif;font-size:17px;color:${accent}}
+ .draw-state{color:${accent};margin:10px 0 9px;font-size:12.5px;display:block;letter-spacing:.02em}
+ .note{font-size:12px;line-height:1.72;color:${muted};opacity:.9}
  fieldset{display:block;margin:0 0 14px;border:none;padding:0}
  label{display:block;margin:5px 0}
- select{display:block;width:100%;min-width:0;padding:5px 8px;background:${paper};border:1px solid ${border};border-radius:5px}
+ select{display:block;width:100%;min-width:0;padding:7px 10px;background:${light};border:1px solid ${border};border-radius:8px}
  .row{align-items:end}
  .row label{flex:1;min-width:0}
- input[type=checkbox]{width:16px;height:16px;accent-color:${accent};margin:0 7px 0 0;flex-shrink:0}
- .check{display:flex;align-items:center;gap:3px;min-height:40px;line-height:1.55}
+ input[type=checkbox]{width:17px;height:17px;accent-color:${accent};margin:0 8px 0 0;flex-shrink:0;cursor:pointer}
+ .check{display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 10px;margin:8px 0 6px;border-radius:8px;border:1px solid #c8a56633;background:#ffdf9508;line-height:1.55;cursor:pointer;transition:background-color .2s ease,border-color .2s ease}
+ .check:hover{background:#ffdf9514;border-color:#c8a56666}
  .check input{margin-right:6px}
  .line{height:1px;background:${border};margin:12px 0}
- .chip{padding:6px 9px;line-height:1.5;background:${paper};border:1px solid ${border};border-radius:6px}
- .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
- .chip[aria-pressed=true]{font-weight:600;border:1px solid ${accent};color:${accent};background:${light}}
- .focus{padding:13px 15px;background:${light};border-left:3px solid ${accent};line-height:1.7;margin:10px 0;color:${ink}}
- .focus small{color:${muted}}
- .save{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 8px;border-radius:6px;color:${cta};background:${accent};width:100%;font-weight:600;min-height:46px}
+ .chips{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 13px}
+ .chip{padding:7px 13px;line-height:1.45;background:${light};border:1px solid #c8a56647;border-radius:8px;color:${ink}}
+ .chip:hover{border-color:#e5c88a99;background:#2a2746}
+ .chip[aria-pressed=true]{font-weight:650;border-color:#f3d89b;color:${cta};background:linear-gradient(180deg,#f5dca5,#dfba72);box-shadow:0 3px 10px #06071066,inset 0 1px 0 #fff7df99}
+ .focus{padding:14px 16px;background:linear-gradient(135deg,#cfa55814,#8a70c710),${light};border:1px solid #c8a56645;border-left:3px solid ${accent};border-radius:0 9px 9px 0;line-height:1.72;margin:10px 0 12px;color:${ink}}
+ .focus b{display:block;color:${accent};font:600 14.5px/1.5 "Songti SC","STSong","SimSun",Georgia,serif;letter-spacing:.03em;margin-bottom:4px}
+ .focus p{margin:4px 0 6px;color:${ink};font-size:14.5px;line-height:1.68}
+ .focus small{display:block;color:${muted};font-size:12.5px;line-height:1.65;padding-top:6px;border-top:1px dashed #c8a5663d}
+ .save{display:flex;justify-content:center;align-items:center;gap:10px;padding:11px 14px;border-radius:9px;color:${cta};background:linear-gradient(180deg,#f5dca4,#dfb971);border:1px solid #f7e3b6;width:100%;font-weight:650;font-size:15px;letter-spacing:.03em;min-height:48px;box-shadow:0 6px 18px #06071166,inset 0 1px 0 #fff6dc99}
+ .save:hover:not(:disabled){background:linear-gradient(180deg,#fae5b4,#e8c682);box-shadow:0 8px 22px #0607117a,inset 0 1px 0 #fff9e8b8}
  .lbl{margin-top:7px;font-size:12px;color:${muted}}
  .meta{font-size:13px;word-break:break-word}
  .error{color:${accent};padding:10px 0}
- .workspace-problem{padding:12px 2px;font-size:14px;line-height:1.8}
+ .workspace-problem{padding:14px 4px;font-size:14px;line-height:1.85}
  .workspace-problem strong{color:${accent}}
  @media(max-width:680px){
- dialog{padding:14px}
+ dialog{padding:14px 15px calc(16px + env(safe-area-inset-bottom,0px));border-radius:14px}
  .studio{display:block}
- .visual{padding:6px}
- canvas{height:auto;max-height:37vh;max-height:37dvh}
- .controls{padding-top:10px}
- .entry{padding:12px}
- .entry b{font-size:14px}
+ .visual{padding:10px}
+ canvas,.save-fallback{height:auto;max-height:38vh;max-height:38dvh}
+ .controls{padding-top:12px}
+ .entry{padding:13px 14px}
+ .entry b{font-size:15px}
  .row{gap:7px}
- header{margin-bottom:9px;padding:0 0 4px}
+ header{margin:-14px -15px 12px;padding:13px 15px 10px;top:-14px}
  h2{font-size:18px}
  .save{font-size:14px}
- .footer{background:${paper};padding:4px 0 12px}
+ .footer{background:transparent;padding:4px 0 10px}
  }
+ @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
  </style><button class="entry" type="button"><span><b>${label}</b><em>${small}</em></span><span aria-hidden="true">↗</span></button>
  <dialog aria-label="${label}"><header><h2>${label}</h2><button class="close" aria-label="关闭工作台" type="button">×</button></header><div class="body"></div></dialog>`;
  const entry=$('.entry',shadow),d=$('dialog',shadow),body=$('.body',d);
+ let raf=0,lastAnchor=null;
  const update=()=>{
+  raf=0;
+  if(host.isConnected&&host.parentNode===lastAnchor)return;
   const anchor=$(selector);
+  lastAnchor=anchor;
   if(!anchor){if(host.isConnected)host.remove();return}
   if(host.parentNode!==anchor)anchor.append(host);
  };
- new MutationObserver(update).observe(document.getElementById('root'),{childList:true,subtree:true});
+ const schedule=()=>{if(!raf)raf=requestAnimationFrame(update)};
+ const root=document.getElementById('root');
+ if(root)new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
  update();
  let run=0;
  $('.close',d).onclick=()=>d.close();
- d.addEventListener('close',()=>{run++;body.replaceChildren();entry.focus({preventScroll:true})});
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ d.addEventListener('close',()=>{run++;body.replaceChildren();if(entry.isConnected)entry.focus({preventScroll:true})});
  entry.setAttribute('aria-label',label);
  entry.addEventListener('click',async()=>{
    const id=++run;
@@ -107,9 +125,15 @@ const init=(selector,label,small,palette,load)=>{
      const spec=await load();if(id!==run||!d.open)return;
      if(spec.empty){body.innerHTML='<div class="workspace-problem">'+spec.empty+'</div>';return}
      body.innerHTML=`<div class="studio"><div class="visual"><canvas role="img" aria-label="${label}预览" width="1080" height="1440"></canvas></div><div class="controls">${spec.controls}<div class="footer"><span class="draw-state" role="status"></span><button type="button" class="save">保存${spec.noun} PNG</button></div><p class="note">${spec.privacy}</p></div></div>`;
-     const canvas=$('canvas',body),state=$('.draw-state',body),save=$('.save',body);
+     const visual=$('.visual',body),canvas=$('canvas',body),state=$('.draw-state',body),save=$('.save',body);
+     const clearFallback=()=>{const img=$('.save-fallback',visual);if(img)img.remove();canvas.hidden=false};
+     const showFallback=url=>{
+       let img=$('.save-fallback',visual);
+       if(!img){img=document.createElement('img');img.className='save-fallback';img.alt=label+'，长按可保存';visual.append(img)}
+       img.src=url;canvas.hidden=true;
+     };
      const refresh=()=>{
-       save.disabled=true;canvas.hidden=false;
+       save.disabled=true;clearFallback();
        try{const result=spec.draw(body,art(canvas));state.textContent=result.hint;save.disabled=!result.ok;}
        catch(e){state.textContent='未能完成绘图，请关闭后重新打开。'}
      };
@@ -124,25 +148,42 @@ const init=(selector,label,small,palette,load)=>{
      refresh();
      save.onclick=()=>{
        if(save.disabled)return;
-       try{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=spec.file+'.png';a.click();state.textContent='已请求保存 · 1080 × 1440';}
-       catch(e){state.textContent='未能下载，可长按预览图保存。'}
+       let url='';
+       try{
+         url=canvas.toDataURL('image/png');
+         const a=document.createElement('a');
+         const canDownload='download' in a&&!/MicroMessenger|QQ\//i.test(navigator.userAgent||'');
+         if(!canDownload){showFallback(url);state.textContent='当前浏览器不支持直接下载，请长按预览图保存。';return}
+         a.href=url;a.download=spec.file+'.png';
+         shadow.append(a);a.click();a.remove();
+         if(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches){
+           showFallback(url);
+           state.textContent='已请求保存 · 若未自动下载，可长按预览图保存';
+         }else{
+           state.textContent='已请求保存 · 1080 × 1440';
+         }
+       }
+       catch(e){
+         if(url)showFallback(url);
+         state.textContent='未能下载，请长按预览图保存。';
+       }
      };
    }catch(error){if(id===run&&d.open)body.innerHTML='<div class="error" role="alert">资料还没准备好。请检查当前页面，稍后重试。</div>'}
  });
 };
 const choices=(label,entries)=>`<fieldset><legend>${label}</legend><div class="chips">${entries.map((s,i)=>`<button type="button" class="chip" data-choice="${i}" aria-pressed="${i===0}">${esc(s)}</button>`).join('')}</div></fieldset>`;
-const picked=scope=>Number($('.chip[aria-pressed=true]',scope).dataset.choice);
+const picked=scope=>Number($('.chip[aria-pressed=true]',scope)?.dataset.choice||0);
 init('.field','三张牌，串成一个问题','依次翻开三张，选一张当主角，带走一张行动签。',
  ['#f7ecd0','#ddd1bc','#161529','#ffdf95','#212039','#51475e','#161529'],async()=>{
  const nodes=all('.hero-spread__card.is-open');
  if(nodes.length!==3)return {empty:'<strong>还差 '+(3-nodes.length)+' 张。</strong><p>先回到上面的牌桌，翻开这一组。这里只读取已经翻开的三张牌，不会提前剧透。</p>'};
- const names=nodes.map(e=>$('.hero-spread__name',e).textContent.trim());
+ const names=nodes.map((e,i)=>$('.hero-spread__name',e)?.textContent?.trim()||('第 '+(i+1)+' 张'));
  const imgs=await Promise.all(nodes.map(async e=>{
     const item=$('img',e);
     if(item?.src)return image(item.src);
     throw Error('No visible art');
  }));
- const current=$('.field-nav button[aria-pressed=true]').textContent.trim();
+ const current=$('.field-nav button[aria-pressed=true]')?.textContent?.trim()||'今日三张';
  const packs={
   '今日三张':[['留意','松开','试试'],['想起今天最亮的一个瞬间。','把一件不急的事从清单移走。','留十五分钟做一直想做的事。'],['今天有什么，值得再看一眼？','哪件事可以不必做到满分？','最想为明天留一点什么？']],
   '一段对话':[['听见','想说','再问'],['把记得的原话写在纸上。','试着用“我当时觉得”开头。','把猜测改成一个开放的问题。'],['我听到的和猜到的，差在哪里？','当时没说出口的是什么？','下一次，我想多听哪一句？']],
@@ -159,30 +200,35 @@ init('.field','三张牌，串成一个问题','依次翻开三张，选一张�
    const i=picked(scope),act=$('[name=prompt]',scope).checked;
    const {g,fill,line,circle,txt,picture}=a;
    $('.focus',scope).innerHTML='<b>'+roles[i]+' · '+esc(names[i])+'</b><p>'+qs[i]+'</p><small>'+tasks[i]+'</small>';
-   const night='#16182e',gold='#efd395',cream='#fff4d9',muted='#d0bfd4';
+   const night='#15172d',gold='#efd395',cream='#fff4d9',muted='#d0bfd4';
    fill(0,0,1080,1440,night);
+   g.strokeStyle='#c9ab724a';g.lineWidth=1.5;g.strokeRect(28,28,1024,1384);
+   g.strokeStyle='#c9ab7228';g.lineWidth=1;g.strokeRect(38,38,1004,1364);
+   [[38,38],[1042,38],[38,1402],[1042,1402]].forEach(([cx,cy])=>circle(cx,cy,3.5,'#d9ba7b88'));
    for(let j=0;j<90;j++){const x=50+(j*83)%980,y=175+(j*319)%648;circle(x,y,1.4+(j%4)*.37,j%3?'#665270':gold)}
    g.save();g.translate(540,646);
    for(let r=405;r<471;r+=24){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.lineWidth=1;g.strokeStyle='#887455';g.stroke()}
    for(let j=0;j<72;j++){const t=Math.PI*j/36;line(Math.cos(t)*415,Math.sin(t)*415,Math.cos(t)*(j%3?424:443),Math.sin(t)*(j%3?424:443),gold,1.3)}
    g.restore();
-   txt('星星发牌了',65,77,43,gold,serif,700);
-   txt(current,1012,78,32,cream,sans,500,'right');
-   line(66,134,1014,134,'#ad936b',1.5);
-   txt('从「'+names[i]+'」读起',540,235,54,cream,serif,700,'center',935);
-   txt('三张行动签',540,309,26,gold,sans,500,'center');
+   txt('星星发牌了',68,84,42,gold,serif,700);
+   txt(current,1012,85,31,cream,sans,500,'right');
+   line(68,138,1012,138,'#ad936b8c',1.5);
+   txt('从「'+names[i]+'」读起',540,236,52,cream,serif,700,'center',920);
+   txt('三 张 行 动 签',540,308,24,gold,sans,500,'center');
    imgs.forEach((im,k)=>{
-     const x=221+319*k,h=i===k?505:432,y=i===k?371:413,w=h*im.naturalWidth/im.naturalHeight;
-     fill(x-w/2-9,y-9,w+18,h+18,i===k?gold:'#6d6073',9);
+     const x=221+319*k,h=i===k?502:428,y=i===k?370:412,w=h*im.naturalWidth/im.naturalHeight;
+     if(i===k){fill(x-w/2-13,y-13,w+26,h+26,'#efd39529',12)}
+     fill(x-w/2-8,y-8,w+16,h+16,i===k?gold:'#6d6073',8);
      picture(im,x-w/2,y,w,h);
-     txt(roles[k]+' · '+names[k],x,943,i===k?31:27,i===k?gold:muted,sans,600,'center',305);
-     if(i===k)circle(x,985,6,gold)
+     txt(roles[k]+' · '+names[k],x,940,i===k?30:26,i===k?gold:muted,sans,600,'center',305);
+     if(i===k)circle(x,982,5.5,gold)
    });
-   fill(63,1040,954,225,'#282740',10);
-   txt(qs[i],540,act?1113:1154,45,cream,serif,600,'center',876);
-   if(act)txt(tasks[i],540,1199,34,gold,sans,400,'center',879);
-   txt('图像  /  Pamela Colman Smith  ·  1909',540,1333,24,muted,sans,400,'center');
-   txt('留作自我观察，不作预测',540,1380,23,gold,sans,400,'center');
+   fill(68,1034,944,232,'#25243e',12);
+   g.strokeStyle='#c9ab7259';g.lineWidth=1.5;g.beginPath();if(g.roundRect)g.roundRect(68,1034,944,232,12);else g.rect(68,1034,944,232);g.stroke();
+   txt(qs[i],540,act?1112:1150,44,cream,serif,600,'center',860);
+   if(act)txt(tasks[i],540,1198,33,gold,sans,400,'center',864);
+   txt('图像  /  Pamela Colman Smith  ·  1909',540,1328,23,muted,sans,400,'center');
+   txt('留作自我观察，不作预测',540,1372,22,gold,sans,400,'center');
    return {ok:true,hint:'主角为'+names[i]+' · 不含私人文字'};
  }};
 });

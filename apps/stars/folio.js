@@ -26,6 +26,7 @@ function valid(list){
  }catch{return false}
 }
 window.validFolio=valid;
+function safeParse(str,fallback=null){try{return JSON.parse(str)}catch{return fallback}}
 function read(){
  const value=JSON.parse(localStorage.getItem(key)||'{}');
  if(!valid(value))throw Error('invalid');
@@ -47,23 +48,26 @@ class Folio extends HTMLElement{
  disconnectedCallback(){window.removeEventListener('storage',this.refresh);window.removeEventListener('pageshow',this.refresh)}
  attributeChangedCallback(k,old,now){
   if(old===now)return;
-  if(old&&JSON.parse(old).spread!==JSON.parse(now).spread){this.pick=2;this.start=0;this.open=false}
+  const prevData=old?safeParse(old):null,nextData=now?safeParse(now):null;
+  if(prevData&&nextData&&prevData.spread!==nextData.spread){this.pick=2;this.start=0;this.open=false}
   if(this.isConnected)this.paint();
  }
- patch(id,previous,next){
+ patch(id,previous,next,focusTarget){
   try{
    const list=read();
    if(JSON.stringify(previous)!==JSON.stringify(list[id])){this.warn.textContent='这组牌在另一页有更新，请重新打开星册核对。';return}
    if(next)list[id]=next;else delete list[id];
    if(!valid(list))throw Error();
    if(Object.keys(list).length)localStorage.setItem(key,JSON.stringify(list));else localStorage.removeItem(key);
-   this.paint();
+   this.paint(focusTarget);
    this.warn.textContent=!next?'已从这台设备删除。':!previous?'这组三张已留在本机。明天可以再收一组。':next.done?'完成了这一小步。':'这件小事已恢复为待完成。';
   }catch{this.warn.textContent='更改没有保存。请检查浏览器的本机存储权限和可用空间。'}
  }
- paint(){
+ paint(focusTarget){
   if(!this.dataset.entry)return;
-  const {day,spread,name,roles,cards}=JSON.parse(this.dataset.entry);
+  const entryData=safeParse(this.dataset.entry);
+  if(!entryData||!entryData.day||!entryData.spread||!Array.isArray(entryData.cards))return;
+  const {day,spread,name='',roles=[],cards}=entryData;
   const id=day+'/'+spread;
   const ready=cards.every(Boolean);
   let list={},failed=false;
@@ -76,7 +80,7 @@ class Folio extends HTMLElement{
   this.classList.toggle('ready',ready);this.classList.toggle('expanded',this.open);
   const header=node('div','folio-top'),h=node('div','folio-caption');
   h.append(node('small','folio-kicker',name+'  /  第 '+(group+1)+' 册'),node('h2','folio-title',ready?'三牌连读':'三日星册'));
-  const open=btn('folio-open',this.open?'收起星册':'查看星册 · '+count,()=>{this.open=!this.open;this.start=0;this.paint()});
+  const open=btn('folio-open',this.open?'收起星册':'查看星册 · '+count,()=>{this.open=!this.open;this.start=0;this.paint('.folio-open')});
   open.setAttribute('aria-expanded',String(this.open));
   header.append(h,open);this.append(header);
   if(ready){
@@ -91,14 +95,14 @@ class Folio extends HTMLElement{
     group.setAttribute('role','group');group.setAttribute('aria-label','从三个牌位挑一件小事');
     this.append(node('h3','folio-step','从一张牌里，挑一件小事'),group);
     for(let i=0;i<3;i++){
-     const b=btn('folio-pick',roles[i],()=>{this.pick=i;this.paint();this.querySelectorAll('.folio-pick')[i].focus({preventScroll:true})});
+     const b=btn('folio-pick',roles[i],()=>{this.pick=i;this.paint(el=>el.querySelectorAll('.folio-pick')[i])});
      b.setAttribute('aria-pressed',String(this.pick===i));group.append(b);
     }
     this.append(node('p','folio-task',tasks[spread][this.pick]));
-    const save=btn('folio-save','收进三日星册',()=>{this.start=0;this.patch(id,prev,{day,spread,cards,pick:this.pick,done:false})});
+    const save=btn('folio-save','收进三日星册',()=>{this.start=0;this.patch(id,prev,{day,spread,cards,pick:this.pick,done:false},'.folio-done')});
     save.disabled=failed;this.append(save);
    }else{
-    this.append(node('p','folio-task',tasks[spread][prev.pick]),this.doneButton(prev));
+    this.append(node('p','folio-task',tasks[spread][prev.pick]),this.doneButton(prev,'top'));
    }
   }else{
    this.append(node('p','folio-how',count?('已存 '+count+' 组 · 完成 '+subset.filter(o=>o.done).length+' 件小事。翻完今天的三张，再收一组。'):'同一主题收集三天，装订成一册九张牌画。翻完这组就能开始。'));
@@ -106,8 +110,8 @@ class Folio extends HTMLElement{
   if(this.open){
    const shelf=node('div','folio-shelf');
    const top=node('div','folio-row');
-   const back=btn('folio-prev','上一册',()=>{this.start++;this.paint()});
-   const next=btn('folio-next','下一册',()=>{this.start--;this.paint()});
+   const back=btn('folio-prev','上一册',()=>{this.start++;this.paint(el=>el.querySelector('.folio-prev:not(:disabled)')||el.querySelector('.folio-next:not(:disabled)')||el.querySelector('.folio-open'))});
+   const next=btn('folio-next','下一册',()=>{this.start--;this.paint(el=>el.querySelector('.folio-next:not(:disabled)')||el.querySelector('.folio-prev:not(:disabled)')||el.querySelector('.folio-open'))});
    back.disabled=volume===0;next.disabled=volume===group;
    top.append(back,node('span','folio-leaf-count','第 '+(volume+1)+' 册 · '+leaves.length+' / 3'),next);
    shelf.append(top);
@@ -124,17 +128,23 @@ class Folio extends HTMLElement{
     }
     if(gallery.childElementCount)entry.prepend(gallery);
     const tools=node('div','folio-row');
-    const del=btn('folio-delete','删除这组',()=>{if(confirm('删除这组牌和行动？手账及单张收藏不受影响。'))this.patch(r.day+'/'+r.spread,r,null)});
-    tools.append(this.doneButton(r),del);entry.append(tools);shelf.append(entry);
+    const del=btn('folio-delete','删除这组',()=>{if(confirm('删除这组牌和行动？手账及单张收藏不受影响。'))this.patch(r.day+'/'+r.spread,r,null,'.folio-open')});
+    tools.append(this.doneButton(r,'shelf'),del);entry.append(tools);shelf.append(entry);
    }
    this.append(shelf);
   }
   this.warn=node('p','folio-status',failed?'星册暂时无法读取。请检查浏览器存储，原记录不会被覆盖。':'');
   this.warn.setAttribute('role','status');this.append(this.warn);
   if(ready||this.open)this.append(node('small','folio-privacy','仅在本机保存牌组和小事，可在星册里删除。不会写进分享图。'));
+  if(focusTarget){
+   const target=typeof focusTarget==='function'?focusTarget(this):this.querySelector(focusTarget);
+   target?.focus({preventScroll:true});
+  }
  }
- doneButton(r){
-  const el=btn('folio-done',r.done?'已完成 · 撤销':'这件事，我做到了',()=>this.patch(r.day+'/'+r.spread,r,{...r,done:!r.done}));
+ doneButton(r,scope='top'){
+  const doneKey=scope+':'+r.day+'/'+r.spread;
+  const el=btn('folio-done',r.done?'已完成 · 撤销':'这件事，我做到了',()=>this.patch(r.day+'/'+r.spread,r,{...r,done:!r.done},host=>host.querySelector('[data-done-key="'+doneKey+'"]')));
+  el.dataset.doneKey=doneKey;
   el.setAttribute('aria-pressed',String(r.done));return el;
  }
 }

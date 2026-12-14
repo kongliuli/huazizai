@@ -1,12 +1,687 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>毛孩子成就</title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>毛孩子成就</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px "Microsoft Yahei",sans-serif}main{width:min(1100px,92%);margin:auto;padding-bottom:110px}header,footer,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:24px 0;font-weight:bold;letter-spacing:2px}small,p{font-size:14px;line-height:1.75}small{opacity:.8;letter-spacing:0;font-weight:400}article{position:relative;overflow:hidden;background:var(--paper);border-radius:26px;padding:44px 5%;min-height:250px}h1{font-size:clamp(34px,5vw,64px);margin:0;letter-spacing:2px}article canvas{position:absolute;right:2%;top:0;width:42%;height:100%;object-fit:contain}article p{max-width:55%;font-size:16px}h2{margin:25px 0 12px}button,input,textarea,select,.upload{font:inherit;border:1px solid #0002;border-radius:12px;color:inherit;background:#fff;padding:12px 16px;max-width:100%}button,.upload{cursor:pointer;font-weight:600}button:hover,.upload:hover{border-color:var(--a)}button:active{transform:translateY(1px)}.on,.primary{background:var(--a);color:white;border-color:transparent}button:disabled{opacity:.5;cursor:default}nav{margin:25px 0 16px;gap:8px}nav button{border-radius:30px;font-size:14px}section{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}section button{text-align:left;display:flex;align-items:center;gap:10px;min-height:56px}section button:before{content:'';width:20px;height:20px;border:1px solid #8886;border-radius:50%;flex:none;text-align:center}section .on:before{content:'✓';background:white;color:var(--a)}footer{position:fixed;bottom:0;left:0;width:100%;background:#fffffff7;box-shadow:0 -4px 25px #0001;justify-content:space-between;padding:14px max(4%,(100% - 1100px)/2)}.primary{padding:14px 26px}textarea{width:100%;resize:vertical;line-height:1.7}dialog{border:none;border-radius:20px;padding:16px;width:min(460px,95vw);color:inherit}dialog::backdrop{background:#131725aa}dialog img{width:100%;display:block;margin-bottom:12px}#pics img{width:75px;height:65px;object-fit:cover;border-radius:8px}#pics button{padding:4px}details{margin-top:20px;background:#ffffffaa;border-radius:14px;padding:16px}summary{cursor:pointer;font-weight:bold}#story{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}#extra{margin-top:20px}.book h1,.book h2{font-family:SimSun,serif}.book article{border-radius:4px}.pet section button{border-radius:28px}.year article{color:white}.year #editor{max-width:760px;margin:auto}#count{font-size:14px}progress{width:100%;accent-color:var(--a)}
-@media(max-width:760px){section{grid-template-columns:1fr 1fr;gap:7px}section button{padding:10px;font-size:14px;gap:6px}article{padding:24px 18px;min-height:175px}article canvas{width:39%;right:0}article p{font-size:13px;max-width:60%}h1{font-size:29px}header{padding:16px 0}nav button,.upload,button{font-size:13px;padding:10px}footer{gap:5px}.primary{padding:13px}#count{max-width:52%;font-size:13px}input{min-width:0}.row{gap:7px}h2{font-size:21px}}
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --radius:14px;
+  --card:#ffffff;
+  --line:rgba(20,24,33,.13);
+  --shadow:0 8px 24px rgba(20,24,33,.06);
+  --font-sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --font-serif:"Songti SC","Noto Serif SC","Source Han Serif SC",SimSun,Georgia,serif;
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  min-height:100dvh;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.6 var(--font-sans);
+  -webkit-font-smoothing:antialiased;
+}
+main{
+  width:min(1080px,92%);
+  margin:0 auto;
+  padding-bottom:calc(128px + env(safe-area-inset-bottom));
+}
+header,footer,.row,nav{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+header{
+  justify-content:space-between;
+  padding:22px 0 18px;
+  font-weight:700;
+  letter-spacing:.12em;
+}
+#brand{font-size:15px}
+small,p{font-size:14px;line-height:1.75}
+small{opacity:.78;letter-spacing:0;font-weight:400}
 
-#feature{margin-top:14px}#feature p{margin:6px 0}#profile{display:flex;flex-wrap:wrap;gap:10px}#profile span{flex:1;min-width:96px;font-size:13px}#profile i{display:block;height:6px;margin-top:6px;border-radius:6px;background:linear-gradient(90deg,var(--a) var(--score),#0001 var(--score))}
-#steps{display:flex;gap:5px;margin:16px 0}#steps button{flex:1;padding:9px 0}#steps [aria-current=true]{outline:2px solid var(--a);outline-offset:1px}
-#cue{color:var(--a);font-weight:bold}#tag{display:block;max-width:54%;overflow-wrap:anywhere}#story{margin-top:12px}
-</style><body><main><header><span id="brand"></span><small>离线使用 · 仅保存在本机</small></header><article><canvas width="900" height="500"></canvas><h1>毛孩子成就</h1><p id="intro"></p><b id="tag"></b></article><div id="extra" class="row"></div><div id="feature"></div><div id="editor"></div><div id="pics" class="row"></div><div id="more"></div><footer><b id="count"></b><button id="make" class="primary">生成我的海报</button></footer></main><dialog><img alt="海报预览"><div class="row"><button id="save" class="primary">保存 PNG</button><button id="back">返回编辑</button></div><div id="story"></div></dialog><script>const [title,kind,palette,brand,desc,data]=["毛孩子成就","pet","#f5f3ff #ded3ff #36205c #7042bd","爪印俱乐部","挑几件一起做过的小事，留住快乐的证据。","在家撒欢 睡成一个圈 霸占沙发 偷看镜子 钻进纸箱 做梦蹬腿 晒过暖阳 找到秘密基地 抱着玩具睡\n一起探险 追过落叶 见过大海 踩过雪地 闻过花香 认识新朋友 坐过车 看过日落 听过雨声\n亲密时刻 主动蹭蹭 一起跨年 拍过合照 守在门口等我 陪我加班 靠着我入睡 听懂自己的名字 收到生日礼物"]
+article{
+  position:relative;
+  overflow:hidden;
+  background:var(--paper);
+  border-radius:24px;
+  padding:42px 5%;
+  min-height:248px;
+  box-shadow:var(--shadow);
+}
+h1{
+  font-size:clamp(32px,4.8vw,58px);
+  margin:0 0 8px;
+  line-height:1.15;
+  letter-spacing:.05em;
+}
+article canvas{
+  position:absolute;
+  right:2%;
+  top:0;
+  width:42%;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+}
+article p{
+  max-width:55%;
+  margin:8px 0 14px;
+  font-size:16px;
+}
+#tag{
+  display:inline-flex;
+  align-items:center;
+  max-width:54%;
+  padding:6px 14px;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:700;
+  background:rgba(255,255,255,.55);
+  overflow-wrap:anywhere;
+}
+h2{margin:24px 0 10px;font-size:22px;line-height:1.35}
+
+button,input,textarea,select,.upload{
+  font:inherit;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  color:inherit;
+  background:var(--card);
+  padding:10px 16px;
+  max-width:100%;
+  transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease,transform .12s ease,color .16s ease;
+}
+button,.upload,select,input[type="date"],input[type="search"],input[type="text"],input:not([type]){
+  min-height:44px;
+}
+button,.upload{
+  cursor:pointer;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+button:hover:not(:disabled),.upload:hover{border-color:var(--a)}
+button:active:not(:disabled),.upload:active{transform:translateY(1px)}
+:focus-visible{
+  outline:3px solid var(--a);
+  outline-offset:2px;
+}
+.on,.primary{
+  background:var(--a);
+  color:#fff;
+  border-color:transparent;
+}
+.primary{
+  padding:12px 24px;
+  box-shadow:0 6px 18px rgba(0,0,0,.12);
+}
+button:disabled{
+  opacity:.46;
+  cursor:not-allowed;
+  transform:none;
+  box-shadow:none;
+}
+
+nav{margin:22px 0 14px;gap:8px}
+nav button{
+  border-radius:999px;
+  font-size:14px;
+  padding:10px 18px;
+}
+
+section{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+}
+section button{
+  justify-content:flex-start;
+  text-align:left;
+  gap:10px;
+  min-height:54px;
+  padding:11px 14px;
+}
+section button::before{
+  content:'';
+  width:21px;
+  height:21px;
+  border:1.5px solid rgba(120,120,130,.45);
+  border-radius:50%;
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:13px;
+  font-weight:800;
+  line-height:1;
+  transition:transform .16s ease,background-color .16s ease,border-color .16s ease;
+}
+section .on::before{
+  content:'✓';
+  background:#fff;
+  color:var(--a);
+  border-color:transparent;
+}
+
+footer{
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  z-index:20;
+  background:rgba(255,255,255,.94);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);
+  box-shadow:0 -6px 24px rgba(0,0,0,.06);
+  justify-content:space-between;
+  padding:12px max(4%,env(safe-area-inset-right),(100% - 1080px)/2) calc(12px + env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left),(100% - 1080px)/2);
+}
+#count{font-size:14px;line-height:1.4}
+
+textarea{
+  width:100%;
+  resize:vertical;
+  line-height:1.75;
+  min-height:108px;
+}
+#extra{margin-top:20px}
+#feature{margin-top:14px}
+#feature p{margin:6px 0}
+#more{margin-top:20px}
+
+.notice{
+  margin-top:14px;
+  padding:11px 15px;
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  border-left:4px solid var(--a);
+  background:rgba(255,255,255,.92);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  font-size:14px;
+  box-shadow:0 4px 14px rgba(0,0,0,.05);
+}
+.notice[hidden]{display:none}
+.notice .row{gap:8px}
+.notice button{
+  padding:8px 14px;
+  font-size:13px;
+}
+
+#pics{margin-top:14px}
+#pics button{
+  padding:6px 10px 6px 6px;
+  gap:8px;
+}
+#pics img{
+  width:72px;
+  height:60px;
+  object-fit:cover;
+  border-radius:8px;
+  display:block;
+}
+
+details{
+  margin-top:18px;
+  background:rgba(255,255,255,.8);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:10px 16px 14px;
+}
+summary{
+  cursor:pointer;
+  font-weight:700;
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  list-style:none;
+  gap:8px;
+}
+summary::-webkit-details-marker{display:none}
+summary::before{
+  content:'▸';
+  font-size:13px;
+  color:var(--a);
+  transition:transform .16s ease;
+}
+details[open] summary::before{transform:rotate(90deg)}
+
+#profile{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:4px;
+}
+#profile span{
+  flex:1;
+  min-width:108px;
+  font-size:13px;
+  font-weight:600;
+}
+#profile i{
+  display:block;
+  height:8px;
+  margin-top:7px;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--a) var(--score),rgba(0,0,0,.08) var(--score));
+}
+.mine-bar{
+  margin:10px 0;
+  align-items:center;
+}
+.mine-bar p{margin:0;font-weight:700}
+.mine-bar button{padding:8px 14px;font-size:13px}
+
+#steps{
+  display:flex;
+  gap:6px;
+  margin:16px 0 10px;
+}
+#steps button{
+  flex:1;
+  min-width:0;
+  padding:0;
+  font-variant-numeric:tabular-nums;
+}
+#steps [aria-current="true"]{
+  box-shadow:0 0 0 2px #fff,0 0 0 4px var(--a);
+}
+.meta-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+  font-size:13px;
+  opacity:.82;
+}
+progress{
+  width:100%;
+  height:8px;
+  margin-top:10px;
+  accent-color:var(--a);
+}
+
+#cue{
+  color:var(--a);
+  font-weight:600;
+}
+#days:empty{display:none}
+.note-item{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 0;
+  margin:0;
+  border-top:1px dashed var(--line);
+}
+.note-text{
+  flex:1;
+  overflow-wrap:anywhere;
+  line-height:1.75;
+}
+.note-item button{
+  flex:none;
+  padding:8px 14px;
+  font-size:13px;
+}
+
+dialog{
+  border:none;
+  border-radius:20px;
+  padding:0;
+  width:min(480px,94vw);
+  max-height:90dvh;
+  color:var(--ink);
+  background:var(--bg);
+  box-shadow:0 24px 64px rgba(10,14,28,.35);
+}
+dialog::backdrop{
+  background:rgba(16,20,34,.64);
+  backdrop-filter:blur(4px);
+}
+.dlg-body{padding:18px}
+dialog img{
+  width:100%;
+  display:block;
+  border-radius:12px;
+  margin-bottom:14px;
+  box-shadow:0 6px 20px rgba(0,0,0,.1);
+}
+.dlg-actions{justify-content:space-between}
+.dlg-actions button{flex:1}
+.dlg-status{
+  margin:10px 0 0;
+  font-size:13px;
+  color:var(--a);
+  font-weight:600;
+  min-height:0;
+}
+.dlg-status:empty{display:none}
+#story{
+  margin-top:14px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.85;
+  font-size:14px;
+}
+#story button{margin-top:10px}
+
+/* =========================================================
+   1. 吃货图鉴（food）：复古风味食谱笺质感
+   ========================================================= */
+body.food{
+  --radius:10px;
+  --line:rgba(139,58,28,.18);
+  background-color:#fff8eb;
+  background-image:
+    linear-gradient(rgba(189,55,29,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(189,55,29,.045) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+body.food header{
+  border-bottom:1.5px dashed rgba(189,55,29,.24);
+  margin-bottom:18px;
+}
+body.food article{
+  background:
+    radial-gradient(circle at 84% 28%,rgba(255,250,235,.48),transparent 42%),
+    linear-gradient(135deg,#ffe28a 0%,#ffdb79 58%,#f7ca62 100%);
+  border:1.5px solid rgba(189,55,29,.28);
+  border-radius:16px;
+  box-shadow:0 12px 28px rgba(65,36,22,.09),inset 0 0 0 6px rgba(255,248,235,.45);
+}
+body.food #tag{
+  background:rgba(255,248,235,.78);
+  border:1px dashed rgba(189,55,29,.42);
+  color:#9d2b15;
+}
+body.food #profile{
+  background:rgba(255,253,247,.9);
+  border:1px solid rgba(189,55,29,.2);
+  border-radius:14px;
+  padding:14px 16px;
+  box-shadow:0 4px 14px rgba(65,36,22,.04);
+}
+body.food #profile i{
+  height:9px;
+  background:linear-gradient(90deg,#d64b2a 0%,var(--a) var(--score),#f1e2c9 var(--score));
+}
+body.food section button{
+  background:#fffdf7;
+  border:1px solid rgba(120,62,32,.18);
+  box-shadow:0 2px 0 rgba(65,36,22,.06);
+}
+body.food section button.on{
+  background:linear-gradient(135deg,#c93e22,#a92d15);
+  border-color:transparent;
+  box-shadow:0 6px 14px rgba(189,55,29,.24),inset 0 0 0 2px rgba(255,248,235,.22);
+}
+body.food section button.on::before{
+  transform:rotate(-8deg) scale(1.06);
+  box-shadow:0 0 0 2px rgba(255,248,235,.55);
+}
+body.food details{
+  background:rgba(255,253,247,.9);
+  border:1px dashed rgba(189,55,29,.28);
+}
+body.food footer{
+  background:rgba(255,249,237,.95);
+  border-top:1px solid rgba(189,55,29,.2);
+}
+
+/* =========================================================
+   2. 年度总结（year）：静谧星夜信笺质感
+   ========================================================= */
+body.year{
+  --radius:14px;
+  --line:rgba(57,79,193,.16);
+  background:
+    radial-gradient(circle at 14% 6%,rgba(119,139,230,.14),transparent 36%),
+    radial-gradient(circle at 86% 18%,rgba(255,174,114,.12),transparent 32%),
+    linear-gradient(180deg,#eef2ff 0%,#e7edff 55%,#f3f6ff 100%);
+}
+body.year article{
+  color:#f2f5ff;
+  background:
+    radial-gradient(circle at 82% 24%,rgba(255,196,138,.2),transparent 42%),
+    linear-gradient(135deg,#182454 0%,#253678 58%,#314694 100%);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 18px 42px rgba(24,39,89,.22);
+}
+body.year article p{color:#d7e0ff}
+body.year #tag{
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.24);
+  color:#fff8e8;
+}
+body.year #steps{
+  background:rgba(37,54,120,.08);
+  border:1px solid rgba(37,54,120,.14);
+  border-radius:14px;
+  padding:6px;
+}
+body.year #steps button{
+  border-radius:10px;
+  background:rgba(255,255,255,.78);
+  border-color:rgba(37,54,120,.12);
+  font-size:14px;
+  position:relative;
+}
+body.year #steps button.on{
+  background:#2d429c;
+  color:#f7f9ff;
+}
+body.year #steps [aria-current="true"]{
+  border-color:var(--a);
+  box-shadow:0 0 0 2px #eef2ff,0 0 0 4px var(--a);
+}
+body.year #editor{
+  max-width:780px;
+  margin:16px auto 0;
+  background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%);
+  border:1px solid rgba(57,79,193,.18);
+  border-radius:20px;
+  padding:24px 28px 26px;
+  box-shadow:0 12px 32px rgba(24,39,89,.08);
+}
+body.year #editor h2{margin-top:0;color:#182759}
+body.year #editor textarea{
+  background-color:#fdfeff;
+  background-image:linear-gradient(transparent 31px,rgba(57,79,193,.1) 32px);
+  background-size:100% 32px;
+  line-height:32px;
+  padding:6px 14px;
+  min-height:132px;
+}
+body.year footer{
+  background:rgba(244,247,255,.94);
+  border-top:1px solid rgba(57,79,193,.16);
+}
+
+/* =========================================================
+   3. 毛孩子成就（pet）：温暖毛绒爪印纪念册
+   ========================================================= */
+body.pet{
+  --radius:18px;
+  --line:rgba(112,66,189,.16);
+  background:
+    radial-gradient(circle at 12% 10%,rgba(222,211,255,.55),transparent 36%),
+    radial-gradient(circle at 88% 12%,rgba(255,222,190,.42),transparent 34%),
+    #f6f3ff;
+}
+body.pet article{
+  border-radius:32px;
+  background:linear-gradient(135deg,#e9e0ff 0%,#ded3ff 56%,#f2e7ff 100%);
+  border:2px solid rgba(255,255,255,.88);
+  box-shadow:0 16px 36px rgba(112,66,189,.12);
+}
+body.pet #tag{
+  background:rgba(255,255,255,.78);
+  color:#5b31a3;
+  box-shadow:0 4px 12px rgba(112,66,189,.08);
+}
+body.pet #days{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-top:10px;
+  padding:7px 16px;
+  border-radius:999px;
+  background:linear-gradient(135deg,#fff9ee 0%,#f1e8ff 100%);
+  border:1.5px solid rgba(112,66,189,.28);
+  color:#5b31a3;
+  font-weight:700;
+  box-shadow:0 4px 12px rgba(112,66,189,.1);
+}
+body.pet #days::before{content:'🐾';font-size:14px}
+body.pet section button{
+  border-radius:999px;
+  background:#fffdff;
+  border:1.5px solid rgba(112,66,189,.15);
+  box-shadow:0 4px 12px rgba(112,66,189,.06);
+  padding:11px 16px;
+}
+body.pet section button.on{
+  background:linear-gradient(135deg,#7c4fd0,#6336b2);
+  box-shadow:0 8px 18px rgba(112,66,189,.24);
+}
+body.pet footer{
+  background:rgba(250,247,255,.94);
+  border-top:1px solid rgba(112,66,189,.15);
+}
+
+/* =========================================================
+   4. 家庭回忆录（book）：怀旧家庭相簿与棉纸手记
+   ========================================================= */
+body.book{
+  --radius:5px;
+  --line:rgba(33,62,54,.2);
+  background:radial-gradient(ellipse at top,#faf8f0 0%,#f2eee1 100%);
+}
+body.book h1,body.book h2,body.book summary{
+  font-family:var(--font-serif);
+}
+body.book article{
+  border-radius:6px;
+  background:linear-gradient(135deg,#dde8d7 0%,#cedfc5 100%);
+  border:1px solid rgba(33,62,54,.22);
+  box-shadow:0 10px 26px rgba(33,62,54,.08),inset 0 0 0 8px rgba(250,248,240,.58);
+}
+body.book #tag{
+  border-radius:4px;
+  background:rgba(250,248,240,.78);
+  border:1px solid rgba(33,62,54,.18);
+  font-family:var(--font-serif);
+}
+body.book nav button{
+  border-radius:4px;
+  background:#fcfbf5;
+}
+body.book #cue{
+  background:rgba(252,250,243,.84);
+  border-left:3px solid var(--a);
+  padding:9px 14px;
+  border-radius:0 5px 5px 0;
+  font-family:var(--font-serif);
+  color:#213e36;
+}
+body.book section button{
+  border-radius:5px;
+  background:#fcfbf5;
+  border-color:rgba(33,62,54,.18);
+}
+body.book section button::before{
+  border-radius:3px;
+}
+body.book details{
+  border-radius:6px;
+  background:#fcfaf2;
+  border:1px solid rgba(33,62,54,.2);
+  box-shadow:0 6px 18px rgba(33,62,54,.05);
+}
+body.book dialog{border-radius:8px}
+body.book footer{
+  background:rgba(247,245,236,.95);
+  border-top:1px solid rgba(33,62,54,.18);
+}
+
+@media(max-width:760px){
+  section{grid-template-columns:1fr 1fr;gap:8px}
+  section button{padding:10px 11px;font-size:14px;gap:7px;min-height:50px}
+  article{padding:24px 18px;min-height:178px}
+  article canvas{width:38%;right:0}
+  article p{font-size:13px;max-width:60%}
+  #tag{max-width:60%;font-size:13px;padding:5px 11px}
+  h1{font-size:28px}
+  header{padding:16px 0 12px}
+  nav button,.upload,button{font-size:13px;padding:10px 12px}
+  footer{gap:8px}
+  .primary{padding:11px 16px}
+  #count{max-width:52%;font-size:13px}
+  input,select{min-width:0}
+  .row{gap:8px}
+  h2{font-size:20px}
+  body.year #editor{padding:18px 16px 20px}
+  body.year #steps{gap:4px;padding:4px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+</style>
+<script src="../../support.js" defer></script>
+<script src="../../return.js" defer></script>
+</head>
+<body>
+<main>
+  <header><span id="brand"></span><small>离线使用 · 仅保存在本机</small></header>
+  <article>
+    <canvas width="900" height="500" aria-hidden="true"></canvas>
+    <h1>毛孩子成就</h1>
+    <p id="intro"></p>
+    <b id="tag"></b>
+  </article>
+  <div id="extra" class="row"></div>
+  <div id="toast" class="notice" role="status" aria-live="polite" hidden></div>
+  <div id="feature"></div>
+  <div id="editor"></div>
+  <div id="pics" class="row"></div>
+  <div id="more"></div>
+  <footer>
+    <b id="count" aria-live="polite"></b>
+    <button id="make" type="button" class="primary">生成我的海报</button>
+  </footer>
+</main>
+<dialog aria-label="海报预览">
+  <div class="dlg-body">
+    <img alt="海报预览">
+    <div class="row dlg-actions">
+      <button id="save" type="button" class="primary">保存 PNG</button>
+      <button id="back" type="button">返回编辑</button>
+    </div>
+    <p id="dlg-status" class="dlg-status" role="status" aria-live="polite"></p>
+    <div id="story"></div>
+  </div>
+</dialog>
+<script>const [title,kind,palette,brand,desc,data]=["毛孩子成就","pet","#f5f3ff #ded3ff #36205c #7042bd","爪印俱乐部","挑几件一起做过的小事，留住快乐的证据。","在家撒欢 睡成一个圈 霸占沙发 偷看镜子 钻进纸箱 做梦蹬腿 晒过暖阳 找到秘密基地 抱着玩具睡\n一起探险 追过落叶 见过大海 踩过雪地 闻过花香 认识新朋友 坐过车 看过日落 听过雨声\n亲密时刻 主动蹭蹭 一起跨年 拍过合照 守在门口等我 陪我加班 靠着我入睡 听懂自己的名字 收到生日礼物"]
 const $=(s       )    =>document.querySelector(s), el=(s       )=>$('#'+s)
 const [bg,paper,ink,a]=palette.split(' '), Y=kind==='year',F=kind==='food',P=kind==='pet',B=kind==='book'
 document.body.className=kind
@@ -14,8 +689,8 @@ Object.entries({bg,paper,ink,a}).forEach(([k,v])=>document.body.style.setPropert
 el('brand').textContent=brand
 el('intro').textContent=desc
 const c=$('canvas').getContext('2d')
-function oval(x,y,w,h,color,r=0){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,r,0,Math.PI*2);c.fill()}
-function shape(path,color,line=0){const p=new Path2D(path);c.fillStyle=c.strokeStyle=color;c.lineWidth=line;c.lineCap='round';line?c.stroke(p):c.fill(p)}
+function oval(x       ,y       ,w       ,h       ,color       ,r=0){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,r,0,Math.PI*2);c.fill()}
+function shape(path       ,color       ,line=0){const p=new Path2D(path);c.fillStyle=c.strokeStyle=color;c.lineWidth=line;c.lineCap='round';line?c.stroke(p):c.fill(p)}
 const white='#fff9e9',gold='#ffb638'
 if(F){
 oval(452,440,260,26,'#eaa743')
@@ -53,131 +728,455 @@ shape('M-210 -123 L124 -206',ink,8);oval(124,-206,12,12,ink)
 let state={date:'',years:{}                           ,name:'',items:[]            ,answers:Array(8).fill(''),notes:[]            ,year:2026}
 try{Object.assign(state,JSON.parse(localStorage.getItem(kind+'-v1')||'{}'))}catch{}
 if(Y&&state.years[state.year])state.answers=state.years[state.year]
-let tab=0,query='',photos      =[],step=0
-const groups=data.split('\n').map(s=>s.split(' ')),qs=data.split('|'),all=groups.flatMap(g=>g.slice(1))
-const btn=(label,fn,active=false)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=active?'on':'';return b}
-const add=(id,html)=>el(id).insertAdjacentHTML('beforeend',html)
-if(Y){add('extra','<select id="yr">'+[2026,2025,2024,2023].map(y=>'<option>'+y+'</option>').join('')+'</select>');el('yr').value=state.year;el('yr').onchange=e=>{state.years[state.year]=state.answers
-state.year=+e.target.value
-state.answers=state.years[state.year]||Array(8).fill('')
-step=Math.max(0,state.answers.findIndex(x=>!x.trim()))
-photos=[];showPics();draw()};el('make').textContent='生成年度报告'}
-else if(!F){add('extra','<input id="nick" maxlength="12" placeholder="'+(P?'毛孩子的名字':'家庭名，如「外婆家」')+'">');el('nick').value=state.name;el('nick').oninput=e=>{state.name=e.target.value;sync()}}
-else{add('extra','<input type="search" id="find" placeholder="搜索 100 道美食">');el('find').oninput=e=>{query=e.target.value.trim();draw()}}
-if(Y||P){
-add('extra','<label class="upload">＋ 添加照片（最多 '+(P?1:3)+' 张）<input hidden type=file accept="image/*" id="photo" '+(P?'':'multiple')+'></label><small>照片仅本次使用</small>')
-el('photo').onchange=async e=>{const files=Array.from(e.target.files)          ;e.target.value=''
-for(const f of files.slice(0,P?1:3-photos.length)){let im=new Image();im.src=URL.createObjectURL(f);try{await im.decode();if(P)photos=[];photos.push(im)}catch{alert('无法读取照片，请使用 JPG 或 PNG。')}finally{URL.revokeObjectURL(im.src)}}showPics()}
+let tab=0,query='',photos                   =[],step=0,toastTimer    =0,lastFocus                 =null
+const groups=data.split('\n').map((s       )=>s.split(' ')),qs=data.split('|'),all=groups.flatMap((g         )=>g.slice(1))
+const btn=(label       ,fn         ,active=false)=>{let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;b.className=active?'on':'';return b}
+const add=(id       ,html       )=>el(id).insertAdjacentHTML('beforeend',html)
+
+function clearNotice(){
+  clearTimeout(toastTimer)
+  const box=el('toast')
+  box.hidden=true
+  box.replaceChildren()
 }
-function showPics(){el('pics').replaceChildren();photos.forEach((im,i)=>{let b=btn(' ×',()=>{photos.splice(i,1);showPics()});b.prepend(im);el('pics').append(b)})}
+function notice(msg       ,actions                                                   =[],autoHideMs=5000){
+  clearTimeout(toastTimer)
+  const box=el('toast')
+  box.replaceChildren()
+  const span=document.createElement('span')
+  span.textContent=msg
+  box.append(span)
+  if(actions.length){
+    const row=document.createElement('div')
+    row.className='row'
+    actions.forEach(act=>row.append(btn(act.label,()=>{clearNotice();act.fn()},!!act.primary)))
+    box.append(row)
+  }
+  box.hidden=false
+  if(!actions.length&&autoHideMs>0)toastTimer=setTimeout(clearNotice,autoHideMs)
+}
+
+async function loadPhoto(file     )                          {
+  const url=URL.createObjectURL(file)
+  const im=new Image()
+  im.src=url
+  try{
+    await im.decode()
+    const maxSide=1600
+    const w=im.naturalWidth||im.width
+    const h=im.naturalHeight||im.height
+    const scale=Math.min(1,maxSide/Math.max(w,h))
+    const cv=document.createElement('canvas')
+    cv.width=Math.max(1,Math.round(w*scale))
+    cv.height=Math.max(1,Math.round(h*scale))
+    cv.getContext('2d') .drawImage(im,0,0,cv.width,cv.height)
+    const out=new Image()
+    out.src=cv.toDataURL('image/jpeg',0.88)
+    await out.decode()
+    return out
+  }finally{
+    URL.revokeObjectURL(url)
+  }
+}
+
+if(Y){
+  add('extra','<select id="yr" aria-label="选择年份">'+[2026,2025,2024,2023].map(y=>'<option>'+y+'</option>').join('')+'</select>')
+  el('yr').value=state.year
+  el('yr').onchange=(e    )=>{
+    const hadPhotos=photos.length>0
+    state.years[state.year]=state.answers
+    state.year=+e.target.value
+    state.answers=state.years[state.year]||Array(8).fill('')
+    step=Math.max(0,state.answers.findIndex((x       )=>!x.trim()))
+    photos=[]
+    showPics()
+    draw()
+    if(hadPhotos)notice('已切换至 '+state.year+' 年，临时照片已清空。')
+  }
+  el('make').textContent='生成年度报告'
+}else if(!F){
+  add('extra','<input id="nick" maxlength="12" placeholder="'+(P?'毛孩子的名字':'家庭名，如「外婆家」')+'">')
+  el('nick').value=state.name
+  el('nick').oninput=(e    )=>{state.name=e.target.value;sync()}
+}else{
+  add('extra','<input type="search" id="find" placeholder="搜索 100 道美食">')
+  el('find').oninput=(e    )=>{query=e.target.value.trim();draw()}
+}
+
+if(Y||P){
+  add('extra','<label class="upload">＋ 添加照片（最多 '+(P?1:3)+' 张）<input hidden type=file accept="image/*" id="photo" '+(P?'':'multiple')+'></label><small>照片仅本次使用</small>')
+  el('photo').onchange=async (e    )=>{
+    const files=Array.from(e.target.files||[])          
+    e.target.value=''
+    if(!files.length)return
+    for(const f of files.slice(0,P?1:3-photos.length)){
+      try{
+        const im=await loadPhoto(f)
+        if(P)photos=[]
+        photos.push(im)
+      }catch{
+        notice('无法读取照片，请使用 JPG 或 PNG 格式图片。')
+      }
+    }
+    showPics()
+  }
+}
+
+function showPics(){
+  el('pics').replaceChildren()
+  photos.forEach((im,i)=>{
+    im.alt='已添加的照片 '+(i+1)
+    let b=btn('×',()=>{photos.splice(i,1);showPics()})
+    b.setAttribute('aria-label','移除这张照片')
+    b.title='移除这张照片'
+    b.prepend(im)
+    el('pics').append(b)
+  })
+}
+
 function rank(){
-if(Y)return state.year+' 年 · '+state.answers.filter(x=>x.trim()).length+' / 8'
-if(!F)return (state.name.trim()||(P?'我家毛孩子':'我们家'))+' · '+state.items.length+(P?' 个快乐瞬间':' 段年代记忆')
-if(!state.items.length)return '今天，从哪一道开始？'
-let nums=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length)
-return state.items.length===100?'百味大满贯':Math.min(...nums)>=5?'五味全能王':['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家'][nums.indexOf(Math.max(...nums))]
+  if(Y)return state.year+' 年 · '+state.answers.filter((x       )=>x.trim()).length+' / 8'
+  if(!F)return (state.name.trim()||(P?'我家毛孩子':'我们家'))+' · '+state.items.length+(P?' 个快乐瞬间':' 段年代记忆')
+  if(!state.items.length)return '今天，从哪一道开始？'
+  let nums=groups.map((g         )=>g.slice(1).filter((x       )=>state.items.includes(x)).length)
+  return state.items.length===100?'百味大满贯':Math.min(...nums)>=5?'五味全能王':['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家'][nums.indexOf(Math.max(...nums))]
 }
 
 const hints=['如果今年是一部电影，你会给它取什么名字？','想想那天的天气、地点，或一个声音。','可以是一位朋友，也可以是过去的自己。','第一次独自去的地方，或第一次学会的菜。','可以只写一件小插曲，或写「留给自己」。','哪件事让你在回家的路上笑了？','哪怕只是学会按时吃饭，也值得写下来。','给明年的自己留一个能在周末实现的小约定。']
 const prompts=['那时家里谁最常用它？你还记得什么声音？','放学后通常和谁一起玩？在哪条街？','第一次把新物件带回家，是谁挑的？','有没有一次等电话或等信的经历？','当时最想拍给谁看的画面是什么？']
 const feature=el('feature')
-if(F){
- feature.innerHTML='<div id="profile"></div><details><summary>和朋友比口味</summary><p>把五组数量发给朋友，按相同顺序输入朋友的数字。只比较数量，不代表吃过相同的菜。</p><p id="mine"></p><input id="peer" placeholder="例如 12-8-3-9-6" maxlength="20"><p id="match" aria-live="polite"></p></details>'
- el('peer').oninput=compare
-}
-function compare(){
- const scores=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length)
- el('profile').replaceChildren()
- scores.forEach((n,i)=>{let bar=document.createElement('span');bar.textContent=groups[i][0]+' '+n;let line=document.createElement('i');line.style.setProperty('--score',n*5+'%');bar.append(line);el('profile').append(bar)})
- el('mine').textContent='我的口味码　'+scores.join('-')
- const v=el('peer').value.trim(),other=v.split('-').map(Number)
- el('match').textContent=!v?'':!/^([0-9]{1,2}-){4}[0-9]{1,2}$/.test(v)||other.some(n=>n>20)?'请输入五个 0 到 20 的整数，用短横线分隔。':scores.map((n,i)=>groups[i][0]+' '+(n===other[i]?'一样多':(n>other[i]?'多':'少')+Math.abs(n-other[i])+' 道')).join(' · ')
-}
-if(P){
- feature.innerHTML='<label>相遇纪念日（选填） <input type="date" id="date"></label><p id="days"></p>'
- const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
- el('date').max=new Date(end).toISOString().slice(0,10);el('date').value=state.date
- el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
-}
-if(Y)feature.innerHTML='<div id="steps"></div><small>各年份单独保存，切换年份会移除临时照片。</small>'
-if(B)feature.innerHTML='<p id="cue"></p>'
-function sync(){
- if(F)compare()
- if(P)el('days').textContent=state.date?'相伴第 '+(1+(Date.parse(el('date').max)-Date.parse(state.date))/86400000)+' 天':''
- if(B)el('cue').textContent=groups[tab][0]+' · '+prompts[tab]
- if(Y){
- state.years[state.year]=state.answers
- el('steps').replaceChildren()
- qs.forEach((q,i)=>{let b=btn(String(i+1),()=>{step=i;draw()},!!state.answers[i].trim());b.title=q;b.setAttribute('aria-current',String(i===step));el('steps').append(b)})
- }
 
-try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('header small').textContent='当前无法保存进度'}
-el('tag').textContent=rank()
-let n=state.items.length,j=state.answers.filter(x=>x.trim()).length
-el('count').textContent=F?'已吃过 '+n+' / 100 道':Y?'已回答 '+j+' / 8 题':rank()
-el('make').disabled=Y?j<8:!n
+if(F){
+  feature.innerHTML='<div id="profile"></div><details><summary>和朋友比口味</summary><p>把五组数量发给朋友，按相同顺序输入朋友的数字。只比较数量，不代表吃过相同的菜。</p><div class="row mine-bar"><p id="mine"></p><button type="button" id="copy-code">复制口味码</button></div><input id="peer" placeholder="例如 12-8-3-9-6" maxlength="20"><p id="match" aria-live="polite"></p></details>'
+  el('peer').oninput=compare
+  el('copy-code').onclick=async ()=>{
+    const scores=groups.map((g         )=>g.slice(1).filter((x       )=>state.items.includes(x)).length)
+    const code=scores.join('-')
+    let ok=false
+    try{
+      if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(code);ok=true}
+    }catch{}
+    if(!ok){
+      const ta=document.createElement('textarea')
+      ta.value=code;ta.style.position='fixed';ta.style.opacity='0'
+      document.body.appendChild(ta);ta.select()
+      try{ok=document.execCommand('copy')}catch{}
+      ta.remove()
+    }
+    const cb=el('copy-code')
+    cb.textContent=ok?'已复制 ✓':'请手动复制'
+    notice(ok?'已复制口味码：'+code:'当前环境不支持自动复制，请手动复制口味码：'+code)
+    setTimeout(()=>{cb.textContent='复制口味码'},2000)
+  }
 }
+
+function compare(){
+  const scores=groups.map((g         )=>g.slice(1).filter((x       )=>state.items.includes(x)).length)
+  el('profile').replaceChildren()
+  scores.forEach((n       ,i       )=>{
+    let bar=document.createElement('span')
+    bar.textContent=groups[i][0]+' '+n
+    let line=document.createElement('i')
+    line.style.setProperty('--score',n*5+'%')
+    bar.append(line)
+    el('profile').append(bar)
+  })
+  el('mine').textContent='我的口味码　'+scores.join('-')
+  const v=el('peer').value.trim(),other=v.split('-').map(Number)
+  el('match').textContent=!v?'':!/^([0-9]{1,2}-){4}[0-9]{1,2}$/.test(v)||other.some((n       )=>n>20)?'请输入五个 0 到 20 的整数，用短横线分隔。':scores.map((n       ,i       )=>groups[i][0]+' '+(n===other[i]?'一样多':(n>other[i]?'多':'少')+Math.abs(n-other[i])+' 道')).join(' · ')
+}
+
+if(P){
+  feature.innerHTML='<label>相遇纪念日（选填） <input type="date" id="date"></label><p id="days" aria-live="polite"></p>'
+  const today=new Date(),end=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
+  el('date').max=new Date(end).toISOString().slice(0,10)
+  el('date').value=state.date
+  el('date').oninput=()=>{state.date=el('date').validity.valid?el('date').value:'';sync()}
+}
+
+let stepBtns                    =[]
+if(Y){
+  feature.innerHTML='<div id="steps"></div><small>各年份单独保存，切换年份会移除临时照片。</small>'
+  const stepsEl=el('steps')
+  qs.forEach((q       ,i       )=>{
+    const b=btn(String(i+1),()=>{step=i;draw()},false)
+    b.title=q
+    stepsEl.append(b)
+    stepBtns.push(b)
+  })
+}
+
+if(B)feature.innerHTML='<p id="cue"></p>'
+
+function sync(){
+  if(F)compare()
+  if(P){
+    const daysEl=el('days')
+    if(state.date){
+      const diff=(Date.parse(el('date').max)-Date.parse(state.date))/86400000
+      const days=Number.isFinite(diff)?Math.max(1,Math.round(1+diff)):1
+      daysEl.textContent='相伴第 '+days+' 天'
+    }else{
+      daysEl.textContent=''
+    }
+  }
+  if(B)el('cue').textContent=groups[tab][0]+' · '+prompts[tab]
+  if(Y){
+    state.years[state.year]=state.answers
+    stepBtns.forEach((b,i)=>{
+      b.classList.toggle('on',!!state.answers[i].trim())
+      b.setAttribute('aria-current',String(i===step))
+    })
+  }
+  try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('header small').textContent='当前无法保存进度'}
+  el('tag').textContent=rank()
+  let n=state.items.length,j=state.answers.filter((x       )=>x.trim()).length
+  el('count').textContent=F?'已吃过 '+n+' / 100 道':Y?'已回答 '+j+' / 8 题':rank()
+  el('make').disabled=Y?j<8:!n
+}
+
 function draw(){
-const box=el('editor');box.replaceChildren()
-if(Y){
-box.innerHTML='<h2>第 '+(step+1)+' 题　'+qs[step]+'</h2><p>'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写几个字也可以，最多 60 字"></textarea><nav></nav><progress max="8"></progress>'
-let t=$('textarea');t.value=state.answers[step];t.oninput=()=>{state.answers[step]=t.value;sync();meter()}
-function meter(){$('progress').value=state.answers.filter(x=>x.trim()).length}
-meter();let prev=btn('上一题',()=>{step--;draw()});prev.disabled=!step
-$('nav').append(prev,btn(step===7?'检查回答':'下一题',()=>{if(step<7)step++;else{let idx=state.answers.findIndex(x=>!x.trim());if(idx<0)return report();step=idx}draw();$('textarea').focus()},true))
-}else{
-box.innerHTML='<nav></nav><div class="row" id="tools"></div><section style="margin-top:14px"></section>'
-const items=query?all.filter(x=>x.includes(query)):groups[tab].slice(1)
-groups.forEach((g,i)=>$('nav').append(btn(g[0],()=>{tab=i;query='';if(F)el('find').value='';draw()},!query&&i===tab)))
-let full=items.every(x=>state.items.includes(x))
-if(!items.length)el('tools').textContent='没找到这道菜，换个关键词试试。'
-else el('tools').append(btn(full?'取消本组选择':'全选这'+items.length+'项',()=>{state.items=full?state.items.filter(x=>!items.includes(x)):[...new Set([...state.items,...items])];draw()}))
-for(let x of items){let on=state.items.includes(x),b=btn(x,()=>{state.items=on?state.items.filter(v=>v!==x):[...state.items,x];draw()},on);b.setAttribute('aria-pressed',String(on));$('section').append(b)}
+  const box=el('editor')
+  box.replaceChildren()
+  if(Y){
+    box.innerHTML='<h2>第 '+(step+1)+' 题　'+qs[step]+'</h2><p>'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写几个字也可以，最多 60 字"></textarea><div class="meta-row"><span>字数</span><span id="char-count" aria-live="polite">0 / 60</span></div><nav></nav><progress max="8"></progress>'
+    let t=$('textarea')
+    t.value=state.answers[step]
+    const updateMeter=()=>{
+      $('progress').value=state.answers.filter((x       )=>x.trim()).length
+      el('char-count').textContent=t.value.length+' / 60'
+    }
+    t.oninput=()=>{state.answers[step]=t.value;sync();updateMeter()}
+    updateMeter()
+    let prev=btn('上一题',()=>{step--;draw()})
+    prev.disabled=!step
+    $('nav').append(prev,btn(step===7?'检查回答':'下一题',()=>{
+      if(step<7)step++
+      else{
+        let idx=state.answers.findIndex((x       )=>!x.trim())
+        if(idx<0)return report()
+        step=idx
+      }
+      draw()
+      $('textarea').focus()
+    },true))
+  }else{
+    box.innerHTML='<nav></nav><div class="row" id="tools"></div><section style="margin-top:14px"></section>'
+    const items         =query?all.filter((x       )=>x.includes(query)):groups[tab].slice(1)
+    groups.forEach((g         ,i       )=>$('nav').append(btn(g[0],()=>{tab=i;query='';if(F)el('find').value='';draw()},!query&&i===tab)))
+    const itemBtns                                      =[]
+    let toggleBtn                       =null
+    const refreshGroupToggle=()=>{
+      if(!toggleBtn)return
+      const full=items.every(x=>state.items.includes(x))
+      toggleBtn.textContent=full?'取消本组选择':'全选这'+items.length+'项'
+    }
+    if(!items.length){
+      el('tools').textContent='没找到这道菜，换个关键词试试。'
+    }else{
+      toggleBtn=btn('',()=>{
+        const full=items.every(x=>state.items.includes(x))
+        state.items=full?state.items.filter(x=>!items.includes(x)):[...new Set([...state.items,...items])]
+        itemBtns.forEach(({x,b})=>{
+          const on=state.items.includes(x)
+          b.classList.toggle('on',on)
+          b.setAttribute('aria-pressed',String(on))
+        })
+        refreshGroupToggle()
+        sync()
+      })
+      refreshGroupToggle()
+      el('tools').append(toggleBtn)
+    }
+    for(let x of items){
+      let on=state.items.includes(x)
+      let b=btn(x,()=>{
+        const nextOn=!state.items.includes(x)
+        state.items=nextOn?[...state.items,x]:state.items.filter(v=>v!==x)
+        b.classList.toggle('on',nextOn)
+        b.setAttribute('aria-pressed',String(nextOn))
+        refreshGroupToggle()
+        sync()
+      },on)
+      b.setAttribute('aria-pressed',String(on))
+      itemBtns.push({x,b})
+      $('section').append(b)
+    }
+  }
+  sync()
 }
-sync()
+
+function download(url       ,name       ){
+  let link=document.createElement('a')
+  link.download=name
+  link.href=url
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
 }
-function download(url,name){let link=document.createElement('a');link.download=name;link.href=url;link.click()}
-function file(name,text){download('data:text/plain;charset=utf-8,'+encodeURIComponent(text),name)}
+function file(name       ,text       ){download('data:text/plain;charset=utf-8,'+encodeURIComponent(text),name)}
+
 if(B){
-add('more','<details open><summary>一家人接着写</summary><p>选好年代记忆，写下故事并添加。把接力文件发给家人，家人用同一页面导入、补写，再发回合并。文件包含家庭名、选择和故事，请私下传递。</p><input id="author" maxlength="12" placeholder="讲述人"><textarea id="note" rows="3" maxlength="500" placeholder="那时候，家里第一台电视……"></textarea><div class="row"><button id="put">添加故事</button><button id="send">导出接力文件</button><label class="upload">合并文件<input hidden type=file id="read" accept=".json"></label></div><div id="notes"></div></details>')
-function notes(){el('notes').replaceChildren();state.notes.forEach((x,i)=>{let p=document.createElement('p');p.textContent=x+'　';p.style.overflowWrap='anywhere';p.append(btn('移除',()=>{if(confirm('移除这段故事？')){state.notes.splice(i,1);notes()}}));el('notes').append(p)});sync()}
-el('put').onclick=()=>{if(!el('note').value.trim())return alert('请先写一段故事');state.notes=[...new Set([...state.notes,(el('author').value.trim()||'家人')+'说：'+el('note').value.trim()])];el('note').value='';notes()}
-el('send').onclick=()=>file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes}))
-el('read').onchange=async e=>{try{let obj=JSON.parse(await e.target.files[0].text());if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every(x=>all.includes(x))||!obj.notes.every(x=>typeof x==='string'&&x.length<=520))throw Error()
-if(state.name&&obj.name&&state.name!==obj.name&&!confirm('家庭名不同，仍要合并吗？'))return
-state.name ||= obj.name.slice(0,12);el('nick').value=state.name;state.items=[...new Set([...state.items,...obj.items])];state.notes=[...new Set([...state.notes,...obj.notes])];notes();draw();alert('合并完成，重复内容已去除')}catch{alert('无法识别接力文件')}finally{e.target.value=''}}
-notes()
+  add('more','<details open><summary>一家人接着写</summary><p>选好年代记忆，写下故事并添加。把接力文件发给家人，家人用同一页面导入、补写，再发回合并。文件包含家庭名、选择和故事，请私下传递。</p><input id="author" maxlength="12" placeholder="讲述人"><textarea id="note" rows="3" maxlength="500" placeholder="那时候，家里第一台电视……"></textarea><div class="row"><button type="button" id="put">添加故事</button><button type="button" id="send">导出接力文件</button><label class="upload">合并文件<input hidden type=file id="read" accept=".json"></label></div><div id="notes"></div></details>')
+  function applyMerge(obj                                            ){
+    state.name ||= obj.name.slice(0,12)
+    el('nick').value=state.name
+    state.items=[...new Set([...state.items,...obj.items])]
+    state.notes=[...new Set([...state.notes,...obj.notes])]
+    notes()
+    draw()
+    notice('合并完成，重复内容已去除。')
+  }
+  function notes(){
+    el('notes').replaceChildren()
+    state.notes.forEach((x       ,i       )=>{
+      let row=document.createElement('div')
+      row.className='note-item'
+      let span=document.createElement('span')
+      span.className='note-text'
+      span.textContent=x
+      let rm=btn('移除',()=>{
+        const removed=state.notes.splice(i,1)[0]
+        notes()
+        notice('已移除这段故事。',[{
+          label:'撤销',
+          primary:true,
+          fn:()=>{state.notes.splice(Math.min(i,state.notes.length),0,removed);notes()}
+        }],8000)
+      })
+      row.append(span,rm)
+      el('notes').append(row)
+    })
+    sync()
+  }
+  el('put').onclick=()=>{
+    if(!el('note').value.trim()){
+      notice('请先写一段故事再添加。')
+      el('note').focus()
+      return
+    }
+    state.notes=[...new Set([...state.notes,(el('author').value.trim()||'家人')+'说：'+el('note').value.trim()])]
+    el('note').value=''
+    notes()
+    notice('已添加到家庭故事。')
+  }
+  el('send').onclick=()=>{
+    file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes}))
+    notice('已导出「家庭接力.json」，可私下发给家人继续接力。')
+  }
+  el('read').onchange=async (e    )=>{
+    const f=e.target.files?.[0]
+    if(!f)return
+    try{
+      let obj=JSON.parse(await f.text())
+      if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every((x    )=>all.includes(x))||!obj.notes.every((x    )=>typeof x==='string'&&x.length<=520))throw Error()
+      if(state.name&&obj.name&&state.name!==obj.name){
+        notice('导入文件的家庭名是「'+obj.name+'」，与当前「'+state.name+'」不同，是否仍要合并？',[
+          {label:'确认合并',primary:true,fn:()=>applyMerge(obj)},
+          {label:'取消',fn:()=>notice('已取消合并。')}
+        ],0)
+        return
+      }
+      applyMerge(obj)
+    }catch{
+      notice('无法识别接力文件，请确认选择的是本页导出的 JSON 文件。')
+    }finally{
+      e.target.value=''
+    }
+  }
+  notes()
 }
+
 draw()
+
+const dlg                  =$('dialog')
+dlg.addEventListener('click',(e           )=>{if(e.target===dlg)dlg.close()})
+dlg.addEventListener('close',()=>{lastFocus?.focus?.();lastFocus=null})
+
 function report(){
-let out=document.createElement('canvas');out.width=1080;out.height=1440
-let g=out.getContext('2d') ,story=el('story');story.replaceChildren()
-g.fillStyle=bg;g.fillRect(0,0,1080,1440);g.fillStyle=paper;g.fillRect(34,34,1012,520)
-function write(t,x,y,size,color=ink,w=940){g.fillStyle=color;g.font='bold '+size+'px Microsoft Yahei,sans-serif';g.fillText(t,x,y,w)}
-write(Y?state.year+' · '+title:title,85,145,70,Y?'white':ink)
-write(rank(),85,245,48,Y?'white':ink,890)
-g.drawImage($('canvas'),490,251,520,290)
-write(F?state.items.length+' / 100':brand,85,430,F?80:44,Y?'white':ink,409)
-if(P&&state.date)write(el('days').textContent,85,500,34,a,400)
-if(F)write(el('mine').textContent,85,502,29,a,405)
-let pos=630
-if(photos.length){
-let w=940/photos.length
-photos.forEach((im,i)=>{let ratio=Math.max((w-10)/im.width,300/im.height),sw=(w-10)/ratio,sh=300/ratio;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,70+w*i,pos-35,w-10,300)})
-pos+=330
+  lastFocus=document.activeElement                    
+  let out=document.createElement('canvas');out.width=1080;out.height=1440
+  let g=out.getContext('2d') ,story=el('story')
+  story.replaceChildren()
+  el('dlg-status').textContent=''
+  g.fillStyle=bg;g.fillRect(0,0,1080,1440)
+  g.fillStyle=paper;g.fillRect(34,34,1012,520)
+  function write(t       ,x       ,y       ,size       ,color=ink,w=940){
+    g.fillStyle=color
+    g.font='bold '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
+    g.fillText(t,x,y,w)
+  }
+  function wrapLines(text       ,size       ,maxWidth       ,maxLines=2){
+    g.font='bold '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
+    const chars=[...text.replace(/\s+/g,' ').trim()]
+    if(!chars.length)return ['']
+    const lines         =[]
+    let idx=0
+    for(let lineNo=0;lineNo<maxLines&&idx<chars.length;lineNo++){
+      let line=''
+      const isLast=lineNo===maxLines-1
+      while(idx<chars.length){
+        const next=line+chars[idx]
+        if(g.measureText(next).width<=maxWidth){line=next;idx++}
+        else{if(!line){line=chars[idx];idx++}break}
+      }
+      if(isLast&&idx<chars.length){
+        while(line.length>1&&g.measureText(line+'…').width>maxWidth)line=line.slice(0,-1)
+        line+='…'
+      }
+      lines.push(line)
+    }
+    return lines
+  }
+  write(Y?state.year+' · '+title:title,85,145,70,Y?'white':ink)
+  write(rank(),85,245,48,Y?'white':ink,890)
+  g.drawImage($('canvas'),490,251,520,290)
+  write(F?state.items.length+' / 100':brand,85,430,F?80:44,Y?'white':ink,409)
+  if(P&&state.date)write(el('days').textContent,85,500,34,a,400)
+  if(F)write(el('mine').textContent,85,502,29,a,405)
+  let pos=630
+  if(photos.length){
+    let w=940/photos.length
+    photos.forEach((im,i)=>{
+      let ratio=Math.max((w-10)/im.width,300/im.height),sw=(w-10)/ratio,sh=300/ratio
+      g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,70+w*i,pos-35,w-10,300)
+    })
+    pos+=330
+  }
+  const showSaveHint=()=>{el('dlg-status').textContent='已请求保存；若未自动下载请长按上方预览图保存'}
+  if(Y){
+    let r=state.answers.map((x       )=>x.trim())
+    let body=state.year+'，我用「'+r[0]+'」记住这一年。\n\n最想重温的瞬间，是「'+r[1]+'」。说到这一年给我力量的人，我写下了「'+r[2]+'」。\n\n我的第一次尝试是「'+r[3]+'」。回望最难熬的那一关，我记得「'+r[4]+'」。那些小小的快乐也值得留下，比如「'+r[5]+'」。\n\n我想谢谢自己，'+r[6]+'。\n\n留给明年的话\n'+r[7]
+    story.textContent=body+'\n'
+    story.append(btn('保存文字报告',()=>{file(state.year+'年度总结.txt',body);showSaveHint()}))
+    const hasPhoto=photos.length>0
+    const labelSize=hasPhoto?24:30
+    const bodySize=hasPhoto?30:38
+    const lineH=hasPhoto?36:48
+    const blockGap=hasPhoto?110:176
+    const labels=['年度关键词','最想重温','小小的快乐','留给明年']
+    ;[0,1,5,7].forEach((idx,k)=>{
+      write(labels[k],75,pos,labelSize,a)
+      const lines=wrapLines(r[idx],bodySize,930,2)
+      lines.forEach((ln,li)=>write(ln,75,pos+(hasPhoto?36:48)+li*lineH,bodySize,ink,930))
+      pos+=blockGap
+    })
+  }else{
+    if(B&&state.notes.length){
+      story.textContent=state.notes.join('\n\n')+'\n'
+      story.append(btn('保存家庭故事',()=>{file('家庭故事.txt',rank()+'\n'+state.items.join('、')+'\n\n'+state.notes.join('\n\n'));showSaveHint()}))
+    }
+    let cols=F?5:3,rows=Math.ceil(state.items.length/cols),gap=Math.min(105,(1350-pos)/Math.max(1,rows-1))
+    all.filter((x       )=>state.items.includes(x)).forEach((x       ,i       )=>write('• '+x,70+i%cols*950/cols,pos+Math.floor(i/cols)*gap,F?26:34,i%cols===0?a:ink,950/cols-12))
+  }
+  $('dialog img').src=out.toDataURL()
+  el('save').onclick=()=>{download($('dialog img').src,title+'.png');showSaveHint()}
+  dlg.showModal()
+  dlg.scrollTop=0
 }
-if(Y){
-let r=state.answers.map(x=>x.trim()),body=state.year+'，我用「'+r[0]+'」记住这一年。\n\n最想重温的瞬间，是「'+r[1]+'」。说到这一年给我力量的人，我写下了「'+r[2]+'」。\n\n我的第一次尝试是「'+r[3]+'」。回望最难熬的那一关，我记得「'+r[4]+'」。那些小小的快乐也值得留下，比如「'+r[5]+'」。\n\n我想谢谢自己，'+r[6]+'。\n\n留给明年的话\n'+r[7]
-story.textContent=body+'\n';story.append(btn('保存文字报告',()=>file(state.year+'年度总结.txt',body)))
-for(let i of [0,1,5,7]){write(['年度关键词','最想重温','小小的快乐','留给明年'][[0,1,5,7].indexOf(i)],75,pos,32,a);write(r[i].replace(/\s+/g,' ').slice(0,20)+(r[i].length>20?'…':''),75,pos+54,43);pos+=photos.length?105:175}
-}else{
-if(B&&state.notes.length){story.textContent=state.notes.join('\n\n')+'\n';story.append(btn('保存家庭故事',()=>file('家庭故事.txt',rank()+'\n'+state.items.join('、')+'\n\n'+state.notes.join('\n\n'))))}
-let cols=F?5:3,rows=Math.ceil(state.items.length/cols),gap=Math.min(105,(1350-pos)/Math.max(1,rows-1))
-all.filter(x=>state.items.includes(x)).forEach((x,i)=>write('• '+x,70+i%cols*950/cols,pos+Math.floor(i/cols)*gap,F?26:34,i%cols===0?a:ink,950/cols-12))
-}
-$('dialog img').src=out.toDataURL()
-el('save').onclick=()=>download($('dialog img').src,title+'.png')
-$('dialog').showModal();$('dialog').scrollTop=0
-}
-el('make').onclick=report;el('back').onclick=()=>$('dialog').close()
-</script></body></html>
+
+el('make').onclick=report
+el('back').onclick=()=>dlg.close()
+</script>
+</body>
+</html>

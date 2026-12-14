@@ -28,63 +28,75 @@ const init=(selector,label,small,palette,load)=>{
  const [ink,muted,paper,accent,light,border,cta]=palette;
  shadow.innerHTML=`<style>
  *{box-sizing:border-box}
- :host{font:14px/1.5 "Microsoft YaHei",sans-serif;color:${ink}}
- button,select{cursor:pointer;color:inherit;font:inherit;min-height:42px}
- button{padding:0 10px;border:0;background:transparent}
- button:disabled{cursor:default;opacity:.45}
- button:focus-visible,select:focus-visible{outline:2px solid ${accent};outline-offset:2px}
- .entry{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;width:100%;text-align:left;background:${light};color:${ink};border:1px solid ${border};border-radius:8px;margin:14px 0 8px}
- .entry b{font-size:15px;color:${accent};font-weight:600}
- .entry em{display:block;font-size:12px;line-height:1.6;color:${muted};font-style:normal;margin-top:4px}
- .entry>span+span{font:24px Georgia;color:${accent}}
- dialog{position:fixed;inset:0;margin:auto;width:min(875px,calc(100vw - 24px));max-width:none;max-height:91vh;max-height:91dvh;overflow:auto;background:${paper};color:${ink};border:1px solid ${border};border-radius:15px;padding:20px 22px;overscroll-behavior:contain;font:14px/1.6 "Microsoft YaHei",sans-serif}
- dialog::backdrop{background:#0d131eab;backdrop-filter:blur(4px)}
+ :host{font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;color:${ink};font-variant-numeric:tabular-nums}
+ button,select,input{font:inherit;color:inherit}
+ button,select{cursor:pointer;min-height:44px;touch-action:manipulation;transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .15s ease}
+ button{padding:0 12px;border:0;background:transparent}
+ button:disabled{cursor:default;opacity:.45;box-shadow:none;transform:none}
+ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #1b4438;outline-offset:2px}
+ .entry{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;width:100%;text-align:left;background:linear-gradient(102deg,${light} 58%,rgba(199,155,82,.12));color:${ink};border:1px solid ${border};border-left:3px solid ${accent};border-radius:0 8px 8px 0;margin:14px 0 8px;box-shadow:0 4px 12px -10px rgba(42,31,20,.26)}
+ .entry:hover{border-color:#c2af8c;border-left-color:${accent};box-shadow:0 8px 18px -12px rgba(42,31,20,.32)}
+ .entry b{font:600 15.5px/1.5 Georgia,"Songti SC",serif;color:${accent};letter-spacing:.01em}
+ .entry em{display:block;font-size:12.5px;line-height:1.65;color:${muted};font-style:normal;margin-top:4px}
+ .entry>span+span{font:22px Georgia;color:${accent};transition:transform .18s ease}
+ .entry:hover>span+span{transform:translate(2px,-2px)}
+ dialog{position:fixed;inset:0;margin:auto;width:min(892px,calc(100vw - 24px));max-width:none;max-height:91vh;max-height:91dvh;overflow:auto;background:${paper};color:${ink};border:1px solid #cbb998;border-radius:15px;padding:20px 24px calc(22px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;font:14px/1.62 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 26px 64px -24px rgba(15,24,20,.55),0 4px 16px -6px rgba(42,31,20,.16)}
+ dialog::backdrop{background:rgba(15,22,20,.72);backdrop-filter:blur(5px)}
  h2,p,small{margin:0}
- header,.row,.buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
- header{border-bottom:1px solid ${border};margin-bottom:16px;padding-bottom:6px;position:sticky;z-index:4;top:-15px;background:${paper}}
- h2{font:600 22px Georgia,"SimSun",serif}
- .close{font-size:24px;min-width:41px}
- .studio{display:grid;grid-template-columns:1.03fr 1fr;gap:24px;align-items:start}
- .visual{position:relative;display:flex;align-items:center;justify-content:center;padding:14px;background:${light};border:1px solid ${border}}
- canvas{width:100%;height:auto;max-height:69vh;object-fit:contain;display:block}
+ header,.row,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ header{border-bottom:1px solid ${border};margin:-20px -24px 18px;padding:12px 24px 10px;position:sticky;z-index:4;top:0;background:rgba(253,249,237,.94);backdrop-filter:blur(8px)}
+ h2{font:600 21px/1.4 Georgia,"Songti SC","SimSun",serif;color:#1b3b32;letter-spacing:.02em}
+ .close{font-size:24px;min-width:44px;min-height:44px;border-radius:8px;color:${muted}}
+ .close:hover{background:${light};color:${ink}}
+ .studio{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:start}
+ .visual{position:relative;display:flex;align-items:center;justify-content:center;padding:18px;border-radius:10px;background:radial-gradient(rgba(27,59,50,.11) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(180deg,#f3ead7 0%,#ede2cb 100%);border:1px solid #d5c5a6;box-shadow:inset 0 2px 8px rgba(42,31,20,.08)}
+ canvas,.visual img{width:100%;height:auto;max-height:68vh;max-height:68dvh;object-fit:contain;display:block;border-radius:4px;border:1px solid rgba(164,142,106,.38);box-shadow:0 16px 34px -16px rgba(20,40,34,.36),0 2px 8px rgba(42,31,20,.1)}
  .controls{min-width:0}
- p{font-size:14px;line-height:1.75;color:${muted};margin:7px 0 11px}
- .key,fieldset legend{font-size:15px;line-height:1.6;font-weight:600;color:${ink}}
- .draw-state{color:${accent};margin:9px 0;font-size:13px;display:block}
- .note{font-size:12px;line-height:1.7}
+ p{font-size:13.5px;line-height:1.72;color:${muted};margin:8px 0 11px}
+ .key,fieldset legend{font:600 15.5px/1.55 Georgia,"Songti SC",serif;color:#1d3b32;margin-bottom:8px}
+ .draw-state{color:#1c4539;background:#efe7d5;border-left:3px solid #c79b52;border-radius:4px;padding:7px 11px;margin:12px 0 10px;font-size:12.5px;line-height:1.55;display:block;font-variant-numeric:tabular-nums}
+ .note{font-size:12px;line-height:1.7;color:${muted};margin-top:10px}
  fieldset{display:block;margin:0 0 14px;border:none;padding:0}
- label{display:block;margin:5px 0}
- select{display:block;width:100%;min-width:0;padding:5px 8px;background:${paper};border:1px solid ${border};border-radius:5px}
- .row{align-items:end}
- .row label{flex:1;min-width:0}
- input[type=checkbox]{width:16px;height:16px;accent-color:${accent};margin:0 7px 0 0;flex-shrink:0}
- .check{display:flex;align-items:center;gap:3px;min-height:40px;line-height:1.55}
- .check input{margin-right:6px}
+ label{display:block;margin:6px 0;font-size:13px;color:${muted}}
+ select{display:block;width:100%;min-width:0;margin-top:5px;padding:8px 11px;background:#fffdf7;color:${ink};border:1px solid #cbb999;border-radius:6px;font-variant-numeric:tabular-nums;font-weight:500;box-shadow:inset 0 1px 2px rgba(42,31,20,.05)}
+ select:hover{border-color:#ae9872}
+ .row{align-items:end;padding:12px 13px 13px;border-radius:8px;background:${light};border:1px solid ${border};margin-bottom:12px}
+ .row label{flex:1;min-width:0;margin:0;font-weight:500;color:#4f4135}
+ input[type=checkbox]{width:18px;height:18px;accent-color:#1c4438;margin:0 9px 0 0;flex-shrink:0;cursor:pointer}
+ .check{display:flex;align-items:center;gap:4px;min-height:44px;padding:6px 12px;margin:7px 0;border-radius:7px;border:1px solid #e1d4bc;background:#fffdf7;color:${ink};font-size:13.5px;line-height:1.55;cursor:pointer;transition:border-color .16s ease,background-color .16s ease}
+ .check:hover{border-color:#c4b18e;background:${light}}
+ .check input{margin-right:8px}
  .line{height:1px;background:${border};margin:12px 0}
- .chip{padding:6px 9px;line-height:1.5;background:${paper};border:1px solid ${border};border-radius:6px}
+ .chip{padding:6px 11px;line-height:1.5;background:#fffdf7;border:1px solid ${border};border-radius:6px}
  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
  .chip[aria-pressed=true]{font-weight:600;border:1px solid ${accent};color:${accent};background:${light}}
- .focus{padding:13px 15px;background:${light};border-left:3px solid ${accent};line-height:1.7;margin:10px 0;color:${ink}}
- .focus small{color:${muted}}
- .save{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 8px;border-radius:6px;color:${cta};background:${accent};width:100%;font-weight:600;min-height:46px}
+ .focus{padding:12px 14px;background:#f7efe0;border:1px solid #dfd0b4;border-left:3px solid #1d4438;border-radius:0 7px 7px 0;line-height:1.7;margin:12px 0;color:${ink};font-variant-numeric:tabular-nums}
+ .focus strong{font-size:15px;color:#1b3b32;font-variant-numeric:tabular-nums}
+ .focus small{display:inline-block;margin-top:2px;color:${muted};font-variant-numeric:tabular-nums}
+ .save{display:flex;justify-content:center;align-items:center;gap:10px;padding:11px 14px;border-radius:7px;color:${cta};background:#1b4438;width:100%;font-weight:600;letter-spacing:.03em;min-height:46px;box-shadow:0 8px 18px -12px rgba(20,52,42,.65)}
+ .save:hover:not(:disabled){background:#235547}
  .lbl{margin-top:7px;font-size:12px;color:${muted}}
- .meta{font-size:13px;word-break:break-word}
- .error{color:${accent};padding:10px 0}
+ .meta{font-size:12.5px;line-height:1.65;color:${muted};word-break:break-word;margin:8px 0 4px}
+ .error{color:${accent};padding:10px 0;font-weight:600}
  .workspace-problem{padding:12px 2px;font-size:14px;line-height:1.8}
  .workspace-problem strong{color:${accent}}
  @media(max-width:680px){
- dialog{padding:14px}
+ dialog{padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}
  .studio{display:block}
- .visual{padding:6px}
- canvas{height:auto;max-height:37vh;max-height:37dvh}
- .controls{padding-top:10px}
- .entry{padding:12px}
- .entry b{font-size:14px}
- .row{gap:7px}
- header{margin-bottom:9px;padding:0 0 4px}
+ .visual{padding:10px}
+ canvas,.visual img{height:auto;max-height:38vh;max-height:38dvh}
+ .controls{padding-top:12px}
+ .entry{padding:13px 14px}
+ .entry b{font-size:14.5px}
+ .row{gap:8px;padding:10px}
+ header{margin:-14px -14px 12px;padding:10px 14px 8px}
  h2{font-size:18px}
  .save{font-size:14px}
- .footer{background:${paper};padding:4px 0 12px}
+ .footer{background:${paper};padding:4px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+ }
+ @media(prefers-reduced-motion:reduce){
+ button,select,.entry>span+span,.check{transition:none}
+ .entry:hover>span+span{transform:none}
  }
  </style><button class="entry" type="button"><span><b>${label}</b><em>${small}</em></span><span aria-hidden="true">↗</span></button>
  <dialog aria-label="${label}"><header><h2>${label}</h2><button class="close" aria-label="关闭工作台" type="button">×</button></header><div class="body"></div></dialog>`;
@@ -96,11 +108,22 @@ const init=(selector,label,small,palette,load)=>{
  };
  new MutationObserver(update).observe(document.getElementById('root'),{childList:true,subtree:true});
  update();
- let run=0;
+ let run=0,opener=null;
  $('.close',d).onclick=()=>d.close();
- d.addEventListener('close',()=>{run++;body.replaceChildren();entry.focus({preventScroll:true})});
+ d.addEventListener('click',e=>{
+   if(e.target!==d)return;
+   const r=d.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+ });
+ d.addEventListener('close',()=>{
+   run++;body.replaceChildren();
+   const back=opener?.isConnected?opener:(entry.isConnected?entry:null);
+   opener=null;
+   back?.focus({preventScroll:true});
+ });
  entry.setAttribute('aria-label',label);
  entry.addEventListener('click',async()=>{
+   opener=document.activeElement||entry;
    const id=++run;
    body.innerHTML='<p>正在整理画面…</p>';d.showModal();d.scrollTop=0;
    try{
@@ -110,6 +133,7 @@ const init=(selector,label,small,palette,load)=>{
      const canvas=$('canvas',body),state=$('.draw-state',body),save=$('.save',body);
      const refresh=()=>{
        save.disabled=true;canvas.hidden=false;
+       const img=$('.visual img',body);if(img)img.hidden=true;
        try{const result=spec.draw(body,art(canvas));state.textContent=result.hint;save.disabled=!result.ok;}
        catch(e){state.textContent='未能完成绘图，请关闭后重新打开。'}
      };
@@ -124,8 +148,15 @@ const init=(selector,label,small,palette,load)=>{
      refresh();
      save.onclick=()=>{
        if(save.disabled)return;
-       try{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=spec.file+'.png';a.click();state.textContent='已请求保存 · 1080 × 1440';}
-       catch(e){state.textContent='未能下载，可长按预览图保存。'}
+       let url='';
+       try{url=canvas.toDataURL('image/png')}catch(e){state.textContent='未能导出图片，请关闭后重试。';return}
+       const showFallbackImg=()=>{
+         let img=$('.visual img',body);
+         if(!img){img=document.createElement('img');img.alt=label+'预览';$('.visual',body).append(img)}
+         img.src=url;img.hidden=false;canvas.hidden=true;
+       };
+       try{const a=document.createElement('a');a.href=url;a.download=spec.file+'.png';a.click();showFallbackImg();state.textContent='已请求保存 · 1080 × 1440（手机可长按预览图保存）';}
+       catch(e){showFallbackImg();state.textContent='未能下载，可长按预览图保存。'}
      };
    }catch(error){if(id===run&&d.open)body.innerHTML='<div class="error" role="alert">资料还没准备好。请检查当前页面，稍后重试。</div>'}
  });
@@ -135,10 +166,12 @@ const picked=scope=>Number($('.chip[aria-pressed=true]',scope).dataset.choice);
 init('.life-notes','时间切片 · 区间回顾','从眼前十年挑一段，生成独立的时间卡。经历和胶囊原文始终不进入图片。',
  ['#422f25','#6e5745','#fdf9ed','#893d2e','#f5ebd7','#d9cbb1','#fff7e2'],async()=>{
  const rows=all('.life-columns button').map(el=>{
-  const [calendar,score]=el.getAttribute('aria-label').match(/\d+/g).map(Number);
+  const nums=(el.getAttribute('aria-label')||'').match(/\d+/g);
+  if(!nums||!nums.length)return null;
+  const [calendar,score]=nums.map(Number);
   const sim=$('.life-algo',el);
-  return {calendar,score,sim:sim?Math.round(114-parseFloat(sim.style.top)*1.28):null}
- });
+  return {calendar,score:nums.length>1?score:null,sim:sim?Math.round(114-parseFloat(sim.style.top)*1.28):null}
+ }).filter(Boolean);
  if(!rows.length)return {empty:'请等当前年表加载完成后再试。'};
  const personal=!!$('.personal-book'),sample=!!$('section[aria-label*=免填示例]');
  function dateChoice(n,x){return rows.map((r,i)=>`<option value="${i}" ${i===n?'selected':''}>${r.calendar} 年</option>`).join('')}
@@ -183,7 +216,7 @@ init('.life-notes','时间切片 · 区间回顾','从眼前十年挑一段，�
     if(active){circle(747,515,10,red);txt('我的自评',773,516,31,red);draw('score',red,5)}
     list.forEach((r,i)=>txt(String(r.calendar).slice(2),x(i),978,28,gray,'Georgia',400,'center'));
     line(79,1036,1000,1036,'#d8c9ad');
-    const statement=active&&diff!==undefined?'首末两次自评相差 '+Math.abs(diff)+' 分':active?'一共留下 '+scored.length+' 次自评分':'这段时间的模拟均值为 '+simMean.toFixed(1)+' 分';
+    const statement=active&&diff!==undefined?'首末两次自评相差 '+Math.abs(diff)+' 分':active?'一共留下 '+scored.length+' 次自评分':simMean!==null?'这段时间的模拟均值为 '+simMean.toFixed(1)+' 分':'这段时间暂无模拟读数';
     txt(statement,80,1125,49,green,serif,600);
     txt(active?'没有自评的年份保持空白。':'读数依照本机规则生成，不代表个人真实经历。',81,1223,30,gray);
    }else{

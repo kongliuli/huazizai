@@ -55,7 +55,7 @@
  }
  const palettes=shelf('hz_wardrobe_repeat_v1',item=>!!item&&Array.isArray(item.colors)&&item.colors.length===3&&item.colors.every(s=>/^#[\da-f]{6}$/i.test(s))&&Number.isInteger(item.rank)&&item.rank>=0&&item.rank<3,20);
 const tags=['日常','通勤','出游'];
-let active=0,visible=false,msg='',selected=0;
+let active=0,visible=false,msg='',selected=0,lastRemoved=null;
 const tone=(values,index=0)=>'<span class="swatch-trio" aria-hidden="true">'+values.map((c,i)=>`<i style="background:${esc(c)};--shade:${esc(c)}"></i>`).join('')+'</span>';
 const colors=()=>all('.ws-info .ws-tones button').map(b=>b.getAttribute('aria-label')?.match(/#[a-fA-F0-9]{6}/)?.[0]?.toUpperCase());
 const eq=(a,b)=>a.length===b.length&&a.every((s,i)=>s===b[i]);
@@ -77,9 +77,20 @@ function showCases(){
  if(!info||!available)return;
  const section=slot(info,'reuse-panel','before:.ws-actions');
  const existing=saved.some(x=>eq(x.colors,tones));
- const sig=JSON.stringify([saved,tones,visible,msg,active,selected,label]);
+ const sig=JSON.stringify([saved,tones,visible,msg,active,selected,label,Boolean(lastRemoved)]);
  if(section.dataset.sig===sig)return;
  section.dataset.sig=sig;
+ const prev=section.contains(document.activeElement)?document.activeElement:null;
+ let refocus=null;
+ if(prev){
+   if(prev.hasAttribute('data-hz-drawer'))refocus=()=>section.querySelector('[data-hz-drawer]');
+   else if(prev.hasAttribute('data-hz-scene'))refocus=()=>section.querySelector('[data-hz-scene]');
+   else if(prev.hasAttribute('data-hz-fav'))refocus=()=>section.querySelector('[data-hz-fav]:not(:disabled)')||section.querySelector('[data-hz-scene]')||section.querySelector('[data-hz-drawer]');
+   else if(prev.hasAttribute('data-hz-undo'))refocus=()=>section.querySelector('[data-hz-undo]')||section.querySelector('[data-hz-drawer]');
+   else if(prev.dataset.hzFilter!==undefined){const v=prev.dataset.hzFilter;refocus=()=>section.querySelector(`[data-hz-filter="${v}"]`)||section.querySelector('[data-hz-drawer]');}
+   else if(prev.dataset.hzApply!==undefined){const v=prev.dataset.colors;refocus=()=>section.querySelector(`[data-hz-apply][data-colors="${v}"]:not(:disabled)`)||section.querySelector('[data-hz-drawer]');}
+   else if(prev.dataset.hzDelete!==undefined){const idx=Number(prev.dataset.hzDelete);refocus=()=>section.querySelector('[data-hz-undo]')||section.querySelector(`[data-hz-delete="${idx}"]`)||section.querySelector(`[data-hz-delete="${idx-1}"]`)||section.querySelector('[data-hz-drawer]');}
+ }
  const match=saved.find(m=>eq(m.colors,tones));
  const filtered=saved.map((x,i)=>({...x,index:i})).filter(x=>!selected||selected===x.rank+1);
  const regular={};
@@ -92,15 +103,16 @@ function showCases(){
    <label>适合场景<select aria-label="配色场景" data-hz-scene>${tags.map((s,i)=>`<option value="${i}" ${active===i?'selected':''}>${s}</option>`).join('')}</select></label>
    <button type="button" data-hz-fav ${existing?'disabled':''}>${existing?'已收进'+tags[match.rank]:'收藏当前三色'}</button>
   </div>
-  <p role="status" class="repeat-status">${esc(msg||(palettes.temporary()?'当前浏览器暂时无法保存。':'只在本机保存三种颜色和用途，不记录照片、日期或尺码，不随原备份导出。'))}</p>
+  <div class="repeat-status-bar"><p role="status" class="repeat-status">${esc(msg||(palettes.temporary()?'当前浏览器暂时无法保存。':'只在本机保存三种颜色和用途，不记录照片、日期或尺码，不随原备份导出。'))}</p>${lastRemoved?'<button type="button" data-hz-undo>撤销</button>':''}</div>
   ${top&&top[1]>1?`<div class="repeat-trend"><i style="background:${esc(top[0])}"></i><span>有 ${top[1]} 组都用了这个主色。<br>试试保留主色，只换点缀。</span></div>`:''}
   ${saved.length?`<div class="repeat-filter">${['全部',...tags].map((name,i)=>`<button type="button" aria-pressed="${selected===i}" data-hz-filter="${i}">${name}</button>`).join('')}</div>
    <div class="repeat-list">${filtered.map(item=>`<article>
    <div class="repeat-tone">${tone(item.colors)}<span>${tags[item.rank]}</span></div>
-   <div><button type="button" data-hz-apply="1" data-colors="${item.colors.join(',')}" ${eq(item.colors,tones)?'disabled':''}>${eq(item.colors,tones)?'当前色':'试这组'}</button>
+   <div class="repeat-actions"><button type="button" data-hz-apply="1" data-colors="${item.colors.join(',')}" ${eq(item.colors,tones)?'disabled':''}>${eq(item.colors,tones)?'当前色':'试这组'}</button>
    <button type="button" data-hz-delete="${item.index}" aria-label="移除第 ${item.index+1} 组配色">移除</button></div>
    </article>`).join('')||'<p>这个场景里还没有收藏。</p>'}</div>`:''}
   </div>`:''}`;
+ if(refocus){const next=refocus();if(next)next.focus({preventScroll:true});}
 }
 const update=onRoot(showCases);
 document.addEventListener('click',event=>{
@@ -113,10 +125,24 @@ document.addEventListener('click',event=>{
  const data=palettes.read(),c=colors();
  if(b.dataset.hzFav!==undefined){
    if(c.length!==3||!c.every(Boolean)||data.some(r=>eq(r.colors,c)))return;
+   lastRemoved=null;
    msg=palettes.put([{colors:c,rank:active},...data])||'已收藏。下次选择另一天来试搭。';selected=0;
  }else if(b.dataset.hzDelete!==undefined){
-   msg=palettes.put(data.filter((_,i)=>i!==Number(b.dataset.hzDelete)))||'已移出色夹，七日计划未改动。';if(data.length===1)selected=0;
- }else if(b.dataset.hzDrawer!==undefined){visible=!visible;msg=''}
+   const idx=Number(b.dataset.hzDelete),removed=data[idx];
+   const err=palettes.put(data.filter((_,i)=>i!==idx));
+   if(!err&&removed)lastRemoved={item:removed,index:idx};
+   msg=err||'已移出色夹，七日计划未改动。';if(data.length===1)selected=0;
+ }else if(b.dataset.hzUndo!==undefined){
+   if(lastRemoved){
+     if(data.some(r=>eq(r.colors,lastRemoved.item.colors))){lastRemoved=null;msg='这组配色已在色夹中。'}
+     else{
+       const next=data.slice();
+       next.splice(Math.min(lastRemoved.index,next.length),0,lastRemoved.item);
+       const err=palettes.put(next);
+       if(!err){lastRemoved=null;msg='已恢复刚才移除的配色。'}else msg=err;
+     }
+   }
+ }else if(b.dataset.hzDrawer!==undefined){visible=!visible;msg='';if(!visible)lastRemoved=null}
  else if(b.dataset.hzFilter!==undefined){selected=Number(b.dataset.hzFilter);msg=''}
  else if(b.dataset.hzApply!==undefined){
    const expected=b.dataset.colors.split(',');

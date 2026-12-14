@@ -8,7 +8,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda err:errors.append(str(err)))
  p.goto((root/'index.html').as_uri())
- assert p.locator('#keepsakes a').count()==4
+ assert p.locator('#keepsakes .ks-card').count()==4
+ p.goto((root/'keepsakes'/'index.html').as_uri())
+ assert p.locator('.card').count()==4
  for slug in ['food','year','pet','book']:
   f=root/'apps'/slug/'index.html'
   p.goto(f.resolve().as_uri());print(f)

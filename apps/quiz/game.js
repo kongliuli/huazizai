@@ -2,6 +2,7 @@
 (() => {
   const root = document.querySelector('#play');
   const leave = document.querySelector('#leave');
+  let leaveOpener = null;
   const stages = ['home','setup','answer','handoff','guess','sealed','result'];
   const lines = [
     '下次放假，你会想把哪件小事交给对方安排？',
@@ -163,7 +164,11 @@
         }
         break;
       }
-      case 'pick':(game.step==='answer'?game.first:game.second)[game.pos]=i;repeated();break;
+      case 'pick':
+        (game.step==='answer'?game.first:game.second)[game.pos]=i;
+        root.querySelectorAll('.choices button[data-do="pick"]').forEach((el,idx)=>el.setAttribute('aria-pressed',String(idx===i)));
+        {const nextBtn=root.querySelector('button[data-do="next"]');if(nextBtn)nextBtn.disabled=false;}
+        break;
       case 'back':if(game.pos){game.pos--;render()}break;
       case 'next':
         if((game.step==='answer'?game.first:game.second)[game.pos]==null)break;
@@ -174,14 +179,16 @@
       case 'receive':game.pos=0;move('guess');break;
       case 'reveal':move('result');break;
       case 'filter':game.filter=b.dataset.type;render(`button[data-type="${game.filter}"]`);break;
-      case 'quit':leave.showModal();break;
+      case 'quit':leaveOpener=b;leave.showModal();break;
       case 'clear':clear();break;
       case 'reverse':game={...reset(),themes:game.themes.slice(),count:game.count};move('setup');break;
       case 'again':round();break;
     }
   });
+  leave.addEventListener('click',e=>{if(e.target===leave)leave.close()});
+  leave.addEventListener('close',()=>{const t=leaveOpener;leaveOpener=null;if(t&&t.isConnected)t.focus()});
   document.querySelector('#stay').onclick=()=>leave.close();
-  document.querySelector('#end').onclick=()=>{leave.close();clear()};
-  window.addEventListener('pagehide',()=>{if(game.step!=='home'){leave.close();clear()}});
+  document.querySelector('#end').onclick=()=>{leaveOpener=null;leave.close();clear()};
+  window.addEventListener('pagehide',()=>{if(game.step!=='home'){leaveOpener=null;leave.close();clear()}});
   render();
 })();

@@ -19,13 +19,13 @@
    let fallback=null;
    function read(){
      if(fallback!==null)return fallback;
+     let raw;
+     try{raw=localStorage.getItem(key);}catch{fallback=[];return fallback;}
      try{
-        const records=JSON.parse(localStorage.getItem(key)||'[]');
-        if(!Array.isArray(records)||!records.every(valid))throw Error();
-        return records;
+        const records=JSON.parse(raw||'[]');
+        return Array.isArray(records)?records.filter(valid):[];
      }catch{
-        fallback=[];
-        return fallback;
+        return [];
      }
    }
    function put(items){
@@ -120,13 +120,14 @@
      const chapters=full.biographyMilestones.slice(0,3);
      step=Math.min(chapter,chapters.length-1);
      const ch=chapters[step],credit=credits.find(t=>t.id===id);
+     const creditHtml=credit?`<p class="shelf-credit">${esc(credit.kindLabel||'画像')} · ${esc((credit.artist||'作者不详').replace('Unknown author Unknown author','作者不详'))} · <a rel="noopener noreferrer" target="_blank" href="${esc(credit.sourceUrl||'#')}">出处</a> · <a rel="noopener noreferrer" target="_blank" href="${esc(credit.licenseUrl||'#')}">${esc(credit.license||'')}</a></p>`:'';
      const next=index[(index.findIndex(f=>f.id===id)+1)%index.length];
      reader.innerHTML=`<header class="reading-bar"><button type="button" data-sj-open>‹ 我的书架</button><span>人物志 · ${step+1} / ${chapters.length}</span><button data-sj-close aria-label="关闭人物志">关闭</button></header>
        <div class="reader-page"><div class="reader-image">
          <img src="${esc(photo(person))}" alt="${esc(person.name)}的${esc(person.portraitKindLabel)}">
          <div><p>${esc(person.era)}　·　${esc(person.role)}</p><h2>${esc(person.name)}</h2><p>${esc(person.lifespan)}</p></div>
        </div>
-       <p class="shelf-credit">${esc(credit.kindLabel)} · ${esc(credit.artist.replace('Unknown author Unknown author','作者不详'))} · <a rel="noopener noreferrer" target="_blank" href="${esc(credit.sourceUrl)}">出处</a> · <a rel="noopener noreferrer" target="_blank" href="${esc(credit.licenseUrl)}">${esc(credit.license)}</a></p>
+       ${creditHtml}
        <nav aria-label="生平章节">${chapters.map((x,i)=>`<button type="button" data-sj-chapter="${i}" aria-pressed="${step===i}">${esc(x.period)}</button>`).join('')}</nav>
        <section class="chapter-story"><h3>${esc(ch.title)}</h3><p>${esc(ch.detail)}</p></section>
        <div class="reader-footer"><button data-sj-pin aria-pressed="${record?.n===step}">${record?.n===step?'已夹在这一节':record?'书签移到这里':'夹到这一节'}</button>
@@ -135,7 +136,7 @@
        </div>`;
      focusModal(reader)
    }catch{
-     if(token===serial){reader.innerHTML='<button data-sj-close>关闭</button><p class="shelf-privacy">未能打开这份资料。请稍后重试。</p>';focusModal(reader)}
+     if(token===serial){reader.innerHTML=`<header class="reading-bar"><button type="button" data-sj-open>‹ 我的书架</button><span>读取失败</span><button type="button" data-sj-close aria-label="关闭人物志">关闭</button></header><p class="shelf-privacy">未能打开这份资料。请检查网络后重试。</p><div class="reader-footer" style="padding-inline:20px"><button type="button" data-sj-retry="${esc(id)}" data-sj-step="${chapter}">重试</button></div>`;focusModal(reader)}
    }
  }
  document.addEventListener('click',event=>{
@@ -144,6 +145,7 @@
      if(!reader.open)trigger=b;
      if(b.dataset.sjBook)void openBook(b.dataset.sjBook);else showShelf()
    }else if(b.hasAttribute('data-sj-close'))reader.close();
+   else if(b.dataset.sjRetry)void openBook(b.dataset.sjRetry,Number(b.dataset.sjStep));
    else if(b.dataset.sjChapter!=null)void openBook(nowId,Number(b.dataset.sjChapter));
    else if(b.hasAttribute('data-sj-next'))void openBook(nowId,step+1);
    else if(b.hasAttribute('data-sj-pin')){
@@ -155,7 +157,7 @@
    }
  });
  reader.addEventListener('close',()=>{serial++;reader.replaceChildren();if(trigger?.isConnected)trigger.focus({preventScroll:true})});
- window.addEventListener('storage',event=>{if(event.key===saved.key)update()});
+ window.addEventListener('storage',event=>{if(event.key===saved.key){update();if(reader.open&&!nowId)showShelf()}});
  Promise.all([fetchLocal('data/figures/index.json'),fetchLocal('portraits/credits.json')]).then(([data,pics])=>{
    index=data.figures;map=new Map(index.map(r=>[r.id,r]));credits=pics.entries;
    const d=new Date();

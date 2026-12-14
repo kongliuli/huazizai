@@ -61,6 +61,7 @@
   $('negative-ok').textContent=ok;
   task=doIt;$('negative-confirm').showModal()
  }
+ window.filmConfirm=(title,desc,ok,doIt)=>ask(title,desc,ok,null,doIt);
  function save(current){
   if(pending||busy)return;
   if(current&&current.count>count){say('已切换为另存，原底片的其余照片会保留。');current=null}
@@ -130,6 +131,7 @@
    if(!list.length)$('drawer-msg').textContent='还没有底片。今天排不完，存好就能下次继续。'
   }catch{say('本机存储目前不可用。你仍可排版和保存图片。')}
  }
+ $('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').close()};
  $('drawer').onclose=()=>{requestVersion++;revoke();$('library').replaceChildren()};
  $('negative-ok').onclick=async()=>{
   if(pending||!task)return;
@@ -138,6 +140,7 @@
   catch(e){const opening=$('negative-ok').textContent==='打开';$('negative-confirm').close();say(e.message==='conflict'?conflict:opening?'读取失败，已保留当前页面。':warning)}
   finally{pending=false;$('negative-ok').disabled=$('negative-stop').disabled=false}
  };
+ $('negative-confirm').onclick=e=>{if(e.target===$('negative-confirm')&&!pending)$('negative-confirm').close()};
  $('negative-confirm').oncancel=e=>{if(pending)e.preventDefault()};
  $('negative-stop').onclick=()=>{task=null;$('negative-confirm').close()};
  $('negative-confirm').onclose=()=>task=null;

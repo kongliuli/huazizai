@@ -40,7 +40,7 @@ function preview(c,title,privacy){
  const el=document.createElement('dialog');el.className='edition edition-preview';el.setAttribute('aria-label','专题卡预览');
  const url=c.toDataURL('image/png');
  el.innerHTML=`<header><h2>核对专题卡</h2><button type="button" aria-label="关闭专题卡预览">关闭</button></header><img src="${url}" alt="${esc(title)}"><p>${esc(privacy)} 手机可长按图像保存。</p><a href="${url}" download="${esc(title)}.png">下载专题卡 PNG</a>`;
- document.body.append(el);$('button',el).onclick=()=>el.close();el.onclose=()=>el.remove();el.showModal()
+ document.body.append(el);$('button',el).onclick=()=>el.close();el.addEventListener('click',e=>{if(e.target===el)el.close()});el.onclose=()=>el.remove();el.showModal()
 }
 const looks=[
  ['过街听雨','苔绿短风衣','燕麦直筒裤','柿红小方包','#486350','#DCCCB4','#A8452C','早春阵雨，坐地铁去开会。','短风衣盖到胯骨，裤脚停在鞋面上方，转车时少沾路上的水。','露出燕麦裤的直线，把红色留给贴身的小包。','长风衣也可以，扣上腰带，别让衣摆和宽裤一起往外撑。','jacket','pants'],
@@ -98,9 +98,19 @@ const artBox=(data,key)=>{
  <path d="M50 465h240" stroke="#8c785a" stroke-width="2"/><circle cx="52" cy="465" r="5" fill="${main}"/><circle cx="72" cy="465" r="5" fill="${second}"/><circle cx="92" cy="465" r="5" fill="${detail}"/>
  </svg>`
 };
-let selected=0,aside=0,serial=0;
+let selected=0,aside=0,serial=0,pendingConfirm=false;
 function paint(d,idx){
- const data=looks[idx];selected=idx;serial++;
+ const data=looks[idx];selected=idx;serial++;pendingConfirm=false;
+ const wasOpen=d.open;
+ const prev=wasOpen&&d.contains(document.activeElement)?document.activeElement:null;
+ let focusSel='';
+ if(prev){
+   if(prev.dataset.season!=null)focusSel=`[data-season="${prev.dataset.season}"]`;
+   else if(prev.dataset.scene!=null)focusSel=`[data-scene="${prev.dataset.scene}"]`;
+   else if(prev.hasAttribute('data-style-stage'))focusSel='[data-style-stage]';
+   else if(prev.hasAttribute('data-save-look'))focusSel='[data-save-look]';
+   else if(prev.hasAttribute('data-fit-close'))focusSel='[data-fit-close]';
+ }
  const [title,top,bottom,bag,main,second,detail,brief,shape,hue,swap]=data;
  const tab=Math.floor(idx/4),slot=idx%4;
  d.innerHTML=`<header><h2>四季衣橱 · 16 套</h2><button data-fit-close>关闭</button></header>
@@ -114,7 +124,8 @@ function paint(d,idx){
  <div class="fit-footer"><button type="button" data-style-stage>试穿这三色</button><button type="button" data-save-look>导出造型卡</button>
  <button data-hz-apply="1" hidden type="button" data-colors="${main},${second},${detail}">仅套用三色</button></div>
  <p role="status" data-fit-msg></p></div>`;
- if(!d.open)d.showModal();d.scrollTop=0;
+ if(!wasOpen)d.showModal();d.scrollTop=0;
+ if(focusSel){const target=$(focusSel,d);if(target)target.focus({preventScroll:true});}
 }
 function add(){
  const parent=$('.ws-info'),head=$('.weekstudio');
@@ -122,7 +133,10 @@ function add(){
  const current=Math.floor(((new Date().getMonth()+10)%12)/3)*4;
  row(head,'wardrobe',`<button type="button" data-fit-enter><div class="fit-mini">${artBox(looks[current],'cover')}</div><span><small>春 · 夏 · 秋 · 冬</small><b>四季衣橱，16 套造型</b><em>选场合、看剪裁，试穿三色　↗</em></span></button>`,$('.ws-nav',head));
  if(!$('.fit-studio',parent)){
-   const d=document.createElement('dialog');d.className='edition fit-studio';d.setAttribute('aria-label','四季造型集');parent.append(d);
+   const d=document.createElement('dialog');d.className='edition fit-studio';d.setAttribute('aria-label','四季造型集');
+   d.addEventListener('click',e=>{if(e.target===d)d.close()});
+   d.addEventListener('close',()=>{pendingConfirm=false;$('[data-fit-enter]')?.focus({preventScroll:true})});
+   parent.append(d);
  }
 }
 async function card(d){
@@ -159,7 +173,16 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-style-stage')){
    const bridge=$('[data-hz-apply]',d),wanted=bridge.dataset.colors.split(',');
    const undo=all('.ws-info button').find(el=>el.textContent.trim()==='撤销试搭');
-   if(undo&&!undo.disabled&&!confirm('当前试搭尚未保存。用这组颜色替换试搭草稿吗？'))return;
+   if(undo&&!undo.disabled&&!pendingConfirm){
+     pendingConfirm=true;
+     b.textContent='确认替换试搭';
+     b.dataset.confirming='1';
+     $('[data-fit-msg]',d).textContent='当前试搭尚未保存，再次点击「确认替换试搭」将覆盖草稿。';
+     return;
+   }
+   pendingConfirm=false;
+   b.textContent='试穿这三色';
+   delete b.dataset.confirming;
    bridge.click();
    requestAnimationFrame(()=>{
      const now=all('.ws-info .ws-tones button').map(t=>t.getAttribute('aria-label')?.match(/#[\da-f]{6}/i)?.[0]?.toUpperCase());

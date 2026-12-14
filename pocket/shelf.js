@@ -3,7 +3,7 @@
  const url=p=>new URL(p,root).href;
  const shell='hzz-pouch-shell-1';
  const chosen=new URLSearchParams(location.search).get('choose');
- const core=['pocket/index.html','pocket/shelf.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>'exhibit/'+p.id+'-small.webp')];
+ const core=['pocket/index.html','pocket/shelf.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>p.thumb||'exhibit/'+p.id+'-small.webp')];
  let promptInstall=null,inFlight=false,ready=new Map(),supported=false;
  const size=n=>n<1024*1024?Math.ceil(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
  const speak=message=>{$('updates').textContent=message};
@@ -22,7 +22,8 @@
     const current=ready.get(it.id);
     const outdated=current&&!current.endsWith('-'+it.version);
     const entry='../apps/'+it.id+'/';
-    row.innerHTML='<img src="../exhibit/'+it.id+'-small.webp" alt="" width="68" height="85" loading="lazy"><div class="copy"><a href="'+entry+'">'+it.name+'</a><p>'+it.line+'</p><small>'+(outdated?'有新版 · ':current?'已离线保存 · ':'')+size(it.total)+'</small></div><div class="actions"><a href="'+entry+'">打开 ↗</a></div>';
+    const thumb=it.thumb||'exhibit/'+it.id+'-small.webp';
+    row.innerHTML='<img src="../'+thumb+'" alt="" width="68" height="85" loading="lazy"><div class="copy"><a href="'+entry+'">'+it.name+'</a><p>'+it.line+'</p><small>'+(outdated?'有新版 · ':current?'已离线保存 · ':'')+size(it.total)+'</small></div><div class="actions"><a href="'+entry+'">打开 ↗</a></div>';
     const actions=row.querySelector('.actions');
     if((!current||outdated)&&supported){
      const get=document.createElement('button');
@@ -128,6 +129,7 @@
   if(promptInstall){try{await promptInstall.prompt()}finally{promptInstall=null;$('install').textContent='如何放到桌面？'}}
   else $('guide').showModal()
  };
+ $('guide').addEventListener('click',e=>{if(e.target===$('guide'))$('guide').close()});
  (async()=>{
   try{
    supported=isSecureContext&&'serviceWorker' in navigator&&'caches' in window;

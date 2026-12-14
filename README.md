@@ -2,7 +2,20 @@
 
 [打开作品集](https://kongliuli.github.io/huazizai/)　
 
-浏览器里的十件小作品。无需注册，可以在手机上画一把扇、排几张照片、和朋友轮流答题。
+浏览器里的十四件小作品（十款经典作品与四款生活纪念册）。无需注册，可以在手机上画一把扇、排几张照片、和朋友轮流答题，也可以记录百道风味、年度回答与家庭往事。
+
+### 生活纪念册（4 款）
+
+[打开 4 款生活纪念册独立合集页](https://kongliuli.github.io/huazizai/keepsakes/)
+
+| 作品 | 入口 | 说明 |
+| --- | --- | --- |
+| 吃货图鉴 | [记录百道风味](https://kongliuli.github.io/huazizai/apps/food/) | 勾选百道美食，生成并对比五维口味码与海报 |
+| 年度总结 | [写下八个回答](https://kongliuli.github.io/huazizai/apps/year/) | 跨年保存八道岁末提问，导出年度报告与海报 |
+| 毛孩子成就 | [收藏相伴时光](https://kongliuli.github.io/huazizai/apps/pet/) | 勾选快乐瞬间与相遇纪念日，制作宠物纪念海报 |
+| 家庭回忆录 | [和家人接着写](https://kongliuli.github.io/huazizai/apps/book/) | 按年代勾起老物件记忆，支持导出与合并家庭接力文件 |
+
+### 经典作品（10 款）
 
 | 作品 | 入口 |
 | --- | --- |

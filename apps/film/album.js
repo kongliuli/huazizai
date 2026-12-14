@@ -49,6 +49,7 @@
  }
  $('book').onclick=()=>showBook();
  $('back-edit').onclick=()=>dialog.close();
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
  $('undo').onclick=()=>{
   if(!removed||pages.length>=6)return;
   pages.splice(removed.i,0,removed.page);removed=null;showBook('已放回原位。');
@@ -103,4 +104,8 @@
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),60000);
   $('book-msg').textContent='已生成 '+pages.length+' 页 PDF，下载完成后请打开检查。';
  };
+ window.addEventListener('pagehide',()=>{
+  pages.forEach(p=>URL.revokeObjectURL(p.url));
+  if(removed)URL.revokeObjectURL(removed.page.url);
+ });
 })();

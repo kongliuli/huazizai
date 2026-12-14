@@ -1,37 +1,49 @@
-body{background:#e8dcc9;background-image:radial-gradient(#8d6d470f 1px,transparent 1.4px);background-size:7px 7px;--red:#a44229;--paper:#fffaf0;--green:#10564b;--line:#b09b7f55}
-main{border:1px solid #ab86604f;background-image:linear-gradient(145deg,#fffdf7,#f9f0df);border-radius:10px;overflow:hidden}
-.art:before{background:linear-gradient(180deg,#4325165e,transparent 37%,#6823140c 52%,#2c1812e6),url(./media/4ff41fa4be7e5e09.jpg) center 49%/cover}
-.thread{position:absolute;left:0;bottom:16%;width:100%;opacity:.75}
+body{background:#e8dcc9;background-image:radial-gradient(#8d6d4714 1px,transparent 1.4px);background-size:7px 7px;--red:#a44229;--paper:#fffaf0;--green:#10564b;--line:#b09b7f55;--brass:#d7a86a}
+main{border:1px solid #ab866066;background-image:linear-gradient(148deg,#fffdf8,#f8efe0);border-radius:12px;overflow:hidden;box-shadow:0 24px 64px #3a261422,0 2px 8px #3a261412,inset 0 1px 0 #ffffffcc}
+.art:before{background:linear-gradient(180deg,#3d20136b,transparent 38%,#68231412 54%,#26140ee8),url(./media/4ff41fa4be7e5e09.jpg) center 49%/cover}
+.art:after{border-color:#fff5d888;box-shadow:inset 0 0 0 1px #ffffff24}
+.thread{position:absolute;left:0;bottom:16%;width:100%;opacity:.78}
 .thread path{stroke-dasharray:1200;animation:deliver 2.4s ease-out both}
 @keyframes deliver{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
-.postcard h1{font-size:clamp(27px,2.5vw,39px);line-height:1.35;letter-spacing:.035em}
+.postcard h1{font-size:clamp(27px,2.5vw,39px);line-height:1.34;letter-spacing:.035em}
 .overline{font-weight:500;letter-spacing:.14em}
-.postcard .mode{position:relative;isolation:isolate;gap:18px;border:1px solid #d9c9af;border-radius:6px;background:#fffcf3;padding:14px 17px;margin:10px 0;box-shadow:0 2px 1px #7254390d}
-.mode .glyph{border-radius:6px;outline:1px dashed #71887888;outline-offset:-4px}
-.mode.hero{background:#165145;color:#fff6df;border-color:#135041}
+.postcard .mode{position:relative;isolation:isolate;gap:18px;border:1px solid #d9c9af;border-radius:8px;background:linear-gradient(180deg,#fffdf7,#fcf6ea);padding:14px 17px;margin:10px 0;box-shadow:0 2px 4px #72543912,inset 0 1px 0 #ffffffcc;transition:transform .18s cubic-bezier(.22,1,.36,1),border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.postcard .mode:hover:not(.hero){background:linear-gradient(180deg,#fffcf3,#f6ebd6);border-color:#c3a782;box-shadow:0 6px 16px #5d402317,inset 0 1px 0 #ffffffdd;transform:translateY(-1px)}
+.postcard .mode:active{transform:translateY(0) scale(.99)}
+.mode .glyph{border-radius:7px;outline:1px dashed #71887888;outline-offset:-4px;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.postcard .mode:hover .glyph{transform:scale(1.03)}
+.mode.hero{background:linear-gradient(135deg,#18594c,#11433a);color:#fff6df;border-color:#0f3f36;box-shadow:0 10px 24px #103e3630,inset 0 1px 0 #f6dca842}
+.mode.hero:hover{background:linear-gradient(135deg,#1a6153,#134a40);box-shadow:0 13px 28px #103e363b,inset 0 1px 0 #f6dca854;transform:translateY(-1px)}
 .mode.hero .glyph{border:0;outline-color:#e8c28c99}
-.mode .go{font-size:18px}
+.mode .go{font-size:18px;transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.postcard .mode:hover .go{transform:translate(2px,-2px)}
 .mode.hero:after{content:"";position:absolute;inset:1px;background:repeating-radial-gradient(ellipse at 115% 99%,transparent 0 10px,#ebc58a36 10px 11px);mask-image:linear-gradient(to right,transparent 38%,black);-webkit-mask-image:linear-gradient(to right,transparent 38%,black);pointer-events:none;z-index:-1}
-.postcard .more-games a{border-radius:5px;background:#f4e8d3;border:1px dashed #b8856499}
-.invitation,.reserve{padding:19px;background:linear-gradient(100deg,#f7ebd2,#f9f0db);border:1px solid #d8bd94;position:relative;margin:16px auto;box-shadow:1px 3px 5px #82501f10;overflow:hidden}
+.postcard .more-games a{border-radius:7px;background:linear-gradient(180deg,#f7eddb,#f1e3ca);border:1px dashed #b8856499;box-shadow:inset 0 1px 0 #fff9ecbb;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.postcard .more-games a:hover{border-color:#9e5a3b;background:linear-gradient(180deg,#faf2e3,#f2e1c4);box-shadow:0 4px 12px #7a4b2b14;transform:translateY(-1px)}
+.postcard .more-games a:active{transform:scale(.99)}
+.invitation,.reserve{padding:20px 19px 19px;background:linear-gradient(108deg,#f8edd6,#fbf3e2);border:1px solid #d8bd94;border-radius:8px;position:relative;margin:16px auto;box-shadow:0 6px 18px #7b4f2114,inset 0 1px 0 #fffdf7cc;overflow:hidden}
 .invitation:before,.reserve:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:repeating-linear-gradient(125deg,#a3452a 0 10px,#fff8e4 10px 20px,#305548 20px 30px,#fff8e4 30px 40px)}
 .invitation>div{padding-right:58px}.invitation small,.letter-msg{font-size:13px;color:#824525}
 .invitation h2,.reserve h2{margin:5px 0;font-size:18px;font-family:var(--serif);color:#284335}
-.invitation .postmark{position:absolute;right:14px;top:20px;color:#9a4028;border:2px solid;border-radius:45% 45% 3px 3px;font:600 20px/1.1 var(--serif);padding:9px;transform:rotate(8deg)}
+.invitation .postmark{position:absolute;right:14px;top:20px;color:#9a4028;border:2px solid;border-radius:45% 45% 3px 3px;font:600 20px/1.1 var(--serif);padding:9px;transform:rotate(8deg);background:#fff9eb88}
 .invitation p,.reserve p{font-size:14px;color:#5a513f;margin:5px 0 12px;line-height:1.7}
-.reserve .between span{color:#96432a;border:1px solid;padding:2px 5px;font:16px var(--serif);transform:rotate(-5deg)}
-.invitation .unwrap,.reserve button{padding:8px 16px;border-radius:5px;background:#185247;color:#fffaf2;font-size:14px}
+.reserve .between span{color:#96432a;border:1px solid #b56549;border-radius:3px;padding:2px 6px;font:15px var(--serif);transform:rotate(-4deg);background:#fff9ee88}
+.invitation .unwrap,.reserve button{padding:8px 16px;border-radius:6px;background:#185247;color:#fffaf2;font-size:14px;box-shadow:0 3px 10px #144a3f24;transition:background .16s ease,transform .14s ease,box-shadow .16s ease}
+.invitation .unwrap:hover,.reserve button:hover{background:#12443a;box-shadow:0 5px 14px #144a3f2e}
+.invitation .unwrap:active,.reserve button:active{transform:translateY(1px)}
 .forget{color:#8b4a35;padding-inline:18px;font-size:14px}
-.reserve select{border:1px solid #b49b75;border-radius:5px;background:#fff9eb;color:#354538;font-size:16px;min-height:44px;padding:0 12px;width:56%;margin-right:9px}
+.reserve select{border:1px solid #b49b75;border-radius:6px;background:#fffbf0;color:#354538;font-size:16px;min-height:44px;padding:0 12px;width:56%;margin-right:9px;transition:border-color .16s ease,box-shadow .16s ease}
+.reserve select:focus-visible{border-color:#14584f;box-shadow:0 0 0 3px #14584f22}
 .letter-msg:not(:empty){padding:8px 0 0}
-#plan-image img{width:100%;display:block}
+#plan-image img{width:100%;display:block;border-radius:8px;box-shadow:0 8px 24px #3b26121c}
 #plan-image p{font-size:14px}
 #hold{display:block;width:100%}
 #hold:disabled{display:none}
-#promise input:not([type=checkbox]){font-family:inherit;font-size:16px}
+#promise input:not([type=checkbox]){font-family:inherit;font-size:16px;transition:border-color .16s ease,box-shadow .16s ease}
+#promise input:not([type=checkbox]):focus-visible{border-color:var(--green);box-shadow:0 0 0 3px #14584f22;outline:none}
 @supports not (height:100svh){dialog{max-height:86vh}}
 @media(max-width:670px){
- main{border:0;border-radius:0}
+ main{border:0;border-radius:0;box-shadow:none}
  .page{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
  .art{height:198px}.art .poem{font-size:27px;line-height:1.14;bottom:20px;left:22px;text-shadow:0 1px 16px #311906}
  .art .poem small{font-size:12px}.thread{bottom:2%;left:36%;width:72%}
@@ -42,10 +54,10 @@ main{border:1px solid #ab86604f;background-image:linear-gradient(145deg,#fffdf7,
  .postcard .mode strong{font-size:17px}.postcard .mode small{line-height:1.4}
  .postcard .mode.hero small{color:#f1e7cf}
  .postcard .more-games{margin-top:9px}
- .controls{position:sticky;bottom:0;padding:11px 0 calc(9px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#fbf4e5 15%);z-index:1}
+ .controls{position:sticky;bottom:0;padding:11px 0 calc(9px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#fbf4e5 15%);z-index:2}
  .reserve{padding:14px}.reserve button{padding:8px 10px}
 }
 @media(max-width:350px){.art{height:154px}.postcard h1{font-size:22px}.postcard .mode{padding:11px 8px;gap:9px}.postcard .mode .glyph{width:34px;height:38px}.postcard button strong{font-size:15px}.postcard .mode small{font-size:12px}.postcard em{display:none}.reserve select{width:52%;padding:0 6px}.invitation>div{padding-right:40px}.invitation{padding:15px}}
-@media(prefers-reduced-motion:reduce){.thread path{animation:none}}
+@media(prefers-reduced-motion:reduce){.thread path{animation:none}.postcard .mode,.mode .glyph,.mode .go,.postcard .more-games a,.invitation .unwrap,.reserve button{transition:none;transform:none!important}}
 
 @media(max-width:670px){.top{padding-right:9px}.art .sign{background:#39271991;border-radius:2px;color:#fff7e5;padding:3px 7px;letter-spacing:.12em}.postcard .intro{margin:4px 0 13px}.postcard .mode.hero .glyph{border:1px solid #fff5da40}}

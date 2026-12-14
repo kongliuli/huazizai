@@ -21,7 +21,7 @@ main{display:grid;grid-template-columns:43% 1fr;max-width:1170px;margin:clamp(12
 .brand{font:600 29px/1.3 var(--serif);letter-spacing:.12em}
 .brand svg{color:var(--red)}
 .top .sub{color:var(--mute);font-size:13px}
-#how{border-bottom:1px dotted #717570;min-height:34px;font-size:14px}
+#how{border-bottom:1px dotted #717570;min-height:44px;font-size:14px}
 #app{flex:1;outline:0}
 .overline{font:600 13px/1.5 "Microsoft Yahei",sans-serif;letter-spacing:.09em;color:var(--red);margin-bottom:8px}
 h1{font:600 clamp(29px,3.1vw,42px)/1.37 var(--serif);letter-spacing:.01em;text-wrap:balance}
@@ -48,42 +48,47 @@ footer{font-size:12px;color:var(--mute);margin-top:27px;line-height:1.65;border-
 .explain{margin:22px 0 20px;background:#efe9dc;padding:20px;border-radius:9px}
 .explain p{font-size:14px;margin-top:6px}
 .explain h2{font-size:19px}
-.primary,.ghost{display:block;font-weight:600;text-align:center;border-radius:8px;min-height:52px;line-height:1.35;padding:12px 16px;width:100%}
-.primary{color:white;background:var(--green)}
-.ghost{border:1px solid #8fa397;color:#174c45}
-.primary:active{background:#103f38}
-.tap{display:flex;align-items:center;gap:14px;width:100%;border-bottom:1px solid var(--line);padding:14px 9px;text-align:left;min-height:67px}
-.tap i{display:grid;place-items:center;flex:none;font:italic 18px Georgia;color:#825b43;width:34px;height:34px;border:1px solid #c6bba8;border-radius:50%}
-.tap[aria-pressed=true]{background:#deece5;color:#113f36;border-radius:7px;font-weight:600}
-.tap[aria-pressed=true] i{background:var(--green);color:white;border-color:var(--green)}
-.tap[aria-pressed=true]:after{content:'✓';margin-left:auto;padding-right:6px}
+.primary,.ghost{display:block;font-weight:600;text-align:center;border-radius:9px;min-height:52px;line-height:1.35;padding:12px 16px;width:100%;transition:background-color .16s ease,border-color .16s ease,transform .14s cubic-bezier(.22,1,.36,1),box-shadow .16s ease}
+.primary{color:#fffaf0;background:linear-gradient(180deg,#166156,#104d44);box-shadow:0 5px 14px #104d442b,inset 0 1px 0 #ffffff29}
+.primary:hover:not(:disabled){background:linear-gradient(180deg,#13574d,#0d433b);box-shadow:0 7px 18px #104d4436}
+.ghost{border:1.5px solid #7f998d;color:#144941;background:#fffdf8}
+.ghost:hover:not(:disabled){background:#edf4f0;border-color:#14584f}
+.primary:active:not(:disabled),.ghost:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.tap{display:flex;align-items:center;gap:14px;width:100%;border:1px solid #e1d4bf;border-radius:10px;background:#fffdf8;padding:14px 13px;margin:9px 0;text-align:left;min-height:67px;box-shadow:0 1px 3px #5a3c1f0a;transition:background-color .18s ease,border-color .18s ease,transform .16s cubic-bezier(.22,1,.36,1),box-shadow .18s ease}
+.tap:hover:not([aria-pressed=true]){background:#faf2e4;border-color:#c6b090}
+.tap:active{transform:scale(.988)}
+.tap i{display:grid;place-items:center;flex:none;font:italic 18px Georgia;color:#825b43;width:34px;height:34px;border:1px solid #c6bba8;border-radius:50%;background:#fbf6ec;transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.22,1,.36,1)}
+.tap[aria-pressed=true]{background:linear-gradient(135deg,#e3f1ea,#d8eae2);color:#0f3b32;border-color:var(--green);border-radius:10px;font-weight:600;box-shadow:0 4px 14px #10564b1a,inset 3px 0 0 var(--green)}
+.tap[aria-pressed=true] i{background:var(--green);color:#fffaf0;border-color:var(--green)}
+.tap[aria-pressed=true]:after{content:'✓';margin-left:auto;padding-right:6px;color:var(--green);font-weight:700}
 .quiz .primary{width:auto;min-width:160px}
-.progress{height:4px;background:#d8d6c8;margin:12px 0 25px}
-.progress span{display:block;background:var(--red);height:100%}
+.quiz .between span{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.progress{height:5px;background:#dfd6c6;border-radius:99px;overflow:hidden;margin:12px 0 25px}
+.progress span{display:block;background:linear-gradient(90deg,#b84d31,#9c3526);height:100%;border-radius:99px;transition:width .32s cubic-bezier(.22,1,.36,1)}
 .quiz h1{font-size:clamp(23px,2.6vw,32px)}
 .quiz .q{margin:15px 0 12px}
 .quiz .prompt{margin-top:17px;font-size:18px;color:var(--red);font-weight:bold}
 .quiz .controls{margin-top:22px}
 .prompt-note{font-size:14px;color:var(--mute);margin-bottom:15px}
-.transfer{text-align:center;margin:5vh auto}
-.transfer .hero-icon{display:block;width:92px;margin:20px auto;color:var(--red)}
+.transfer{text-align:center;margin:4vh auto;padding:30px 24px 26px;background:linear-gradient(155deg,#fffdf8,#f7eedc);border:1px solid #d9c6ab;border-radius:14px;box-shadow:0 12px 30px #4a311a14,inset 0 1px 0 #ffffffcc}
+.transfer .hero-icon{display:block;width:92px;margin:10px auto 18px;color:var(--red)}
 .transfer .ghost,.share-controls{margin-top:10px}
-.transfer p{max-width:25em;margin:16px auto 28px}
+.transfer p{max-width:25em;margin:14px auto 26px;color:#554e42}
 .results h1{font-size:clamp(26px,2.35vw,34px)}
 .results .intro{margin-bottom:10px}
-.summary{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:14px;margin:16px 0 20px;}
-.score{padding:14px 5px 12px;border-top:2px solid var(--green);border-bottom:1px solid var(--line)}
-.score+ .score{border-top-color:#b15642}
-.score b{font:normal 45px/1.16 Georgia;color:var(--green)}
+.summary{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:14px;margin:16px 0 20px}
+.score{padding:14px 12px 12px;border:1px solid #dfd2be;border-top:3px solid var(--green);border-radius:8px;background:linear-gradient(180deg,#fffdf8,#f9f1e2);box-shadow:0 3px 10px #583b1f0c}
+.score+.score{border-top-color:#b15642}
+.score b{font:normal 45px/1.16 Georgia;color:var(--green);font-variant-numeric:tabular-nums}
 .score+.score b{color:var(--red)}
-.score em{font:20px Georgia;color:var(--mute);padding-left:5px}
-.score small{display:block;font-size:14px}
-.callout{padding:19px 19px 18px;border-left:3px solid #bc6241;background:#f2e9db;margin-bottom:14px}
+.score em{font:20px Georgia;color:var(--mute);padding-left:5px;font-variant-numeric:tabular-nums}
+.score small{display:block;font-size:13px;color:#58635d;margin-bottom:4px}
+.callout{padding:20px 20px 18px;border:1px solid #dfd0b8;border-left:4px solid #bc6241;border-radius:4px 10px 10px 4px;background:linear-gradient(120deg,#f9f1e2,#f2e6d3);margin-bottom:16px;box-shadow:0 4px 14px #5e3b1f0d}
 .callout h2{font-size:21px}
-.callout .tag{font-size:13px;color:var(--red);font-weight:600;letter-spacing:.06em}
+.callout .tag{font-size:13px;color:var(--red);font-weight:600;letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .callout .story{margin:7px 0;font-size:15px}.callout,.answers{line-break:strict;text-wrap:pretty}
 .callout hr{border:0;border-bottom:1px solid #d7cbb8;margin:12px 0}
-.callout .between button{font-size:13px;min-height:36px;text-decoration:underline;text-underline-offset:4px}
+.callout .between button{font-size:13px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
 .answers{display:grid;gap:5px;margin:12px 0;font-size:14px}
 .answers b{font-weight:600;color:#215c52}
 .details{font-size:14px;line-height:1.75}
@@ -92,7 +97,7 @@ details summary{cursor:pointer;padding:10px 0;font-size:14px;font-weight:600}
 details p{padding:10px 0;border-top:1px dashed #d7cbb8}
 .results .actions{margin-top:10px}
 .results .actions>*{flex:1}
-.notice{font-size:13px;color:#855234;margin:10px 0}
+.notice{font-size:13px;color:#855234;margin:10px 0}.notice:empty{margin:0}
 #share{width:min(420px,94%);padding:20px}
 dialog{background:var(--paper);color:var(--ink);width:min(92%,450px);max-height:90svh;border:1px solid #cdcabb;border-radius:13px;padding:26px}
 dialog::backdrop{background:#0d2420a8}dialog p{font-size:15px;margin:12px 0}
@@ -120,14 +125,29 @@ button:hover{filter:brightness(.96)}
 }
 @media(max-width:350px){.mode .glyph{width:36px;height:36px}.mode{gap:9px}.mode.hero em{font-size:11px}.mode small{font-size:12px}.page{padding:11px 15px}.top .sub{font-size:12px}.brand{font-size:21px}.action button{font-size:14px}.brand svg{width:34px}.quiz h1{font-size:22px}.callout .between{flex-wrap:wrap;gap:2px}.callout h2{font-size:18px}}
 @media(max-height:700px) and (max-width:670px){.art{height:142px}.mode{padding:8px 3px}.mode.hero{padding:10px 9px}.intro{margin-top:6px}.top{margin-bottom:10px}}
-@media(prefers-reduced-motion:no-preference){#app>div,#app>section{animation:enter .22s ease-out}@keyframes enter{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:no-preference){
+ #app>div,#app>section{animation:enter .24s cubic-bezier(.22,1,.36,1)}
+ .tap[aria-pressed=true]{animation:tap-pick .24s cubic-bezier(.22,1,.36,1)}
+ .tap[aria-pressed=true] i{animation:badge-pop .24s cubic-bezier(.22,1,.36,1)}
+ .transfer .hero-icon{animation:pass-float 2.8s ease-in-out infinite}
+ @keyframes enter{from{opacity:.42;transform:translateY(6px)}to{opacity:1;transform:none}}
+ @keyframes tap-pick{0%{transform:scale(.985)}55%{transform:scale(1.012)}100%{transform:scale(1)}}
+ @keyframes badge-pop{0%{transform:scale(.86)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+ @keyframes pass-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+}
+@media(prefers-reduced-motion:reduce){.primary,.ghost,.tap,.tap i,.progress span,.ask-again,.ask-again span{transition:none!important;animation:none!important;transform:none!important}}
 </style><style>.more-games{display:flex;gap:12px;margin:16px 0 0}.more-games a{display:flex;flex-direction:column;text-decoration:none;color:#793c2b;font-size:16px;font-weight:600;flex:1;text-align:center;border:1px solid #c78a7059;padding:10px 4px;border-radius:14px;background:#fffbf4}.more-games small{font-size:12px;color:#7c6056;font-weight:400;margin-top:3px}</style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><style>
  #promise label{display:block;margin:11px 0;font-size:14px;color:#21463c}
- #promise input:not([type=checkbox]){display:block;box-sizing:border-box;border:1px solid #c4b9a4;color:var(--ink);display:block;width:100%;border-radius:4px;padding:9px;background:#fffdf7;min-height:42px;margin-top:5px;font:16px inherit}
+ #promise input:not([type=checkbox]){display:block;box-sizing:border-box;border:1px solid #c4b9a4;color:var(--ink);display:block;width:100%;border-radius:4px;padding:9px;background:#fffdf7;min-height:44px;margin-top:5px;font:16px inherit}
  #promise .prompts{display:flex;gap:20px;color:#953e25;font-size:14px}
  #promise #inspiration{margin:15px 0 6px;font-size:15px}
- .ask-again{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 16px;margin:11px 0;background:#f3dfbd;color:#803a23;font-size:16px;border:1px solid #b277504d;border-radius:8px}
- #pact{max-height:32svh;width:100%;display:block;object-fit:contain;margin:10px auto}
+ .ask-again{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:13px 18px 11px;margin:14px 0 12px;background:linear-gradient(108deg,#faecd0,#f2d8ae);color:#752f19;font-size:16px;font-weight:600;letter-spacing:.03em;border:1px solid #c99767;border-radius:10px;box-shadow:0 5px 15px #8a4f2318,inset 0 1px 0 #fffaf0cc;transition:transform .16s cubic-bezier(.22,1,.36,1),box-shadow .16s ease,border-color .16s ease}
+ .ask-again:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:repeating-linear-gradient(125deg,#a3452a 0 9px,#fff8e4 9px 18px,#1b594d 18px 27px,#fff8e4 27px 36px)}
+ .ask-again:hover{border-color:#a5653d;box-shadow:0 8px 20px #8a4f2324,inset 0 1px 0 #fffdf8dd;transform:translateY(-1px)}
+ .ask-again:active{transform:translateY(0) scale(.99)}
+ .ask-again span{transition:transform .16s cubic-bezier(.22,1,.36,1)}
+ .ask-again:hover span{transform:translate(2px,-2px)}
+ #pact{max-height:32svh;width:100%;display:block;object-fit:contain;margin:10px auto;border-radius:8px;box-shadow:0 8px 22px #3b26121a}
  #promise .agreed{display:flex;align-items:center;gap:8px}#both-agree{accent-color:#194937;width:19px;height:19px;flex-shrink:0}
  #promise #safe-share{font-size:12px;margin:5px 0 0}#keep:disabled{opacity:.48;cursor:default}
  </style><link rel="stylesheet" href="rendezvous.css"><script src="chapters.js"></script><link rel="stylesheet" href="chapters.css"><script defer src="../../selection.js"></script></head>
@@ -153,10 +173,11 @@ button:hover{filter:brightness(.96)}
  <p id="safe-share">只画上面三行，不带题目、答卷或分数。请避开敏感地点和联系方式。</p>
  <label class="agreed"><input type="checkbox" id="both-agree">两个人都看过并同意保存这张卡</label>
  <button class="primary" id="keep" disabled>保存见面卡</button>
- <button class="subtle" type="button" id="hold" data-do="print-plan" disabled>下载不便？打开长按保存预览</button></dialog>
+ <button class="subtle" type="button" id="hold" data-do="print-plan" disabled>下载不便？打开长按保存预览</button>
+ <p class="notice" id="plan-status" role="status"></p></dialog>
  <dialog id="help" aria-label="玩法说明"><h2>想知道的是哪件事？</h2><p><strong>选得一样吗</strong>　两个人各答三题，看选到一起的有几题。适合第一次见面。</p><p><strong>你有多懂我</strong>　第一位答三题，第二位猜第一位。计分只看猜中几题。可以换位再玩。</p><p><strong>互猜一局</strong>　两个人先选自己的答案，也猜对方怎么选。会分别看到同选次数和各自猜中的题数。</p><p>第一位锁定后再递手机。两人都答完才显示答案，请与信任的人一起玩。</p><button class="primary" data-do="close">知道了</button></dialog>
 <dialog id="leave"><h2>要结束这一局吗？</h2><p>已经选的内容会清空，两人都不能继续这一局。</p><button class="primary" data-do="close">继续玩</button><button class="ghost" data-do="exit" style="margin-top:8px">清空并返回</button></dialog>
-<dialog id="share"><h2>匿名纪念卡</h2><p>仅含主题和次数，不显示逐题选择或昵称。两人都同意后再分享。</p><canvas width="1080" height="1440" aria-label="纪念卡预览"></canvas><button data-do="download" class="primary">保存图片</button><button data-do="close" class="subtle">返回结果</button></dialog>
+<dialog id="share"><h2>匿名纪念卡</h2><p>仅含主题和次数，不显示逐题选择或昵称。两人都同意后再分享。</p><canvas width="1080" height="1440" aria-label="纪念卡预览"></canvas><p class="notice" id="share-status" role="status"></p><button data-do="download" class="primary">保存图片</button><button data-do="close" class="subtle">返回结果</button></dialog>
 <script>
 'use strict';
 const topics=window.postcardChapters;
@@ -230,11 +251,19 @@ function eraseLetter(){
  }
 }
 document.addEventListener('change',e=>{if(e.target.id==='again-topic')plannedTopic=Number(e.target.value)});
-function printPreview(){
+function openDialog(d,opener){
+ d._opener=opener||document.activeElement;
+ d.showModal();
+}
+document.querySelectorAll('dialog').forEach(d=>{
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ d.addEventListener('close',()=>{const t=d._opener;d._opener=null;if(t&&t.isConnected)t.focus()});
+});
+function printPreview(opener){
  const popup=document.getElementById('plan-image');
  if(keep.disabled||!both.checked)return;
  popup.querySelector('img').src=document.getElementById('pact').toDataURL('image/png');
- popup.showModal();
+ openDialog(popup,opener);
 }
 document.getElementById('plan-image').onclose=e=>e.target.querySelector('img').removeAttribute('src');
 
@@ -307,7 +336,7 @@ function result(){
  const subtitle=mode===2?'第一栏看两人偏好。后两栏分别看各自猜中了几次。':mode===1?'只有第一位提供自己的答案，第二位负责猜。':'只比较两个人各自的偏好。';
  show('result','<section class="results"><div class="overline">'+(showDemo?'示例结果　/　':'本局揭晓　/　')+topics[group].name+'　·　'+label()+'</div><h1>'+title+'</h1><p class="intro">'+subtitle+'</p><div class="summary" style="--cols:'+values.length+'">'+values.map(([t,x])=>'<div class="score"><small>'+t+'</small><b>'+x+'</b><em>/ 3</em></div>').join('')+'</div><div class="callout"><div class="between"><span class="tag">聊聊这一题　'+(spot+1)+' / 3</span><button data-do="chat">换一题聊 ↻</button></div><h2>'+story(r)+'</h2><p class="story">'+r.q[1]+'</p>'+lines(r)+'<hr><strong>'+r.q[5]+'</strong><div class="conversation"><small>接着聊</small><p>'+focusText(r,false)+'</p><button data-do="reverse-q" aria-pressed="false">换个问法 ↻</button></div></div><details><summary>查看三题的全部选择</summary><div class="details">'+rows.map((item,i)=>'<p><b>'+(i+1)+'　'+item.q[1]+'</b>'+lines(item)+story(item)+'</p>').join('')+'</div></details>'+(showDemo?'':reserveMarkup())+'<button class="ask-again" data-do="plan">写一张下次见面卡 <span>↗</span></button><div class="actions"><button class="primary" data-do="again">'+(showDemo?'亲自玩一局':mode===1?'换位再猜':'换三题再玩')+'</button><button class="ghost" data-do="share">匿名纪念卡</button></div><button class="subtle" data-do="exit">清空并返回首页</button></section>')
 }
-function share(){
+function share(opener){
  const d=document.getElementById('share'),c=d.querySelector('canvas'),g=c.getContext('2d');
  const {values}=scores();
  g.fillStyle='#fbf2e1';g.fillRect(0,0,1080,1440);
@@ -319,7 +348,8 @@ function share(){
  values.forEach(([t,n],i)=>line(t+'　　 '+n+' / 3',values.length===1?840:666+i*156,values.length===1?84:64,i===0?'#105046':'#923a2b'));
  line('下次见面，交换一个选择背后的故事。',1230,42);
  line('只记录这一局',1310,27,'#827660','sans-serif');
- d.showModal()
+ shareStatus.textContent='';
+ openDialog(d,opener);
 }
 function shuffle(){
  const ids=topics[group].questions.map((x,i)=>i);
@@ -328,14 +358,14 @@ function shuffle(){
  sets=ids.slice(0,3)
 }
 function changeDeck(){shuffle()}
-document.getElementById('home').onclick=()=>active()?document.getElementById('leave').showModal():home()
-document.getElementById('how').onclick=()=>document.getElementById('help').showModal()
+document.getElementById('home').onclick=e=>active()?openDialog(document.getElementById('leave'),e.currentTarget):home()
+document.getElementById('how').onclick=e=>openDialog(document.getElementById('help'),e.currentTarget)
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;
  let n=Number(b.dataset.value),op=b.dataset.do;
  switch(op){
  case 'mode':setup(n);break
- case 'exit':b.closest('dialog')?.close();home();break
+ case 'exit':{const d=b.closest('dialog');if(d){d._opener=null;d.close()}home();break}
  case 'close':b.closest('dialog')?.close();break
  case 'topic':group=n;setup(mode);break
  case 'swap':changeDeck();setup(mode,sets);break
@@ -356,13 +386,13 @@ document.addEventListener('click',e=>{
  break
  }
  case 'again':spot=0;if(showDemo){setup(mode)}else{changeDeck();start()}break
- case 'plan':openPlan();break
+ case 'plan':openPlan(b);break
  case 'reserve':saveLetter(b);break
  case 'erase-invite':eraseLetter();break
  case 'open-invite':{if(!compareNote())break;const v=readLetter();if(v){group=v.group;setup(v.mode,v.ids)}else home();break}
- case 'print-plan':printPreview();break
- case 'share':share();break
- case 'download':const a=document.createElement('a');a.href=document.querySelector('#share canvas').toDataURL('image/png');a.download='两人的三道题.png';a.click();break
+ case 'print-plan':printPreview(b);break
+ case 'share':share(b);break
+ case 'download':{const a=document.createElement('a');a.href=document.querySelector('#share canvas').toDataURL('image/png');a.download='两人的三道题.png';a.click();shareStatus.textContent='已请求保存；若未自动下载请长按预览图保存';break}
  }
 })
 
@@ -370,15 +400,16 @@ document.addEventListener('click',e=>{
 const datePlan=document.getElementById('promise');
 const fields=['first-wish','second-wish','when'].map(k=>document.getElementById(k));
 const both=document.getElementById('both-agree'),keep=document.getElementById('keep');
+const planStatus=document.getElementById('plan-status'),shareStatus=document.getElementById('share-status');
 let seedIndex=0;
 const promptLabel=document.getElementById('inspiration');
 function clearPlan(){
  for(const f of fields)f.value='';
- both.checked=false;keep.disabled=true;document.getElementById('hold').disabled=true;
+ both.checked=false;keep.disabled=true;document.getElementById('hold').disabled=true;planStatus.textContent='';
  const c=document.getElementById('pact');c.getContext('2d').clearRect(0,0,c.width,c.height);
 }
 function paintPlan(){
- both.checked=false;keep.disabled=true;document.getElementById('hold').disabled=true;
+ both.checked=false;keep.disabled=true;document.getElementById('hold').disabled=true;planStatus.textContent='';
  const paper=document.getElementById('pact'),c=paper.getContext('2d');
  c.fillStyle='#faf2df';c.fillRect(0,0,1080,1440);
  c.fillStyle='#e5ceab';c.fillRect(55,60,970,1320);c.fillStyle='#fff9ea';c.fillRect(58,63,964,1314);
@@ -397,9 +428,9 @@ function paintPlan(){
  c.fillStyle='#1b5047';c.fillRect(122,1101,836,167);
  line(day||'下个有空的周末',540,1206,52,'#fff3d7',750);
 }
-function openPlan(){
+function openPlan(opener){
  seedIndex=spot;promptLabel.textContent=scores().focus[seedIndex].q[5];
- paintPlan();datePlan.showModal();
+ paintPlan();openDialog(datePlan,opener);
 }
 document.getElementById('suggest').onclick=()=>{seedIndex=(seedIndex+1)%3;promptLabel.textContent=scores().focus[seedIndex].q[5]};
 document.getElementById('use-prompt').onclick=()=>{
@@ -408,13 +439,20 @@ document.getElementById('use-prompt').onclick=()=>{
  target.value=Array.from(scores().focus[seedIndex].q[5]).slice(0,26).join('');paintPlan();target.focus();
 };
 for(const f of fields)f.oninput=paintPlan;
-both.onchange=()=>{keep.disabled=!both.checked||!fields[0].value.trim()||!fields[1].value.trim();document.getElementById('hold').disabled=keep.disabled};
+both.onchange=()=>{
+ const missing=!fields[0].value.trim()||!fields[1].value.trim();
+ keep.disabled=!both.checked||missing;
+ document.getElementById('hold').disabled=keep.disabled;
+ planStatus.textContent=both.checked&&missing?'请先写完两位的心愿再保存':'';
+};
 keep.onclick=()=>{
  if(!both.checked||keep.disabled)return;
  const a=document.createElement('a');a.download='下次见面卡.png';a.href=document.getElementById('pact').toDataURL('image/png');a.click();
+ planStatus.textContent='已请求保存；若未自动下载请长按预览图保存';
 };
-datePlan.addEventListener('close',()=>{both.checked=false;keep.disabled=true});
+datePlan.addEventListener('close',()=>{both.checked=false;keep.disabled=true;document.getElementById('hold').disabled=true;planStatus.textContent=''});
+document.getElementById('share').addEventListener('close',()=>{shareStatus.textContent=''});
 
-window.addEventListener('pagehide',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());home()})
+window.addEventListener('pagehide',()=>{document.querySelectorAll('dialog[open]').forEach(d=>{d._opener=null;d.close()});home()})
 home()
 </script></body></html>

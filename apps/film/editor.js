@@ -24,8 +24,9 @@ function demo(i){
 function ensureSamples(){if(inDemo)for(let i=0;i<count;i++)photos[i]??=demo(i)}
 ensureSamples();
 function msg(text){
-  $('toast').textContent=text;$('toast').hidden=false;
-  clearTimeout(msg.timeout);msg.timeout=setTimeout(()=>$('toast').hidden=true,3300);
+  const t=$('toast');
+  t.textContent=text;t.classList.remove('toast-hidden');
+  clearTimeout(msg.timeout);msg.timeout=setTimeout(()=>t.classList.add('toast-hidden'),3300);
 }
 function mark(group,value){Array.from($(group).children).forEach(b=>b.setAttribute('aria-pressed',String(+b.value===value)))}
 function button(group,val,name,onclick){
@@ -90,6 +91,7 @@ function refresh(){
   $('targets').replaceChildren();
   slots.forEach(({x,y,w,h},i)=>{
     const b=button('targets',i,'',()=>openEdit(i));
+    b.dataset.frame=String(i+1).padStart(2,'0');
     b.setAttribute('aria-label','编辑第 '+(i+1)+' 张照片');
     Object.assign(b.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'});
   });
@@ -115,6 +117,15 @@ function drawImage(c,photo,x,y,w,h,t){
     c.putImageData(pixels,x,y);
   }
 }
+let kraftGrain;
+function getKraftGrain(){
+  if(kraftGrain)return kraftGrain;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');
+  let v=8374;
+  for(let i=0;i<12500;i++){v=(Math.imul(1664525,v)+1013904223)>>>0;g.fillStyle=i%2?'#81340a19':'#fff4dd44';g.fillRect(v%W,(v>>>12)%H,3+v%8,1.3)}
+  return kraftGrain=c;
+}
 function draw(){
   mark('filters',tone);
   $('frame-total').textContent=presets[layout].name+'    /    '+String(count).padStart(2,'0')+' 张';
@@ -136,7 +147,7 @@ function draw(){
     label('35 mm   /   '+code,1104,150,580,accent,31,mono,400,'right');
     rect('#b9ac8866',96,191,1008,1.5);
   } else if(layout===1){
-    let v=8374;for(let i=0;i<12500;i++){v=(Math.imul(1664525,v)+1013904223)>>>0;rect(i%2?'#81340a19':'#fff4dd44',v%W,(v>>>12)%H,3+v%8,1.3)}
+    pen.drawImage(getKraftGrain(),0,0);
     rect('#6a502c',0,182,W,3);rect('#efd5a4',0,185,W,2);
     label(storyName('年度影像档案'),75,94,670,ink,67,font,700);
     pen.strokeStyle=accent;pen.lineWidth=4;pen.strokeRect(831,44,290,96);
@@ -158,10 +169,33 @@ function draw(){
       rect('#46321947',x-10,y-9,w+31,h+32);rect('#fff6df',x-14,y-14,w+28,h+28);
       rect('#fff1c59c',x+w/2-60,y-29,120,23);
     }
+    const targetBtn=$('targets').children[i];
+    if(targetBtn){
+      targetBtn.classList.toggle('is-empty',!photos[i]);
+      targetBtn.setAttribute('aria-label',(photos[i]?'编辑第 ':'放入第 ')+(i+1)+' 张照片');
+    }
     if(photos[i]) drawImage(pen,photos[i],x,y,w,h,tone);
     else{
-      rect(layout===0?'#39484a':'#efeee7',x,y,w,h);
-      label('＋ 添加照片',x+w/2,y+h/2,w*.84,ink,36,font,550,'center');
+      const dark=layout===0;
+      rect(dark?'#263437':'#f2ece0',x,y,w,h);
+      pen.save();
+      pen.strokeStyle=dark?'#e3ae6455':'#8f372245';
+      pen.lineWidth=2;
+      pen.setLineDash([10,8]);
+      pen.strokeRect(x+14,y+14,w-28,h-28);
+      pen.setLineDash([]);
+      const m=Math.min(24,w*.12,h*.12);
+      pen.strokeStyle=dark?'#efb066cc':accent;
+      pen.lineWidth=3;
+      for(const [cx,cy,dx,dy] of [[x+14,y+14,1,1],[x+w-14,y+14,-1,1],[x+14,y+h-14,1,-1],[x+w-14,y+h-14,-1,-1]]){
+        pen.beginPath();pen.moveTo(cx,cy+dy*m);pen.lineTo(cx,cy);pen.lineTo(cx+dx*m,cy);pen.stroke();
+      }
+      pen.strokeStyle=dark?'#f2e9d430':'#382e2624';
+      pen.lineWidth=1.5;
+      pen.beginPath();pen.moveTo(x+w/2-18,y+h/2-28);pen.lineTo(x+w/2+18,y+h/2-28);pen.moveTo(x+w/2,y+h/2-46);pen.lineTo(x+w/2,y+h/2-10);pen.stroke();
+      pen.restore();
+      label('FRAME '+String(i+1).padStart(2,'0'),x+w/2,y+h/2-28,w*.76,dark?'#e3ae64':accent,22,mono,600,'center');
+      label('＋ 放入底片',x+w/2,y+h/2+24,w*.8,ink,32,font,600,'center');
     }
     if(layout===0){
       const g=pen.createLinearGradient(x,y,x+w,y+h);
@@ -216,7 +250,7 @@ async function decode(f){
 function lock(b){
   busy=b;
   for(const el of document.querySelectorAll('#layouts button,#filters button'))el.disabled=b;
-  for(const id of ['pick','save','replace','done','prev','next','cancel'])$(id).disabled=b;
+  for(const id of ['pick','save','replace','done','prev','next','cancel','reset-crop'])$(id).disabled=b;
   for(const el of document.querySelectorAll('#counts button,#targets button'))el.disabled=b;
   if($('edit').open&&!b)preview();
 }
@@ -244,21 +278,26 @@ function openEdit(i){
 }
 const cut=$('crop'),ctx=cut.getContext('2d');
 function preview(){
-  const {w,h}=slots[selected];
+  const {w,h}=slots[selected],cur=draft[selected];
   const k=Math.min(780/w,820/h);
   cut.width=Math.round(w*k);cut.height=Math.round(h*k);
-  drawImage(ctx,draft[selected],0,0,cut.width,cut.height,tone);
-  $('zoom').value=draft[selected].scale;
+  drawImage(ctx,cur,0,0,cut.width,cut.height,tone);
+  $('zoom').value=cur.scale;
+  $('zoom-val').textContent=cur.scale.toFixed(1)+'×';
+  $('reset-crop').disabled=busy||(cur.scale===1&&cur.x===.5&&cur.y===.5);
   $('frameTitle').textContent='第 '+(selected+1)+' 张 · 拖动裁切';
   $('prev').disabled=selected===0;$('next').disabled=selected===count-1;
 }
 function move(dir){
   const to=selected+dir;
   if(to<0||to>=count)return;
+  const current=dir<0?$('prev'):$('next'),other=dir<0?$('next'):$('prev');
   [draft[selected],draft[to]]=[draft[to],draft[selected]];selected=to;preview();
+  if(current.disabled)(other.disabled?$('done'):other).focus();
 }
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('zoom').oninput=e=>{draft[selected].scale=+e.target.value;preview()};
+$('reset-crop').onclick=()=>{const cur=draft[selected];if(!cur||busy)return;cur.scale=1;cur.x=.5;cur.y=.5;preview()};
 let drag;
 cut.onpointerdown=e=>{
   cut.setPointerCapture(e.pointerId);
@@ -285,6 +324,7 @@ $('single').onchange=async e=>{
     else msg('图片无法读取，请换一张 JPEG 或 PNG。');
   }finally{lock(false)}
 };
+$('edit').onclick=e=>{if(e.target===$('edit')&&!busy)$('edit').close()};
 $('edit').oncancel=e=>{if(busy)e.preventDefault()};
 $('edit').onclose=()=>{draft=[];drag=null};
 $('cancel').onclick=()=>$('edit').close();
@@ -316,4 +356,5 @@ $('save').onclick=()=>{
   },'image/png');
 };
 $('closeResult').onclick=()=>$('result').close();
+$('result').onclick=e=>{if(e.target===$('result'))$('result').close()};
 $('result').onclose=()=>{URL.revokeObjectURL(resultUrl);$('file-share').onclick=null;$('finished').removeAttribute('src');$('download').removeAttribute('href')};

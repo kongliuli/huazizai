@@ -80,4 +80,6 @@ window.addEventListener('storage',e=>{if(e.key===key)refresh()});
 window.addEventListener('pageshow',refresh);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('motion-opt').checked=true;document.body.classList.add('quiet-stars')}
+const swatch=$('reading-lucky-swatch');
+if(swatch){let t=0;swatch.addEventListener('click',()=>{if(!swatch.dataset.hex)return;swatch.dataset.copied='true';clearTimeout(t);t=setTimeout(()=>{delete swatch.dataset.copied},1600)})}
 })();

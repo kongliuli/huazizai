@@ -1,57 +1,377 @@
+/* 极简服装杂志色票 + 亚麻织物手账 — 四季衣橱 16 套造型弹窗 */
 .edition,.edition *{box-sizing:border-box}
 .edition{font:14px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
 .edition h2,.edition h3,.edition p,.edition h4{margin:0}
 .edition button,.edition select,.edition input,.edition textarea,.edition a{font:inherit;color:inherit}
 .edition button,.edition a,.edition select{min-height:44px;cursor:pointer;touch-action:manipulation}
-.edition button{padding:4px 8px}
+.edition button{padding:4px 10px;background:transparent}
 .edition button:disabled{cursor:default;opacity:.5}
-.edition button:focus-visible,.edition a:focus-visible,.edition select:focus-visible,.edition textarea:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-dialog.edition{margin:auto;border-radius:12px;border:1px solid #c4b28e;overflow:auto;max-height:91vh;max-height:91dvh;width:min(760px,calc(100vw - 24px));max-width:none;overscroll-behavior:contain;padding:0;background:#fbf6ea;color:#193731}
-dialog.edition::backdrop{background:#12150ec9;backdrop-filter:blur(4px)}
-dialog.edition>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 17px;border-bottom:1px solid #c6b99e;color:#203a33;background:#fbf6ed}
-dialog.edition>header h2{font:600 20px Georgia,"Songti SC",serif}
-dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
-.edition-preview img{width:100%;max-height:64vh;max-height:64dvh;display:block;object-fit:contain;margin:8px auto}
-.edition-preview p{padding:5px 15px 10px;font-size:12px}
-.edition-preview a{display:block;text-align:center;padding:13px 8px;background:#183e36;color:#fff9e7;font-weight:600;text-decoration:none}
-@media(max-width:360px){dialog.edition>header{padding:3px 10px}dialog.edition>header h2{font-size:17px}}
+.edition button:focus-visible,.edition a:focus-visible,.edition select:focus-visible,.edition textarea:focus-visible{
+ outline:2px solid #8a5a32;
+ outline-offset:2px;
+}
 
-.edition-wardrobe>button{display:grid;grid-template-columns:127px minmax(0,1fr);gap:13px;width:100%;text-align:left;align-items:center;background:#f6efe2;color:#423d33;border-block:1px solid #c7b89b;padding:9px 12px;margin:12px 0}
+dialog.edition{
+ margin:auto;
+ border-radius:14px;
+ border:1px solid #c5b391;
+ overflow:auto;
+ max-height:91vh;
+ max-height:91dvh;
+ width:min(760px,calc(100vw - 24px));
+ max-width:none;
+ overscroll-behavior:contain;
+ padding:0;
+ background:
+  repeating-linear-gradient(0deg,rgba(130,108,74,.018) 0 1px,transparent 1px 5px),
+  #fbf6ea;
+ color:#193731;
+ box-shadow:0 24px 58px rgba(24,19,11,.28),0 2px 8px rgba(24,19,11,.12);
+}
+dialog.edition::backdrop{
+ background:rgba(20,22,16,.74);
+ backdrop-filter:blur(5px);
+}
+dialog.edition>header{
+ position:sticky;
+ top:0;
+ z-index:3;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ padding:8px 20px;
+ border-bottom:1px solid #d1c3a8;
+ color:#203a33;
+ background:rgba(251,246,234,.95);
+ backdrop-filter:blur(6px);
+}
+dialog.edition>header h2{
+ font:600 20px Georgia,"Songti SC",serif;
+ letter-spacing:.04em;
+}
+dialog.edition>header button{
+ border:1px solid #d2c3a7;
+ border-radius:6px;
+ padding:6px 14px;
+ background:#fffbf2;
+ color:#4b3d2d;
+ font-size:13px;
+ transition:background-color .16s ease,border-color .16s ease;
+}
+dialog.edition>header button:hover{background:#efe5d2;border-color:#b29b75}
+
+dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
+.edition-preview img{
+ width:100%;
+ max-height:64vh;
+ max-height:64dvh;
+ display:block;
+ object-fit:contain;
+ margin:10px auto;
+ padding:0 12px;
+}
+.edition-preview p{padding:4px 16px 12px;font-size:12px;color:#685841}
+.edition-preview a{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:13px 12px calc(13px + env(safe-area-inset-bottom));
+ background:#22463b;
+ color:#fff9e7;
+ font-weight:600;
+ letter-spacing:.03em;
+ text-decoration:none;
+ transition:background-color .16s ease;
+}
+.edition-preview a:hover{background:#18372e}
+@media(max-width:360px){
+ dialog.edition>header{padding:6px 12px}
+ dialog.edition>header h2{font-size:17px}
+}
+
+/* 四季衣橱入口特辑卡 */
+.edition-wardrobe>button,
+.edition-wardrobe>button[data-fit-enter]{
+ display:grid;
+ grid-template-columns:132px minmax(0,1fr);
+ gap:14px;
+ width:100%;
+ text-align:left;
+ align-items:center;
+ background:
+  repeating-linear-gradient(0deg,rgba(130,108,74,.022) 0 1px,transparent 1px 5px),
+  linear-gradient(135deg,#faf4e7 0%,#f1e7d4 100%);
+ color:#423d33;
+ border:1px solid #cbbba0;
+ border-radius:8px;
+ padding:10px 14px;
+ margin:14px 0;
+ box-shadow:0 3px 10px rgba(64,48,26,.06);
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.edition-wardrobe>button:hover{
+ border-color:#a8906a;
+ box-shadow:0 6px 16px rgba(64,48,26,.11);
+ transform:translateY(-1px);
+}
+.edition-wardrobe>button:active{transform:translateY(0)}
+.fit-mini{
+ border-radius:4px;
+ overflow:hidden;
+ border:1px solid #d5c7ad;
+ background:#eee6d9;
+ box-shadow:0 2px 5px rgba(48,36,20,.08);
+}
 .fit-mini svg,.paper-look svg{display:block;width:100%;height:auto}
 .edition-wardrobe small,.edition-wardrobe b,.edition-wardrobe em{display:block}
-.edition-wardrobe small,.edition-wardrobe em{font-size:12px;color:#756144;font-style:normal}
-.edition-wardrobe b{font:600 18px/1.6 Georgia,"Songti SC",serif}
-.fit-studio .season-inner{padding:15px 23px 20px;color:#423931}
+.edition-wardrobe small{font-size:12px;color:#7a6344;letter-spacing:.08em}
+.edition-wardrobe em{font-size:12px;color:#6c573c;font-style:normal;margin-top:2px;transition:color .16s ease}
+.edition-wardrobe>button:hover em{color:#264a3d}
+.edition-wardrobe b{font:600 18px/1.55 Georgia,"Songti SC",serif;color:#2e261d;margin:2px 0}
+
+/* 弹窗主体与杂志感索引导航 */
+.fit-studio .season-inner{padding:16px 24px 20px;color:#423931}
 .fit-studio .season-inner nav,.look-scenes,.fit-footer,.swatch-line{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.fit-studio .season-inner nav button,.fit-studio .look-scenes button{min-height:44px;display:block;font:600 16px Georgia,"Songti SC",serif;color:#745739;border:1px solid #d2c3a8;border-radius:4px}
-.fit-studio .season-inner nav button[aria-pressed=true]{background:#294d41;color:#fff9e7;border-color:#294d41}
-.fit-studio .look-scenes{margin:5px 0 12px}
-.fit-studio .look-scenes button{font:14px "Microsoft YaHei",sans-serif;border-color:transparent}
-.fit-studio .look-scenes button[aria-pressed=true]{background:#efe6d4;color:#653e24;border-color:#a18458}
-.paper-look{position:relative;overflow:hidden;background:#eee6d9}
-.paper-look svg{max-height:330px}
-.paper-look small{background:#fff9ebdd;position:absolute;top:7px;left:7px;padding:3px 6px;font:12px/1.5 "Microsoft YaHei",sans-serif;color:#624625}
-.season-sub{margin:14px 0}
-.season-sub h2{font:600 24px/1.6 Georgia,"Songti SC",serif}
-.season-sub p{font-size:14px;color:#776246}
-.swatch-line{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* 一级季节索引（保留 [data-season="3"] 等选择器兼容） */
+.fit-studio .season-inner nav{
+ padding-bottom:10px;
+ border-bottom:1px solid #dfd3bd;
+}
+.fit-studio .season-inner nav button{
+ min-height:44px;
+ display:block;
+ font:600 16px Georgia,"Songti SC",serif;
+ letter-spacing:.08em;
+ color:#6b5237;
+ background:#fffcf5;
+ border:1px solid #d4c6ac;
+ border-radius:6px;
+ transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.fit-studio .season-inner nav button:hover{
+ background:#f3ead9;
+ border-color:#b8a17d;
+ color:#3c2b1b;
+}
+.fit-studio .season-inner nav button[aria-pressed=true]{
+ background:#264a3d;
+ color:#fff9e7;
+ border-color:#264a3d;
+ box-shadow:0 3px 8px rgba(34,66,54,.22),inset 0 1px 0 rgba(255,249,231,.18);
+}
+
+/* 二级场合筛选（保留 .look-scenes [data-scene="0"] 等选择器兼容） */
+.fit-studio .look-scenes{
+ margin:10px 0 14px;
+ padding:4px;
+ border-radius:7px;
+ background:#f1e8d6;
+ border:1px solid #dfd3bc;
+ gap:5px;
+}
+.fit-studio .look-scenes button{
+ min-height:44px;
+ display:block;
+ font:500 14px "Microsoft YaHei","PingFang SC",sans-serif;
+ letter-spacing:.04em;
+ color:#6b5841;
+ background:transparent;
+ border:1px solid transparent;
+ border-radius:5px;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.fit-studio .look-scenes button:hover{
+ background:rgba(255,252,245,.65);
+ color:#3d2a1b;
+}
+.fit-studio .look-scenes button[aria-pressed=true]{
+ background:#fffcf5;
+ color:#5c351c;
+ font-weight:600;
+ border-color:#b79a70;
+ box-shadow:0 2px 5px rgba(68,48,22,.1);
+}
+
+/* 造型插画装裱框 */
+.paper-look{
+ position:relative;
+ overflow:hidden;
+ background:#ebe2d2;
+ border:1px solid #cfc0a4;
+ border-radius:8px;
+ padding:6px;
+ box-shadow:inset 0 1px 4px rgba(56,42,22,.08);
+}
+.paper-look svg{
+ max-height:330px;
+ border-radius:4px;
+ box-shadow:0 2px 8px rgba(48,36,18,.08);
+}
+.paper-look small{
+ background:rgba(255,250,238,.94);
+ border:1px solid rgba(182,158,120,.6);
+ border-radius:4px;
+ position:absolute;
+ top:13px;
+ left:13px;
+ padding:3px 9px;
+ font:500 12px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;
+ font-variant-numeric:tabular-nums;
+ letter-spacing:.03em;
+ color:#5c4223;
+ box-shadow:0 2px 6px rgba(46,34,16,.1);
+}
+
+.season-sub{margin:15px 0 13px}
+.season-sub h2{
+ font:600 24px/1.45 Georgia,"Songti SC",serif;
+ color:#2b231b;
+ letter-spacing:.02em;
+}
+.season-sub p{font-size:14px;color:#6e5a40;margin-top:4px;line-height:1.65}
+
+/* 三色色票卡片 — 强化浅色色块边界与织物卡对比 */
+.swatch-line{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;
+}
+.swatch-line>div{
+ background:#fffcf6;
+ border:1px solid #dcd0b8;
+ border-radius:7px;
+ padding:7px 8px 9px;
+ box-shadow:0 2px 5px rgba(58,44,24,.05);
+}
 .swatch-line strong,.swatch-line small,.swatch-line i{display:block}
-.swatch-line i{height:24px}
-.swatch-line strong{font-size:14px;margin:6px 0 2px;line-height:1.5}
-.swatch-line small{font-family:Georgia,serif;font-size:13px;letter-spacing:.02em;color:#6a5638}
-.advice{border-block:1px solid #d8ccb3;margin:13px 0 10px;padding:7px 0}
-.advice p{font-size:14px;line-height:1.72;margin:6px 0}
-.advice b{display:inline-block;margin-right:9px;min-width:47px;color:#7a4b29}
-.fit-studio .disclose{font-size:12px;line-height:1.65;color:#67573b}
-.fit-studio .fit-footer{grid-template-columns:1fr 1fr;padding:12px 0 7px;background:#fbf6ea}
-.fit-studio .fit-footer button{border:1px solid #b59c74;border-radius:4px;color:#684926;font-size:14px}
+.swatch-line i{
+ height:36px;
+ border-radius:4px;
+ background-image:linear-gradient(145deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 50%,rgba(24,16,8,.09) 100%);
+ box-shadow:inset 0 0 0 1px rgba(42,30,16,.18);
+}
+.swatch-line strong{font-size:14px;color:#2f261d;margin:8px 0 2px;line-height:1.45}
+.swatch-line small{
+ font-family:Georgia,serif;
+ font-size:12px;
+ letter-spacing:.04em;
+ font-variant-numeric:tabular-nums;
+ color:#6a5638;
+}
+
+/* 版型与配色杂志边注 */
+.advice{
+ border-block:1px solid #d8ccb3;
+ margin:15px 0 11px;
+ padding:10px 0;
+}
+.advice p{
+ font-size:14px;
+ line-height:1.72;
+ margin:7px 0;
+ color:#44392d;
+}
+.advice b{
+ display:inline-block;
+ margin-right:10px;
+ min-width:52px;
+ text-align:center;
+ padding:1px 6px;
+ border-radius:4px;
+ background:#f2e8d6;
+ border:1px solid #ddd0b7;
+ font-size:12px;
+ font-weight:600;
+ color:#734625;
+ vertical-align:1px;
+}
+.fit-studio .disclose{font-size:12px;line-height:1.65;color:#6c5c40}
+
+/* 底部操作栏与内联「确认替换试搭」态 */
+.fit-studio .fit-footer{
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ margin-top:12px;
+ padding:12px 0 calc(8px + env(safe-area-inset-bottom));
+ border-top:1px solid #dfd3bd;
+ background:#fbf6ea;
+}
+.fit-studio .fit-footer button{
+ border:1px solid #b59c74;
+ border-radius:6px;
+ background:#fffbf2;
+ color:#5c3f21;
+ font-size:14px;
+ font-weight:600;
+ letter-spacing:.02em;
+ transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .14s ease;
+}
+.fit-studio .fit-footer button:hover{
+ background:#f2e7d3;
+ border-color:#977b52;
+}
+.fit-studio .fit-footer button:active{transform:translateY(1px)}
 .fit-studio .fit-footer [hidden]{display:none!important}
-.fit-studio .fit-footer button[data-style-stage]{background:#264a3d;color:#fff8e5;border-color:transparent}
+.fit-studio .fit-footer button[data-style-stage]{
+ background:#264a3d;
+ color:#fff8e5;
+ border-color:#264a3d;
+ box-shadow:0 2px 7px rgba(34,66,54,.2);
+}
+.fit-studio .fit-footer button[data-style-stage]:hover{
+ background:#1d3b30;
+ border-color:#1d3b30;
+}
+.fit-studio .fit-footer button[data-style-stage][data-confirming]{
+ background:#8f3520;
+ border-color:#742817;
+ color:#fff9ed;
+ box-shadow:0 0 0 3px rgba(143,53,32,.2),0 3px 10px rgba(143,53,32,.26);
+}
+.fit-studio .fit-footer button[data-style-stage][data-confirming]:hover{
+ background:#7b2b18;
+}
+.fit-studio [data-fit-msg]{
+ font-size:12px;
+ line-height:1.6;
+ color:#7c3a1f;
+ margin-top:6px;
+ min-height:1.4em;
+}
+.fit-studio [data-fit-msg]:not(:empty){
+ padding:8px 11px;
+ border-radius:6px;
+ background:#f8ebe2;
+ border:1px solid #e0b9a4;
+ border-left:3px solid #8f3520;
+ font-weight:500;
+}
+
 @media(max-width:500px){
- .edition-wardrobe>button{padding:10px 6px;grid-template-columns:99px minmax(0,1fr);gap:10px}
+ .edition-wardrobe>button,
+ .edition-wardrobe>button[data-fit-enter]{padding:10px 8px;grid-template-columns:100px minmax(0,1fr);gap:10px}
  .edition-wardrobe b{font-size:16px}
- .fit-studio .season-inner{padding:10px 12px}
+ .fit-studio .season-inner{padding:12px 13px 16px}
+ .swatch-line{gap:7px}
+ .swatch-line>div{padding:6px 6px 8px}
+ .swatch-line i{height:30px}
  .swatch-line strong{font-size:13px}
- .swatch-line small{font-size:12px}
+ .swatch-line small{font-size:11px}
  .season-sub h2{font-size:21px}
+}
+
+@media(prefers-reduced-motion:reduce){
+ dialog.edition>header button,
+ .edition-preview a,
+ .edition-wardrobe>button,
+ .edition-wardrobe>button[data-fit-enter],
+ .edition-wardrobe em,
+ .fit-studio .season-inner nav button,
+ .fit-studio .look-scenes button,
+ .fit-studio .fit-footer button{
+  transition:none!important;
+ }
+ .edition-wardrobe>button:hover{transform:none}
 }

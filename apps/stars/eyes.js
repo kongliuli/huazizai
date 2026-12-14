@@ -3,8 +3,10 @@
 function node(t,cls,text=''){
  const el=document.createElement(t);el.className=cls;el.textContent=text;return el;
 }
-function photo(card,cls){
- const img=node('img',cls);img.src=card.image;img.alt=card.name;img.loading='lazy';img.decoding='async';return img;
+function photo(card,cls,w,h){
+ const img=node('img',cls);img.src=card.image;img.alt=card.name;img.loading='lazy';img.decoding='async';
+ if(w)img.width=w;if(h)img.height=h;
+ return img;
 }
 function elementButton(cls,text,fn){
  const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;
@@ -17,7 +19,9 @@ class Study extends HTMLElement{
  paint(){
   const info=window.illustrated?.find(c=>c.id===this.dataset.card);
   if(!info)return;
-  const [title,x,y,study,q,act]=window.pictureNotes[info.index];
+  const note=window.pictureNotes?.[info.index];
+  if(!note)return;
+  const [title,x,y,study,q,act]=note;
   this.replaceChildren();
   const intro=node('p','eye-kicker','原画细读  /  '+number(info.index)+' · 78');
   const head=node('h3','eye-title',title);
@@ -55,7 +59,7 @@ class Cabinet extends HTMLElement{
   const summary=node('summary','cab-toggle');
   const label=node('div','cab-label');label.append(node('strong','cab-title','从画里找一张牌'),node('span','cab-sub','78 幅原画  ·  细节图鉴'));
   const strip=node('div','cab-spines');
-  for(const i of [17,24,76])strip.append(photo(cards[i],'cab-spine'));
+  for(const i of [17,24,76])if(cards[i])strip.append(photo(cards[i],'cab-spine',30,52));
   summary.append(strip,label,node('span','cab-plus','＋'));
   t.append(summary);
   const inner=node('div','cab-inside');
@@ -66,10 +70,13 @@ class Cabinet extends HTMLElement{
    Array.from(tabs.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===p)));
    list.replaceChildren();
    for(const card of cards.slice(from,end)){
-    const [title]=window.pictureNotes[card.index],b=elementButton('cab-item','');
+    if(!card)continue;
+    const note=window.pictureNotes?.[card.index];
+    if(!note)continue;
+    const [title]=note,b=elementButton('cab-item','');
     b.dataset.studyId=card.id;
     const info=node('div','cab-names');info.append(node('small','cab-no',number(card.index)+'  /  '+card.name),node('span','cab-text',title));
-    b.append(photo(card,'cab-art'),info);
+    b.append(photo(card,'cab-art',45,78),info);
     list.append(b);
    }
   }

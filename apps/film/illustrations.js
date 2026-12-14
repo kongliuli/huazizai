@@ -1,5 +1,8 @@
 /* Individually composed screen-print illustrations. No fonts, photos or remote requests. */
+const sceneCache=new Map();
 function printScene(set,n,size=920){
+ const key=set+':'+n+':'+size;
+ if(sceneCache.has(key))return sceneCache.get(key);
  const a=document.createElement('canvas');a.width=a.height=size;
  const g=a.getContext('2d'),P=Math.PI,C=Math.cos,S=Math.sin;
  g.scale(size/800,size/800);g.lineCap='round';g.lineJoin='round';
@@ -212,5 +215,8 @@ function printScene(set,n,size=920){
  }
  const im=g.getImageData(0,0,size,size),d=im.data;
  for(let j=0;j<d.length;j+=4){let grain=(rand()+rand()-1)*31;for(let i=0;i<3;i++)d[j+i]+=grain}
- g.putImageData(im,0,0);return a;
+ g.putImageData(im,0,0);
+ if(sceneCache.size>=48)sceneCache.delete(sceneCache.keys().next().value);
+ sceneCache.set(key,a);
+ return a;
 }

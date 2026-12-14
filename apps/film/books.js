@@ -24,6 +24,7 @@
   $('trail').replaceChildren();
   entry.frames.forEach((t,i)=>{
    const li=document.createElement('li'),label=document.createElement('span'),canvas=printScene(k,i,230);
+   li.dataset.frame=String(i+1).padStart(2,'0');
    canvas.setAttribute('aria-hidden','true');label.textContent=t;li.append(canvas,label);$('trail').append(li)
   });
   $('end-opts').replaceChildren();
@@ -38,7 +39,7 @@
   if(!loaded){
    for(const [i,t] of themes.entries()){
     const el=document.createElement('button');
-    el.textContent=t.name;el.dataset.volume=String(i);el.style.setProperty('--spot',t.ink);el.onclick=()=>choose(i);list.append(el)
+    el.textContent=t.name;el.dataset.volume=String(i);el.dataset.volNo='VOL.'+String(i+1).padStart(2,'0');el.style.setProperty('--spot',t.ink);el.onclick=()=>choose(i);list.append(el)
    }
    loaded=true;
   }
@@ -46,36 +47,50 @@
   lib.showModal();lib.scrollTop=0
  };
  $('story-close').onclick=()=>lib.close();
+ lib.onclick=e=>{if(e.target===lib)lib.close()};
  function apply(sample){
   if(busy)return;
   const t=themes[chosen];
-  if(sample&&(!inDemo||storyCode>=0||$('closing').value!=='那些在路上的日子，后来都成了光。'||$('tag0').value!=='远方'||$('tag1').value!=='晴天'||$('tag2').value!=='慢慢走'||$('from').value!=='海边'||$('to').value!=='山间')&&!confirm('替换当前编辑页的照片和文字？可以在本页还原上一次内容。如果还有未保存的作品，建议先保存草稿。'))return;
-  if(!sample&&!confirm('保留照片、顺序和裁切，换用这卷的标题、结语、色调与装帧？'))return;
-  const images=sample?Array.from({length:4},(_,i)=>item(printScene(chosen,i))):null;
-  back=snapshot();
-  window.dispatchEvent(new Event('film:new'));
-  if(sample){photos.splice(0,photos.length,...images);inDemo=true;count=4}
-  storyCode=chosen;storyLine=pick;
-  fields.forEach((id,i)=>$(id).value=[...t.points,...t.words,t.ends[pick],t.style][i]);
-  layout=t.layout;tone=t.filter;
-  refresh();showStatus();lib.close();window.scrollTo(0,0)
+  const commit=()=>{
+   const images=sample?Array.from({length:4},(_,i)=>item(printScene(chosen,i))):null;
+   back=snapshot();
+   window.dispatchEvent(new Event('film:new'));
+   if(sample){photos.splice(0,photos.length,...images);inDemo=true;count=4}
+   storyCode=chosen;storyLine=pick;
+   fields.forEach((id,i)=>$(id).value=[...t.points,...t.words,t.ends[pick],t.style][i]);
+   layout=t.layout;tone=t.filter;
+   refresh();showStatus();lib.close();window.scrollTo(0,0)
+  };
+  if(sample&&(!inDemo||storyCode>=0||$('closing').value!=='那些在路上的日子，后来都成了光。'||$('tag0').value!=='远方'||$('tag1').value!=='晴天'||$('tag2').value!=='慢慢走'||$('from').value!=='海边'||$('to').value!=='山间')){
+   window.filmConfirm('套用这卷样片？','替换当前编辑页的照片和文字？可以在本页还原上一次内容。如果还有未保存的作品，建议先保存草稿。','替换当前页',commit);return;
+  }
+  if(!sample){
+   window.filmConfirm('换用这卷装帧？','保留照片、顺序和裁切，换用这卷的标题、结语、色调与装帧？','确认换用',commit);return;
+  }
+  commit();
  }
  $('use-samples').onclick=()=>apply(true);
  $('use-design').onclick=()=>apply(false);
  $('switch-end').onclick=()=>{
   const story=themes[storyCode];
   if(!story)return;
-  if(!story.ends.includes($('closing').value)&&!confirm('把当前结语换成主题示例？'))return;
-  storyLine=(storyLine+1)%story.ends.length;$('closing').value=story.ends[storyLine];draw()
+  const step=()=>{storyLine=(storyLine+1)%story.ends.length;$('closing').value=story.ends[storyLine];draw()};
+  if(!story.ends.includes($('closing').value)){
+   window.filmConfirm('替换当前结语？','把当前结语换成主题示例？','换一句',step);return;
+  }
+  step();
  };
- $('story-heading').oninput=()=>draw();
+ $('story-heading').oninput=()=>{cancelAnimationFrame(redrawId);redrawId=requestAnimationFrame(draw)};
  $('undo-story').onclick=()=>{
-  if(!back||busy||!confirm('恢复到上次切换前的画面？切换后未保存的修改将不再保留。'))return;
-  const s=back;back=null;
-  fields.forEach((id,i)=>$(id).value=s.text[i]);
-  count=s.count;layout=s.layout;tone=s.tone;inDemo=s.inDemo;storyCode=s.storyCode;storyLine=s.storyLine;
-  photos.splice(0,photos.length,...s.photos);
-  window.dispatchEvent(new Event('film:new'));showStatus();refresh();window.scrollTo(0,0)
+  if(!back||busy)return;
+  window.filmConfirm('还原上一页？','恢复到上次切换前的画面？切换后未保存的修改将不再保留。','确认还原',()=>{
+   if(!back||busy)return;
+   const s=back;back=null;
+   fields.forEach((id,i)=>$(id).value=s.text[i]);
+   count=s.count;layout=s.layout;tone=s.tone;inDemo=s.inDemo;storyCode=s.storyCode;storyLine=s.storyLine;
+   photos.splice(0,photos.length,...s.photos);
+   window.dispatchEvent(new Event('film:new'));showStatus();refresh();window.scrollTo(0,0)
+  });
  };
  addEventListener('story:restored',()=>{back=null;showStatus()});
  showStatus();

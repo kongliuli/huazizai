@@ -32,34 +32,60 @@
 .field .field-reading img{height:100%;object-fit:cover}
 .field .field-toolbar .field-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 .field .field-toolbar .field-nav button{padding:6px 10px}
-star-folio{display:block;border-top:1px solid #caa86a69;margin:8px 0 13px;padding:16px 18px 13px;background:linear-gradient(105deg,#cf9f4712,#a581c312);border-radius:3px;color:var(--text-primary);font:14px/1.6 "Microsoft YaHei",sans-serif}
-star-folio.ready{position:relative;padding:22px 23px 16px;background:linear-gradient(131deg,#e6cc8910,#957ad818),var(--bg-surface);border:1px solid #b7945e75;border-radius:10px}
+star-folio{display:block;border:1px solid #c8a6684f;border-left:3px solid #cfa964;margin:10px 0 15px;padding:17px 19px 14px;background:linear-gradient(122deg,#d3a75614,#9678cb14 68%,transparent),var(--bg-surface);border-radius:10px;box-shadow:inset 0 1px 0 #f4ddb018,0 6px 18px #090b1614;color:var(--text-primary);font:14px/1.65 "Microsoft YaHei",sans-serif;transition:border-color .24s ease,box-shadow .24s ease}
+star-folio.ready{position:relative;padding:22px 23px 16px;background:linear-gradient(132deg,#e6cc8916,#957ad818 66%,transparent),var(--bg-surface);border:1px solid #c29e6178;border-left:3px solid #ddb872;border-radius:11px;box-shadow:inset 0 1px 0 #f8e4b822,0 10px 24px #090b161c}
+star-folio.expanded{border-color:#cfa96494;box-shadow:inset 0 1px 0 #f8e4b828,0 12px 28px #090b1624}
 star-folio p,star-folio h2,star-folio h3{margin:0}
-star-folio button{cursor:pointer;min-height:44px;touch-action:manipulation;box-sizing:border-box;border:1px solid transparent;padding:6px 10px;font:500 14px/1.3 "Microsoft YaHei",sans-serif;border-radius:7px;color:inherit}
-star-folio button:disabled{opacity:.4;cursor:default}
-.folio-top,.folio-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.folio-kicker,.folio-stamp{color:var(--accent-primary);font-size:12px}
-.folio-title{font:700 23px/1.42 SimSun,serif}
-.folio-open,.folio-done{border-color:#c6a56888;color:var(--accent-primary)}
-star-folio .folio-reading{font:17px/1.91 SimSun,serif;margin:12px 0 19px;padding-bottom:14px;border-bottom:1px solid #cfae7159}
+star-folio button{cursor:pointer;min-height:44px;touch-action:manipulation;box-sizing:border-box;border:1px solid transparent;padding:6px 12px;font:500 14px/1.3 "Microsoft YaHei",sans-serif;border-radius:7px;color:inherit;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .18s ease,box-shadow .2s ease}
+star-folio button:active:not(:disabled){transform:scale(.98)}
+star-folio button:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+star-folio button:disabled{opacity:.38;cursor:default}
+.folio-top,.folio-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.folio-kicker,.folio-stamp{color:var(--accent-primary);font-size:12px;letter-spacing:.08em}
+.folio-title{font:700 23px/1.4 "Songti SC","STSong",SimSun,Georgia,serif;margin-top:2px;letter-spacing:.02em}
+.folio-open{border-color:#c6a5687a;background:#c6a56812;color:var(--accent-primary);padding-inline:14px;border-radius:999px;font-weight:500}
+.folio-open:hover{background:#c6a56824;border-color:#d8b779b5}
+.folio-open[aria-expanded=true]{background:#c6a56826;border-color:#d8b779b0}
+star-folio .folio-reading{font:17px/1.92 "Songti SC","STSong",SimSun,Georgia,serif;margin:13px 0 18px;padding-bottom:15px;border-bottom:1px dashed #cfae7159}
 .folio-card{color:var(--accent-primary);font-weight:650}
-star-folio .folio-step{font:600 15px/1.7 sans-serif}
-.folio-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
-.folio-choice button{background:#d4b7710d;border:1px solid #c6ae7547}
-.folio-choice [aria-pressed=true]{background:#f1d39c;color:#252341}
-star-folio .folio-task{font-size:15px;line-height:1.7;margin:12px 0;color:var(--text-primary)}
-.folio-save{color:#1d1930;background:#edd399;font-weight:650;padding-inline:22px}
-star-folio .folio-how,.folio-privacy,.folio-status{margin-top:7px;font-size:13px;line-height:1.7;color:var(--text-muted)}
+star-folio .folio-step{font:600 15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif}
+.folio-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.folio-choice button{background:#d4b7710f;border:1px solid #c6ae754a;font-weight:500}
+.folio-choice button:hover{background:#d4b77122;border-color:#d6b77988}
+.folio-choice [aria-pressed=true]{background:linear-gradient(180deg,#f3d9a3,#e3be7a);color:#201b36;border-color:#f6e2b7;font-weight:650;box-shadow:0 3px 10px #0a0c1826,inset 0 1px 0 #fff5dc88}
+star-folio .folio-task{font-size:15px;line-height:1.75;margin:12px 0;color:var(--text-primary);transition:opacity .22s ease,color .22s ease}
+.folio-save{color:#1b172d;background:linear-gradient(180deg,#f2d89f,#dfba72);border-color:#f4dfa9;font-weight:650;padding-inline:24px;box-shadow:0 4px 12px #090b1629,inset 0 1px 0 #fff5d888}
+.folio-save:hover:not(:disabled){background:linear-gradient(180deg,#f7e0ad,#e7c580);box-shadow:0 6px 16px #090b1633,inset 0 1px 0 #fff8e4a8}
+.folio-done{display:inline-flex;align-items:center;gap:8px;border-color:#c6a5687a;background:#c6a56810;color:var(--accent-primary);padding-inline:14px}
+.folio-done:before{content:"";width:15px;height:15px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;flex-shrink:0;transition:background-color .22s ease,color .22s ease,transform .22s ease}
+.folio-done:hover{background:#c6a56822;border-color:#d9b879aa}
+.folio-done[aria-pressed=true]{border-style:dashed;border-color:#cfa964cc;background:#cfa96422;color:var(--accent-primary);font-weight:600;box-shadow:inset 0 0 0 1px #cfa96436}
+.folio-done[aria-pressed=true]:before{content:"✓";background:var(--accent-primary);color:var(--bg-surface,#1b172d);border-color:var(--accent-primary);font-weight:700}
+star-folio.ready:has(> .folio-done[aria-pressed=true]) > .folio-task{text-decoration:line-through;text-decoration-color:#cfa964b0;text-decoration-thickness:1.5px;opacity:.74}
+star-folio .folio-how,.folio-privacy,.folio-status{margin-top:8px;font-size:13px;line-height:1.7;color:var(--text-muted)}
 .folio-status:not(:empty){color:var(--accent-primary)}
-.folio-privacy{display:block;font-size:12px}
-.folio-shelf{padding-top:16px;margin-top:12px;border-top:1px dashed #b89f696b}
-.folio-leaf{margin:13px 0 0;padding:14px 0 0;border-top:1px solid #b89f6952}
-.folio-prints{display:flex;gap:9px;margin:6px 0 12px}
-.folio-art{height:112px;width:auto;max-width:30%;object-fit:cover;border:1px solid #c9ae6e90;border-radius:3px;box-shadow:0 4px 10px #080a1827}
+.folio-privacy{display:block;font-size:12px;opacity:.9}
+.folio-shelf{padding-top:16px;margin-top:14px;border-top:1px dashed #c6a56866;animation:folioOpen .24s ease}
+@keyframes folioOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.folio-shelf>.folio-row:first-child{padding:6px 8px;border-radius:9px;background:#b9975a12;border:1px solid #c3a2653b}
+.folio-leaf-count{font:600 13.5px/1.4 "Songti SC","STSong",SimSun,Georgia,serif;letter-spacing:.06em;color:var(--text-primary)}
+.folio-prev,.folio-next{display:inline-flex;align-items:center;gap:5px;color:var(--accent-primary);border-color:#c4a26652;background:#c4a26612;padding-inline:13px;font-weight:500}
+.folio-prev:before{content:"←";font-size:14px;transition:transform .2s ease}
+.folio-next:after{content:"→";font-size:14px;transition:transform .2s ease}
+.folio-prev:hover:not(:disabled),.folio-next:hover:not(:disabled){background:#c4a26626;border-color:#d8b779a6}
+.folio-prev:hover:not(:disabled):before{transform:translateX(-2px)}
+.folio-next:hover:not(:disabled):after{transform:translateX(2px)}
+.folio-leaf{position:relative;margin:13px 0 0;padding:15px 16px 13px;border:1px solid #c2a0644d;border-left:2.5px solid #c9a6648c;border-radius:9px;background:linear-gradient(135deg,#cfa5580f,transparent 65%),var(--bg-surface);box-shadow:inset 0 1px 0 #f4ddb014,0 4px 12px #090b1614;transition:border-color .22s ease,background-color .22s ease}
+.folio-leaf:has(.folio-done[aria-pressed=true]){border-color:#cfa96480;background:linear-gradient(135deg,#cfa96418,transparent 70%),var(--bg-surface)}
+.folio-leaf:has(.folio-done[aria-pressed=true]) .folio-task{text-decoration:line-through;text-decoration-color:#cfa964b0;text-decoration-thickness:1.5px;opacity:.72}
+.folio-leaf:has(.folio-done[aria-pressed=true]) .folio-stamp{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border:1px dashed #cfa964a8;border-radius:4px;background:#cfa9641c;margin-bottom:4px}
+.folio-prints{display:flex;gap:10px;margin:2px 0 12px}
+.folio-art{height:112px;width:auto;max-width:30%;object-fit:cover;padding:2px;background:#191c2a;border:1px solid #d2b3778f;border-radius:4px;box-shadow:0 5px 12px #080a1830}
 .folio-stamp,.folio-triplet{display:block}
-.folio-triplet{font:600 16px/1.6 SimSun,serif}
-.folio-delete{color:var(--text-muted)}
-.folio-prev,.folio-next{color:var(--accent-primary)}
+.folio-triplet{font:600 16.5px/1.56 "Songti SC","STSong",SimSun,Georgia,serif;margin-top:2px;letter-spacing:.02em}
+.folio-leaf .folio-row{margin-top:10px;padding-top:10px;border-top:1px solid #b89f692b}
+.folio-delete{color:var(--text-muted);font-size:13px;padding-inline:10px}
+.folio-delete:hover{color:#d98276;background:#d9827614;border-color:#d9827645}
 @media(max-width:860px){
  .field .hero-spread{padding:20px 21px;min-height:335px}
  .field .hero-spread__copy{max-width:45%;margin-top:8px}
@@ -101,7 +127,9 @@ star-folio .folio-how,.folio-privacy,.folio-status{margin-top:7px;font-size:13px
  .folio-choice button{font-size:13px;padding:4px}
  .folio-save{width:100%}
  .folio-title{font-size:21px}
- .folio-open{padding-inline:7px;font-size:13px}
+ .folio-open{padding-inline:11px;font-size:13px}
+ .folio-leaf{padding:13px 12px 11px}
+ .folio-prev,.folio-next{padding-inline:9px;font-size:13px}
 }
 @media(max-width:360px){
  .field .hero-spread__copy h1{font-size:20px}
@@ -112,6 +140,8 @@ star-folio .folio-how,.folio-privacy,.folio-status{margin-top:7px;font-size:13px
  .folio-reading{font-size:16px}
  .folio-title{font-size:19px}
  .folio-art{height:93px}
- .folio-leaf .folio-row button{font-size:13px;padding-inline:4px}
+ .folio-prev,.folio-next{padding-inline:7px;gap:3px;font-size:12px}
+ .folio-leaf-count{font-size:12px}
+ .folio-leaf .folio-row button{font-size:13px;padding-inline:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}

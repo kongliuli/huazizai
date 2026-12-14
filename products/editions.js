@@ -2,17 +2,25 @@
  const $=s=>document.querySelector(s),box=$('#lightbox'),img=box.querySelector('img');
  const video=$('video'),moments=[...document.querySelectorAll('.moments button')];
  const still=video.poster;
- let pending=null;
+ let pending=null,lastTrigger=null;
+ const setClipStatus=msg=>{
+  let el=$('.clip .clip-status');
+  if(!msg){if(el)el.remove();return}
+  if(!el){el=document.createElement('p');el.className='clip-status';el.setAttribute('role','status');$('.clip').append(el)}
+  el.textContent=msg;
+ };
  function pointAt(sec){
   video.pause();pending=sec;
   if(video.readyState>=1){
    video.currentTime=sec;
    pending=null;
+   setClipStatus('');
   }else{
+   setClipStatus('正在加载短片画面…');
    if(video.networkState!==2)video.load();
   }
  }
- video.addEventListener('loadedmetadata',()=>{if(pending!==null){video.currentTime=pending;pending=null}});
+ video.addEventListener('loadedmetadata',()=>{setClipStatus('');if(pending!==null){video.currentTime=pending;pending=null}});
  function mark(){
   let i=0;
   for(let n=0;n<moments.length;n++)if(video.currentTime>=Number(moments[n].dataset.time)-.02)i=n;
@@ -21,12 +29,14 @@
  moments.forEach(b=>b.onclick=()=>{pointAt(+b.dataset.time);moments.forEach(v=>v.setAttribute('aria-pressed',String(b===v)))});
  video.addEventListener('timeupdate',mark);
  video.addEventListener('error',()=>{
+  setClipStatus('');
   video.poster=still;
   const note=$('.clip .unavailable')||document.createElement('p');
   note.className='unavailable';note.textContent='短片暂未加载，请检查网络或打开加长版。';
   $('.clip').append(note);
  });
  document.querySelectorAll('.enlarge').forEach(button=>button.onclick=()=>{
+  lastTrigger=button;
   video.pause();img.alt=button.querySelector("img").alt;img.src=button.dataset.image;
   box.showModal();
   box.scrollTop=0;box.scrollLeft=0;
@@ -38,7 +48,7 @@
  img.onclick=toggle;
  img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};
  $('#dismiss').onclick=()=>box.close();
- box.onclose=()=>{img.classList.remove('zoom');img.setAttribute('aria-pressed','false')};
+ box.onclose=()=>{img.classList.remove('zoom');img.setAttribute('aria-pressed','false');if(lastTrigger&&lastTrigger.isConnected)lastTrigger.focus();lastTrigger=null};
  box.onclick=e=>{if(e.target===box)box.close()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause()});
  window.addEventListener('pagehide',()=>video.pause());

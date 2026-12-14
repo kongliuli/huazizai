@@ -41,7 +41,7 @@ dialog.sky-box{position:fixed;inset:0;z-index:1500;margin:auto;box-sizing:border
 #ledger-cards article p+p{margin-top:6px;color:white;font-size:15px;white-space:pre-wrap}
 #ledger-cards article h3{color:#ebce94;margin-bottom:5px;font-size:15px}
 #star-reader button:focus-visible,.sky-box button:focus-visible{outline:2px solid #e2be74;outline-offset:3px}
-.quiet-stars *{animation:none!important;transition-duration:.001ms!important}
+.quiet-stars *,.quiet-stars *::before,.quiet-stars *::after{animation:none!important;transition-duration:.001ms!important}
 @media(prefers-reduced-motion:reduce){.theater-view *{animation:none!important;transition-duration:.001ms!important}}
 @media(max-width:360px){.single-nav button{font-size:12px}.one-star{padding:13px 10px}.prompt-box{padding:7px 10px 13px}}
 

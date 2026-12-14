@@ -28,8 +28,8 @@
 <div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
 <div id="counts" class="segmented" role="group" aria-label="照片数量"></div></div>
 <p class="note" id="notice">导入后不会自动保存。想下次接着排，可手动保存草稿。</p>
-<div class="block"><h2>装帧</h2><div id="layouts" class="choices"></div></div>
-<div class="block"><h2>色调</h2><div id="filters" class="choices"></div></div>
+<div class="block"><h2>装帧</h2><div id="layouts" class="choices" role="group" aria-label="装帧"></div></div>
+<div class="block"><h2>色调</h2><div id="filters" class="choices" role="group" aria-label="色调"></div></div>
 <div class="block text">
 <div class="line"><h2>写给这一年</h2><label>年份<input id="year" inputmode="numeric" maxlength="4" aria-label="年份"></label></div>
 <div id="route" hidden><input maxlength="8" aria-label="起点" id="from" placeholder="起点"><span>→</span><input maxlength="8" aria-label="终点" id="to" placeholder="终点"></div>
@@ -66,13 +66,13 @@
 <p role="status" id="book-msg"></p>
 <div class="line"><button id="undo" hidden>撤销移除</button><button id="toPDF" class="solid full">下载整本 PDF</button></div>
 <p class="note">只保留当前页面里的成品，最多六页。下载后再关闭网页。</p></dialog>
-<dialog id="edit"><div class="line"><h2 id="frameTitle">调整照片</h2><button id="cancel">取消</button></div>
+<dialog id="edit" aria-labelledby="frameTitle"><div class="line"><h2 id="frameTitle">调整照片</h2><button id="cancel">取消</button></div>
 <canvas id="crop" aria-label="拖动照片调整构图"></canvas>
-<label class="zoom">缩放<input type="range" min="1" max="4" step="0.01" id="zoom"></label>
+<div class="zoom-row"><label class="zoom">缩放<input type="range" min="1" max="4" step="0.01" id="zoom"><output id="zoom-val" for="zoom">1.0×</output></label><button type="button" id="reset-crop">重置构图</button></div>
 <div class="move"><button id="prev">往前移</button><button id="next">往后移</button><button id="replace">换照片</button></div>
 <button class="solid full" id="done">完成调整</button></dialog>
-<dialog id="result"><div class="line"><h2>保存档案</h2><button id="closeResult">继续编辑</button></div>
+<dialog id="result" aria-labelledby="result-title"><div class="line"><h2 id="result-title">保存档案</h2><button id="closeResult">继续编辑</button></div>
 <img id="finished" alt="导出的年度档案"><p class="note">手机上也可以长按上图保存。</p>
 <button id="file-share" class="file-share" hidden>用系统分享图片</button><a id="download" class="solid full" download>下载 PNG 原图</a></dialog>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" aria-atomic="true" class="toast-hidden"></div>
 </body></html>

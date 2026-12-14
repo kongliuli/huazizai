@@ -62,6 +62,6 @@ select(0);
 q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
 q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
 q('#note').addEventListener('click',e=>{const d=q('#note'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
-q('#random').onclick=()=>{const list=Array.from(document.querySelectorAll('.piece:not([hidden]) > a:first-child'));location.href=list[Math.floor(Math.random()*list.length)].href};
+q('#random').onclick=()=>{const filtered=q('#collection').classList.contains('filtered');const list=Array.from(document.querySelectorAll(filtered?'.piece:not([hidden]) > a:first-child':'.piece:not([hidden]) > a:first-child, #keepsakes .ks-card'));location.href=list[Math.floor(Math.random()*list.length)].href};
 
 q('#random-small').onclick=()=>q('#random').click();

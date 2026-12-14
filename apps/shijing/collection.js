@@ -36,11 +36,15 @@ function art(){
  return {c,g,box,line,text,circle,wrap}
 }
 function image(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url})}
-function preview(c,title,privacy){
+function preview(c,title,privacy,opener){
+ const back=opener||document.activeElement;
  const el=document.createElement('dialog');el.className='edition edition-preview';el.setAttribute('aria-label','专题卡预览');
  const url=c.toDataURL('image/png');
  el.innerHTML=`<header><h2>核对专题卡</h2><button type="button" aria-label="关闭专题卡预览">关闭</button></header><img src="${url}" alt="${esc(title)}"><p>${esc(privacy)} 手机可长按图像保存。</p><a href="${url}" download="${esc(title)}.png">下载专题卡 PNG</a>`;
- document.body.append(el);$('button',el).onclick=()=>el.close();el.onclose=()=>el.remove();el.showModal()
+ document.body.append(el);$('button',el).onclick=()=>el.close();
+ el.addEventListener('click',e=>{if(e.target===el)el.close()});
+ el.onclose=()=>{el.remove();if(back?.isConnected)back.focus({preventScroll:true})};
+ el.showModal()
 }
 const zh='https://zh.wikisource.org/wiki/',guten=id=>'https://www.gutenberg.org/files/'+id+'/'+id+'-h/'+id+'-h.htm';
 const readings=[
@@ -104,7 +108,7 @@ const readings=[
 const db=async path=>{const r=await fetch(new URL(path,script));if(!r.ok)throw Error();return r.json()};
 let index={},credits={};
 const el=document.createElement('dialog');el.className='edition dialogue-pair';el.setAttribute('aria-label','东西对读');document.body.append(el);
-let issue=0,branch=-1,session=0;
+let issue=0,branch=-1,session=0,trigger=null,reopening=false;
 const photo=r=>new URL(r.portraitUrl.replace(/^\//,''),script).href;
 function panel(i){
  session++;issue=i;branch=-1;
@@ -119,8 +123,12 @@ function panel(i){
  <div class="reading-question"><h3>${question}</h3><small>原创讨论题 · 不推测人物会如何作答</small>
  <div class="pair-choice">${[a,b].map((row,k)=>`<button type="button" data-arg="${k}" aria-pressed="false">${row[0]}</button>`).join('')}</div><p role="status" data-follow>选择一个角度，试着把它写成一句话。</p></div>
  <div class="pair-end"><button data-pair-card disabled>生成我的对读卡</button><button data-turn="1">下一篇 →</button></div>
- <details><summary>画像来源与许可</summary>${people.map(r=>{const c=credits[r.id];return `<p>${esc(r.name)} · ${esc(c.artist)} · <a target="_blank" rel="noopener noreferrer" href="${esc(c.sourceUrl)}">来源</a> · <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.license)}</a></p>`}).join('')}</details></div>`;
- if(!el.open)el.showModal();el.scrollTop=0
+ <details><summary>画像来源与许可</summary>${people.map(r=>{const c=credits[r.id];return c?`<p>${esc(r.name)} · ${esc(c.artist||'作者不详')} · <a target="_blank" rel="noopener noreferrer" href="${esc(c.sourceUrl||'#')}">来源</a> · <a href="${esc(c.licenseUrl||'#')}" target="_blank" rel="noopener noreferrer">${esc(c.license||'')}</a></p>`:`<p>${esc(r.name)} · 馆藏素材</p>`}).join('')}</details></div>`;
+ const openReader=$('.museum-reader[open]');
+ if(openReader)openReader.close();
+ if(openReader&&el.open){reopening=true;el.close();reopening=false}
+ if(!el.open)el.showModal();
+ el.scrollTop=0
 }
 async function card(){
  const seq=++session;
@@ -150,16 +158,18 @@ async function card(){
  wrap([a,b][branch][1],68,1126,941,29,44,faint,3);
  line(67,1240,1013,1240,'#c3ab80');
  people.forEach((r,k)=>{
-   const v=credits[r.id];
-   text(r.name+' · '+v.kindLabel+' · '+v.artist.replace('Unknown author Unknown author','作者不详')+' · '+v.license,68,1271+65*k,19,faint,body,400,'left',936);
-   text('commons.wikimedia.org/?curid='+v.commonsPageId+'　·　'+v.licenseUrl,68,1299+65*k,18,faint,body,400,'left',936);
+   const v=credits[r.id];if(!v)return;
+   text(r.name+' · '+(v.kindLabel||'画像')+' · '+(v.artist||'作者不详').replace('Unknown author Unknown author','作者不详')+' · '+(v.license||''),68,1271+65*k,19,faint,body,400,'left',936);
+   text('commons.wikimedia.org/?curid='+(v.commonsPageId||'')+'　·　'+(v.licenseUrl||''),68,1299+65*k,18,faint,body,400,'left',936);
  });
- text(people.some(r=>credits[r.id].license.includes('BY-SA'))?'图像裁切与本卡编排遵循图片原许可 CC BY-SA 3.0。':'图片为馆藏素材节选。作品出处见「史镜 · 东西对读」。',68,1410,19,faint);
- preview(c,'史镜-东西对读-'+label,'仅含人物、作品导读与所选讨论角度。')
+ text(people.some(r=>credits[r.id]?.license?.includes('BY-SA'))?'图像裁切与本卡编排遵循图片原许可 CC BY-SA 3.0。':'图片为馆藏素材节选。作品出处见「史镜 · 东西对读」。',68,1410,19,faint);
+ preview(c,'史镜-东西对读-'+label,'仅含人物、作品导读与所选讨论角度。',$('[data-pair-card]',el))
 }
+el.addEventListener('click',e=>{if(e.target===el)el.close()});
+el.addEventListener('close',()=>{if(reopening)return;if(trigger?.isConnected)trigger.focus({preventScroll:true})});
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-open-collection'))panel(Number(b.dataset.openCollection)||0);
+ if(b.hasAttribute('data-open-collection')){if(!el.open)trigger=b;panel(Number(b.dataset.openCollection)||0)}
  else if(!el.contains(b))return;
  else if(b.hasAttribute('data-read-exit'))el.close();
  else if(b.dataset.turn)panel((issue+Number(b.dataset.turn)+8)%8);

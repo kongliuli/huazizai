@@ -10,13 +10,18 @@
       
       --bg-paper: #F6F2EA;
       --bg-card: #F2ECE0;
-      --ink-primary: #23201D;
-      --ink-secondary: #6E675F;
-      --ink-muted: #9C9489;
-      --line-hairline: #CFC8BC;
-      --btn-next-bg: #C9C1B4;
-      --accent-seal: #A93B2F;
-      --toast-bg: rgba(58, 53, 48, 0.84);
+      --ink-primary: #201D1A;
+      --ink-secondary: #524B42;
+      --ink-muted: #696055;
+      --line-hairline: #C7BEA9;
+      --btn-next-bg: #16483E;
+      --accent-seal: #A33528;
+      --lacquer-green: #16483E;
+      --lacquer-green-deep: #0F362E;
+      --lacquer-gold: #B89149;
+      --lacquer-gold-soft: rgba(184, 145, 73, 0.36);
+      --toast-bg: rgba(27, 36, 32, 0.90);
+      --ease-craft: cubic-bezier(0.22, 1, 0.36, 1);
 
       
       --font-calligraphy: "ZCOOL XiaoWei", "LXGW WenKai", "Kaiti SC", "STKaiti", "BiauKai", "DFKai-SB", "Songti SC", serif;
@@ -230,8 +235,8 @@
     }
 
     .top-right-tools .hairline-circle {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
     }
 
     
@@ -501,6 +506,16 @@
       transition: transform 0.2s ease;
     }
 
+    .pearl-dot::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+
     .pearl-dot::after {
       content: "";
       position: absolute;
@@ -677,8 +692,8 @@
     }
 
     .dip-methods-row .hairline-circle {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
     }
 
     
@@ -823,8 +838,8 @@
     }
 
     .dialog-close {
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 1px solid var(--line-hairline);
       background: transparent;
@@ -1199,7 +1214,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 #stage-5 #showcase-canvas{height:auto;width:min(90vw,55vh,440px);aspect-ratio:1}
 #stage-1 .top-right-tools{display:flex;align-items:start;gap:15px}
 #stage-1 .water-tools{display:flex;flex-direction:column;gap:5px}
-#stage-1 .water-tools button{font:13px sans-serif;border:0;color:#175042;background:none;cursor:pointer;min-width:40px;height:28px}
+#stage-1 .water-tools button{font:13px sans-serif;border:0;color:#175042;background:none;cursor:pointer;min-width:44px;min-height:44px}
 #stage-1 .water-tools button:disabled{opacity:.4}
 @media(max-height:650px){#stage-5 .ink-launch{bottom:calc(85px + var(--safe-bottom))}#stage-6 .step6-actions{gap:26px}}
 </style><style>:root{--fine-body:"Microsoft YaHei","PingFang SC",sans-serif;--fine-serif:"STSong","Songti SC","SimSun",serif}
@@ -1227,7 +1242,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 .studio .rule{margin:13px 0;border:0;border-top:1px solid #a793674d}
 @media(max-height:670px){.cover-cta{margin-top:15px;padding:10px 24px}.cover-desc{margin-top:7px}.cover-kicker{font-size:12px}}
 @media(max-height:490px){#stage-0{overflow-y:auto;justify-content:flex-start;padding-block:12px}.stage.is-active{overflow-y:auto}.studio footer{position:static}}
-@media(prefers-reduced-motion:reduce){#stage-0 *,#stage-0{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#stage-0 *,#stage-0,.emerge-label{animation:none!important;transition:none!important}}
 
 body{background:#e5dfcf}
 #stage-0{background:radial-gradient(ellipse at 55% 44%,#fff9e9 0%,#f5edd9 58%,#e7dcc3);color:#153e37}
@@ -1251,12 +1266,12 @@ body{background:#e5dfcf}
 #stage-1 .begonia-entry-btn{padding:5px 6px;gap:3px;flex-shrink:0}
 #stage-1 .begonia-entry-btn svg{width:25px;height:25px}
 #stage-1 .next-fab{right:13px;bottom:calc(13px + var(--safe-bottom));background:#17493e}
-#stage-1 .water-tools button{min-height:35px}
+#stage-1 .water-tools button{min-width:44px;min-height:44px}
 #stage-1 .top-right-tools{right:16px;top:calc(16px + var(--safe-top));gap:7px}
-#stage-1 .top-right-tools .hairline-btn{flex-direction:row-reverse;width:68px;justify-content:flex-start;gap:6px;font-size:12px}
-#stage-1 .hairline-circle{width:32px;height:32px}
+#stage-1 .top-right-tools .hairline-btn{flex-direction:row-reverse;min-width:74px;min-height:44px;justify-content:flex-start;gap:6px;font-size:12px}
+#stage-1 .hairline-circle{width:44px;height:44px}
 #stage-1 .porcelain-basin{width:min(75vw,50vh,362px);height:min(75vw,50vh,362px);box-shadow:inset 7px 9px 17px #ffffffbf,inset -9px -10px 20px #86754940,0 19px 28px #46351b38}
-#stage-1 .basin-stage-wrap{padding-bottom:20px}
+#stage-1 .basin-stage-wrap{padding-bottom:126px}
 #stage-1 .basin-gesture-hint{font-size:13px;letter-spacing:.09em;margin-top:19px;color:#685937}
 .mix-actions{position:absolute;bottom:calc(82px + var(--safe-bottom));left:0;right:0;display:flex;gap:11px;align-items:center;justify-content:center;z-index:10}
 .mix-actions button,#stage-6 #collect-fan{border:1px solid #b8a57f;border-radius:24px;color:#15493e;background:#fffbf0;padding:9px 16px;font-size:14px;min-height:40px}
@@ -1268,7 +1283,8 @@ body{background:#e5dfcf}
 .recipe-detail img,#recipe-list .list-line img{height:72px;width:72px;border-radius:50%;border:4px solid #fffaf0;box-shadow:0 2px 9px #66513029}
 .recipe-detail>label{flex:1;min-width:0}
 @media(max-width:359px){#stage-1 .pearl-row{padding:5px;gap:5px}#stage-1 .begonia-mini{display:none}#stage-1 .begonia-entry-btn{font-size:11px}#stage-6 .poster-buttons button{font-size:12px!important;padding-inline:9px!important}}
-@media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:6px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .mix-actions{bottom:calc(71px + var(--safe-bottom))}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{width:42px;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
+@media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:108px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .mix-actions{bottom:calc(71px + var(--safe-bottom))}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{min-width:44px;width:auto;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
+.hairline-btn:focus-visible,.back-fab:focus-visible,.next-fab:focus-visible,.pearl-dot:focus-visible,.begonia-entry-btn:focus-visible,.shape-card:focus-visible,.dialog-close:focus-visible,.seal-mode-pill:focus-visible,.seal-primary-btn:focus-visible,.poetic-chip:focus-visible,.ghost-link-btn:focus-visible,.begonia-card:focus-visible,.mix-actions button:focus-visible,#stage-6 #collect-fan:focus-visible,#stage-1 .water-tools button:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
 </style><style>.studio .vol-label{font:600 12px/1.4 Georgia,"Microsoft YaHei",sans-serif;color:#92603d;letter-spacing:.15em;display:block;margin-bottom:4px}
 .studio .vol-head{margin-bottom:14px}
 .studio .vol-head h3{font:600 25px/1.3 var(--fine-serif);letter-spacing:.025em;color:#203e35}
@@ -1305,6 +1321,607 @@ body{background:#e5dfcf}
 #lacquer-folio .vol-pick .chips i{width:20%}
 @media(max-width:360px){.studio .vol-pick{gap:7px}.studio .vol-head h3{font-size:22px}.studio .vol-pick b{font-size:15px}.studio footer button{padding-inline:8px}}
 @media(min-width:440px){#lacquer-folio .vol-pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* === 视觉审美与微交互深化层：大漆工艺 · 宣纸展陈 === */
+.stage{
+  transform:translateY(10px) scale(0.992);
+  transition:opacity .48s var(--ease-craft),transform .48s var(--ease-craft);
+}
+#app[data-nav-dir="back"] .stage:not(.is-active){
+  transform:translateY(-8px) scale(0.992);
+}
+.stage.is-active{
+  transform:translateY(0) scale(1);
+}
+
+/* 1. 排版与对比度深化（>=4.5:1） */
+.vertical-title{
+  font-weight:500;
+  letter-spacing:.26em;
+  color:var(--ink-primary);
+  text-shadow:0 1px 0 rgba(255,252,245,.8);
+}
+.tiny-seal{
+  background-color:var(--accent-seal);
+  border:1px solid rgba(255,246,232,.35);
+  box-shadow:0 2px 5px rgba(163,53,40,.24),inset 0 0 0 1px rgba(255,246,232,.22);
+}
+.fan-open .cover-kicker{
+  color:#704E26;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.28em;
+}
+#stage-0 .cover-title{
+  font-weight:600;
+  letter-spacing:.12em;
+  color:#153B34;
+}
+.fan-open .cover-desc{
+  color:#524632;
+  letter-spacing:.16em;
+  line-height:1.78;
+}
+.fan-legend{
+  color:#604522;
+  font-weight:500;
+  letter-spacing:.18em;
+}
+#stage-0 .cover-cta{
+  color:#FBF3E0;
+  background:linear-gradient(180deg,#1A574B 0%,#123F36 100%);
+  border:1px solid rgba(212,176,108,.48);
+  box-shadow:0 10px 22px rgba(15,54,46,.22),inset 0 1px 0 rgba(255,248,230,.22);
+  transition:transform .24s var(--ease-craft),box-shadow .24s var(--ease-craft),filter .24s ease;
+}
+#stage-0 .cover-cta:hover{
+  transform:translateY(-1.5px);
+  box-shadow:0 14px 26px rgba(15,54,46,.26),inset 0 1px 0 rgba(255,248,230,.28);
+}
+#stage-0 .cover-cta:active{
+  transform:translateY(0) scale(.97);
+}
+#stage-1 .basin-gesture-hint{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  font-size:13px;
+  letter-spacing:.14em;
+  line-height:1.5;
+  color:#574B36;
+  transition:opacity .5s var(--ease-craft),transform .5s var(--ease-craft);
+}
+#stage-1 .basin-gesture-hint::before,
+#stage-1 .basin-gesture-hint::after{
+  content:"";
+  width:18px;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(138,116,80,.55),transparent);
+}
+#stage-1 .basin-gesture-hint.is-hidden{
+  opacity:0;
+  transform:translateY(4px);
+}
+.tip-capsule{
+  border-radius:4px;
+  padding:9px 18px;
+  background:rgba(24,42,37,.92);
+  color:#F7F2E7;
+  border:1px solid rgba(200,162,94,.42);
+  box-shadow:0 8px 20px rgba(20,30,26,.16),inset 0 0 0 1px rgba(255,248,234,.08);
+  letter-spacing:.08em;
+  line-height:1.55;
+  transition:opacity .26s var(--ease-craft),transform .26s var(--ease-craft);
+}
+.tip-capsule.is-switching{
+  opacity:.35;
+  transform:translateY(-3px);
+}
+.emerge-label{
+  color:var(--ink-primary);
+  letter-spacing:.36em;
+}
+.web-status{
+  color:#584B3C;
+}
+
+/* 2. 滴漆色珠、撤销/重做与功能按钮微交互 */
+#stage-1 .pearl-row{
+  border-radius:999px;
+  border:1px solid rgba(184,145,73,.42);
+  background:rgba(250,246,238,.90);
+  box-shadow:0 4px 14px rgba(42,34,22,.07),inset 0 1px 0 rgba(255,255,255,.85);
+}
+.pearl-dot{
+  box-shadow:
+    inset 0 2px 5px rgba(255,255,255,.46),
+    inset 0 -3px 5px rgba(15,12,8,.26),
+    0 2px 6px rgba(35,32,29,.16);
+  transition:transform .28s var(--ease-craft),box-shadow .28s var(--ease-craft);
+}
+.pearl-dot::after{
+  top:-5px;right:-5px;bottom:-5px;left:-5px;
+  border:1.5px solid transparent;
+  opacity:0;
+  transform:scale(.86);
+  transition:opacity .28s var(--ease-craft),transform .28s var(--ease-craft),border-color .28s ease;
+}
+.pearl-dot:hover:not(.is-active){
+  transform:translateY(-1.5px) scale(1.05);
+}
+.pearl-dot:active{
+  transform:scale(.92);
+}
+.pearl-dot.is-active{
+  transform:translateY(-4px) scale(1.14);
+  box-shadow:
+    inset 0 2px 5px rgba(255,255,255,.52),
+    inset 0 -3px 5px rgba(15,12,8,.24),
+    0 0 0 2px #F6F2EA,
+    0 0 0 3.5px #C29648,
+    0 7px 14px rgba(32,25,16,.24);
+}
+.pearl-dot.is-active::after{
+  border-color:rgba(194,150,72,.52);
+  opacity:1;
+  transform:scale(1.06);
+}
+.begonia-entry-btn{
+  border-radius:4px;
+  border:1px solid rgba(184,145,73,.45);
+  background:rgba(250,246,238,.92);
+  color:var(--ink-primary);
+  box-shadow:0 2px 8px rgba(35,32,29,.06);
+  transition:transform .2s var(--ease-craft),border-color .2s ease,background-color .2s ease;
+}
+.begonia-entry-btn:hover{
+  border-color:var(--lacquer-green);
+  background:#FFFDF7;
+}
+#stage-1 .water-tools{
+  gap:6px;
+}
+#stage-1 .water-tools button{
+  font:500 12px/1 var(--font-serif);
+  letter-spacing:.08em;
+  color:var(--lacquer-green);
+  background:rgba(250,246,238,.86);
+  border:1px solid rgba(184,145,73,.42);
+  border-radius:4px;
+  padding:0 9px;
+  box-shadow:0 2px 6px rgba(35,32,29,.05);
+  transition:transform .18s var(--ease-craft),background-color .2s ease,border-color .2s ease,opacity .2s ease;
+}
+#stage-1 .water-tools button:hover:not(:disabled){
+  border-color:var(--lacquer-green);
+  background:#FFFDF8;
+}
+#stage-1 .water-tools button:active:not(:disabled){
+  transform:scale(.94);
+  background:rgba(22,72,62,.08);
+}
+#stage-1 .water-tools button:disabled{
+  opacity:.38;
+  cursor:default;
+}
+.hairline-btn{
+  color:var(--ink-secondary);
+  transition:transform .2s var(--ease-craft),color .2s ease;
+}
+.hairline-circle{
+  border-color:rgba(176,158,128,.72);
+  background:rgba(250,246,238,.86);
+  box-shadow:0 2px 8px rgba(35,32,29,.05);
+  transition:transform .22s var(--ease-craft),border-color .22s ease,background-color .22s ease,box-shadow .22s ease;
+}
+.hairline-btn:hover .hairline-circle{
+  border-color:var(--lacquer-green);
+  background:#FFFDF8;
+}
+.hairline-btn.is-selected .hairline-circle,
+.hairline-btn[aria-pressed="true"] .hairline-circle{
+  border-color:var(--lacquer-green);
+  background:rgba(22,72,62,.09);
+  color:var(--lacquer-green);
+  box-shadow:0 0 0 2px rgba(22,72,62,.12),0 4px 10px rgba(22,72,62,.10);
+}
+.hairline-btn.is-selected,
+.hairline-btn[aria-pressed="true"]{
+  color:var(--lacquer-green);
+  font-weight:600;
+}
+.back-fab{
+  min-width:44px;
+  min-height:44px;
+  width:44px;
+  height:44px;
+  border-color:rgba(176,158,128,.75);
+  background:rgba(250,246,238,.90);
+  color:var(--ink-secondary);
+  box-shadow:0 4px 12px rgba(35,32,29,.08);
+  transition:transform .2s var(--ease-craft),border-color .2s ease,color .2s ease,background-color .2s ease;
+}
+.back-fab:hover{
+  border-color:var(--lacquer-green);
+  color:var(--lacquer-green);
+  background:#FFFDF8;
+}
+.next-fab{
+  background:linear-gradient(180deg,#1B564A 0%,#143F36 100%);
+  border:1px solid rgba(212,176,108,.45);
+  box-shadow:0 8px 20px rgba(15,54,46,.24),inset 0 1px 0 rgba(255,248,230,.22);
+  transition:transform .22s var(--ease-craft),box-shadow .22s var(--ease-craft),filter .22s ease;
+}
+.next-fab:hover{
+  background:linear-gradient(180deg,#1F6154 0%,#16483E 100%);
+  transform:translateY(-1.5px);
+  box-shadow:0 11px 24px rgba(15,54,46,.28),inset 0 1px 0 rgba(255,248,230,.28);
+}
+.next-fab:active{
+  transform:scale(.93);
+}
+.mix-actions button,#stage-6 #collect-fan{
+  border-radius:4px;
+  border:1px solid rgba(176,152,108,.68);
+  background:rgba(252,248,240,.94);
+  color:var(--lacquer-green);
+  font-family:var(--font-serif);
+  letter-spacing:.1em;
+  min-height:44px;
+  box-shadow:0 2px 8px rgba(35,32,29,.06);
+  transition:transform .2s var(--ease-craft),border-color .2s ease,background-color .2s ease,box-shadow .2s ease;
+}
+.mix-actions button:hover,#stage-6 #collect-fan:hover{
+  border-color:var(--lacquer-green);
+  background:#FFFDF8;
+  transform:translateY(-1px);
+}
+.mix-actions button:active,#stage-6 #collect-fan:active{
+  transform:scale(.96);
+}
+#stage-1 .mix-actions #open-folio{
+  background:linear-gradient(180deg,#1B564A 0%,#144138 100%);
+  color:#FAF3E3;
+  border-color:rgba(212,176,108,.5);
+  box-shadow:0 4px 12px rgba(15,54,46,.2);
+}
+.hz-action{
+  border-radius:4px;
+  background:linear-gradient(180deg,#1B564A 0%,#144138 100%);
+  border:1px solid rgba(212,176,108,.48);
+  color:#FAF3E3;
+  font-family:var(--font-serif);
+  letter-spacing:.12em;
+  min-height:44px;
+  box-shadow:0 6px 16px rgba(15,54,46,.20),inset 0 1px 0 rgba(255,248,230,.18);
+  transition:transform .22s var(--ease-craft),box-shadow .22s var(--ease-craft),filter .22s ease;
+}
+.hz-action:hover{
+  filter:brightness(1.07);
+  transform:translateY(-1px);
+}
+.hz-action:active{
+  transform:scale(.96);
+}
+.shape-card{
+  border-color:rgba(176,158,128,.72);
+  background:rgba(250,246,238,.82);
+}
+.shape-card:hover{
+  border-color:var(--lacquer-green);
+  color:var(--ink-primary);
+}
+.shape-card.is-selected{
+  border-color:var(--lacquer-green);
+  background:rgba(247,242,231,.98);
+  color:var(--lacquer-green);
+  box-shadow:0 14px 30px rgba(22,72,62,.11),inset 0 0 0 1px rgba(184,145,73,.34);
+  transform:translateY(-3px);
+}
+.shape-card.is-selected::after{
+  border-color:rgba(184,145,73,.42);
+}
+
+/* 3. 弹窗宣纸装裱与博物馆展签质感 */
+dialog.studio,
+dialog.sheet-dialog{
+  border-radius:6px;
+  border:1px solid #BFAE8F;
+  background:#F7F2E8;
+  box-shadow:
+    inset 0 0 0 4px #F7F2E8,
+    inset 0 0 0 5px rgba(184,145,73,.32),
+    0 26px 68px rgba(22,20,17,.28);
+}
+dialog.studio::backdrop,
+dialog.sheet-dialog::backdrop{
+  background:rgba(20,24,22,.54);
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+.studio .studio-head,
+.dialog-header{
+  background:#F7F2E8;
+  border-bottom:1px solid rgba(176,154,118,.48);
+  position:relative;
+}
+.dialog-header{
+  padding-bottom:14px;
+}
+.studio .studio-head::after,
+.dialog-header::after{
+  content:"";
+  position:absolute;
+  left:19px;
+  right:19px;
+  bottom:-3px;
+  height:1px;
+  background:rgba(184,145,73,.22);
+  pointer-events:none;
+}
+.dialog-header::after{
+  left:0;
+  right:0;
+}
+.studio h2,
+.dialog-title{
+  color:#193A32;
+  letter-spacing:.14em;
+}
+.studio .close-studio,
+.dialog-close{
+  min-width:44px;
+  min-height:44px;
+  width:44px;
+  height:44px;
+  border-radius:4px;
+  border:1px solid rgba(176,154,118,.48);
+  background:rgba(255,253,248,.75);
+  color:var(--ink-secondary);
+  transition:transform .18s var(--ease-craft),border-color .2s ease,color .2s ease,background-color .2s ease;
+}
+.studio .close-studio:hover,
+.dialog-close:hover{
+  border-color:var(--accent-seal);
+  color:var(--accent-seal);
+  background:#FFFDF8;
+}
+.studio .close-studio:active,
+.dialog-close:active{
+  transform:scale(.94);
+}
+.studio p,
+.studio small{
+  color:#575044;
+}
+.studio .vol-label{
+  color:#7A4E2F;
+  letter-spacing:.18em;
+}
+.studio .vol-hint{
+  color:#594D3B;
+}
+.studio button{
+  border-radius:4px;
+  min-height:44px;
+  border-color:#C2B49A;
+  color:#1E4238;
+  background:#FCF8EF;
+  transition:transform .18s var(--ease-craft),border-color .2s ease,background-color .2s ease,box-shadow .2s ease;
+}
+.studio button:hover:not(:disabled){
+  border-color:var(--lacquer-green);
+  background:#FFFDF8;
+}
+.studio button:active:not(:disabled){
+  transform:scale(.97);
+}
+.studio button[aria-pressed=true],
+.studio .primary{
+  background:linear-gradient(180deg,#1B564A 0%,#144037 100%);
+  border-color:#16483E;
+  color:#FBF4E4;
+  box-shadow:0 3px 10px rgba(15,54,46,.18);
+}
+.studio .vol-pick button{
+  border-radius:4px;
+  border:1px solid #CBC0A9;
+  background:rgba(253,249,240,.86);
+}
+.studio .vol-pick button[aria-pressed=true]{
+  background:#FBF4E2;
+  color:#144037;
+  border-color:#16483E;
+  box-shadow:inset 0 0 0 1px #16483E,0 4px 12px rgba(22,72,62,.10);
+}
+#lacquer-folio #folio-steps button{
+  border-radius:4px;
+}
+#lacquer-folio .poem-box{
+  border-left:2.5px solid var(--accent-seal);
+  background:rgba(241,234,220,.65);
+  padding:8px 12px;
+  color:#5A3923;
+  letter-spacing:.08em;
+}
+.studio .note{
+  border-radius:4px;
+  border-left:2.5px solid var(--lacquer-gold);
+  background:rgba(239,233,218,.78);
+  color:#524738;
+}
+.studio .ink-shapes button{
+  border-radius:4px;
+  background:rgba(252,248,240,.9);
+}
+.studio .ink-shapes button[aria-pressed=true]{
+  background:#F6EDD8;
+  color:#144037;
+  border-color:#16483E;
+  outline:none;
+  box-shadow:inset 0 0 0 1.5px #16483E,0 4px 10px rgba(22,72,62,.10);
+}
+.studio .rule{
+  border-top:1px solid rgba(176,154,118,.45);
+}
+.studio article{
+  border-bottom:1px solid rgba(176,154,118,.35);
+}
+.studio footer{
+  background:#F7F2E8;
+  border-top:1px solid rgba(176,154,118,.48);
+}
+.begonia-card{
+  border-radius:4px;
+  border-color:#CBC0A9;
+  background:rgba(252,248,240,.75);
+}
+.begonia-card:hover{
+  border-color:var(--lacquer-green);
+}
+.begonia-card.is-selected{
+  border-color:var(--lacquer-green);
+  background:#FBF4E2;
+  box-shadow:inset 0 0 0 1px var(--lacquer-green),0 8px 18px rgba(22,72,62,.09);
+}
+.begonia-poetic{
+  color:var(--ink-muted);
+}
+
+/* 印章落款覆盖页宣纸金石感 */
+.subpage-overlay{
+  background:radial-gradient(ellipse at 50% 38%,#FAF6EC 0%,#F2EBD9 100%);
+  transition:opacity .36s var(--ease-craft),transform .36s var(--ease-craft);
+}
+.subpage-top{
+  padding-bottom:12px;
+  border-bottom:1px solid rgba(176,154,118,.42);
+}
+.subpage-heading{
+  color:#193A32;
+  letter-spacing:.24em;
+}
+#seal-preview-canvas{
+  padding:10px;
+  border:1px solid rgba(176,154,118,.55);
+  background:rgba(255,253,247,.88);
+  box-shadow:inset 0 0 0 4px #FAF6EC,inset 0 0 0 5px rgba(184,145,73,.28),0 12px 26px rgba(163,53,40,.10);
+}
+.seal-mode-pill{
+  border-radius:4px;
+  min-height:44px;
+  padding:8px 16px;
+  border-color:#C2B49A;
+  color:var(--ink-secondary);
+  background:rgba(252,248,240,.85);
+}
+.seal-mode-pill.is-active{
+  border-color:var(--accent-seal);
+  color:var(--accent-seal);
+  background:rgba(163,53,40,.07);
+  box-shadow:inset 0 0 0 1px rgba(163,53,40,.35);
+}
+.seal-primary-btn{
+  border-radius:4px;
+  min-height:46px;
+  background:linear-gradient(180deg,#B23B2D 0%,#942E22 100%);
+  border:1px solid rgba(246,232,208,.35);
+  box-shadow:0 8px 20px rgba(163,53,40,.24),inset 0 1px 0 rgba(255,244,230,.22);
+  transition:transform .2s var(--ease-craft),box-shadow .2s ease,filter .2s ease;
+}
+.seal-primary-btn:hover{
+  filter:brightness(1.06);
+  transform:translateY(-1px);
+}
+.seal-primary-btn:active{
+  transform:scale(.96);
+}
+.poetic-chip{
+  border-radius:4px;
+  min-height:36px;
+  padding:6px 12px;
+  border-color:#C2B49A;
+  color:var(--ink-secondary);
+  background:rgba(252,248,240,.8);
+  transition:border-color .18s ease,color .18s ease,background-color .18s ease;
+}
+.poetic-chip:hover{
+  border-color:var(--lacquer-green);
+  color:var(--lacquer-green);
+  background:#FFFDF8;
+}
+.comment-preview-box{
+  border-radius:4px;
+  border-color:#C7BA9F;
+  background:rgba(252,248,240,.92);
+}
+
+/* 成品展示页：博物馆藏品展签 */
+#stage-5 .showcase-wrap{
+  flex-direction:column;
+  gap:8px;
+  padding-bottom:154px;
+}
+.exhibit-placard{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  min-width:210px;
+  max-width:82%;
+  padding:10px 20px;
+  border:1px solid rgba(176,152,108,.62);
+  background:rgba(252,248,240,.88);
+  box-shadow:inset 0 0 0 3px rgba(252,248,240,.9),inset 0 0 0 4px rgba(184,145,73,.22),0 6px 18px rgba(35,32,29,.06);
+  text-align:center;
+}
+.exhibit-placard-title{
+  font-family:var(--font-calligraphy);
+  font-size:17px;
+  letter-spacing:.22em;
+  color:var(--ink-primary);
+  line-height:1.3;
+}
+.exhibit-placard-meta{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:8px;
+  font-family:var(--font-serif);
+  font-size:12px;
+  letter-spacing:.1em;
+  color:var(--ink-secondary);
+  line-height:1.4;
+}
+.exhibit-placard-meta i{
+  display:inline-block;
+  width:3px;
+  height:3px;
+  border-radius:50%;
+  background:var(--accent-seal);
+  opacity:.72;
+}
+#stage-6 .poster-preview-img{
+  border-radius:2px;
+  border:1px solid rgba(176,152,108,.62);
+  box-shadow:
+    0 0 0 4px rgba(252,248,240,.92),
+    0 0 0 5px rgba(176,152,108,.36),
+    0 22px 46px rgba(28,24,19,.18),
+    0 4px 12px rgba(28,24,19,.08);
+}
+@media(max-height:650px){
+  #stage-5 .showcase-wrap{padding-bottom:130px;gap:4px}
+  #stage-5 #showcase-canvas{width:min(80vw,42vh,340px)}
+  .exhibit-placard{padding:7px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .stage,.pearl-dot,.pearl-dot::after,.hairline-btn,.hairline-circle,.back-fab,.next-fab,.shape-card,.subpage-overlay,.tip-capsule,.mix-actions button,.hz-action,.seal-primary-btn,.studio,.studio *{
+    animation:none!important;
+    transition:none!important;
+  }
+}
 </style><script defer src="../../selection.js"></script></head>
 <body>
   <div class="theater-root" id="app">
@@ -1374,7 +1991,7 @@ body{background:#e5dfcf}
       </div>
 
       <div class="mix-actions"><button id="open-folio">八景漆谱</button><button id="golden-water">描金</button><button id="water-open">水纹谱</button></div><div class="step1-bottom-bar">
-        <div class="pearl-row" id="pearl-row" role="radiogroup" aria-label="选择漆色"></div>
+        <div class="pearl-row" id="pearl-row" role="group" aria-label="选择漆色"></div>
         <button type="button" class="begonia-entry-btn" id="btn-open-palette" aria-label="打开四叶海棠配色">
           <svg class="begonia-mini" id="begonia-mini-svg" viewBox="0 0 40 40" aria-hidden="true"></svg>
           <span id="active-palette-label">空山新雨</span>
@@ -1436,7 +2053,7 @@ body{background:#e5dfcf}
         <canvas id="dip-canvas"></canvas>
       </div>
 
-      <div class="dip-methods-row" id="dip-methods-row" role="radiogroup" aria-label="入水技法">
+      <div class="dip-methods-row" id="dip-methods-row" role="group" aria-label="入水技法">
         <button type="button" class="hairline-btn is-selected" data-method="vertical" aria-pressed="true">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 4v14"/><path d="M8 14l4 4 4-4"/><path d="M5 20h14"/></svg>
@@ -1492,6 +2109,10 @@ body{background:#e5dfcf}
 
       <div class="showcase-wrap">
         <canvas id="showcase-canvas"></canvas>
+        <div class="exhibit-placard" id="exhibit-placard" aria-live="polite">
+          <div class="exhibit-placard-title" id="placard-title">空山新雨</div>
+          <div class="exhibit-placard-meta" id="placard-meta"><span>折扇</span><i></i><span>空山新雨</span><i></i><span>垂直入水</span></div>
+        </div>
       </div>
 
       <button class="ink-launch hz-action">一纹三作 · 换个形状</button><div class="step5-actions">
@@ -1546,13 +2167,13 @@ body{background:#e5dfcf}
     </section>
 
     
-    <div class="subpage-overlay" id="seal-subpage" aria-hidden="true">
+    <div class="subpage-overlay" id="seal-subpage" role="dialog" aria-modal="true" aria-labelledby="seal-subpage-title" aria-hidden="true">
       <div class="subpage-top">
         <button type="button" class="dialog-close" id="btn-close-seal" aria-label="返回">
           <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>
         </button>
-        <h3 class="subpage-heading">刻一枚印</h3>
-        <span style="width:32px;"></span>
+        <h3 class="subpage-heading" id="seal-subpage-title">刻一枚印</h3>
+        <span style="width:44px;"></span>
       </div>
 
       <div class="seal-preview-stage">
@@ -1566,7 +2187,7 @@ body{background:#e5dfcf}
           placeholder="输入1-4字"
           aria-label="印章文字"
         />
-        <div class="seal-mode-row" role="radiogroup" aria-label="印章刻法">
+        <div class="seal-mode-row" role="group" aria-label="印章刻法">
           <button type="button" class="seal-mode-pill is-active" data-seal-mode="yin" aria-pressed="true">阴文 · 红底白字</button>
           <button type="button" class="seal-mode-pill" data-seal-mode="yang" aria-pressed="false">阳文 · 白底红字</button>
         </div>

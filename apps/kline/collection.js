@@ -37,10 +37,19 @@ function art(){
 }
 function image(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url})}
 function preview(c,title,privacy){
+ const opener=document.activeElement;
  const el=document.createElement('dialog');el.className='edition edition-preview';el.setAttribute('aria-label','专题卡预览');
  const url=c.toDataURL('image/png');
  el.innerHTML=`<header><h2>核对专题卡</h2><button type="button" aria-label="关闭专题卡预览">关闭</button></header><img src="${url}" alt="${esc(title)}"><p>${esc(privacy)} 手机可长按图像保存。</p><a href="${url}" download="${esc(title)}.png">下载专题卡 PNG</a>`;
- document.body.append(el);$('button',el).onclick=()=>el.close();el.onclose=()=>el.remove();el.showModal()
+ document.body.append(el);
+ $('button',el).onclick=()=>el.close();
+ el.addEventListener('click',e=>{
+  if(e.target!==el)return;
+  const r=el.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)el.close();
+ });
+ el.onclose=()=>{el.remove();(opener?.isConnected?opener:anchor)?.focus({preventScroll:true})};
+ el.showModal()
 }
 const prompts=[
  ['家与日常','最后一次走旧路','有条路走了几百遍，直到最后一天才注意到墙上的字。','那一年，哪条路你后来很少再走？','离开前，路旁有什么反复出现的声音或气味？','现在把那一段路重走一遍，你会在哪儿停一下？','巷口的修鞋摊撤掉那天，我把剩下半程走得很慢。','离开时没想过，这是最后一次经过'],
@@ -88,18 +97,41 @@ function page(i){
 }
 function showCard(include){
  const [tag,title,lead,...rest]=prompts[idx];
- const {c,text,wrap,box,line,circle}=art(),paper='#f8f0df',ink='#293c30',gold='#e0c18d',accent='#984530',muted='#615d4b';
+ const {c,g,text,wrap,box,line,circle}=art(),paper='#f8f0df',ink='#293c30',gold='#e0c18d',accent='#984530',muted='#615d4b';
  box(0,0,1080,1440,paper);box(0,0,1080,380,ink);
  for(let i=0;i<21;i++)line(670+i*19,380,883+i*13,0,'#425545',1.8);
  text('人生 K 线    /    一年一页',70,81,36,gold,font,600);
  text(tag,1004,81,27,gold,body,500,'right');
  text(title,69,200,69,paper,font,600);
  text(include?year+' 年 · 我的回看':'回忆练习   /   选一个有画面的年份',74,310,33,paper);
- const lines=(s,max)=>{const a=[];let t='';for(const ch of s){if(ch==='\n'||Array.from(t).length>=max){a.push(t);t=''}if(ch!=='\n')t+=ch}if(t)a.push(t);return a};
  if(include){
    text('留给自己的一页',73,466,33,accent,body,600);
-   const list=lines(summary().replace(/\n+/g,' '),23);const height=Math.min(64,748/list.length);
-   list.forEach((s,i)=>text(s,74,559+height*i,Math.min(36,height*.77),ink,font,500,'left',910));
+   const paras=summary().split('\n');
+   const layout=size=>{
+     g.font='500 '+size+'px '+font;
+     const rows=[];
+     paras.forEach((para,pi)=>{
+       if(pi>0)rows.push({text:'',gap:true});
+       let cur='';
+       for(const ch of para){
+         if(cur&&g.measureText(cur+ch).width>910){rows.push({text:cur});cur=ch}
+         else cur+=ch;
+       }
+       if(cur)rows.push({text:cur});
+     });
+     const lh=Math.round(size*1.65),gapH=Math.round(size*0.65);
+     const total=rows.reduce((sum,r)=>sum+(r.gap?gapH:lh),0);
+     return {rows,lh,gapH,total};
+   };
+   let size=36,plan=layout(size);
+   while(plan.total>748&&size>20){size-=2;plan=layout(size)}
+   const scale=plan.total>748?748/plan.total:1;
+   let y=559;
+   plan.rows.forEach(r=>{
+     if(r.gap){y+=plan.gapH*scale;return}
+     text(r.text,74,y,size,ink,font,500,'left',910);
+     y+=plan.lh*scale;
+   });
  }else{
    wrap(lead,72,458,915,33,46,muted,2,font);
    for(let i=0;i<3;i++){
@@ -114,9 +146,10 @@ function showCard(include){
  text(include?'所选文字 · 私人留存':'只留问题，答案由你写',1009,1367,25,muted,body,400,'right');
  preview(c,'一年一页-'+title,include?'这张图含当前主题的手写内容和年份，请核对后再决定是否下载。':'只有本题的提示文字，未附上任何作答。')
 }
-function hide(ask=true){
+function hide(ask=true,restoreFocus=true){
  if(ask&&Object.values(drafts).some(list=>list.some(s=>s.trim()))&&!confirm('关闭将放弃这里尚未带入的所有文字。要关闭吗？'))return;
- d.close();drafts={};d.replaceChildren()
+ d.close();drafts={};d.replaceChildren();
+ if(restoreFocus&&anchor?.isConnected)anchor.focus({preventScroll:true});
 }
 function transfer(){
  const s=summary();if(!s||s.length>220)return;
@@ -128,19 +161,24 @@ function transfer(){
    if(!edit||edit.disabled){error.textContent='当前年份暂时不能编辑。';return}
    edit.click();
  }
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ const start=performance.now();
+ let tries=0;
+ const poll=()=>{
    const area=$('.life-modal[open] textarea[aria-label=我的经历]');
-   if(!area||!area.closest('dialog').querySelector('h3').textContent.includes(String(year))){
-     error.textContent='未能打开对应年份，文字仍在本页。';return
+   if(area&&area.closest('dialog')?.querySelector('h3')?.textContent.includes(String(year))){
+     if(area.value.trim()&&area.value.trim()!==s){
+       const combined=area.value.trim()+'\n'+s;
+       if(combined.length>220){area.closest('dialog').querySelector('[aria-label="关闭年度面板"]')?.click();error.textContent='原自记与新文字合计超过 220 字。请先复制或调整内容，原记录未改动。';return}
+       if(!confirm('已有自记。将本题文字追加到原文后，仍需点「保存自记」才生效。继续吗？')){area.closest('dialog').querySelector('[aria-label="关闭年度面板"]')?.click();return}
+       fill(area,combined);
+     }else fill(area,s);
+     hide(false,false);area.focus();
+     return;
    }
-   if(area.value.trim()&&area.value.trim()!==s){
-     const combined=area.value.trim()+'\n'+s;
-     if(combined.length>220){area.closest('dialog').querySelector('[aria-label="关闭年度面板"]').click();error.textContent='原自记与新文字合计超过 220 字。请先复制或调整内容，原记录未改动。';return}
-     if(!confirm('已有自记。将本题文字追加到原文后，仍需点「保存自记」才生效。继续吗？')){area.closest('dialog').querySelector('[aria-label="关闭年度面板"]').click();return}
-     fill(area,combined);
-   }else fill(area,s);
-   hide(false);area.focus();
- }))
+   if(++tries<10&&performance.now()-start<300)requestAnimationFrame(poll);
+   else error.textContent='未能打开对应年份，文字仍在本页。';
+ };
+ requestAnimationFrame(poll);
 }
 function fill(area,v){
  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,v);
@@ -156,6 +194,11 @@ watch(()=>{
  }
 });
 d.oncancel=e=>{e.preventDefault();hide()};
+d.addEventListener('click',e=>{
+ if(e.target!==d)return;
+ const r=d.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide();
+});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-review-start')){

@@ -21,8 +21,7 @@
      if(fallback!==null)return fallback;
      try{
         const records=JSON.parse(localStorage.getItem(key)||'[]');
-        if(!Array.isArray(records)||!records.every(valid))throw Error();
-        return records;
+        return Array.isArray(records)?records.filter(valid):[];
      }catch{
         fallback=[];
         return fallback;
@@ -59,6 +58,7 @@
   return diary.get(scope)
  }
  const fresh=()=>$('.personal-book');
+ const samePair=(v,a,b)=>(v.a===a&&v.b===b)||(v.a===b&&v.b===a);
  let message='',last='',show=false;
  function render(){
     const book=fresh();
@@ -74,7 +74,7 @@
     if(el.dataset.sig===sig)return;
     el.dataset.sig=sig;
     const match=active.length===2&&years.includes(active[0])&&years.includes(active[1]);
-    const exists=match&&pairs.some(v=>v.a===active[0]&&v.b===active[1]);
+    const exists=match&&pairs.some(v=>samePair(v,active[0],active[1]));
     const early=years[years.length-1],late=years[0];
     el.innerHTML=`
       <div class="pair-header"><div><h2>回看夹</h2><p>为两段有记录的年份留一枚书签。</p></div><button data-hz-show aria-expanded="${show}">${show?'收起':'已存 '+pairs.length+' 组'}</button></div>
@@ -92,19 +92,26 @@
    const b=evt.target.closest('.pair-shelf button');
    if(!b||!fresh())return;
    const store=memory(fresh().dataset.profileScope);
+   let eraseIdx=-1;
    if(b.dataset.hzKeep){
      const [a,b2]=b.dataset.hzKeep.split('-').map(Number);
-     message=store.put([{a,b:b2},...store.read().filter(v=>v.a!==a||v.b!==b2)])||'已保存在本机。下次进「只看经历」，打开回看夹即可继续。';
+     message=store.put([{a,b:b2},...store.read().filter(v=>!samePair(v,a,b2))])||'已保存在本机。下次进「只看经历」，打开回看夹即可继续。';
      show=true;
    }else if(b.dataset.hzShow!=null){show=!show;message=''}
    else if(b.dataset.hzErase!=null){
-     const i=Number(b.dataset.hzErase);
-     message=store.put(store.read().filter((_,n)=>n!==i))||'已移除这枚书签。原始记录没有改动。';
+     eraseIdx=Number(b.dataset.hzErase);
+     message=store.put(store.read().filter((_,n)=>n!==eraseIdx))||'已移除这枚书签。原始记录没有改动。';
    }else if(b.dataset.hzRead==='yes'){
      message='已打开这两个年份。原文保持隐藏，可自行展开。';
-     requestAnimationFrame(()=>$('.review-pages',fresh())?.scrollIntoView({block:'center'}))
+     const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+     requestAnimationFrame(()=>$('.review-pages',fresh())?.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'}))
    }
    render();
+   if(eraseIdx>=0){
+     const shelfEl=$('.pair-shelf',fresh());
+     const nextTarget=$(`[data-hz-erase="${eraseIdx}"]`,shelfEl)||$(`[data-hz-erase="${eraseIdx-1}"]`,shelfEl)||$('[data-hz-show]',shelfEl);
+     nextTarget?.focus({preventScroll:true});
+   }
  });
  const refresh=onRoot(render);
  window.addEventListener('storage',refresh)

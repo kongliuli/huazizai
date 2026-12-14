@@ -110,3 +110,21 @@ dialog a{text-decoration:underline;color:var(--accent)}
  footer{font-size:12px;gap:14px;margin-top:38px!important}footer span{font-size:17px}dialog{padding:22px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#keepsakes{margin:52px 0 18px}
+#keepsakes .ks-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#keepsakes .ks-hub{font-size:14px;color:var(--accent);min-height:44px;display:inline-flex;align-items:center}
+#keepsakes .ks-hub:hover{text-decoration:underline;text-underline-offset:4px}
+#keepsakes .keepsake-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:20px}
+#keepsakes .ks-card{position:relative;padding:24px 22px 22px;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:118px;border:1px solid transparent;transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease}
+#keepsakes .ks-card[data-ks="food"]{background:#fff3d6;color:#412416;border-color:#e8c77a}
+#keepsakes .ks-card[data-ks="year"]{background:#e6ecff;color:#182759;border-color:#b8c7f2}
+#keepsakes .ks-card[data-ks="pet"]{background:#efe8ff;color:#36205c;border-color:#d1beee}
+#keepsakes .ks-card[data-ks="book"]{background:#e5efe0;color:#213e36;border-color:#bdd1b4}
+#keepsakes strong{font:700 24px/1.25 var(--serif);letter-spacing:.03em}
+#keepsakes span{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;opacity:.88}
+#keepsakes span i{font-style:normal;font-size:17px;transition:transform .2s ease}
+#keepsakes .ks-card:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(29,48,45,.08)}
+#keepsakes .ks-card:hover span i{transform:translate(2px,-2px)}
+#keepsakes .ks-card:active{transform:translateY(0)}
+@media(max-width:680px){#keepsakes{margin:34px 0 8px}#keepsakes .keepsake-grid{gap:11px;margin-top:14px}#keepsakes .ks-card{padding:18px 16px;min-height:96px}#keepsakes strong{font-size:21px}}

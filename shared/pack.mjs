@@ -10,7 +10,7 @@ const allowed={
   photocard:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
   itabag:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js']
 };
-export function bundle(id,storage={}){
+export function bundle(id,storage={},namespace){
   const base=new URL(id==='tools'?'tools/':'apps/'+id+'/',root);
   const pending=new Set(allowed[id]);
   if(!pending.size)throw Error('未注册的产品');
@@ -27,8 +27,8 @@ export function bundle(id,storage={}){
   }
   html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,name)=>{
     if(!pending.delete(name))throw Error('未登记脚本 '+name);
-    const config=name.endsWith('/runtime.js')&&Object.keys(storage).length
-      ? 'globalThis.HZZ_PROFILE='+JSON.stringify({storage}).replaceAll('<','\\u003c')+';\n':'';
+    const config=name.endsWith('/runtime.js')&&(namespace||Object.keys(storage).length)
+      ? 'globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\\u003c')+';\n':'';
     return '<script>'+config+read(new URL(name,base)).replaceAll('</script','<\\/script')+'</script>';
   });
   if(pending.size || /<script[^>]+src=|<link[^>]+stylesheet/i.test(html))throw Error('单文件资源不完整');

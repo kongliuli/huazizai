@@ -6,7 +6,7 @@ import {bundle} from './pack.mjs';
 
 const script=readFileSync(new URL('./runtime.js',import.meta.url),'utf8');
 function load(storage={},context={}){
-  context.HZZ_PROFILE={storage};
+  context.HZZ_PROFILE={...context.HZZ_PROFILE,storage};
   runInNewContext(script,context);
   return context.HZZ;
 }
@@ -157,4 +157,37 @@ test('调色保持透明度，支持旧作品，拒绝未知参数',()=>{
   assert.equal(pixels[3],10);
   assert.notEqual(pixels[0],pixels[2]);
  }
+});
+import {compile,verify} from './delivery.mjs';
+import {mkdtempSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+test('交付策略不接受未知、跨产品或重复配置',()=>{
+ const cfg=JSON.parse(readFileSync(new URL('./example-tools.json',import.meta.url),'utf8'));
+ assert.deepEqual([...compile(cfg).keys()],['index.html','tools.html','manifest.json']);
+ for(const change of [{products:[]},{products:[{id:'tools'},{id:'tools'}]},{products:[{id:'other'}]},
+  {products:[{id:'tools',storage:{'photocard.sets':'memory'}}]},{brand:'<x>'},{namespace:'../test'},{accent:'red'}])
+  assert.throws(()=>compile({...cfg,...change}));
+});
+test('供应商存储前缀隔离并保留原站点旧键',()=>{
+ const localStorage=store();
+ const get=namespace=>load({},{localStorage,HZZ_PROFILE:{namespace}}).storage('tools.pins');
+ localStorage.setItem('pins','existing');
+ get('a').setItem('pins','A');
+ get('b').setItem('pins','B');
+ get('b').removeItem('pins');
+ assert.equal(get('a').getItem('pins'),'A');
+ assert.equal(localStorage.getItem('pins'),'existing');
+});
+test('只产出所选文件，篡改和多余文件均不能通过复核',()=>{
+ const cfg=JSON.parse(readFileSync(new URL('./example-studio.json',import.meta.url),'utf8'));
+ const dir=mkdtempSync(join(tmpdir(),'hzz-delivery-')),files=compile(cfg);
+ assert.deepEqual([...files.keys()],['index.html','photocard.html','itabag.html','manifest.json']);
+ for(const [name,content] of files)writeFileSync(join(dir,name),content);
+ verify(dir,cfg);
+ writeFileSync(join(dir,'index.html'),'changed');
+ assert.throws(()=>verify(dir,cfg));
+ writeFileSync(join(dir,'index.html'),files.get('index.html'));
+ writeFileSync(join(dir,'extra.txt'),'extra');
+ assert.throws(()=>verify(dir,cfg));
 });

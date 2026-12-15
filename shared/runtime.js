@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const policy = globalThis.HZZ_PROFILE?.storage ?? {};
+  const space=globalThis.HZZ_PROFILE?.namespace;
   const labels = {local:'本机', memory:'本页临时空间', host:'宿主'};
   const instances = new Map();
   function storage(feature) {
@@ -30,6 +31,7 @@
     if (!Object.hasOwn(labels,mode) || !['getItem','setItem','removeItem'].every(m=>typeof driver?.[m]==='function'))
       throw Error(feature+' 存储配置不可用');
     function call(method,...args) {
+      if(space)args[0]='hzz-delivery:'+space+':'+args[0];
       const result = driver[method](...args);
       if (result === false || typeof result?.then === 'function') throw Error('存储未确认完成');
       return result;

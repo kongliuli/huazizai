@@ -183,3 +183,14 @@ Edge 断网验证本机存储、仅作品临时存储及通过 sessionStorage �
 ### 图片调色
 
 小卡四格套印和痛包图层面板可以分别调整每张卡和每枚徽章。原色、暖阳、青蓝、柔雾、黑白共五档预设，强度松开后应用。原始图像副本与参数独立保存，未带参数的旧工程默认原色。调色缓存仅在页面内保留，处理图最长边 2200 像素，缓存最多八项且总计不超过一千万像素。Edge 断网实测两款产品的撤销像素复原、65% 暖阳工程恢复、旧工程原色打开和黑白 PNG 与成品预览一致。
+
+### 供应商组合交付
+
+复制 shared/example-studio.json 或 shared/example-tools.json 到仓库外，填写批准的品牌、颜色及独立存储标识 namespace。品牌支持 1 至 16 个文字、数字、空格、间隔号或连字符。颜色为六位十六进制。标识用小写字母、数字和连字符，升级时保持不变，换标识不会自动迁移。前缀避免误用同名数据，不能隔离同源恶意脚本。
+
+```powershell
+node shared/delivery.mjs build shared/example-studio.json studio-demo
+node shared/delivery.mjs verify shared/example-studio.json studio-demo
+```
+
+目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、tools（完整工具箱）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。

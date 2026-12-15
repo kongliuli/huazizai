@@ -1,0 +1,9 @@
+{
+  "brand": "晴窗创作室",
+  "accent": "#9c442e",
+  "namespace": "studio-demo",
+  "products": [
+    {"id":"photocard","storage":{"photocard.sets":"memory"}},
+    {"id":"itabag","storage":{"itabag.designs":"memory","itabag.plans":"auto"}}
+  ]
+}

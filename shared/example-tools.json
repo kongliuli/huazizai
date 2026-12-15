@@ -1,0 +1,8 @@
+{
+  "brand": "青禾工作间",
+  "accent": "#246753",
+  "namespace": "tools-demo",
+  "products": [
+    {"id":"tools","storage":{"tools.recent":"memory","tools.28":"memory"}}
+  ]
+}

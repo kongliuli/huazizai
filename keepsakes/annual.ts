@@ -9,7 +9,7 @@ function mountAnnual(){
  panel.innerHTML=`<div class="row"><strong>我的年刊</strong><select id="annual-style" aria-label="年刊版式"><option value="paper">暖白手记</option><option value="night">午夜画报</option></select><button id="annual-close">返回</button></div>
  <p style="font-size:14px">勾选要公开的回答与照片。只收录本次选中的内容，至少选一段回答。</p>
  <div id="annual-list" style="max-height:23vh;overflow:auto"></div>
- <div class="row" style="margin:10px 0"><button class="primary" id="annual-save">保存离线年刊</button><button id="annual-postcard">单章回忆卡</button><button id="annual-print">打印 / 存为 PDF</button></div>
+ <div class="row" style="margin:10px 0"><button class="primary" id="annual-save">保存离线年刊</button><button id="annual-postcard">制作回忆卡</button><button id="annual-print">打印 / 存为 PDF</button></div>
  <iframe sandbox="allow-same-origin allow-modals" title="年刊预览" style="width:100%;height:43vh;border:1px solid #c8bfaa"></iframe>`
  document.body.append(panel)
  const frame=panel.querySelector('iframe')!
@@ -108,7 +108,7 @@ function mountAnnual(){
  function openCard(ids:number[],pictures:number[]){
   const card=document.createElement('dialog')
   card.id='chapter-card'
-  card.setAttribute('aria-label','单章回忆卡')
+  card.setAttribute('aria-label','年度回忆卡')
   card.innerHTML=`<div class="dlg-body">
   <style>
   #chapter-card{width:min(95vw,490px);overflow:auto;max-height:95dvh}
@@ -116,13 +116,14 @@ function mountAnnual(){
   #chapter-card select{width:100%;min-width:0;padding:9px;background:#fffdf6;color:#302c25;border:1px solid #c4b59f;border-radius:9px;font-size:15px}
   #chapter-card .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   </style>
-  <strong>单章回忆卡</strong>
+  <strong>年度回忆卡</strong>
   <select id="chapter-id" aria-label="选择已勾选章节"></select>
   <div class="pair"><select id="chapter-pic" aria-label="选择已勾选照片"><option value="">不放照片</option></select>
   <select id="chapter-theme" aria-label="卡片风格"><option value="paper">暖白手记</option><option value="night">午夜画报</option></select></div>
   <canvas width="1080" height="1440" aria-label="单章回忆卡预览"></canvas>
-  <small>只导出预览中的这一章。可选照片来自年刊里已勾选的图片。</small>
-  <div class="row"><button class="primary" id="chapter-save">保存 PNG</button><button id="chapter-back">返回年刊</button></div></div>`
+  <small>每章可单独选图，整套使用同一风格。配图仅保留到返回年刊。</small>
+  <div class="row"><button class="primary" id="chapter-save">保存本张</button><button id="chapter-back">返回年刊</button></div>
+  <button id="chapter-pack">打包所选章节</button><small id="pack-info" role="status"></small></div>`
   document.body.append(card)
   const chapter=el('chapter-id'),pic=el('chapter-pic'),theme=el('chapter-theme')
   ids.forEach(id=>chapter.add(new Option(qs[id],String(id))))
@@ -130,8 +131,18 @@ function mountAnnual(){
   pic.disabled=!pictures.length
   theme.value=el('annual-style').value
   const canvas=card.querySelector('canvas')!,g=canvas.getContext('2d')!
-  function paint(){
-   const id=Number(chapter.value),night=theme.value==='night'
+  const images=new Map<number,string>()
+  const pack=el('chapter-pack'),info=el('pack-info')
+  if(ids.length<2)pack.style.display='none'
+  function updateCard(){
+   const id=Number(chapter.value)
+   pic.value=images.get(id)||''
+   pack.textContent='打包 '+ids.length+' 张回忆卡 · ZIP'
+   info.textContent=ids.length>1?'所选章节 '+ids.map(i=>i+1).join('、')+' · 已配图 '+images.size+' 张':''
+   paint(id,g)
+  }
+  function paint(id:number,g:CanvasRenderingContext2D){
+   const night=theme.value==='night'
    const ink=night?'#fff2cf':'#3c2a22',accent=night?'#f9cd79':'#913d25',paper=night?'#111d37':'#fff7e6'
    g.fillStyle=paper;g.fillRect(0,0,1080,1440)
    g.strokeStyle=accent;g.lineWidth=2;g.strokeRect(42,42,996,1356)
@@ -142,8 +153,8 @@ function mountAnnual(){
    text('年 度 手 记',850,149,34,accent,260)
    g.fillStyle=accent;g.fillRect(90,202,900,2)
    g.save();g.beginPath();g.rect(90,247,900,495);g.clip()
-   if(pic.value){
-    const image=photos[Number(pic.value)]
+   if(images.has(id)){
+    const image=photos[Number(images.get(id))]
     const scale=Math.max(900/image.naturalWidth,495/image.naturalHeight)
     const w=900/scale,h=495/scale
     g.drawImage(image,(image.naturalWidth-w)/2,(image.naturalHeight-h)/2,w,h,90,247,900,495)
@@ -177,11 +188,44 @@ function mountAnnual(){
    g.fillStyle=accent;g.fillRect(90,1282,900,2)
    text('化 自 在   ·   一 年 一 页',540,1350,28,accent)
   }
-  chapter.onchange=pic.onchange=theme.onchange=paint
+  chapter.onchange=theme.onchange=updateCard
+  pic.onchange=()=>{
+   if(pic.value)images.set(Number(chapter.value),pic.value)
+   else images.delete(Number(chapter.value))
+   updateCard()
+  }
+  pack.onclick=async()=>{
+   const controls=card.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select')
+   const prevent=(event:Event)=>event.preventDefault()
+   card.addEventListener('cancel',prevent)
+   controls.forEach(b=>b.disabled=true)
+   const sheet=document.createElement('canvas')
+   sheet.width=1080;sheet.height=1440
+   try{
+    const files=new Map<string,Uint8Array>()
+    for(const id of ids){
+     info.textContent='正在生成第 '+(files.size+1)+' / '+ids.length+' 张'
+     paint(id,sheet.getContext('2d')!)
+     const blob=await new Promise<Blob|null>(resolve=>sheet.toBlob(resolve,'image/png'))
+     if(!blob)throw Error()
+     files.set('chapter-'+String(id+1).padStart(2,'0')+'.png',new Uint8Array(await blob.arrayBuffer()))
+    }
+    const url=URL.createObjectURL((window as any).HZZArchive.zip(files))
+    setTimeout(()=>URL.revokeObjectURL(url),60000)
+    download(url,state.year+'-年度手记-'+ids.length+'张.zip')
+    info.textContent='已请求下载 '+files.size+' 张，按原章节编号排列。'
+   }catch{info.textContent='打包失败，请重试或逐张保存。'}
+   finally{
+    sheet.width=0
+    controls.forEach(b=>b.disabled=false)
+    pic.disabled=!pictures.length
+    card.removeEventListener('cancel',prevent)
+   }
+  }
   el('chapter-save').onclick=()=>download(canvas.toDataURL(),state.year+'-年度手记-'+(Number(chapter.value)+1)+'.png')
   el('chapter-back').onclick=()=>card.close()
   card.onclose=()=>card.remove()
-  card.showModal();paint()
+  card.showModal();updateCard()
  }
  el('annual-style').onchange=render
  el('annual-print').onclick=()=>frame.contentWindow?.print()

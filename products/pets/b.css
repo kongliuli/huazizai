@@ -89,3 +89,26 @@ body.b:has(.paper2) input{color:#153c4e}
  body.b .paper2 .postmark{width:56px;padding:3px 0}
  body.b .paper2 .mail-head h1{letter-spacing:0}
 }
+body.b:has(.paper3){background:repeating-linear-gradient(90deg,#5163410d 0 1px,transparent 1px 12px),#d6dfc0;color:#324432}
+body.b .mail.paper3{background:#fffbe9;color:#34422c;border:1px solid #96a379;outline:1px solid #adad87;outline-offset:-9px;box-shadow:0 7px #f3efcf,0 14px 36px #4b553c33}
+body.b .mail.paper3:before{background:none}
+body.b .paper3 .mail-head h1{letter-spacing:.12em}
+body.b .paper3 .mail-head small,body.b .paper3 .mail-head p,body.b .paper3 .stops span{color:#5d613a}
+body.b .paper3 .stops .now{border-color:#926428;color:#79511b}
+body.b .paper3 aside:after{display:none}
+body.b .paper3 aside:before{background:#637047;transform:rotate(-3deg);border-radius:50% 50% 3% 3%}
+body.b .paper3 aside .poster{border:5px solid #f8efcd;transform:none;border-radius:50% 50% 3% 3%;background:radial-gradient(circle at 50% 55%,#fff6c4 45%,transparent 45.5%),repeating-conic-gradient(from 0deg at 50% 55%,#e9b356 0 9deg,#f7d786 9deg 18deg)}
+body.b .paper3 .poster em{color:#4b542d;top:18%;font-size:11cqw;left:23%;transform:none}
+body.b .paper3 .poster strong{display:none}
+body.b .paper3 .postmark{color:#475333;border-radius:12px}
+body.b .paper3 .actions button{border:1px solid #b6bb8d;background:#f1f2da;font-size:18px}
+body.b .paper3 .actions button:before{content:"☀　"}
+body.b .paper3 .actions button:is(:hover,:focus-visible),body.b .paper3 .gifts .on,body.b:has(.paper3) .mail-tabs a[aria-current]{background:#485d3c;color:#fffeeb}
+body.b .paper3 .letter{font-size:23px}
+@media(max-width:850px){
+ body.b .mail-tabs a{font-size:clamp(12px,3.45vw,14px)}
+ body.b .paper3 .letter{font-size:20px}
+ body.b .paper3 .mail-head h1{letter-spacing:0}
+ body.b .paper3 .postmark{bottom:-17%}
+ body.b .paper3 .actions button{font-size:16px}
+}

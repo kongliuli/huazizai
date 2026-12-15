@@ -39,23 +39,58 @@
  const count=t=>[0,1,2].filter(j=>earned.has(3*t+j)).length
  window.petCatalog.a=()=>groups.map(([title,note,art],i)=>({id:String(i),title,note,art,progress:count(i)+'/3'}))
  const nextTeam=()=>groups.map((_,k)=>(team+k+1)%groups.length).find(t=>count(t)<3)
- const redraw=()=>{
-  try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}
+ const drawQuestion=previous=>{
+  const candidates=events.map((_,i)=>i).filter(i=>!earned.has(i)&&i!==previous)
+  return candidates[Math.floor(Math.random()*candidates.length)]
+ }
+ let question=drawQuestion()
+ const refresh=selector=>{
   render()
+  document.querySelector(selector)?.focus()
+ }
+ const redraw=selector=>{
+  try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}
+  refresh(selector)
+ }
+ const changeTeam=t=>{
+  history.replaceState(history.state,'','#a/'+t)
+  team=t
+  confirming=false
  }
  window.medalDesk={
-  tab(t){history.replaceState(history.state,'','#a/'+t);team=t;confirming=false;render()},
+  tab(t){changeTeam(t);refresh('.a-tabs [aria-pressed=true]')},
+  keys(e){
+   const keys={ArrowRight:team+1,ArrowLeft:team-1,ArrowDown:team+3,ArrowUp:team-3,Home:0,End:groups.length-1}
+   if(e.altKey||e.metaKey||e.ctrlKey||!Object.hasOwn(keys,e.key))return
+   e.preventDefault()
+   this.tab((keys[e.key]+groups.length)%groups.length)
+  },
+  shuffle(){
+   question=drawQuestion(question)??question
+   confirming=false
+   refresh('.a-shuffle')
+  },
+  locate(){
+   changeTeam(Math.floor(question/3))
+   refresh('#a-badge-'+question)
+  },
+  award(){
+   const i=question
+   changeTeam(Math.floor(i/3))
+   this.mark(i)
+  },
   mark(i){
    confirming=false
    if(earned.has(i))earned.delete(i)
    else earned.add(i)
    current=[...earned].pop()
-   redraw()
+   if(question===undefined||earned.has(question))question=drawQuestion()
+   redraw(earned.size===events.length?'.a-finale button':'#a-badge-'+i)
   },
-  pin(i){earned.delete(i);earned.add(i);current=i;confirming=false;redraw()},
+  pin(i){earned.delete(i);earned.add(i);current=i;confirming=false;redraw('#a-pin-'+i)},
   reset(yes){
-   if(yes){earned.clear();current=undefined;confirming=false;redraw()}
-   else{confirming=!confirming;render()}
+   if(yes){earned.clear();current=undefined;question=drawQuestion();confirming=false;redraw('.a-award')}
+   else{confirming=!confirming;refresh(confirming?'.a-cancel':'.a-clear')}
   }
  }
  const icon = [
@@ -80,10 +115,26 @@
  ]
  function badge(i){
   const done=earned.has(i)
-  return `<button class="a-medal" aria-pressed="${done}" onclick="medalDesk.mark(${i})">
+  return `<button class="a-medal" id="a-badge-${i}" aria-pressed="${done}" onclick="medalDesk.mark(${i})">
     <span class="a-coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${icon[i]}"/></svg></span>
     <span><b>${done?events[i][1]:events[i][0]}</b><small>${done?'已颁发 · 点击撤回':'第 '+String(i+1).padStart(2,'0')+' 号勋章'}</small></span><strong>${done?'✓':'＋'}</strong>
   </button>`
+ }
+ function challenge(){
+  if(question===undefined)return `<div class="a-challenge a-finale">
+    <b id="a-question">★　六组全满 · 18 枚珍藏</b>
+    <span>点选最喜欢的三枚，做一张冠军卡。</span>
+    <button aria-describedby="a-question" onclick="makePrint(0)">制作冠军卡</button>
+    <button onclick="document.querySelector('.a-shelf button').focus()">挑选称号 ↓</button>
+   </div>`
+  const target=Math.floor(question/3)
+  return `<div class="a-challenge">
+    <small>${earned.size===events.length-1?'最后一题':'随机日常挑战'}</small>
+    <b id="a-question">它会${events[question][0]}吗？</b>
+    <button class="a-award" aria-describedby="a-question" onclick="medalDesk.award()">会，颁奖！</button>
+    ${earned.size<events.length-1?'<button class="a-shuffle" aria-describedby="a-question" onclick="medalDesk.shuffle()">换一题</button>':''}
+    <button class="a-locate" aria-describedby="a-question" onclick="medalDesk.locate()">去${groups[target][0]} →</button>
+   </div>`
  }
  window.petViews.a=()=>{
   const match=location.hash.match(/^#a\/([0-5])$/)
@@ -103,12 +154,13 @@
     <small class="a-league">★　${mark}　 /　 VOL. 0${team+1}</small>
     <h1>毛孩子成就局</h1>
     <p role="status">${n===events.length?'十八枚集齐，欢迎登上全明星名人堂！':Math.floor(current/3)===team?events[current][2]:note}</p>
-    <div class="a-tabs">${groups.map(([g],t)=>`<button aria-pressed="${team===t}" onclick="medalDesk.tab(${t})">${g} <small>${count(t)}/3</small></button>`).join('')}</div>
+    ${challenge()}
+    <div class="a-tabs" role="group" aria-label="选择勋章组，可使用方向键" onkeydown="medalDesk.keys(event)">${groups.map(([g],t)=>`<button aria-pressed="${team===t}" tabindex="${team===t?0:-1}" onclick="medalDesk.tab(${t})">${g} <small>${count(t)}/3</small></button>`).join('')}</div>
     <div class="a-list">${[0,1,2].map(j=>badge(team*3+j)).join('')}</div>
     ${count(team)===3&&next!==undefined?`<button class="a-next" onclick="medalDesk.tab(${next})">本组集齐！去${groups[next][0]} →</button>`:''}
-    ${n?`<div class="a-shelf"><small>卡面展示最近三枚 · 点称号加入卡面</small>${[...earned].map(i=>`<button aria-pressed="${recent.includes(i)}" onclick="medalDesk.pin(${i})">${events[i][1]}</button>`).join('')}</div>`:''}
+    ${n?`<div class="a-shelf"><small>卡面展示最近三枚 · 点称号加入卡面</small>${[...earned].map(i=>`<button id="a-pin-${i}" aria-pressed="${recent.includes(i)}" onclick="medalDesk.pin(${i})">${events[i][1]}</button>`).join('')}</div>`:''}
     <div class="gifts">${n?btn('制作荣誉卡','makePrint(0)',true):''}<button class="offer" onclick="offer(0)">预览　${offers[0][0]}　↗</button>
-    ${n?confirming?'<button onclick="medalDesk.reset(true)">确认清空</button><button onclick="medalDesk.reset(false)">取消</button>':'<button class="a-clear" onclick="medalDesk.reset(false)">重新颁奖</button>':''}</div>
+    ${n?confirming?'<button onclick="medalDesk.reset(true)">确认清空</button><button class="a-cancel" onclick="medalDesk.reset(false)">取消</button>':'<button class="a-clear" onclick="medalDesk.reset(false)">重新颁奖</button>':''}</div>
    </div>
   </div>`
  }

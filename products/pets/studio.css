@@ -172,3 +172,19 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 .jacket.color4{background:linear-gradient(20deg,#ffba9e 60%,#fff3bf 60%)}
 .jacket.color5{background:repeating-linear-gradient(90deg,#bab4ed 0 30px,#d8cefd 30px 60px)}
 @media(max-width:760px){.library{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.gallery .switcher{gap:6px}.gallery .switcher button{padding:6px 7px;font-size:12px}.gallery .opening p{font-size:14px}.volume p{font-size:13px}}
+.album .tabs,.prints article div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.album .tabs{margin:20px 0}
+.prints{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 22px}
+.prints .zoom{border:0;padding:0;border-radius:0;width:100%;cursor:zoom-in}
+.prints img{display:block;width:100%;border-radius:6px}
+.prints b{display:block;overflow-wrap:anywhere}
+.prints small{color:#786756}
+.prints article div{justify-content:space-between}
+.prints a,#status a{color:#196449;text-decoration:underline}
+.prints .remove{border:0;padding:6px;font-size:14px}
+.prints .empty{grid-column:1/-1;padding:6vh 0}
+#artwork{width:auto;padding:12px;text-align:center}
+#artwork img{display:block;max-width:80vw;max-height:75dvh;margin-bottom:10px}
+#print #keep{background:#173f35;color:white;margin:10px 8px 10px 0}
+#print #keep:disabled{opacity:.5}
+@media(max-width:800px){.prints{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.prints a{font-size:13px}.prints article div{gap:0}.album .tabs button{padding:5px 9px;font-size:14px}header{flex-wrap:wrap}header nav a{padding:4px 8px}}

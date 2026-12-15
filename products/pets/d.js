@@ -37,7 +37,7 @@ function bookPage(n=page){
 function bookPicture(n=page){
  const {key,scene,title}=bookPage(n)
  const drawing=portrait(3,scene)
- return `<div class="leafArt art${volume} ${key} leaf${n}" role="img" aria-label="${title}">${key?`<img alt="" src="media/${key}.png" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${drawing}</span>` :drawing}</div>`
+ return `<div class="leafArt art${volume} ${key} leaf${n}" role="img" aria-label="${title}">${key?`<img alt="" src="media/${key}.png" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${drawing}</span>` :drawing}${bookScenery(volume,n,route)}</div>`
 }
 function turnBook(n,r=route){
  page=n;route=r;toc=false

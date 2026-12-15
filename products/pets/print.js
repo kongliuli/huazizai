@@ -2,8 +2,16 @@
 const sheet=document.querySelector('#print')
 const canvas=sheet.querySelector('canvas'), ctx=canvas.getContext('2d')
 const field=id=>sheet.querySelector('#'+id)
-const defaults=['芝士','大橘','夜泊','炭团']
-let slot,photo,original,revision=0
+function petName(i){
+ if(i===3)return reading().pet
+ if(i===1)return '大橘'
+ const key=i===2?themeImage(currentTheme(),world):document.querySelector('.a-athlete img').getAttribute('src').split('/').pop().split('.')[0]
+ if(key==='corgi')return '芝士'
+ if(['orange','paw','love','shy'].includes(key))return '大橘'
+ if(['gaze','awake','curl','book','sleep','home'].includes(key))return '炭团'
+ return '夜泊'
+}
+let slot,photo,original,prop,revision=0
 function rect(color,x=0,y=0,w=1080,h=1440){
  ctx.fillStyle=color
  ctx.fillRect(x,y,w,h)
@@ -38,7 +46,7 @@ function printVariant(){
 function drawCard(){
  const variant=printVariant()
  if(!original)return
- const name=field('nickname').value.trim()||defaults[slot]
+ const name=field('nickname').value.trim()||petName(slot)
  const ink='#181e38',paper='#fff7df',red='#b33227'
  const serif='@px Georgia, serif',mono='bold @px monospace'
  if(slot===0){
@@ -55,8 +63,8 @@ function drawCard(){
   rect('#f03c20',80,935,325,84)
   words('NO.  0'+(variant+1),241,995,54,'white',mono)
  }else if(slot===1){
-  rect(['#e3a598','#e0a335','#316469'][variant]);rect(['#fff7e7','#fff3d3','#f2eddc'][variant],32,32,1016,1376)
-  words(['Dear you,','Birthday!','Home again'][variant],95,212,113,red,'italic '+serif,'left',450)
+  rect(['#e3a598','#e0a335','#316469','#779579'][variant]);rect(['#fff7e7','#fff3d3','#f2eddc','#eff1db'][variant],32,32,1016,1376)
+  words(['Dear you,','Birthday!','Home again','Always'][variant],95,212,113,red,'italic '+serif,'left',450)
   words(petCatalog.b()[variant].title,103,300,37,red,undefined,'left')
   ctx.save();ctx.translate(795,310);ctx.rotate(.095)
   rect('#f8d0b7',-195,-195,390,390);picture(-195,-195,390,390);ctx.restore()
@@ -71,6 +79,7 @@ function drawCard(){
  }else{
   rect('#fff4d9')
   picture(0,0,1080,766,bookPage().full)
+  if(prop&&!photo)ctx.drawImage(prop,0,0,1080,766)
   rect('#36564b',66,703,112,130)
   words(chapterNums[page],122,791,60,paper)
   words(bookPage().title,80,945,74,'#383428','bold @px KaiTi,serif','left')
@@ -79,13 +88,16 @@ function drawCard(){
   words('《'+reading().title.replace(reading().pet,name)+'》',80,1390,36,'#36564b',undefined,'left',760)
   words('0'+(page+1),990,1390,38,'#36564b',mono,'right')
  }
- field('save').download=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:names[slot])+'.png'
+ field('save').download=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:slot===1?petCatalog.b()[variant].title:petCatalog.a()[variant].title)+'.png'
  field('save').href=canvas.toDataURL('image/png')
+ field('keep').disabled=false
+ field('status').textContent='加入作品夹会在此浏览器保留成品，含图中照片。'
 }
 async function makePrint(i){
  slot=i
  const request=++revision
- field('nickname').value=i===3?reading().pet:i===0?['芝士','大橘','大橘','炭团','炭团','炭团'][printVariant()]:defaults[i]
+ field('nickname').value=petName(i)
+ field('keep').disabled=true
  field('save').removeAttribute('href')
  field('status').textContent='正在排版…'
  ctx.clearRect(0,0,1080,1440)
@@ -100,11 +112,18 @@ async function makePrint(i){
  svg.setAttribute('width',720);svg.setAttribute('height',840)
  img.src=window.petArt?.[key]||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML)
  try{
+  let propImage
+  if(i===3){
+   propImage=new Image()
+   propImage.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(bookScenery(volume,page,route))
+   await propImage.decode()
+  }
   await img.decode()
   if(request!==revision)return
+  prop=propImage
   original=img
   drawCard()
-  field('status').textContent='照片仅在本页处理，关闭后清除。'
+  field('status').textContent='仅主动加入作品夹才会保留成品，含图中照片。'
  }catch{field('status').textContent='插画加载失败，请关闭后重试。'}
 }
 field('nickname').oninput=drawCard
@@ -120,7 +139,7 @@ field('photo').onchange=async e=>{
   await img.decode()
   if(request!==revision)return
   photo=img;drawCard()
-  field('status').textContent='照片已居中裁切，仅在本页处理。'
+  field('status').textContent='已居中裁切，加入作品夹会保留含照片的成品。'
  }catch{field('status').textContent='无法读取照片，请尝试 JPG、PNG 或 WebP。'}
  finally{URL.revokeObjectURL(url)}
 }
@@ -128,6 +147,7 @@ field('restore').onclick=()=>{photo=null;drawCard();field('status').textContent=
 field('exit').onclick=()=>sheet.close()
 sheet.onclose=()=>{
  revision++;original=photo=null
+ field('keep').disabled=true
  field('save').removeAttribute('href')
  field('nickname').value=''
  ctx.clearRect(0,0,1080,1440)

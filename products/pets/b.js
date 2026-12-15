@@ -57,10 +57,26 @@
    ['一起靠着睡着','今晚我终于可以听着你的呼吸睡觉了。','今晚你负责打呼，我负责挤枕头。']
   ]
  ]
+ const golden=[
+  [
+   ['陪着读晨报','你翻一页报纸，我就在膝头换个姿势。','今早我替你压住报纸，头条归你，副刊归我。'],
+   ['在阳台一起浇花','你念着花名，我记住了你笑起来的样子。','你浇花，我数叶子，新芽比昨天多了两片！'],
+   ['一起听老歌','你哼起年轻时的歌，我把呼噜声放得很轻。','你一开嗓，我这把老嗓子也得跟着唱。']
+  ],[
+   ['给它梳顺耳后的毛','你替我梳毛时，银发也落到我耳边。','你给我梳好耳朵，我替你理理那绺银发。'],
+   ['给它讲小时候的事','你说起小时候爬过的树，眼睛亮得像个孩子。','爬树这件事，你小时候竟然比我还在行！'],
+   ['一人一猫各睡半张躺椅','躺椅轻轻摇着，你的手还搭在我背上。','躺椅一人一半，谁先打呼谁就认输。']
+  ],[
+   ['再拍一张同款合影','等明年合影，我们再比比谁的白胡子多。','明年合照说好了，我坐正，你不许眨眼。'],
+   ['春天一起等花开','明年第一朵花开时，我们还坐在这儿看。','明春看花的头等座，我用爪印订好啦。'],
+   ['每天多晒十分钟太阳','往后每天，我们都留一小会儿，一起晒太阳。','明天起，晒太阳这门课，咱俩都不许迟到。']
+  ]
+ ]
  const papers=[
   {title:'日常小情书',art:'orange',tag:'橘子邮局',note:'选出最像它的三个瞬间，收一封大橘的信。',stops:['归家','相伴','晚安'],greeting:['亲爱的你，','报告，亲爱的室友！'],titles:['一路同行','沙发同桌','晚饭搭子'],questions:first=>['开门那一刻，它在哪里？',together[first][0],'关了灯，它睡在哪里？'],lines:first=>[arrival,together[first][1],night]},
   {title:'生日快乐呀',art:'paw',tag:'一年一封',note:'过生日的这天，它会替你许下什么愿望？',stops:['清晨','庆祝','许愿'],greeting:['生日快乐，我最牵挂的人。','寿星请注意！'],titles:['鼻尖上的祝福','一小盒阳光','礼物旁的我'],questions:()=>['生日的早晨，它会怎样叫你？','到了吹蜡烛的时候，它会做什么？','这一年，你最希望什么成真？'],lines:()=>birthday},
-  {title:'好久不见',art:'love',tag:'归途电报',note:'把一次久别重逢，写成一封抵达家门的信。',stops:['等候','见面','团圆'],greeting:['你终于回来了。','欢迎回到本星球！'],titles:['等一声门响','有你气味的家','从窗口到怀里'],questions:()=>['你出门的这些天，它最常在哪里？','门打开的那一刻，它怎么迎接你？','放下行李，你最想做什么？'],lines:()=>reunion}
+  {title:'好久不见',art:'love',tag:'归途电报',note:'把一次久别重逢，写成一封抵达家门的信。',stops:['等候','见面','团圆'],greeting:['你终于回来了。','欢迎回到本星球！'],titles:['等一声门响','有你气味的家','从窗口到怀里'],questions:()=>['你出门的这些天，它最常在哪里？','门打开的那一刻，它怎么迎接你？','放下行李，你最想做什么？'],lines:()=>reunion},
+  {title:'慢慢变老',art:'orange',tag:'暖阳家书',note:'替大橘写给家里的长辈，记下老搭档的好日子。',stops:['晨光','午后','约定'],greeting:['亲爱的老朋友，','老搭档，听我说！'],titles:['膝上的晨报','阳台有新芽','我们的老唱片'],questions:()=>['家里的长辈和它，早上爱做什么？','午后闲下来，最常见的是哪一幕？','这对老搭档，想约好哪件小事？'],lines:()=>golden}
  ]
  const storageKey=i=>'petLetterV6.'+i
  let writable=true
@@ -97,7 +113,7 @@
   update()
  }
  window.petViews.b=()=>{
-  selected=Number(location.hash.match(/^#b\/([012])$/)?.[1]??0)
+  selected=Number(location.hash.match(/^#b\/([0123])$/)?.[1]??0)
   const paper=papers[selected]
   answers=drafts[selected].answers
   playful=drafts[selected].playful
@@ -113,7 +129,7 @@
    `:`
     <div class="actions">${lines()[n].map(([label],i)=>btn(label,'mailStep('+i+')')).join('')}</div>
    `
-  const cover=poster(1).replace('media/love.png','media/'+paper.art+'.png').replace('from Orange',['from Orange','Happy Birthday','Home again'][selected])
+  const cover=poster(1).replace('media/love.png','media/'+paper.art+'.png').replace('from Orange',['from Orange','Happy Birthday','Home again','Old friends'][selected])
   return `<div class="mail-tabs" aria-label="切换信笺">${tabs}</div><div class="stage mail paper${selected}">
     <div class="mail-head"><small>${paper.tag}　 /　 ${done?'已送达':'第 0'+(n+1)+' 站'}</small>
      <h1>${selected?paper.title:'它有多爱你'}</h1><p>${done?'用你选的三个片段，写一封想象中的来信。':paper.note}</p></div>

@@ -36,6 +36,13 @@ function render(){
  document.title=(names[i]||'毛孩子产品')+' · 化自在'
  $('nav').innerHTML=ids.map((k,j)=>`<a href="#${k}" aria-label="${names[j]}" class="${i===j?'on':''}">${k.toUpperCase()}</a>`).join('')
  $('footer').innerHTML=`<small>本地设计样稿　/　无真实交易</small>`+(i<0?(pick<0?'选一款喜欢的画风': '你的首选　'+names[pick]):'<a href="#home">← 返回主题大厅</a>')
+ document.querySelector('nav').insertAdjacentHTML('beforeend','<a class="album-link" href="#album">作品夹</a>')
+ exitAlbum()
+ if(location.hash==='#album'){
+  document.title='我的作品夹 · 化自在'
+  document.querySelector('footer').innerHTML='<a href="#home">← 返回主题大厅</a>'
+  renderAlbum(true);return
+ }
  if(i<0){renderLibrary();return}
  $("section").innerHTML=window.petViews[ids[i]]()
  if(i===2)fillCovers()

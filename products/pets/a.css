@@ -80,3 +80,19 @@ body.a .a-team-5 .poster{transform:none;border-radius:0;outline:5px dotted #ffeb
  body.a .a-score{background:#11153866;padding:4px 8px}
  body.a .a-tabs button{font-size:13px}
 }
+body.a .a-challenge{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fffdf6;border:2px dashed var(--club,#163eaa);border-radius:12px;padding:12px 15px;margin-bottom:14px}
+body.a .a-challenge b{flex-basis:100%;font-size:18px}
+body.a .a-challenge small{font-size:12px;font-weight:bold;letter-spacing:.15em;color:var(--club,#163eaa)}
+body.a .a-challenge button{padding:8px 11px;font-size:14px;border:none;font-weight:bold}
+body.a .a-challenge button:first-of-type{color:white;background:var(--club,#163eaa);border-radius:6px}
+body.a .a-challenge button:hover{background:#101627;color:white}
+body.a .a-challenge .a-locate{margin-left:auto}
+body.a .a-arena button:focus-visible{outline:3px solid #1166dc;outline-offset:3px;box-shadow:0 0 0 3px white}
+body.a .a-arena .a-medal:focus{outline:3px solid var(--club,#1166dc);outline-offset:3px}
+body.a .a-finale{background:linear-gradient(120deg,#ffeb8f,#fffbdf 54%,#ffcd52);border-style:solid}
+body.a .a-finale span{flex-basis:100%;font-size:14px}
+@media(max-width:480px){
+ body.a .a-challenge{padding:10px;gap:5px}
+ body.a .a-challenge b{font-size:16px}
+ body.a .a-challenge button{padding:8px 6px;font-size:13px}
+}

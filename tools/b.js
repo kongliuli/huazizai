@@ -48,7 +48,11 @@
       form.onsubmit=e=>{
         e.preventDefault()
         try {
-          const v=values(), res=calculate(v), lines=Array.isArray(res)?res:res.lines
+          const v=values()
+          for(const [k,label,,type,optional] of fields){
+            if(type!=='checkbox'&&!optional&&!v[k])throw Error('请填写'+label)
+          }
+          const res=calculate(v), lines=Array.isArray(res)?res:res.lines
           const tasks=res.tasks||[]
           box.innerHTML='<div class="result"><strong>'+esc(title)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9">'+esc(lines.join('\n'))+'</div>'+
             tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
@@ -60,29 +64,39 @@
       }
     })
   }
-  tool(7,'30 天轮班表','按首班当天起循环，夜班归开始日。临时调班只覆盖当天，不改变循环。',[
+  tool(7,'轮班休息表','按首班当天起循环，夜班归开始日。临时调班只覆盖当天，不改变循环。',[
+    ['length','查看天数（1 至 90）','30'],
     ['start','首班日期',today,'date'],['from','从哪天查看',today,'date'],['seq','循环班次（空格分隔，休息写「休」）','早 早 夜 夜 休 休'],['edits','调班（可选，每行如 2026-12-25 休）','','area',true]
   ],'生成班表',v=>{
-    const t=date(v.start),from=date(v.from),seq=list(v.seq),edits=new Map(rows(v.edits,2).map(([d,s])=>[date(d),s]))
+    const t=date(v.start),from=date(v.from),seq=list(v.seq),edits=new Map(),length=int(v.length,1,90)
+    for(const [d,s] of rows(v.edits,2)){
+      if(edits.has(date(d)))throw Error(d+' 有多条调班记录，请保留一条')
+      edits.set(date(d),s)
+    }
     if(!seq.length) throw Error('请填写循环班次')
-    let rest=0
-    const lines=Array.from({length:30},(_,i)=>{
+    let rest=0,streak=0,longest=0,first=0
+    const lines=Array.from({length},(_,i)=>{
       const d=from+i*day, s=edits.get(d)??seq[(((d-t)/day)%seq.length+seq.length)%seq.length]
-      if(s.startsWith('休')) rest++
+      if(s.startsWith('休')){
+        rest++;streak++
+        if(streak>longest){longest=streak;first=d-(streak-1)*day}
+      } else streak=0
       return iso(d)+' 周'+'日一二三四五六'[new Date(d).getUTCDay()]+'  '+s+(edits.has(d)?'（调班）':'')
     })
-    return ['休息 '+rest+' 天，出勤 '+(30-rest)+' 天',...lines]
+    return ['休息 '+rest+' 天，出勤 '+(length-rest)+' 天',...(rest?['区间内最长连休 '+longest+' 天 · '+iso(first)+' 至 '+iso(first+(longest-1)*day)]:[]),...lines]
   })
   tool(8,'工时核对单','每行依次填写日期、上班时间、下班时间、休息分钟和时薪。下班早于上班算次日，休息从末段扣除；不同费率请分行。',[
     ['data','班次（空格分隔）',today+' 09:00 18:00 60 25\n'+today+' 22:00 02:00 0 30','area'],['paid','已收金额（元）','200']
   ],'核对工时',v=>{
     const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
     let sum=0,minutes=0
-    const lines=[]
+    const lines=[],ranges=[]
     for(const [d,a,b,rest,price] of rows(v.data,5)){
       const t=date(d),start=clock(a),end=clock(b),rate=cent(price)
       const m=(end-start+1440)%1440-int(rest,0,1439)
       if(m<=0)throw Error('请核对 '+d+' 的起止时间与休息时长')
+      const begin=t+start*60000
+      ranges.push({begin,finish:begin+m*60000,d,a})
       const first=Math.min(m,1440-start)
       for(const [dt,duration] of [[t,first],[t+day,m-first]])if(duration){
         const pay=Math.round(duration*rate/60)
@@ -90,8 +104,12 @@
         lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
       }
     }
+    ranges.sort((a,b)=>a.begin-b.begin)
+    ranges.forEach(({begin,d,a},i)=>{
+      if(i&&begin<ranges[i-1].finish)throw Error(d+' '+a+' 与上一班的计薪时段重叠，请核对班次')
+    })
     const paid=cent(v.paid)
-    return [minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum>=paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...lines]
+    return [ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum>=paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...lines]
   })
   tool(9,'装修报价对照','每行填项目、单位、数量、单价（元）。只比较同名同单位项，面积项统一按目标面积计算，其他项用甲方数量。',[
     ['area','统一面积（㎡）','80'],['a','甲方报价','地板 ㎡ 80 150\n门 扇 3 1000\n灯 盏 5 100','area'],['b','乙方报价','地板 ㎡ 76 160\n门 套 3 900\n窗 扇 4 300','area']
@@ -105,16 +123,18 @@
       return map
     }
     const a=parse(v.a),b=parse(v.b),out=[]
-    let diff=0,count=0
+    let totalA=0,totalB=0,count=0
     for(const name of new Set([...a.keys(),...b.keys()])){
       const x=a.get(name),y=b.get(name)
       if(!x||!y){out.push(name+' · '+(!x?'甲':'乙')+'方缺项');continue}
       if(x.u!==y.u){out.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');continue}
       const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=Math.round(n*x.p),pb=Math.round(n*y.p)
-      diff+=pb-pa;count++
+      totalA+=pa;totalB+=pb;count++
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
-    return [count?'可比 '+count+' 项，乙减甲 '+money(diff):'没有同单位可比项目',...out]
+    return [count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
+      ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
+      '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
   })
   tool(10,'凑单支出比较','按单次满减计算，不参加商品只计入实付。凑单金额留空时自动取刚好达标的金额。',[
     ['goods','参与商品价格（空格分开）','68 19.9'],['other','不参与商品总额','10'],['threshold','满多少元','100'],['off','减多少元','20'],['extra','拟凑单金额（可选）','','text',true]
@@ -126,17 +146,34 @@
     const gap=Math.max(0,t-goods),extra=v.extra?cent(v.extra):gap
     const pay=n=>n+other-(n>=t?off:0)
     const a=pay(goods),b=pay(goods+extra)
-    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a)]
+    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
+      ...(extra<gap?['本次加购未达标，还差 '+money(gap-extra)]:[]),
+      ...(gap?['刚好达标时实付 '+money(pay(t)),gap<=off?'想不多花，加购金额应在 '+money(gap)+' 至 '+money(off)+' 之间':'达到门槛至少多花 '+money(gap-off)]:[])]
   })
   tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
     ['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
   ],'生成标签',v=>{
     const d=date(v.open)+(int(v.days)-1)*day
-    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(Math.min(date(v.pack),d))]:[])]
+    const end=v.pack?Math.min(date(v.pack),d):d
+    if(end<date(v.open))throw Error('包装标注截止日早于开封日，请核对两个日期')
+    const left=(end-date(today))/day
+    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
+      '核对日 '+today+' · '+(left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天')]
   })
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
+    ['start','送达日（可选）','','date',true],['end','接回日（可选）','','date',true],
     ['pet','宠物昵称','小白'],['food','口粮与用量','早晚各一份'],['routine','日常作息','每天早晚出门'],['care','照护及交接事项','带好牵引绳\n交接食盆和玩具','area'],['contact','联系方式（可选）','','text',true],['show','在导出卡片中显示联系方式',false,'checkbox']
-  ],'生成交接清单',v=>({lines:[v.pet,'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}),{private:true})
+  ],'生成交接清单',v=>{
+    const period=[]
+    if(v.start)period.push('送达 '+v.start)
+    if(v.end)period.push('接回 '+v.end)
+    if(v.start&&v.end){
+      const nights=(date(v.end)-date(v.start))/day
+      if(nights<0)throw Error('接回日不能早于送达日')
+      period.push(nights?nights+' 晚':'当天接回')
+    }
+    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}
+  },{private:true})
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
     ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2']
   ],'搭配三餐',v=>{
@@ -149,17 +186,24 @@
     ]
     const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片'}[k]||'克')
     const amount=([k,q])=>k+' '+q+unit(k)
-    const missing=new Map()
+    const missing=new Map(),used=new Map()
     const out=meals.map((choices,i)=>{
       const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3),0)
       const [dish,items]=choices.sort((a,b)=>score(b)-score(a))[0]
       const needs=Object.entries(items).map(([k,q])=>[k,q*n])
-      for(const [k,q] of needs)if(!stock.has(k))missing.set(k,(missing.get(k)||0)+q)
+      for(const [k,q] of needs){
+        const group=stock.has(k)?used:missing
+        group.set(k,(group.get(k)||0)+q)
+      }
       return ['早','午','晚'][i]+'餐 · '+dish+'\n'+needs.map(amount).join('、')
     })
-    return [n+' 人份',...out,'缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量')]
+    const unused=[...stock].filter(k=>!used.has(k))
+    return [n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
+      '缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量'),
+      ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
   })
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
+    ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（可选，空格分隔）','','text',true],
     ['data','题目 | 答案','16 × 8 = ? | 128\n一千米等于多少米？ | 1000 米','area'],['answers','显示并打印答案对照',false,'checkbox']
   ],'生成重练纸',v=>{
     const entries=v.data.split('\n').filter(x=>x.trim()).map((s,i)=>{
@@ -167,22 +211,38 @@
       if(p<1||!s.slice(0,p).trim()||!s.slice(p+1).trim())throw Error('第 '+(i+1)+' 题请按「题目 | 答案」填写')
       return [s.slice(0,p).trim(),s.slice(p+1).trim()]
     })
-    return [...entries.flatMap(([q],i)=>[(i+1)+'. '+q,'答：__________________________','']),...(v.answers?['答案对照',...entries.map(([,a],i)=>(i+1)+'. '+a)]:[])]
+    const indices=v.pick?[...new Set(list(v.pick).map(x=>int(x,1,entries.length)-1))]:entries.map((_,i)=>i)
+    if(!indices.length)throw Error('请选择有效题号')
+    const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
+    return [...indices.flatMap(i=>[(i+1)+'. '+entries[i][0],...blanks,'']),...(v.answers?['答案对照',...indices.map(i=>(i+1)+'. '+entries[i][1])]:[])]
   },{private:true})
   tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
     ['job','应聘岗位','产品助理'],['hide','要隐藏的名称（顿号分隔）','','text',true],['s','情境 · 当时遇到什么情况？','','area'],['t','任务 · 你负责什么？','','area'],['a','行动 · 你具体采取了什么措施？','','area'],['r','结果 · 有哪些可验证的变化？','','area']
   ],'整理练习卡',v=>{
     const hide=v.hide.split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length)
     const clean=s=>hide.reduce((a,b)=>a.replaceAll(b,'某单位'),s)
-    return [['岗位',v.job],['情境',v.s],['任务',v.t],['行动',v.a],['结果',v.r]].map(([t,s])=>t+' · '+clean(s))
+    const parts=[v.s,v.t,v.a,v.r].map(clean)
+    const chars=parts.map(count),sum=chars.reduce((a,b)=>a+b,0)
+    if(!sum)throw Error('请填写具体事例')
+    return ['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
+      ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
+      '追问练习 · 哪项行动由你独立完成？你如何核实结果？']
   },{private:true})
   const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length
   tool(16,'口播时长校准','先试读全文开头的一段，结束后可手调秒数和实际字数。默认每个数字、字母按一字算，标点和空白不计。',[
+    ['target','目标时长（秒，可选，含停顿）','','text',true],
     ['text','完整文案','今天天气很好。我们沿着海岸线出发，经过三座小镇，终于看到了灯塔。','area'],['sample','试读段落','今天天气很好。','area'],['time','试读秒数（可手填）','3'],['pause','全文额外停顿（秒）','0'],['sampleCount','试读字数修正（可选）','','text',true],['total','全文字数修正（可选）','','text',true]
   ],'估算总时长',v=>{
     const sample=int(v.sampleCount||count(v.sample),1,1e6),total=int(v.total||count(v.text),1,1e6),sec=num(v.time,0.01)
-    const estimate=Math.round(total*sec/sample+num(v.pause))
-    return ['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+    const pause=num(v.pause),estimate=Math.round(total*sec/sample+pause)
+    const lines=['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+    if(v.target){
+      const target=num(v.target,0.01)
+      if(target<=pause)throw Error('目标时长必须大于额外停顿时间')
+      const budget=Math.floor((target-pause)*sample/sec+1e-8)
+      lines.push('按当前语速，目标 '+target+' 秒内约可讲 '+budget+' 字',budget<total?'建议精简约 '+(total-budget)+' 字':'预计可再容纳 '+(budget-total)+' 字')
+    }
+    return lines
   },{private:true,setup(form,at,invalidate){
     const button=document.createElement('button')
     button.className='secondary';button.type='button';button.textContent='开始试读'
@@ -215,13 +275,18 @@
       if(table){table.n+=g.n;table.guests.push(g.name+' '+g.n+'人')}
       else overflow.push(g)
     }
-    return ['使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+    const total=groups.reduce((n,g)=>n+g.n,0),shortage=total-limit*cap
+    const advice=shortage>0?'总座位缺 '+shortage+' 个，按人数至少加 '+Math.ceil(shortage/cap)+' 桌':overflow.length?'总座位足够，整组未能排入，请尝试调整分组':'尚余 '+(-shortage)+' 个座位'
+    return ['共 '+total+' 人 · '+advice,'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
   },{private:true})
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
     ['n','出行人数','2'],['days','出行天数','4'],['checked','每人托运限额（kg）','20'],['carry','每人随身限额（kg）','7'],['data','旅客编号 类别 物品 公斤 数量','1 托运 行李箱 4 1\n1 托运 衣服 0.5 4\n2 随身 背包 1 1','area']
   ],'检查限重',v=>{
     const n=int(v.n,1,100),days=int(v.days)
-    const grams=s=>Math.round(num(s,0,10000)*1000)
+    const grams=s=>{
+      if(!/^\d+(\.\d{1,3})?$/.test(s))throw Error('重量请以公斤填写，最多保留三位小数（精确到克）')
+      return Math.round(num(s,0,10000)*1000)
+    }
     const limits=[grams(v.checked),grams(v.carry)]
     const people=Array.from({length:n},()=>[0,0]),items=[]
     for(const [id,type,name,w,q] of rows(v.data,5)){
@@ -231,7 +296,8 @@
       people[i][kind]+=g
       items.push(id+' 号 · '+type+' · '+name+' × '+q+' · '+g/1000+' kg')
     }
-    return [n+' 人 · '+days+' 天',...people.flatMap((p,i)=>p.map((g,k)=>{
+    const excess=people.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'需减重 '+(g-limits[k])/1000+' kg']:[]))
+    return [n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'
     })),...items]

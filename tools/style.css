@@ -2,3 +2,38 @@
 @media(max-width:940px){.shelf{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.top{height:62px;font-size:12px}.hero{padding:26px 18px 18px;border-radius:19px}.art{height:87px;right:0;top:0}.search{width:100%;padding:0 12px}.search input{padding:10px 0;font-size:14px}.hero h1{margin-bottom:22px}.shelf,.grid{grid-template-columns:1fr}.grid{gap:4px}.item a{min-height:80px;padding:14px 38px 14px 13px}.item b{font-size:16px}nav{gap:4px;margin:16px 0}nav button{padding:7px 9px;font-size:14px}#detail h1{font-size:24px}#tool{border-radius:14px}.result{padding:12px}}
 @media print{.top,footer,.no-print,button{display:none!important}html,body,#tool,.result{background:white!important;box-shadow:none!important;overflow:visible!important}#detail{width:100%}#tool{padding:0}tr{break-inside:avoid}}
+.eyebrow{margin:0 0 5px;color:#d4f889;letter-spacing:1px;font-size:14px}
+.summary,.offline,.detail-heading,#related a{display:flex;align-items:center;gap:14px}
+.summary,.offline{justify-content:space-between}
+.summary{color:#426c60;font-size:14px;border-bottom:1px solid #d6e5dd}
+.summary button{background:none;color:#146352;padding:8px}
+.empty,.offline{background:#eaf3e9;padding:22px 26px;border-radius:18px;margin:24px 0 0}
+.offline p,.detail-heading p{color:#49675f;margin:3px 0 0;font-size:14px}
+.offline a{flex:none;background:#164b41;color:white;border-radius:12px;padding:9px 17px}
+.detail-heading{margin:20px 0}
+.detail-heading h1{margin:0;outline:none}
+#badge{display:flex}
+#badge .icon{width:58px;height:58px;padding:13px}
+#related{margin:30px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+#related h2{font-size:17px;width:100%;margin:0 0 4px}
+#related a{background:white;padding:8px 15px 8px 8px;gap:8px;font-size:14px;border:1px solid #dde7df;border-radius:14px}
+#related a:hover{border-color:#146352}
+#related .icon{width:32px;height:32px;padding:6px;border-radius:9px}
+.shelf{background:none;border:0;gap:12px;overflow:visible}
+.item{border:1px solid #dde7df;border-radius:16px;overflow:hidden}
+.item:hover{border-color:#97bbae}
+.star{min-width:40px;min-height:40px;right:0;top:2px}
+nav button[aria-pressed=true]:hover{background:#194e44}
+@media(max-width:640px){
+ .eyebrow{font-size:12px}
+ .hero{padding-top:16px}
+ .hero h1{font-size:26px;margin-bottom:15px}
+ .art{height:76px;max-width:39%;top:6px}
+ .shelf{gap:7px}
+ .offline{align-items:flex-start;flex-direction:column;padding:18px}
+ .detail-heading{gap:10px}
+ #badge .icon{width:42px;height:42px;padding:8px;border-radius:12px}
+ #detail h1{font-size:clamp(20px,5.8vw,24px)}
+ #related a{flex:1 1 170px}
+ .bar button{padding:8px 14px}
+}

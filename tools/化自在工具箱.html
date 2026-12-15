@@ -9,10 +9,46 @@
 @media(max-width:940px){.shelf{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.top{height:62px;font-size:12px}.hero{padding:26px 18px 18px;border-radius:19px}.art{height:87px;right:0;top:0}.search{width:100%;padding:0 12px}.search input{padding:10px 0;font-size:14px}.hero h1{margin-bottom:22px}.shelf,.grid{grid-template-columns:1fr}.grid{gap:4px}.item a{min-height:80px;padding:14px 38px 14px 13px}.item b{font-size:16px}nav{gap:4px;margin:16px 0}nav button{padding:7px 9px;font-size:14px}#detail h1{font-size:24px}#tool{border-radius:14px}.result{padding:12px}}
 @media print{.top,footer,.no-print,button{display:none!important}html,body,#tool,.result{background:white!important;box-shadow:none!important;overflow:visible!important}#detail{width:100%}#tool{padding:0}tr{break-inside:avoid}}
+.eyebrow{margin:0 0 5px;color:#d4f889;letter-spacing:1px;font-size:14px}
+.summary,.offline,.detail-heading,#related a{display:flex;align-items:center;gap:14px}
+.summary,.offline{justify-content:space-between}
+.summary{color:#426c60;font-size:14px;border-bottom:1px solid #d6e5dd}
+.summary button{background:none;color:#146352;padding:8px}
+.empty,.offline{background:#eaf3e9;padding:22px 26px;border-radius:18px;margin:24px 0 0}
+.offline p,.detail-heading p{color:#49675f;margin:3px 0 0;font-size:14px}
+.offline a{flex:none;background:#164b41;color:white;border-radius:12px;padding:9px 17px}
+.detail-heading{margin:20px 0}
+.detail-heading h1{margin:0;outline:none}
+#badge{display:flex}
+#badge .icon{width:58px;height:58px;padding:13px}
+#related{margin:30px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+#related h2{font-size:17px;width:100%;margin:0 0 4px}
+#related a{background:white;padding:8px 15px 8px 8px;gap:8px;font-size:14px;border:1px solid #dde7df;border-radius:14px}
+#related a:hover{border-color:#146352}
+#related .icon{width:32px;height:32px;padding:6px;border-radius:9px}
+.shelf{background:none;border:0;gap:12px;overflow:visible}
+.item{border:1px solid #dde7df;border-radius:16px;overflow:hidden}
+.item:hover{border-color:#97bbae}
+.star{min-width:40px;min-height:40px;right:0;top:2px}
+nav button[aria-pressed=true]:hover{background:#194e44}
+@media(max-width:640px){
+ .eyebrow{font-size:12px}
+ .hero{padding-top:16px}
+ .hero h1{font-size:26px;margin-bottom:15px}
+ .art{height:76px;max-width:39%;top:6px}
+ .shelf{gap:7px}
+ .offline{align-items:flex-start;flex-direction:column;padding:18px}
+ .detail-heading{gap:10px}
+ #badge .icon{width:42px;height:42px;padding:8px;border-radius:12px}
+ #detail h1{font-size:clamp(20px,5.8vw,24px)}
+ #related a{flex:1 1 170px}
+ .bar button{padding:8px 14px}
+}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <main id="home">
 <section class="hero">
+<p class="eyebrow">30 款工具　/　5 个分类</p>
 <h1>随身工具箱</h1>
 <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="搜索工具，例如报价、分账、计时" id="query" aria-label="搜索工具"></label>
 <svg class="art" aria-hidden="true" viewBox="0 0 360 200" fill="none" stroke="#112f31" stroke-width="3" stroke-linejoin="round">
@@ -25,9 +61,17 @@
 <path d="M70 83l62 21 58-5 10 13 43-5 12-16 43-2-11 78-154 15-58-24z" fill="#d4f889"/><path d="M70 83l62 21 1 78-58-24z" fill="#99c95b"/><path d="M194 137q13 17 28-2" stroke-linecap="round"/><path d="M177 132v4m62-9v4" stroke-width="6" stroke-linecap="round"/>
 <path d="M49 37v24m-12-12h24M323 97v18m-9-9h18" stroke="#e1ffb8" stroke-linecap="round"/></svg>
 </section>
-<nav id="filters" aria-label="工具分类"></nav><div id="catalog"></div>
+<nav id="filters" aria-label="工具分类"></nav>
+<div class="summary" id="summary" hidden><span id="count" role="status"></span><button id="resetFilter">清除筛选</button></div>
+<div id="catalog"></div>
+
 </main>
-<main id="detail" hidden><div class="bar no-print"><a href="#" id="back">‹ 全部工具</a><button id="pin" class="secondary"></button></div><h1 id="title"></h1><section id="tool"></section></main>
+<main id="detail" hidden>
+<div class="bar no-print"><a href="#" id="back">‹ 工具箱</a><button id="pin" class="secondary"></button></div>
+<div class="detail-heading"><div id="badge" class="no-print"></div><div><h1 id="title" tabindex="-1"></h1><p id="intro" class="no-print"></p></div></div>
+<section id="tool"></section>
+<aside class="no-print" id="related" aria-label="相关工具"></aside>
+</main>
 <footer>化自在　·　记录仅保留在当前浏览器，重要内容请另行保存。 <button class="secondary no-print" id="clearData">清除本机记录</button></footer>
 <script>const titles=["摆摊回本计算器","自由职业报价器","烘焙接单成本","多人旅行分账","背书挖空纸","羽毛球轮转排场","轮班族休息日历","小时工核薪单","装修报价比对","满减反算器","开封日期贴","宠物寄养交接卡","冰箱清菜计划","错题重练纸","面试事例练习卡","口播时长校准","婚宴排桌助手","行李限重规划","电商促销底价","寄件体积重估算","搬家箱号索引","球局计分板","家庭补货清单","家庭食材尝试记录","考试分段计时","报名照体积达标","文件页序助手","会议行动清单","提前还款情境表","桌面饮水打卡纸"];
 </script><script>'use strict';
@@ -53,34 +97,109 @@ function poster(title,lines){
  c.toBlob(blob=>{if(!blob)return alert('图片导出失败');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
 }
 const groups=[
- ['生意与账目',[1,2,3,4,8,9,10,19,29],'#dcf3d9','#23654c','M4 8h16v13H4zM3 8l2-5h14l2 5M9 21v-7h6v7M4 8q2 5 5 0 3 5 6 0 3 5 5 0'],
- ['生活与家庭',[7,11,12,13,17,21,23,24,30],'#ffebcf','#995521','M3 11l9-8 9 8M5 10v11h14V10M9 21v-7h6v7'],
- ['学习与办公',[5,14,15,16,25,28],'#e7e6ff','#6252a0','M12 6Q8 3 2 5v15q6-2 10 0 4-2 10 0V5q-6-2-10 1v14'],
- ['运动与出行',[6,18,20,22],'#d6eff9','#216182','M12 2a10 10 0 1 0 .1 0M17 7l-3 7-7 3 3-7z'],
- ['图片与文件',[26,27],'#ffe2df','#94443e','M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1v1h-1z']
+ ['生意与账目',[1,2,3,4,8,9,10,19,29],'#dcf3d9','#23654c'],
+ ['生活与家庭',[7,11,12,13,17,21,23,24,30],'#ffebcf','#995521'],
+ ['学习与办公',[5,14,15,16,25,28],'#e7e6ff','#6252a0'],
+ ['运动与出行',[6,18,20,22],'#d6eff9','#216182'],
+ ['图片与文件',[26,27],'#ffe2df','#94443e']
 ];
 const descriptions='算出保本销量和预计盈亏|逐项计价，生成客户报价图|从每炉用料算到单件售价|按参与人分摊，列出转账明细|选字遮盖，打印练习与答案|轮流上场，平衡出场次数|按班次循环查看未来 30 天|核对工时、实收和差额|按项目核对缺项与价差|比较直接买和凑单的花费|生成开封与到期日期标签|整理口粮、作息和照护事项|用现有食材安排三餐|整理错题，分开打印答案|用四个步骤梳理真实经历|按自己的语速估算时长|按组排桌，检查剩余座位|分开核算随身与托运行李|计入运费和抽佣反算售价|比较实重与体积重|按物品查箱号，生成标签|逐局记分，支持撤销|根据每周用量估算补货日|按日期整理尝试记录|分配阅读、作答和检查时间|按尺寸和文件大小导出照片|整理图片顺序与页面方向|从纪要中整理分工与期限|对比两种还款方案的估算|按个人计划记录每天杯数'.split('|');
+const aliases=[
+ '摆摊 成本 盈亏 利润','报价单 客户 接单 设计费','蛋糕 甜点 配方','AA 聚餐 平摊 记账','填空 默写 记忆 复习','羽球 分组 排班',
+ '倒班 排班 班表','工资 薪水 时薪','装潢 预算','凑单 折扣 优惠券','保质期 过期 日期','猫 狗 喂养',
+ '剩菜 菜谱 食谱','复习 刷题 打印','求职 STAR 简历','朗读 视频 文案 字数','婚礼 座位 宾客','旅行 飞机 超重',
+ '利润 折扣 佣金','快递 物流 运费 抛重','收纳 打包 找东西','比分 运动 记分','购物 采购 库存','饮食 辅食',
+ '倒计时 模考','证件照 压缩 图片 KB 像素','PDF 合并 排序 扫描','待办 纪要 任务','房贷 月供 贷款 利息','喝水 计划'
+];
+const paths=[
+ 'M3 9h18l-2-6H5L3 9q2 5 6 0 3 5 6 0 4 5 6 0M5 12v9h14v-9M10 21v-6h4v6',
+ 'M5 3h14v18l-4-2-3 2-3-2-4 2zM9 7l3 3 3-3m-6 4h6m-6 3h6m-3-4v7',
+ 'M3 20h18M5 20l-2-9h18l-2 9M5 11a4 4 0 0 1 3-6q4-6 8 0a4 4 0 0 1 3 6M9 14l1 3m5-3-1 3',
+ 'M3 7h17l-4-4m5 14H4l4 4M3 7l4 4m14 6-4-4',
+ 'M12 6Q8 3 2 5v15q6-2 10 0 4-2 10 0V5q-6-2-10 1v14',
+ 'M3 5h18v14H3zM3 9h18M3 15h18M12 5v14M6 9v6m12-6v6',
+ 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+ 'M12 2a10 10 0 1 0 .01 0M12 6v6l4 2',
+ 'M3 11l9-8 9 8M5 10v11h14V10M8 14h8m-8 3h5',
+ 'M4 20L20 4M7 4a3 3 0 1 0 .01 0M17 14a3 3 0 1 0 .01 0',
+ 'M3 3h9l10 10-9 9L3 12zM8 7a1 1 0 1 0 .01 0',
+ 'M5 17Q12 4 19 17Q20 22 12 20Q4 22 5 17M4 8v2m5-6v2m6-2v2m5 2v2',
+ 'M3 12h18q-1 8-9 8t-9-8M9 20h6M7 9Q4 7 7 5m5 4q-3-3 0-6m5 6q-3-2 0-4',
+ 'M6 3h12v18H6zM9 8h6m-6 4h4m-4 4h3M15 16l2 2 5-6',
+ 'M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h6',
+ 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8',
+ 'M12 6a6 6 0 1 0 .01 0M10 2h4m-4 20h4M2 10v4m20-4v4',
+ 'M4 7h16v13H4zM9 7V3h6v4M7 20v2m10-2v2M8 11v5m8-5v5',
+ 'M2 4h3l3 12h11l3-9H6M9 20h1m7 0h1M11 11h6',
+ 'M2 5h12v12H2zM14 9h4l4 5v3h-8M7 17a2 2 0 1 0 .01 0M18 17a2 2 0 1 0 .01 0',
+ 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 5l9 5v4',
+ 'M2 5h20v14H2zM12 5v14M6 10l1-1v6M16 10h3l-3 5h3',
+ 'M9 5h11M9 12h11M9 19h11M2 5l2 2 3-4M2 12l2 2 3-4M2 19h4',
+ 'M5 3v6q3 4 6 0V3M8 3v18M18 21V3q-5 5-4 11h4',
+ 'M12 5a8 8 0 1 0 .01 0M9 2h6m-3 0v3m0 8 4-4m2-2 2-2',
+ 'M4 2h16v20H4zM12 6a3 3 0 1 0 .01 0M7 18q5-9 10 0',
+ 'M8 2h12v16H8zM4 6v16h12M11 7h6m-6 4h6',
+ 'M5 5h14v16H5zM9 3h6v4H9zM8 13l3 3 5-6',
+ 'M3 3v18h18M6 7l6 6 3-3 6 6m-5 0h5v-5',
+ 'M4 3h16l-2 18H6zM5 10q4-3 7 0t7 0'
+];
+function icon(i){
+ const [,,bg,fg]=groups.find(g=>g[1].includes(i));
+ return `<svg class="icon" aria-hidden="true" style="background:${bg};color:${fg}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[i-1]}"/></svg>`;
+}
 function boot(){
- let selection='全部',pins=read('pins',[]),active=0,cleanup;
+ const idsFor=key=>{
+  const ids=read(key,[]);
+  return Array.isArray(ids)?[...new Set(ids.filter(i=>tools.has(i)))]:[];
+ };
+ let selection='全部',pins=idsFor('pins'),active=0,cleanup;
  const q=$id('query'),nav=$id('filters'),catalog=$id('catalog'),pin=$id('pin');
- function toggle(i){pins=pins.includes(i)?pins.filter(n=>n!==i):[i,...pins];save('pins',pins);draw()}
+ function toggle(i){
+  const next=pins.includes(i)?pins.filter(n=>n!==i):[i,...pins];
+  if(save('pins',next)){pins=next;draw()}
+ }
  function item(i){
- const [,,bg,fg,path]=groups.find(g=>g[1].includes(i)),star=pins.includes(i);
- return '<div class="item"><a href="#'+i+'"><svg class="icon" style="background:'+bg+';color:'+fg+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg><div><b>'+titles[i-1]+'</b><span>'+descriptions[i-1]+'</span></div></a><button aria-label="收藏'+titles[i-1]+'" aria-pressed="'+star+'" class="star '+(star?'on':'')+'" data-id="'+i+'">'+(star?'★':'☆')+'</button></div>'
+  const star=pins.includes(i);
+  return `<div class="item"><a href="#${i}">${icon(i)}<div><b>${titles[i-1]}</b><span>${descriptions[i-1]}</span></div></a><button aria-label="收藏${titles[i-1]}" aria-pressed="${star}" class="star ${star?'on':''}" data-id="${i}">${star?'★':'☆'}</button></div>`;
+ }
+ for(const name of ['全部',...groups.map(g=>g[0]),'收藏','最近']){
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>{selection=name;draw()};
+  nav.append(button);
  }
  function draw(){
- pin.textContent=pins.includes(active)?'★ 已收藏':'☆ 收藏';
- nav.innerHTML=['全部',...groups.map(g=>g[0]),'收藏','最近'].map(n=>'<button aria-pressed="'+(selection===n)+'">'+n+'</button>').join('');
- let html='';
- for(const [name,ids] of [...groups,['收藏',pins],['最近',read('recent',[])]]){
- if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
- const matches=ids.filter(i=>(titles[i-1]+descriptions[i-1]).includes(q.value.trim()));
- if(matches.length)html+='<h2>'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>'
+  pin.textContent=pins.includes(active)?'★ 已收藏':'☆ 收藏';
+  pin.setAttribute('aria-pressed',String(pins.includes(active)));
+  for(const b of nav.children)b.setAttribute('aria-pressed',String(selection===b.textContent));
+  const words=q.value.trim().normalize('NFKC').toLowerCase().split(/\s+/);
+  let html='',total=0;
+  for(const [name,ids] of [...groups,['收藏',pins],['最近',idsFor('recent')]]){
+   if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
+   const matches=ids.filter(i=>{
+    const info=[titles[i-1],descriptions[i-1],aliases[i-1],groups.find(g=>g[1].includes(i))[0]].join(' ').toLowerCase();
+    return words.every(word=>info.includes(word));
+   });
+   total+=matches.length;
+   if(matches.length)html+='<h2>'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
+  }
+  $id('summary').hidden=!words[0] && selection==='全部';
+  $id('count').textContent=selection+' · '+total+' 款工具';
+  const hint=words[0]?'没有匹配的工具，试试更短的关键词。':selection==='收藏'?'点工具旁的星标，就能在这里找到它。':'打开过的工具会显示在这里，最多保留 10 款。';
+  catalog.innerHTML=html||'<p class="empty">'+hint+'</p>';
  }
- catalog.innerHTML=html||'<p>这里还没有工具。试试切换分类，或搜索其他关键词。</p>'
- }
- q.oninput=()=>{selection='全部';draw()};nav.onclick=e=>{if(e.target.tagName==='BUTTON'){selection=e.target.textContent;draw()}};
- catalog.onclick=e=>{if(e.target.dataset.id)toggle(+e.target.dataset.id)};pin.onclick=()=>toggle(active);
+ $id('resetFilter').onclick=()=>{selection='全部';q.value='';draw();q.focus()};
+ q.oninput=draw;
+ q.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing&&catalog.querySelectorAll('.item').length===1)catalog.querySelector('.item a').click()
+ };
+ catalog.onclick=e=>{
+  const i=e.target.dataset.id;
+  if(!i)return;
+  toggle(+i);
+  (catalog.querySelector('[data-id="'+i+'"]')||nav.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+ };
+ pin.onclick=()=>toggle(active);
  let lastY=0;
  function route(){
  if(typeof cleanup==='function')cleanup();cleanup=null;
@@ -89,7 +208,17 @@ function boot(){
  const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
  $id('home').hidden=!!active;$id('detail').hidden=!active;
  document.title=active?titles[active-1]+' · 化自在':'化自在 · 随身工具箱';
- if(active){$id('title').textContent=titles[active-1];save('recent',[active,...read('recent',[]).filter(i=>i!==active)].slice(0,10));cleanup=tools.get(active)(root)}
+ if(active){
+  $id('title').textContent=titles[active-1];
+  $id('badge').innerHTML=icon(active);
+  $id('intro').textContent=descriptions[active-1];
+  const ids=groups.find(g=>g[1].includes(active))[1],index=ids.indexOf(active);
+  const next=[...ids.slice(index+1),...ids.slice(0,index)].slice(0,3);
+  $id('related').innerHTML='<h2>相关工具</h2>'+next.map(i=>'<a href="#'+i+'">'+icon(i)+titles[i-1]+'</a>').join('');
+  save('recent',[active,...idsFor('recent').filter(i=>i!==active)].slice(0,10));
+  cleanup=tools.get(active)(root);
+  $id('title').focus({preventScroll:true});
+ }
  draw();scrollTo(0,active?0:lastY)
  }
  addEventListener('hashchange',route);route();
@@ -134,12 +263,17 @@ $id('clearData').onclick=()=>{
     })
   }
   register(1, root => {
-    mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}</div><button>计算回本量</button>`, (v, out) => {
+    mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}${field('profit','目标净利润（元）',0)}</div><button>计算回本量</button>`, (v, out) => {
       const f = cents(v('fixed')), p = cents(v('price')), m = p - cents(v('cost')), q = +v('qty')
       requireOk(Number.isSafeInteger(q*p+f) && Number.isSafeInteger(m*q-f), '总金额过大，请缩小输入范围。')
+      const goal = f + cents(v('profit'))
+      const needed = m > 0 ? Math.ceil(goal/m) : null
+      const minPrice = q ? p - m + Math.ceil(goal/q) : null
+      const target = needed === null ? '每份贡献须大于零才能靠增量获利。'
+        : '目标销量 ' + needed + ' 份 · ' + (needed > q ? '还差 ' + (needed-q) + ' 份' : '预计可达标')
       const balance = n => `${n} 份 · ${m*n-f < 0 ? '亏损' : '结余'} ${cash(Math.abs(m*n-f))}`
       const n = m > 0 ? Math.ceil(f/m) : null
-      out.innerHTML = `<h3>${m <= 0 ? '无法靠增加销量回本' : '保本量 ' + n + ' 份'}</h3><p>预计营业额 ${cash(p*q)}　${balance(q)}</p><p class="muted">每份贡献 ${cash(m)}${n ? '<br>' + balance(n-1) + '　' + balance(n) : ''}</p>`
+      out.innerHTML = `<h3>${m <= 0 ? '无法靠增加销量回本' : '保本量 ' + n + ' 份'}</h3><p>预计营业额 ${cash(p*q)}　${balance(q)}</p><p class="muted">每份贡献 ${cash(m)}${n ? '<br>' + balance(n-1) + '　' + balance(n) : ''}</p><h3>目标净利润 ${cash(goal-f)}</h3><p>${target}</p><p>${q ? '按预计销量，每份至少定价 '+cash(minPrice) : '填写预计销量后可反推最低售价。'}</p>`
     })
   })
 
@@ -161,11 +295,19 @@ $id('clearData').onclick=()=>{
       requireOk(total >= 0 && Number.isSafeInteger(total), '请检查优惠及总额。')
       list.push('包含修改 ' + v('rev') + ' 次', '加急费 ' + cash(cents(v('rush'))) + '　优惠 ' + cash(cents(v('discount'))), '合计 ' + cash(total))
       out.innerHTML = `<h3>${esc(v('title'))}</h3>${list.map(l=>'<p>'+esc(l)+'</p>').join('')}<div class="actions no-print"><button>导出客户图</button><button class="secondary">保存为新版本</button></div>`
+      const floor = cents(v('base'))
+      if (floor) {
+        const check = document.createElement('p')
+        check.className = 'no-print'
+        check.textContent = '内部核对（不打印、不导出） · ' + (total < floor ? '低于底价 ' : '高于底价 ') + cash(Math.abs(total-floor))
+        if (total === floor) check.textContent = '内部核对（不打印、不导出） · 报价与底价一致'
+        out.append(check)
+      }
       const [download, keep] = out.querySelectorAll('button')
       download.onclick = () => poster(v('title'),list)
       keep.onclick = () => {
         const next = [...history,{data:Object.fromEntries(new FormData(form)),total}]
-        save('quotes-v1',next)
+        if (!save('quotes-v1',next)) return
         history.push(next.at(-1))
         renderHistory()
       }
@@ -193,7 +335,7 @@ $id('clearData').onclick=()=>{
   register(3, root => {
     mount(root, `<label>每行填写食材，采购量，采购价（元），本炉用量<textarea name="items" required rows="4">面粉，1kg，12，250g</textarea></label>
       <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。质量与体积请先自行换算。</p>
-      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}</div><button>核算成本与售价</button>`,(v,out)=>{
+      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}${field('actual','实际单价（元）',6)}</div><button>核算成本与售价</button>`,(v,out)=>{
       function unit(s) {
         const m = s.match(/^(\d+(?:\.\d+)?)\s*(kg|g|千克|克|ml|l|毫升|升|个)$/i)
         requireOk(m && +m[1]>0 && +m[1]<=1e8, '请检查原料数量与单位。')
@@ -214,7 +356,10 @@ $id('clearData').onclick=()=>{
       })
       sum = Math.round(sum)
       requireOk(Number.isSafeInteger(sum*10000),'金额过大，请检查原料用量。')
-      out.innerHTML = `<h3>整炉成本 ${cash(sum)}</h3><p>${parts.join(' · ')}</p><p>出炉每件 ${cash(sum/n)}　按目标毛利定价 ${cash(Math.ceil(sum*10000/(n*(10000-rate))))}</p><p>${q?'按实售分摊每件 '+cash(sum/q)+'　目标售价 '+cash(Math.ceil(sum*10000/(q*(10000-rate)))):'尚未售出，无法分摊。'}</p>`
+      const revenue = q*cents(v('actual'))
+      requireOk(Number.isSafeInteger(revenue),'销售额过大，请检查单价与件数。')
+      const result = revenue - sum
+      out.innerHTML = `<h3>整炉成本 ${cash(sum)}</h3><p>${parts.join(' · ')}</p><p>出炉每件 ${cash(sum/n)}　按目标毛利定价 ${cash(Math.ceil(sum*10000/(n*(10000-rate))))}</p><p>${q?'按实售分摊每件 '+cash(sum/q)+'　目标售价 '+cash(Math.ceil(sum*10000/(q*(10000-rate)))):'尚未售出，无法分摊。'}</p><h3>实售收入 ${cash(revenue)}</h3><p>未售 ${n-q} 件 · 扣除整炉成本${result<0?'尚差':'结余'} ${cash(Math.abs(result))}</p><p>${revenue ? '按整炉成本计算毛利率 '+(100*result/revenue).toFixed(2)+'%' : '暂无收入，无法计算毛利率。'}</p>`
     })
   })
 
@@ -223,10 +368,10 @@ $id('clearData').onclick=()=>{
       {who:0,participants:[0,1,2],value:12000},
       {who:1,participants:[1,2],value:6000}
     ]})
-    let {names,bills}=init
+    let {names,bills}=init, removed=null
     root.innerHTML = `<section class="no-print"><label>成员（逗号分隔）<input name="names" value="${esc(names.join('，'))}"></label><button class="secondary" id="restart">用此名单新建空账本</button>
       <form><div class="grid"><label>付款人 / 退款接收人<select name="who"></select></label>${field('value','金额（元）',100)}</div>
-      <p>分摊人 · 尾分按名单顺序分配</p><div class="actions"></div>
+      <label>用途（选填）<input name="memo" maxlength="50" placeholder="例如车费、晚餐"></label><p>分摊人 · 尾分按名单顺序分配</p><div class="actions"></div>
       <label><input type="checkbox" name="refund" style="width:auto"> 这笔是退款</label>
       <button>记一笔</button></form></section><p role="alert"></p><div class="ledger"></div><div class="result"></div>`
     const form=root.querySelector('form'), err=root.querySelector('[role=alert]'), ledger=root.querySelector('.ledger'), out=root.querySelector('.result')
@@ -238,11 +383,14 @@ $id('clearData').onclick=()=>{
     function render(){
       err.textContent=''
       const net=names.map(()=>0)
-      ledger.innerHTML=bills.map(({who,value,participants},i)=>{
+      let paid=0, refunds=0
+      ledger.innerHTML=bills.map(({who,value,participants,memo},i)=>{
+        if(value<0) refunds-=value
+        else paid+=value
         net[who]+=value
         const count=participants.length, a=Math.abs(value)
         participants.forEach((id,k)=>net[id]-=Math.sign(value)*(Math.floor(a/count)+(k<a%count?1:0)))
-        return `<p>${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map(j=>names[j]).join('、'))} 分摊 <button class="secondary no-print" data-row="${i}">移除</button></p>`
+        return `<p>${memo?esc(memo)+' · ':''}${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map(j=>names[j]).join('、'))} 分摊 <button class="secondary no-print" data-row="${i}">移除</button></p>`
       }).join('')
       const balances=net.map((v,i)=>names[i]+' '+(v>=0?'应收':'应付')+cash(Math.abs(v)))
       const transfers=[]
@@ -256,22 +404,32 @@ $id('clearData').onclick=()=>{
         }
       })
       if(!transfers.length) transfers.push('已结清')
-      out.innerHTML='<h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
-      out.querySelector('button').onclick=()=>poster('旅行分账', [...transfers,...balances])
+      const summary='支出 '+cash(paid)+' · 退款 '+cash(refunds)+' · 净支出 '+cash(paid-refunds)
+      out.innerHTML='<p>'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
+      out.querySelector('button').onclick=()=>poster('旅行分账', [summary,...transfers,...balances])
+      if(removed){
+        const undo=document.createElement('button')
+        undo.className='secondary no-print'
+        undo.textContent='撤销上次移除'
+        undo.onclick=()=>{bills.splice(removed.index,0,removed.bill);removed=null;render()}
+        ledger.append(undo)
+      }
       save('group-v1',{names,bills})
     }
     root.querySelector('#restart').onclick=()=>{
       const next=lines(root.querySelector('[name=names]').value)
       if(next.length<2 || next.length>100 || new Set(next).size!==next.length){err.textContent='请填写 2 至 100 个不重复姓名。';return}
       if(bills.length&&!confirm('新账本将替换当前记录，请先保存结算图。继续吗？'))return
-      names=next;bills=[];setup()
+      names=next;bills=[];removed=null;form.reset();setup()
     }
-    ledger.onclick=e=>{if(e.target.hasAttribute('data-row')){bills.splice(+e.target.dataset.row,1);render()}}
+    ledger.onclick=e=>{if(e.target.hasAttribute('data-row')){const index=+e.target.dataset.row;removed={index,bill:bills.splice(index,1)[0]};render()}}
     form.onsubmit=e=>{
       e.preventDefault()
       const participants=new FormData(form).getAll('people').map(Number), value=cents(form.elements.value.value)
       if(!participants.length||!value){err.textContent='请选择分摊人并填写正数金额。';return}
-      bills.push({who:+form.elements.who.value,participants,value:form.elements.refund.checked?-value:value})
+      bills.push({who:+form.elements.who.value,participants,memo:form.elements.memo.value.trim(),value:form.elements.refund.checked?-value:value})
+      form.elements.memo.value=''
+      form.elements.refund.checked=false
       render()
     }
     setup()
@@ -280,15 +438,18 @@ $id('clearData').onclick=()=>{
   register(5,root=>{
     root.innerHTML=`<div class="no-print"><label>粘贴自己的文字<textarea rows="4" maxlength="4000">春风又绿江南岸，明月何时照我还</textarea></label>
       <p class="muted">逐字点选要遮盖的部分，连续选中可组成词组。再次点选可取消。</p>
-      <div class="tokens" style="white-space:pre-wrap;line-height:2.8"></div>
+      <div class="actions"><label>自动挖空间隔<select name="interval"><option value="2">每 2 字</option><option selected value="3">每 3 字</option><option value="5">每 5 字</option></select></label>
+      <button class="secondary" id="auto-blank">按间隔重选</button><span role="status"></span></div>
+      <div class="tokens"  style="white-space:pre-wrap;line-height:2.8"></div>
       <div class="actions"><button>显示答案</button><button class="secondary">清空选区</button><button class="secondary">打印练习与答案</button></div></div>
       <div class="result" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <div class="solution" style="break-before:page;white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <style>@media screen {.solution[data-hidden]{display:none}}</style>`
     const text=root.querySelector('textarea'), tokens=root.querySelector('.tokens'),out=root.querySelector('.result'), answer=root.querySelector('.solution')
-    const [show,clear,printBtn]=root.querySelectorAll('.actions button')
+    const [show,clear,printBtn]=root.querySelectorAll('.actions button:not(#auto-blank)')
     let chars=[], selected=new Set()
     function update(){
+      root.querySelector('[role=status]').textContent='已挖空 '+selected.size+' 字'
       answer.setAttribute('data-hidden','');show.textContent='显示答案'
       out.innerHTML='<h3>练习</h3>'+chars.map((c,i)=>selected.has(i)?'＿':esc(c)).join('')
       answer.innerHTML='<h3>答案</h3>'+chars.map((c,i)=>selected.has(i)?'<mark>'+esc(c)+'</mark>':esc(c)).join('')
@@ -301,6 +462,12 @@ $id('clearData').onclick=()=>{
     function build(){
       chars=Array.from(text.value);selected.clear()
       tokens.innerHTML=chars.map((c,i)=>/[\p{L}\p{N}]/u.test(c)?`<button style="display:inline-block;width:auto;min-height:0;padding:5px;margin:1px" data-idx="${i}">${esc(c)}</button>`:esc(c)).join('')
+      update()
+    }
+    root.querySelector('#auto-blank').onclick=()=>{
+      const step=+root.querySelector('[name=interval]').value
+      selected.clear()
+      tokens.querySelectorAll('button').forEach((b,i)=>{if((i+1)%step===0) selected.add(+b.dataset.idx)})
       update()
     }
     text.oninput=build
@@ -316,11 +483,13 @@ $id('clearData').onclick=()=>{
   })
 
   register(6,root=>{
-    let schedule=[], totals=[], size=0, courts=0, rounds=0
+    let schedule=[], totals=[], size=0, courts=0, rounds=0, departures=new Map()
     function generate(start,excluded){
       const ids=Array.from({length:size},(_,i)=>i+1)
       const active=ids.filter(i=>!excluded.has(i))
       requireOk(active.length>=4,'剩余人数不足 4 人，无法双打。')
+      const prior=new Map(departures)
+      departures=new Map([...excluded].map(i=>[i,Math.min(prior.get(i)??start,start)]))
       const count=Array(size+1).fill(0), pairs=new Map(), last=Array(size+1).fill(0)
       function pair(a,b){return Math.min(a,b)+':'+Math.max(a,b)}
       function record(matches,r){
@@ -346,12 +515,16 @@ $id('clearData').onclick=()=>{
         for(let i=0;i<teams.length;i+=2)matches.push([...teams[i],...teams[i+1]])
         schedule.push(matches);record(matches,r)
       }
-      totals=ids.map(i=>i+' 号 · 上场 '+count[i]+' 次，轮空 '+(rounds-count[i]-(excluded.has(i)?rounds-start:0))+' 次'+(excluded.has(i)?'（已退赛）':''))
+      totals=ids.map(i=>i+' 号 · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
     }
     function display(out,locked=0,except=''){
-      const rows=schedule.map((matches,r)=>'第 '+(r+1)+' 轮　'+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+a+'、'+b+' vs '+c+'、'+d).join('　'))
+      const rows=schedule.map((matches,r)=>{
+        const playing=new Set(matches.flat()), rests=[]
+        for(let i=1;i<=size;i++) if(!playing.has(i) && r<(departures.get(i)??rounds)) rests.push(i)
+        return '第 '+(r+1)+' 轮　'+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+a+'、'+b+' vs '+c+'、'+d).join('　')+(rests.length?'　轮空：'+rests.join('、'):'')
+      })
       out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
-        <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>退赛号码（逗号分隔）<input name="excluded" value="${esc(except)}"></label>
+        <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>全部退赛号码（逗号分隔，保留此前退赛者）<input name="excluded" value="${esc(except)}"></label>
         <div class="actions"><button>重排未来轮次</button><button class="secondary">保存排场图</button></div></div>`
       const [change,download]=out.querySelectorAll('button')
       change.onclick=()=>{
@@ -419,7 +592,11 @@ $id('clearData').onclick=()=>{
       form.onsubmit=e=>{
         e.preventDefault()
         try {
-          const v=values(), res=calculate(v), lines=Array.isArray(res)?res:res.lines
+          const v=values()
+          for(const [k,label,,type,optional] of fields){
+            if(type!=='checkbox'&&!optional&&!v[k])throw Error('请填写'+label)
+          }
+          const res=calculate(v), lines=Array.isArray(res)?res:res.lines
           const tasks=res.tasks||[]
           box.innerHTML='<div class="result"><strong>'+esc(title)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9">'+esc(lines.join('\n'))+'</div>'+
             tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
@@ -431,29 +608,39 @@ $id('clearData').onclick=()=>{
       }
     })
   }
-  tool(7,'30 天轮班表','按首班当天起循环，夜班归开始日。临时调班只覆盖当天，不改变循环。',[
+  tool(7,'轮班休息表','按首班当天起循环，夜班归开始日。临时调班只覆盖当天，不改变循环。',[
+    ['length','查看天数（1 至 90）','30'],
     ['start','首班日期',today,'date'],['from','从哪天查看',today,'date'],['seq','循环班次（空格分隔，休息写「休」）','早 早 夜 夜 休 休'],['edits','调班（可选，每行如 2026-12-25 休）','','area',true]
   ],'生成班表',v=>{
-    const t=date(v.start),from=date(v.from),seq=list(v.seq),edits=new Map(rows(v.edits,2).map(([d,s])=>[date(d),s]))
+    const t=date(v.start),from=date(v.from),seq=list(v.seq),edits=new Map(),length=int(v.length,1,90)
+    for(const [d,s] of rows(v.edits,2)){
+      if(edits.has(date(d)))throw Error(d+' 有多条调班记录，请保留一条')
+      edits.set(date(d),s)
+    }
     if(!seq.length) throw Error('请填写循环班次')
-    let rest=0
-    const lines=Array.from({length:30},(_,i)=>{
+    let rest=0,streak=0,longest=0,first=0
+    const lines=Array.from({length},(_,i)=>{
       const d=from+i*day, s=edits.get(d)??seq[(((d-t)/day)%seq.length+seq.length)%seq.length]
-      if(s.startsWith('休')) rest++
+      if(s.startsWith('休')){
+        rest++;streak++
+        if(streak>longest){longest=streak;first=d-(streak-1)*day}
+      } else streak=0
       return iso(d)+' 周'+'日一二三四五六'[new Date(d).getUTCDay()]+'  '+s+(edits.has(d)?'（调班）':'')
     })
-    return ['休息 '+rest+' 天，出勤 '+(30-rest)+' 天',...lines]
+    return ['休息 '+rest+' 天，出勤 '+(length-rest)+' 天',...(rest?['区间内最长连休 '+longest+' 天 · '+iso(first)+' 至 '+iso(first+(longest-1)*day)]:[]),...lines]
   })
   tool(8,'工时核对单','每行依次填写日期、上班时间、下班时间、休息分钟和时薪。下班早于上班算次日，休息从末段扣除；不同费率请分行。',[
     ['data','班次（空格分隔）',today+' 09:00 18:00 60 25\n'+today+' 22:00 02:00 0 30','area'],['paid','已收金额（元）','200']
   ],'核对工时',v=>{
     const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
     let sum=0,minutes=0
-    const lines=[]
+    const lines=[],ranges=[]
     for(const [d,a,b,rest,price] of rows(v.data,5)){
       const t=date(d),start=clock(a),end=clock(b),rate=cent(price)
       const m=(end-start+1440)%1440-int(rest,0,1439)
       if(m<=0)throw Error('请核对 '+d+' 的起止时间与休息时长')
+      const begin=t+start*60000
+      ranges.push({begin,finish:begin+m*60000,d,a})
       const first=Math.min(m,1440-start)
       for(const [dt,duration] of [[t,first],[t+day,m-first]])if(duration){
         const pay=Math.round(duration*rate/60)
@@ -461,8 +648,12 @@ $id('clearData').onclick=()=>{
         lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
       }
     }
+    ranges.sort((a,b)=>a.begin-b.begin)
+    ranges.forEach(({begin,d,a},i)=>{
+      if(i&&begin<ranges[i-1].finish)throw Error(d+' '+a+' 与上一班的计薪时段重叠，请核对班次')
+    })
     const paid=cent(v.paid)
-    return [minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum>=paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...lines]
+    return [ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum>=paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...lines]
   })
   tool(9,'装修报价对照','每行填项目、单位、数量、单价（元）。只比较同名同单位项，面积项统一按目标面积计算，其他项用甲方数量。',[
     ['area','统一面积（㎡）','80'],['a','甲方报价','地板 ㎡ 80 150\n门 扇 3 1000\n灯 盏 5 100','area'],['b','乙方报价','地板 ㎡ 76 160\n门 套 3 900\n窗 扇 4 300','area']
@@ -476,16 +667,18 @@ $id('clearData').onclick=()=>{
       return map
     }
     const a=parse(v.a),b=parse(v.b),out=[]
-    let diff=0,count=0
+    let totalA=0,totalB=0,count=0
     for(const name of new Set([...a.keys(),...b.keys()])){
       const x=a.get(name),y=b.get(name)
       if(!x||!y){out.push(name+' · '+(!x?'甲':'乙')+'方缺项');continue}
       if(x.u!==y.u){out.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');continue}
       const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=Math.round(n*x.p),pb=Math.round(n*y.p)
-      diff+=pb-pa;count++
+      totalA+=pa;totalB+=pb;count++
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
-    return [count?'可比 '+count+' 项，乙减甲 '+money(diff):'没有同单位可比项目',...out]
+    return [count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
+      ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
+      '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
   })
   tool(10,'凑单支出比较','按单次满减计算，不参加商品只计入实付。凑单金额留空时自动取刚好达标的金额。',[
     ['goods','参与商品价格（空格分开）','68 19.9'],['other','不参与商品总额','10'],['threshold','满多少元','100'],['off','减多少元','20'],['extra','拟凑单金额（可选）','','text',true]
@@ -497,17 +690,34 @@ $id('clearData').onclick=()=>{
     const gap=Math.max(0,t-goods),extra=v.extra?cent(v.extra):gap
     const pay=n=>n+other-(n>=t?off:0)
     const a=pay(goods),b=pay(goods+extra)
-    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a)]
+    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
+      ...(extra<gap?['本次加购未达标，还差 '+money(gap-extra)]:[]),
+      ...(gap?['刚好达标时实付 '+money(pay(t)),gap<=off?'想不多花，加购金额应在 '+money(gap)+' 至 '+money(off)+' 之间':'达到门槛至少多花 '+money(gap-off)]:[])]
   })
   tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
     ['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
   ],'生成标签',v=>{
     const d=date(v.open)+(int(v.days)-1)*day
-    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(Math.min(date(v.pack),d))]:[])]
+    const end=v.pack?Math.min(date(v.pack),d):d
+    if(end<date(v.open))throw Error('包装标注截止日早于开封日，请核对两个日期')
+    const left=(end-date(today))/day
+    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
+      '核对日 '+today+' · '+(left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天')]
   })
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
+    ['start','送达日（可选）','','date',true],['end','接回日（可选）','','date',true],
     ['pet','宠物昵称','小白'],['food','口粮与用量','早晚各一份'],['routine','日常作息','每天早晚出门'],['care','照护及交接事项','带好牵引绳\n交接食盆和玩具','area'],['contact','联系方式（可选）','','text',true],['show','在导出卡片中显示联系方式',false,'checkbox']
-  ],'生成交接清单',v=>({lines:[v.pet,'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}),{private:true})
+  ],'生成交接清单',v=>{
+    const period=[]
+    if(v.start)period.push('送达 '+v.start)
+    if(v.end)period.push('接回 '+v.end)
+    if(v.start&&v.end){
+      const nights=(date(v.end)-date(v.start))/day
+      if(nights<0)throw Error('接回日不能早于送达日')
+      period.push(nights?nights+' 晚':'当天接回')
+    }
+    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}
+  },{private:true})
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
     ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2']
   ],'搭配三餐',v=>{
@@ -520,17 +730,24 @@ $id('clearData').onclick=()=>{
     ]
     const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片'}[k]||'克')
     const amount=([k,q])=>k+' '+q+unit(k)
-    const missing=new Map()
+    const missing=new Map(),used=new Map()
     const out=meals.map((choices,i)=>{
       const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3),0)
       const [dish,items]=choices.sort((a,b)=>score(b)-score(a))[0]
       const needs=Object.entries(items).map(([k,q])=>[k,q*n])
-      for(const [k,q] of needs)if(!stock.has(k))missing.set(k,(missing.get(k)||0)+q)
+      for(const [k,q] of needs){
+        const group=stock.has(k)?used:missing
+        group.set(k,(group.get(k)||0)+q)
+      }
       return ['早','午','晚'][i]+'餐 · '+dish+'\n'+needs.map(amount).join('、')
     })
-    return [n+' 人份',...out,'缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量')]
+    const unused=[...stock].filter(k=>!used.has(k))
+    return [n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
+      '缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量'),
+      ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
   })
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
+    ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（可选，空格分隔）','','text',true],
     ['data','题目 | 答案','16 × 8 = ? | 128\n一千米等于多少米？ | 1000 米','area'],['answers','显示并打印答案对照',false,'checkbox']
   ],'生成重练纸',v=>{
     const entries=v.data.split('\n').filter(x=>x.trim()).map((s,i)=>{
@@ -538,22 +755,38 @@ $id('clearData').onclick=()=>{
       if(p<1||!s.slice(0,p).trim()||!s.slice(p+1).trim())throw Error('第 '+(i+1)+' 题请按「题目 | 答案」填写')
       return [s.slice(0,p).trim(),s.slice(p+1).trim()]
     })
-    return [...entries.flatMap(([q],i)=>[(i+1)+'. '+q,'答：__________________________','']),...(v.answers?['答案对照',...entries.map(([,a],i)=>(i+1)+'. '+a)]:[])]
+    const indices=v.pick?[...new Set(list(v.pick).map(x=>int(x,1,entries.length)-1))]:entries.map((_,i)=>i)
+    if(!indices.length)throw Error('请选择有效题号')
+    const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
+    return [...indices.flatMap(i=>[(i+1)+'. '+entries[i][0],...blanks,'']),...(v.answers?['答案对照',...indices.map(i=>(i+1)+'. '+entries[i][1])]:[])]
   },{private:true})
   tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
     ['job','应聘岗位','产品助理'],['hide','要隐藏的名称（顿号分隔）','','text',true],['s','情境 · 当时遇到什么情况？','','area'],['t','任务 · 你负责什么？','','area'],['a','行动 · 你具体采取了什么措施？','','area'],['r','结果 · 有哪些可验证的变化？','','area']
   ],'整理练习卡',v=>{
     const hide=v.hide.split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length)
     const clean=s=>hide.reduce((a,b)=>a.replaceAll(b,'某单位'),s)
-    return [['岗位',v.job],['情境',v.s],['任务',v.t],['行动',v.a],['结果',v.r]].map(([t,s])=>t+' · '+clean(s))
+    const parts=[v.s,v.t,v.a,v.r].map(clean)
+    const chars=parts.map(count),sum=chars.reduce((a,b)=>a+b,0)
+    if(!sum)throw Error('请填写具体事例')
+    return ['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
+      ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
+      '追问练习 · 哪项行动由你独立完成？你如何核实结果？']
   },{private:true})
   const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length
   tool(16,'口播时长校准','先试读全文开头的一段，结束后可手调秒数和实际字数。默认每个数字、字母按一字算，标点和空白不计。',[
+    ['target','目标时长（秒，可选，含停顿）','','text',true],
     ['text','完整文案','今天天气很好。我们沿着海岸线出发，经过三座小镇，终于看到了灯塔。','area'],['sample','试读段落','今天天气很好。','area'],['time','试读秒数（可手填）','3'],['pause','全文额外停顿（秒）','0'],['sampleCount','试读字数修正（可选）','','text',true],['total','全文字数修正（可选）','','text',true]
   ],'估算总时长',v=>{
     const sample=int(v.sampleCount||count(v.sample),1,1e6),total=int(v.total||count(v.text),1,1e6),sec=num(v.time,0.01)
-    const estimate=Math.round(total*sec/sample+num(v.pause))
-    return ['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+    const pause=num(v.pause),estimate=Math.round(total*sec/sample+pause)
+    const lines=['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+    if(v.target){
+      const target=num(v.target,0.01)
+      if(target<=pause)throw Error('目标时长必须大于额外停顿时间')
+      const budget=Math.floor((target-pause)*sample/sec+1e-8)
+      lines.push('按当前语速，目标 '+target+' 秒内约可讲 '+budget+' 字',budget<total?'建议精简约 '+(total-budget)+' 字':'预计可再容纳 '+(budget-total)+' 字')
+    }
+    return lines
   },{private:true,setup(form,at,invalidate){
     const button=document.createElement('button')
     button.className='secondary';button.type='button';button.textContent='开始试读'
@@ -586,13 +819,18 @@ $id('clearData').onclick=()=>{
       if(table){table.n+=g.n;table.guests.push(g.name+' '+g.n+'人')}
       else overflow.push(g)
     }
-    return ['使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+    const total=groups.reduce((n,g)=>n+g.n,0),shortage=total-limit*cap
+    const advice=shortage>0?'总座位缺 '+shortage+' 个，按人数至少加 '+Math.ceil(shortage/cap)+' 桌':overflow.length?'总座位足够，整组未能排入，请尝试调整分组':'尚余 '+(-shortage)+' 个座位'
+    return ['共 '+total+' 人 · '+advice,'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
   },{private:true})
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
     ['n','出行人数','2'],['days','出行天数','4'],['checked','每人托运限额（kg）','20'],['carry','每人随身限额（kg）','7'],['data','旅客编号 类别 物品 公斤 数量','1 托运 行李箱 4 1\n1 托运 衣服 0.5 4\n2 随身 背包 1 1','area']
   ],'检查限重',v=>{
     const n=int(v.n,1,100),days=int(v.days)
-    const grams=s=>Math.round(num(s,0,10000)*1000)
+    const grams=s=>{
+      if(!/^\d+(\.\d{1,3})?$/.test(s))throw Error('重量请以公斤填写，最多保留三位小数（精确到克）')
+      return Math.round(num(s,0,10000)*1000)
+    }
     const limits=[grams(v.checked),grams(v.carry)]
     const people=Array.from({length:n},()=>[0,0]),items=[]
     for(const [id,type,name,w,q] of rows(v.data,5)){
@@ -602,7 +840,8 @@ $id('clearData').onclick=()=>{
       people[i][kind]+=g
       items.push(id+' 号 · '+type+' · '+name+' × '+q+' · '+g/1000+' kg')
     }
-    return [n+' 人 · '+days+' 天',...people.flatMap((p,i)=>p.map((g,k)=>{
+    const excess=people.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'需减重 '+(g-limits[k])/1000+' kg']:[]))
+    return [n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'
     })),...items]
@@ -624,18 +863,22 @@ $id('clearData').onclick=()=>{
     return [f,out];
   }
   register(19,root=>{
-    const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49),'重算底价',(d,out)=>{
+    const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49)+num('target','每单目标利润（元）',5),'重算底价',(d,out)=>{
       const cost=d.cost+d.pack+d.ship+d.refund-d.subsidy,rate=d.fee/100, fixed=d.base==='fixed';
       const floor=Math.max(0,Math.ceil(100*(fixed?cost+d.amount*rate:cost/(1-rate))-1e-8)/100);
       const fee=(fixed?d.amount:d.price)*rate;
-      out.innerHTML=`<h3>保本售价 ¥${fmt(floor)}</h3>计划价每单${d.price>=floor?'结余':'亏损'} ¥${fmt(Math.abs(d.price-fee-cost))}<p>佣金 ¥${fmt(fee)} · 退款损失 ¥${fmt(d.refund)} · 补贴 ¥${fmt(d.subsidy)}</p>`;
+      const targetPrice=Math.max(0,Math.ceil(100*(fixed?cost+d.target+d.amount*rate:(cost+d.target)/(1-rate))-1e-8)/100);
+      if(![cost,floor,targetPrice,fee].every(Number.isFinite)){out.textContent='金额超出计算范围';return}
+      out.innerHTML=`<h3>保本售价 ¥${fmt(floor)}</h3><p>达到目标利润 ¥${fmt(d.target)} 的最低售价 ¥${fmt(targetPrice)} · ${d.price>=targetPrice?'计划价已达目标':'还需提价 ¥'+fmt(targetPrice-d.price)}</p>计划价每单${d.price>=floor?'结余':'亏损'} ¥${fmt(Math.abs(d.price-fee-cost))}<p>佣金 ¥${fmt(fee)} · 退款损失 ¥${fmt(d.refund)} · 补贴 ¥${fmt(d.subsidy)}</p>`;
     },'按每单计算，保本价向上取到分。未包含其他税费或平台特殊结算规则。');
     const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};f.elements.base.onchange=change;change();f.requestSubmit();
   });
   register(20,root=>{
-    const [f]=form(root,num('x','长（厘米）',40,'min="0.01"')+num('y','宽（厘米）',30,'min="0.01"')+num('z','高（厘米）',20,'min="0.01"')+num('kg','实际重量（千克）',2)+num('divisor','承运商系数（立方厘米/千克）',6000,'min="0.01"')+pick('step','计费重进位',[['1','向上取整千克'],['0.5','向上取半千克'],['0.1','向上取百克'],['0','不进位']]),'估算计费重',(d,out)=>{
+    const [f]=form(root,num('x','长（厘米）',40,'min="0.01"')+num('y','宽（厘米）',30,'min="0.01"')+num('z','高（厘米）',20,'min="0.01"')+num('kg','实际重量（千克）',2)+num('divisor','承运商系数（立方厘米/千克）',6000,'min="0.01"')+pick('step','计费重进位',[['1','向上取整千克'],['0.5','向上取半千克'],['0.1','向上取百克'],['0','不进位']])+num('count','相同包裹数量',1,'min="1" max="100000" step="1"'),'估算计费重',(d,out)=>{
       const volume=d.x*d.y*d.z/d.divisor, weight=Math.max(volume,d.kg), s=+d.step;
-      out.innerHTML=`<h3>计费重 ${+(s?Math.ceil(weight/s-1e-10)*s:weight).toFixed(6)} 千克</h3>体积重 ${+volume.toFixed(6)} 千克 · 实重 ${d.kg} 千克<p>按两者较大值计算，${s?'向上进位至 '+s+' 千克':'不进位（显示至六位小数）'}。</p>`;
+      const billed=s?Math.max(1,Math.ceil(weight/s-1e-10))*s:weight;
+      if(!Number.isFinite(billed*d.count)){out.textContent='尺寸或重量超出计算范围';return}
+      out.innerHTML=`<h3>单件计费重 ${+billed.toFixed(6)} 千克</h3><p>${d.count} 件合计 ${+(billed*d.count).toFixed(6)} 千克 · 单件计费重相加</p>体积重 ${+volume.toFixed(6)} 千克 · 实重 ${d.kg} 千克<p>按两者较大值计算，${s?'向上进位至 '+s+' 千克':'不进位（显示至六位小数）'}。</p>`;
     },'示例系数仅用于演示。请按承运商实际规则填写，不含首重、续重等费率。');f.requestSubmit();
   });
   function records(id,fields,render,note){
@@ -692,15 +935,16 @@ $id('clearData').onclick=()=>{
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"'),'开始新比赛',d=>{
       if(!Number.isInteger(d.goal)){alert('请输入整数目标分');return}
       if(game&&game.moves.length&&!confirm('替换现有比赛进度？'))return;
-      game={...d,moves:[]};draw();
+      game={...d,moves:[],redo:[]};draw();
     },'达到目标分即赢下一局，无需领先两分。撤销可跨局恢复。');
     function draw(){
       if(!game){out.textContent='开始比赛后即可计分。';return}
+      const redo=game.redo??=[];
       const {a,b,goal,n,moves}=game, wins=[0,0],history=[];let score=[0,0];
       for(const side of moves){if(++score[side]>=goal){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
       const winner=wins.findIndex(x=>x>n/2);
-      out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
-      hook(out,op=>{if(op==='undo')moves.pop();else moves.push(+op);draw()});save('hz22',game);
+      out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
+      hook(out,op=>{if(op==='undo')redo.push(moves.pop());else if(op==='redo')moves.push(redo.pop());else{moves.push(+op);redo.length=0}draw()});save('hz22',game);
     }draw();
   });
   records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按单位分组，修改库存、单位或用量时从当天重新推算，可用天数向下取整。');
@@ -745,7 +989,7 @@ $id('clearData').onclick=()=>{
   const kb=n=>Math.ceil(n/1024*100)/100;
   register(26,root=>{
     let revision=0;
-    const [f,out]=form(root,inputPhoto+num('w','目标宽度（像素）',295,'min="1" step="1" max="4000"')+num('h','目标高度（像素）',413,'min="1" step="1" max="4000"')+num('size','上限（KB，1 KB = 1024 字节）',50,'min="0.01"')+pick('fit','构图方式',[['crop','居中裁剪'],['pad','等比留白']]),'生成预览',async(d,res)=>{
+    const [f,out]=form(root,inputPhoto+num('w','目标宽度（像素）',295,'min="1" step="1" max="4000"')+num('h','目标高度（像素）',413,'min="1" step="1" max="4000"')+num('size','上限（KB，1 KB = 1024 字节）',50,'min="0.01"')+pick('fit','构图方式',[['crop','居中裁剪'],['pad','等比留白']])+pick('bg','留白与透明区域底色',[['white','白色'],['#438edb','蓝色'],['#c8272b','红色']]),'生成预览',async(d,res)=>{
       const rev=++revision;
       if(!Number.isInteger(d.w)||!Number.isInteger(d.h)){res.textContent='像素须为正整数';return}
       res.textContent='正在本机处理…';
@@ -755,7 +999,7 @@ $id('clearData').onclick=()=>{
         c.width=d.w;c.height=d.h;
         const ctx=c.getContext('2d'), scale=(d.fit==='crop'?Math.max:Math.min)(d.w/img.naturalWidth,d.h/img.naturalHeight);
         const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
-        ctx.fillStyle='white';ctx.fillRect(0,0,d.w,d.h);ctx.drawImage(img,(d.w-w)/2,(d.h-h)/2,w,h);
+        ctx.fillStyle=d.bg;ctx.fillRect(0,0,d.w,d.h);ctx.drawImage(img,(d.w-w)/2,(d.h-h)/2,w,h);
         const limit=Math.floor(d.size*1024);
         let best=await jpg(c,0.01),lo=.01,hi=1;
         for(let i=0;i<9&&best.size<=limit;i++){
@@ -765,20 +1009,24 @@ $id('clearData').onclick=()=>{
         }
         if(rev!==revision)return;
         const ok=best.size<=limit;
-        res.innerHTML=`<h3>${ok?'已达标':'未达标，请调大上限或减少像素'}</h3><p>JPEG · ${d.w} × ${d.h} 像素 · ${best.size} 字节（${kb(best.size)} KB）</p><img alt="处理结果" style="display:block;max-width:100%;max-height:360px;margin:1em auto">${ok?btn('download','下载 JPEG'):''}`;
+        res.innerHTML=`<h3>${ok?'已达标':'未达标，请调大上限或减少像素'}</h3><p>原图 ${img.naturalWidth} × ${img.naturalHeight} 像素 · ${kb(d.photo.size)} KB</p><p>JPEG · ${d.w} × ${d.h} 像素 · ${best.size} 字节（${kb(best.size)} KB）</p><img alt="处理结果" style="display:block;max-width:100%;max-height:360px;margin:1em auto">${ok?btn('download','下载 JPEG'):''}`;
         const preview=res.querySelector('img'),url=URL.createObjectURL(best);
         preview.onload=preview.onerror=()=>URL.revokeObjectURL(url);preview.src=url;
         hook(res,()=>{const link=document.createElement('a');link.href=URL.createObjectURL(best);link.download='报名照-'+d.w+'x'+d.h+'.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)});
       }catch(e){if(rev===revision)res.textContent=e.message}
-    },'保留原图，另存为 JPEG。仅验证文件上限与像素，请自行核对背景及构图。');
+    },'保留原图，另存为 JPEG。底色只作用于留白和透明区域，不替换已有背景。仅验证文件上限与像素，请自行核对背景及构图。');
     f.oninput=()=>{revision++;out.replaceChildren()};
   });
   register(27,root=>{
-    let pages=[];
-    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('clear','清空')+'</div><p role="status"></p></div><div data-pages></div>';
+    let pages=[],removed=null;
+    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
     const files=root.querySelector('input'),list=root.querySelector('[data-pages]'),status=root.querySelector('[role=status]');
-    hook(root,op=>{if(files.disabled)return;if(op==='print'){if(pages.length)window.print();else status.textContent='请先选择图片。'}else{pages=[];status.textContent='';draw()}});
+    const recover=root.querySelector('#recoverPages');
+    recover.onclick=()=>{if(removed&&!files.disabled){pages.splice(removed.index,0,...removed.items);removed=null;draw()}};
+    hook(root,op=>{if(files.disabled)return;if(op==='print'){if(pages.length)window.print();else status.textContent='请先选择图片。'}else if(pages.length){removed={index:0,items:pages};pages=[];status.textContent='';draw()}});
     function draw(){
+      recover.hidden=!removed;
+      root.querySelector('#pageCount').textContent=pages.length+' / 24 页';
       list.innerHTML='<style>@media print{[data-pages] section{break-inside:avoid;break-after:page}[data-pages] section:last-child{break-after:auto}[data-pages] canvas{max-height:82vh!important;width:auto!important}}</style>';
       pages.forEach(({c,name},i)=>{
         const section=document.createElement('section');
@@ -786,7 +1034,7 @@ $id('clearData').onclick=()=>{
         c.style.cssText='display:block;max-width:100%;max-height:360px;margin:auto';section.append(c);list.append(section);
         hook(section,op=>{
           if(files.disabled)return;
-          if(op==='drop')pages.splice(i,1);
+          if(op==='drop'){removed={index:i,items:pages.splice(i,1)}}
           else if(op==='rotate'){
             const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
             const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);pages[i].c=rotated;
@@ -795,7 +1043,9 @@ $id('clearData').onclick=()=>{
         });
       });
     }
+    draw();
     files.onchange=async()=>{
+      if(!files.files.length)return;
       files.disabled=true;let skipped=0;
       for(const file of files.files){
         if(!list.isConnected)break;
@@ -805,7 +1055,7 @@ $id('clearData').onclick=()=>{
           const im=await decode(file),c=document.createElement('canvas'),ratio=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight));
           c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));
           if(c.width*c.height+pages.reduce((n,p)=>n+p.c.width*p.c.height,0)>24000000){skipped++;continue}
-          c.getContext('2d').drawImage(im,0,0,c.width,c.height);pages.push({c,name:file.name});
+          c.getContext('2d').drawImage(im,0,0,c.width,c.height);removed=null;pages.push({c,name:file.name});
         }catch{skipped++}
       }
       files.disabled=false;files.value='';status.textContent=skipped?'跳过 '+skipped+' 张，格式、单张 20 MB、页数或总预览 2400 万像素超限。':'';draw();
@@ -840,27 +1090,33 @@ $id('clearData').onclick=()=>{
       const {p,n,extra}=d,r=d.rate/1200;
       if(!Number.isInteger(n)||extra>p){out.textContent='请填写整数月，提前还款不能超过本金。';return}
       const pay=b=>r===0?b/n:b*r/-Math.expm1(-n*Math.log1p(r));
+      let originalInterest;
       function scenario(title,b,monthly){
         let interest=0,last=0,months=0;
         while(b>1e-8&&months<n){
           const fee=b*r;interest+=fee;last=(months===n-1||b+fee<=monthly+1e-7)?b+fee:monthly;b+=fee-last;months++;
         }
-        return `<section><h3>${title}</h3><p>剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p><p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p></section>`;
+        const delta=originalInterest===undefined?'':`<p>较原计划少付利息 ¥${fmt(Math.max(0,originalInterest-interest))} · 缩短 ${n-months} 期</p>`;
+        originalInterest??=interest;
+        return `<section><h3>${title}</h3>${delta}<p>剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p><p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p></section>`;
       }
       out.innerHTML=scenario('原计划',p,pay(p))+scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p));
     },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期计算不做分位舍入，展示到分。未计违约金、重定价和日息差异。仅作情境比较，以银行账单为准。');f.requestSubmit();
   });
   register(30,root=>{
-    const data=read('hz30',{entries:{},target:'',cup:''});
+    let data=read('hz30',{entries:{},target:'',cup:''});
     const [f,out]=form(root,field('date','记录日期',day(),'date','max="'+day()+'"')+num('target','本人计划（毫升）',data.target,'min="1" max="1000000"')+num('cup','本杯容量（毫升）',data.cup,'min="1" max="1000000"'),'记一杯',d=>{
-      const row=data.entries[d.date]??={cups:[]};row.target=data.target;row.cups.push(d.cup);data.cup=d.cup;data.target=d.target;save('hz30',data);draw();
+      const row={target:d.target,cups:[...(data.entries[d.date]?.cups||[]),d.cup]};
+      const next={target:d.target,cup:d.cup,entries:{...data.entries,[d.date]:row}};
+      if(save('hz30',next)){data=next;draw()}
     },'按个人计划自主填写，记录保存在本机。切换日期回看，或下载空白打卡纸。');
     f.elements.date.onchange=()=>{f.elements.target.value=data.entries[f.elements.date.value]?.target??data.target;draw()};
     function draw(){
       const date=f.elements.date.value,row=data.entries[date],cups=row?.cups||[],total=cups.reduce((n,x)=>n+x,0);
-      out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p><p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>`;
+      out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>`;
       hook(out,op=>{
-        if(op==='undo'){cups.pop();save('hz30',data);draw();return}
+        if(op==='undo'){const next={...data,entries:{...data.entries,[date]:{...row,cups:cups.slice(0,-1)}}};
+          if(save('hz30',next)){data=next;draw()}return}
         if(!f.reportValidity())return;
         const target=+f.elements.target.value,cup=+f.elements.cup.value,n=Math.ceil(target/cup);
         poster('饮水打卡纸',[date,'个人计划 '+target+' 毫升 · 杯量 '+cup+' 毫升',...Array.from({length:Math.min(12,Math.ceil(n/5))},(_,i)=>'□　'.repeat(Math.min(5,n-i*5))),...(n>60?['本页 60 格，可另印续页。']:[])]);

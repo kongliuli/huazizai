@@ -9,6 +9,7 @@
 <header class="top"><a href="../index.html" aria-label="化自在首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <main id="home">
 <section class="hero">
+<p class="eyebrow">30 款工具　/　5 个分类</p>
 <h1>随身工具箱</h1>
 <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="搜索工具，例如报价、分账、计时" id="query" aria-label="搜索工具"></label>
 <svg class="art" aria-hidden="true" viewBox="0 0 360 200" fill="none" stroke="#112f31" stroke-width="3" stroke-linejoin="round">
@@ -21,9 +22,17 @@
 <path d="M70 83l62 21 58-5 10 13 43-5 12-16 43-2-11 78-154 15-58-24z" fill="#d4f889"/><path d="M70 83l62 21 1 78-58-24z" fill="#99c95b"/><path d="M194 137q13 17 28-2" stroke-linecap="round"/><path d="M177 132v4m62-9v4" stroke-width="6" stroke-linecap="round"/>
 <path d="M49 37v24m-12-12h24M323 97v18m-9-9h18" stroke="#e1ffb8" stroke-linecap="round"/></svg>
 </section>
-<nav id="filters" aria-label="工具分类"></nav><div id="catalog"></div>
+<nav id="filters" aria-label="工具分类"></nav>
+<div class="summary" id="summary" hidden><span id="count" role="status"></span><button id="resetFilter">清除筛选</button></div>
+<div id="catalog"></div>
+<aside class="offline"><div><b>把工具箱带走</b><p>保存一个 HTML 文件，断网也能使用全部工具。下载文件不含你的个人记录。</p></div><a href="./化自在工具箱.html" download>下载离线版 ↓</a></aside>
 </main>
-<main id="detail" hidden><div class="bar no-print"><a href="#" id="back">‹ 全部工具</a><button id="pin" class="secondary"></button></div><h1 id="title"></h1><section id="tool"></section></main>
+<main id="detail" hidden>
+<div class="bar no-print"><a href="#" id="back">‹ 工具箱</a><button id="pin" class="secondary"></button></div>
+<div class="detail-heading"><div id="badge" class="no-print"></div><div><h1 id="title" tabindex="-1"></h1><p id="intro" class="no-print"></p></div></div>
+<section id="tool"></section>
+<aside class="no-print" id="related" aria-label="相关工具"></aside>
+</main>
 <footer>化自在　·　记录仅保留在当前浏览器，重要内容请另行保存。 <button class="secondary no-print" id="clearData">清除本机记录</button></footer>
 <script src="catalog.js"></script><script src="app.js"></script><script src="a.js"></script><script src="b.js"></script><script src="c.js"></script><script>boot()</script>
 </html>

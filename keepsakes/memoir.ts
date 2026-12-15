@@ -509,9 +509,22 @@ function mountStoryCards(){
   <select id="speaker-filter" aria-label="按讲述人筛选"></select>
   <div id="speaker-stories"></div>
   <div class="options"></div>
-  <small>只导出当前故事。正文和照片里可能含有私人信息，请先核对。长文会自动加长图片。</small></div>
+  <small>加入时保存当前画面。更改选项后请点「更新本张」。切换讲述人会清空已选卡片。正文和照片可能含私人信息，请先核对。</small></div>
   <div><div class="sheet"><canvas width="1080" height="1440" aria-label="故事卡预览"></canvas></div>
-  <div class="row"><button class="primary" id="story-download">保存故事卡 PNG</button></div><small role="status"></small></div></div>`
+  <div class="row"><button class="primary" id="story-download">保存本张 PNG</button><button id="story-add">加入套卡</button></div><small role="status"></small>
+  <section id="story-set" hidden>
+  <style>
+  #story-set{margin-top:10px;border-top:1px solid #bda884;padding-top:8px}
+  #story-set ol{list-style:none;padding:0;margin:6px 0;max-height:165px;overflow:auto}
+  #story-set li{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+  #story-set li span{flex:1;overflow-wrap:anywhere}
+  #story-set li button{padding:6px;font-size:14px;flex:none;min-height:38px}
+  #story-set img{width:42px;height:56px;object-fit:cover;object-position:top;border-radius:3px}
+  #story-pack{width:100%}
+  </style>
+  <strong>已选套卡 · 按加入顺序</strong><ol></ol>
+  <button class="primary" id="story-pack">打包下载</button>
+  <small id="pack-state" role="status"></small></section></div></div>`
   document.body.append(box)
   const filter=el('speaker-filter'),list=el('speaker-stories'),save=el('story-download')
   const canvas=box.querySelector('canvas')!,g=canvas.getContext('2d')!
@@ -525,10 +538,74 @@ function mountStoryCards(){
    input.onchange=paint;return input
   })
   let selected=0,revision=0
-  function pick(index:number){
+  const cards=new Map<number,{url:string,options:boolean[],blob:Blob}>()
+  const add=el('story-add'),pack=el('story-pack'),set=el('story-set'),progress=el('pack-state')
+  function clearCards(){
+   cards.forEach(c=>URL.revokeObjectURL(c.url));cards.clear();updateSet()
+  }
+  function updateSet(){
+   const ol=set.querySelector('ol')
+   ol.replaceChildren();set.hidden=!cards.size;progress.textContent=''
+   add.textContent=cards.has(selected)?'更新本张':'加入套卡'
+   pack.textContent='打包下载 '+cards.size+' 张 PNG · ZIP'
+   cards.forEach((card,id)=>{
+    const row=document.createElement('li'),thumb=new Image(),name=document.createElement('span')
+    thumb.src=card.url;thumb.alt=''
+    const labels=['署名','地点','照片'].filter((_,i)=>card.options[i])
+    name.textContent=Array.from(entries[id].text).slice(0,12).join('')+'…'
+    const detail=document.createElement('small')
+    detail.textContent=labels.join(' · ')||'仅正文'
+    name.append(detail)
+    const view=btn('查看',()=>{
+     pick(id,card.options)
+     box.querySelector('.sheet')!.scrollIntoView({block:'nearest'})
+    })
+    const drop=btn('移出',()=>{URL.revokeObjectURL(card.url);cards.delete(id);updateSet()})
+    row.append(thumb,name,view,drop);ol.append(row)
+   })
+  }
+  add.onclick=()=>{
+   const id=selected,token=revision,options=flags.map(f=>f.checked)
+   add.disabled=true
+   pack.disabled=true
+   canvas.toBlob(blob=>{
+    if(!box.open||token!==revision)return
+    pack.disabled=false;add.disabled=false
+    if(!blob){box.querySelector('[role=status]')!.textContent='生成失败，请重试。';return}
+    const old=cards.get(id)
+    if(old)URL.revokeObjectURL(old.url)
+    cards.set(id,{url:URL.createObjectURL(blob),options,blob})
+    updateSet()
+    box.querySelector('[role=status]')!.textContent=old?'已更新这张卡。':'已加入套卡，可继续选故事。'
+   })
+  }
+  pack.onclick=async()=>{
+   const existing=cards.get(selected)
+   if(existing&&flags.some((f,i)=>f.checked!==existing.options[i])){
+    progress.textContent='本张设置与套卡不同。请先更新本张，或点「查看」恢复原选择。'
+    return
+   }
+   const files=new Map<string,Uint8Array>(),snapshot=[...cards.values()]
+   const controls=Array.from(box.querySelectorAll<HTMLButtonElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled)'))
+   controls.forEach(el=>el.disabled=true)
+   try{
+    for(const [i,card] of snapshot.entries()){
+     progress.textContent='正在打包 '+(i+1)+' / '+snapshot.length
+     files.set('story-'+String(i+1).padStart(2,'0')+'.png',new Uint8Array(await card.blob.arrayBuffer()))
+     if(!box.open)return
+    }
+    const url=URL.createObjectURL((window as any).HZZArchive.zip(files))
+    setTimeout(()=>URL.revokeObjectURL(url),60000)
+    download(url,'家庭故事卡-'+snapshot.length+'张.zip')
+    progress.textContent='已请求下载，请解压查看。'
+   }catch{progress.textContent='打包失败，可减少张数或逐张保存。'}
+   finally{controls.forEach(el=>el.disabled=false)}
+  }
+  function pick(index:number,options:boolean[]=[]){
    selected=index
+   add.textContent=cards.has(index)?'更新本张':'加入套卡'
    const item=entries[index]
-   flags.forEach((input,i)=>{input.checked=false;input.disabled=![item.speaker,item.place,item.photo][i]})
+   flags.forEach((input,i)=>{input.checked=!!options[i];input.disabled=![item.speaker,item.place,item.photo][i]})
    for(const button of list.children)button.setAttribute('aria-pressed',String(button.dataset.index===String(index)))
    paint()
   }
@@ -543,7 +620,7 @@ function mountStoryCards(){
   }
   async function paint(){
    const token=++revision,item=entries[selected],message=box.querySelector('[role=status]')!
-   save.disabled=true;message.textContent='';canvas.width=1080
+   save.disabled=add.disabled=true;pack.disabled=true;message.textContent='';canvas.width=1080
    const img=new Image()
    if(flags[2].checked&&item.photo){
     img.src=item.photo
@@ -622,13 +699,19 @@ function mountStoryCards(){
     g.fillStyle=i%2?ink:'#57796a';g.beginPath();g.moveTo(x,y+32);g.lineTo(x,y);g.lineTo(x+60,y-roof);g.lineTo(x+120,y);g.lineTo(x+120,y+32);g.fill()
     rect(x+44,y-14,30,33,gold)
    }
-   save.disabled=false;box.querySelector('.sheet')!.scrollTop=0
+   pack.disabled=false;save.disabled=add.disabled=false;box.querySelector('.sheet')!.scrollTop=0
    message.textContent+='1080 × '+h+' PNG'
   }
-  filter.onchange=show
+  let previous=filter.value
+  filter.onchange=()=>{
+   if(cards.size&&!confirm('切换讲述人会清空已选套卡，是否继续？')){filter.value=previous;return}
+   previous=filter.value;clearCards();show()
+  }
   save.onclick=()=>download(canvas.toDataURL(),'家书-故事卡.png')
-  el('stories-back').onclick=()=>box.close()
-  box.onclose=()=>{revision++;box.remove()}
+  const leave=()=>!cards.size||confirm('返回后会清空临时套卡，原故事仍保留。确认返回？')
+  el('stories-back').onclick=()=>{if(leave())box.close()}
+  box.oncancel=e=>{if(!leave())e.preventDefault()}
+  box.onclose=()=>{revision++;clearCards();box.remove()}
   box.showModal();show()
  }
 }

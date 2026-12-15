@@ -16,8 +16,9 @@ with sync_playwright() as p:
  for w in [320,375,768,1280]:
   t.set_viewport_size({'width':w,'height':850})
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
- for i in range(8):
-  if i<7:t.select_option('#examples',str(i))
+ options=t.locator("#examples option").count()
+ for i in range(options):
+  if i<options-1:t.select_option('#examples',str(i))
   else:
    t.select_option('#examples','0');t.click('#none');t.fill('#query','报名照');t.click('#all')
    t.check('#photocard');t.check('#itabag')

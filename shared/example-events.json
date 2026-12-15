@@ -1,0 +1,6 @@
+{
+ "brand":"出行与活动",
+ "accent":"#315446",
+ "namespace":"events-demo",
+ "products":[{"id":"tools","toolIds":[6,17,18,22,26,27]}]
+}

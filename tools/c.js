@@ -227,20 +227,45 @@
   // @include 22
   register(22,root=>{
     let game=read('hz22',null);
+    if(game&&(!Array.isArray(game.moves)||!Array.isArray(game.redo??[])||
+      ![...game.moves,...(game.redo||[])].every(x=>x===0||x===1)||![1,3,5,7].includes(+game.n)||
+      ![1,2].includes(+(game.lead??1))||!Number.isInteger(game.goal)||game.goal<1||game.goal>999)){
+      root.textContent='比赛记录异常，原记录未修改。';return;
+    }
+    function commit(next){
+      if(JSON.stringify(read('hz22',null))!==JSON.stringify(game)){
+        notifyStorage('比赛已在其他页面更新，未覆盖。请刷新后核对比分。');return
+      }
+      if(save('hz22',next)){game=next;draw()}
+    }
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"')+pick('lead','获胜条件',[[1,'达到目标分'],[2,'达到目标分且领先两分']]),'开始新比赛',d=>{
       if(!Number.isInteger(d.goal)){alert('请输入整数目标分');return}
       if(game&&game.moves.length&&!confirm('替换现有比赛进度？'))return;
-      game={...d,moves:[],redo:[]};draw();
+      commit({...d,moves:[],redo:[]});
     },'领先两分模式不设封顶分。撤销可跨局恢复。');
     function draw(){
       if(!game){out.textContent='开始比赛后即可计分。';return}
-      const redo=game.redo??=[];
+      const redo=game.redo??[];
       const {a,b,goal,n,moves}=game, wins=[0,0],history=[];let score=[0,0];
       for(const side of moves){if(++score[side]>=goal&&score[side]-score[1-side]>=(game.lead||1)){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
       const winner=wins.findIndex(x=>x>n/2);
       out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分${+game.lead===2?' · 需领先两分':''}</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
-      hook(out,op=>{if(op==='undo')redo.push(moves.pop());else if(op==='redo')moves.push(redo.pop());else{moves.push(+op);redo.length=0}draw()});save('hz22',game);
-    }draw();
+      const delta=Math.abs(score[0]-score[1])
+      if(winner<0&&+game.lead===2&&Math.min(...score)>=goal-1){
+        const note=document.createElement('p')
+        note.textContent=delta===0?'平分 · 需连得两分胜局':(score[0]>score[1]?a:b)+' 占先 · 再得一分胜局'
+        out.querySelector('h2').after(note)
+      }
+      hook(out,op=>{
+        const next={...game,moves:[...moves],redo:[...redo]}
+        if(op==='undo')next.redo.push(next.moves.pop())
+        else if(op==='redo')next.moves.push(next.redo.pop())
+        else{next.moves.push(+op);next.redo=[]}
+        commit(next)
+      });
+    }
+    if(game)for(const k of ['a','b','n','goal','lead'])f.elements[k].value=game[k]??1
+    draw();
   });
   // @include 23
   records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按预计补货日期排列，修改库存、单位或用量时从当天重新推算，可用天数向下取整。');
@@ -324,20 +349,24 @@
         c.width=d.w;c.height=d.h;
         paint(c,img);
         const limit=Math.floor(d.size*1024);
-        let best=await jpg(c,1);
+        let quality=100,best=await jpg(c,1);
         if(best.size>limit&&rev===revision){
           let lo=1,hi=100;
-          best=await jpg(c,.01);
+          quality=1;best=await jpg(c,.01);
           while(hi-lo>1&&best.size<=limit){
             if(rev!==revision)return;
             const mid=Math.floor((lo+hi)/2),test=await jpg(c,mid/100);
-            if(test.size<=limit){best=test;lo=mid}else hi=mid;
+            if(test.size<=limit){best=test;lo=quality=mid}else hi=mid;
           }
         }
         if(rev!==revision)return;
         const ok=best.size<=limit;
         res.innerHTML=`<h3>${ok?'已达标':'未达标，请调大上限或减少像素'}</h3><p>原图 ${img.naturalWidth} × ${img.naturalHeight} 像素 · ${kb(d.photo.size)} KB</p><p>JPEG · ${d.w} × ${d.h} 像素 · ${best.size} 字节（${kb(best.size)} KB）</p><img alt="处理结果" style="display:block;max-width:100%;max-height:360px;margin:1em auto">${ok?btn('download','下载 JPEG'):''}`;
+        const info=document.createElement('p');
+        info.textContent='JPEG 编码质量 '+quality+' / 100'+(ok?' · 距上限还剩 '+(limit-best.size)+' 字节':' · 最低质量仍超出 '+(best.size-limit)+' 字节')+
+          (quality<40?'。压缩较强，请放大检查细节。':'');
         const preview=res.querySelector('img'),url=URL.createObjectURL(best);
+        preview.before(info);
         preview.onload=preview.onerror=()=>URL.revokeObjectURL(url);preview.src=url;
         hook(res,()=>{try{HZZ.download(best,'报名照-'+d.w+'x'+d.h+'.jpg')}catch(e){res.querySelector('h3').textContent=e.message}});
       }catch(e){if(rev===revision)res.textContent=e.message}
@@ -402,11 +431,18 @@
   // @include 27
   register(27,root=>{
     let pages=[],removed=null;
-    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('sort','按文件名排序')+btn('reverse','反转页序')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
+    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('sort','按文件名排序')+btn('reverse','反转页序')+btn('turnAll','全部右转')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
     const files=root.querySelector('input'),list=root.querySelector('[data-pages]'),status=root.querySelector('[role=status]');
     const recover=root.querySelector('#recoverPages');
+    function rotate(c){
+      const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
+      const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);
+      c.width=c.height=0
+      return rotated
+    }
     recover.onclick=()=>{if(removed&&!files.disabled){pages.splice(removed.index,0,...removed.items);removed=null;draw()}};
     hook(root,op=>{if(files.disabled)return;
+      if(op==='turnAll'){for(const page of pages)page.c=rotate(page.c);draw();return}
       if(op==='sort'||op==='reverse'){
         if(op==='sort')pages.sort((a,b)=>a.name.localeCompare(b.name,'zh',{numeric:true}));
         else pages.reverse();
@@ -425,8 +461,7 @@
           if(files.disabled)return;
           if(op==='drop'){removed={index:i,items:pages.splice(i,1)}}
           else if(op==='rotate'){
-            const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
-            const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);pages[i].c=rotated;
+            pages[i].c=rotate(c);
           }else{pages=HZZ.reorder(pages,i,{first:0,last:pages.length-1,up:i-1,down:i+1}[op])}
           draw();
         });

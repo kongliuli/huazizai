@@ -209,9 +209,9 @@ node shared/delivery.mjs build shared/example-photo.json photo-demo
 
 ### 内部交付配置中心
 
-从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 7 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
+从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 12 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
 
-每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 8 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。
+每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 13 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。
 
 ### 胶卷与生活纪念册
 

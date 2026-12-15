@@ -1016,7 +1016,10 @@ $id('clearData').onclick=()=>{
         for(let i=0;i<teams.length;i+=2)matches.push([...teams[i],...teams[i+1]])
         schedule.push(matches);record(matches,r)
       }
+      const appearances=active.map(i=>count[i])
+      const repeats=[...pairs.values()].reduce((sum,n)=>sum+n-1,0)
       totals=ids.map(i=>(roster.length?player(i):i+' 号')+' · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
+      totals.unshift('在赛球员出场 '+Math.min(...appearances)+'–'+Math.max(...appearances)+' 次 · 重复搭档 '+repeats+' 次（含已赛轮次）')
     }
     function display(out,locked=0,except=''){
       const rows=schedule.map((matches,r)=>{
@@ -1033,6 +1036,8 @@ $id('clearData').onclick=()=>{
       change.onclick=()=>{
         const n=out.querySelector('[name=locked]').value, raw=out.querySelector('[name=excluded]').value, ids=lines(raw).map(Number)
         if(!/^\d+$/.test(n)||+n>=rounds||ids.some(i=>!Number.isInteger(i)||i<1||i>size)){ui.err.textContent='请检查已赛轮数和退赛号码。';return}
+        if(+n<locked){ui.err.textContent='已锁定前 '+locked+' 轮，不能回退。重新生成可从头开始。';return}
+        if(new Set(ids).size!==ids.length||[...departures.keys()].some(i=>!ids.includes(i))){ui.err.textContent='请保留之前退赛的号码，每人只填一次。';return}
         try{generate(+n,new Set(ids));display(out,+n,raw);ui.err.textContent=''}catch(e){ui.err.textContent=e.message}
       }
       download.onclick=()=>poster('羽毛球双打轮转',[...rows,...totals])
@@ -1589,7 +1594,9 @@ $id('clearData').onclick=()=>{
   ],'生成桌号表',v=>{
     const cap=int(v.capacity,1,1000),limit=int(v.limit,1,1000)
     const groups=rows(v.groups,2).map(([name,n])=>({name,n:int(n)})).sort((a,b)=>b.n-a.n)
-    const tables=[],overflow=[]
+    if(!groups.length)throw Error('请填写至少一组宾客。')
+    if(new Set(groups.map(g=>g.name)).size!==groups.length)throw Error('小组昵称重复，请加编号区分。')
+    let tables=[],overflow=[]
     for(const g of groups){
       let table=tables.find(t=>t.n+g.n<=cap)
       if(!table&&g.n<=cap&&tables.length<limit){table={n:0,guests:[]};tables.push(table)}
@@ -1597,8 +1604,31 @@ $id('clearData').onclick=()=>{
       else overflow.push(g)
     }
     const total=groups.reduce((n,g)=>n+g.n,0),shortage=total-limit*cap
+    let status=''
+    if(overflow.length&&shortage<=0&&groups[0].n<=cap&&groups.length<=60){
+      // First-fit may leave groups out even when a complete arrangement exists.
+      const trial=Array.from({length:Math.min(groups.length,limit)},()=>({n:0,guests:[]}))
+      let budget=30000
+      function seat(i){
+        if(i===groups.length)return true
+        if(--budget<0)return false
+        const g=groups[i],seen=new Set()
+        for(const table of trial){
+          if(table.n+g.n>cap||seen.has(table.n))continue
+          seen.add(table.n)
+          table.n+=g.n;table.guests.push(g.name+' '+g.n+'人')
+          if(seat(i+1))return true
+          table.n-=g.n;table.guests.pop()
+          if(!table.n||budget<0)break
+        }
+        return false
+      }
+      if(seat(0)){tables=trial.filter(t=>t.n);overflow=[];status='已重新组合，全部整组入座。'}
+      else status=budget<0?'达到试排次数上限，可手动调整后重试。':'当前桌数与容量无法整组排完。'
+    }
     const advice=shortage>0?'总座位缺 '+shortage+' 个，按人数至少加 '+Math.ceil(shortage/cap)+' 桌':overflow.length?'总座位足够，整组未能排入，请尝试调整分组':'尚余 '+(-shortage)+' 个座位'
-    return ['共 '+total+' 人 · '+advice,'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+
+    return ['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
   },{private:true})
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
     ['n','出行人数','2'],['days','出行天数','4'],['checked','每人托运限额（kg）','20'],['carry','每人随身限额（kg）','7'],['data','旅客编号 类别 物品 公斤 数量','1 托运 行李箱 4 1\n1 托运 衣服 0.5 4\n2 随身 背包 1 1','area']
@@ -1609,15 +1639,30 @@ $id('clearData').onclick=()=>{
       return Math.round(num(s,0,10000)*1000)
     }
     const limits=[grams(v.checked),grams(v.carry)]
-    const people=Array.from({length:n},()=>[0,0]),items=[]
+    const people=Array.from({length:n},()=>[0,0]),items=[],pieces=[]
     for(const [id,type,name,w,q] of rows(v.data,5)){
       const i=int(id,1,n)-1,kind=['托运','随身'].indexOf(type)
       if(kind<0)throw Error('类别请填托运或随身')
-      const g=grams(w)*int(q)
+      const weight=grams(w),g=weight*int(q)
+      pieces.push({i,kind,name,weight,count:int(q)})
       people[i][kind]+=g
       items.push(id+' 号 · '+type+' · '+name+' × '+q+' · '+g/1000+' kg')
     }
     const excess=people.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'需减重 '+(g-limits[k])/1000+' kg']:[]))
+    if(!items.length)throw Error('请先填写物品')
+    const plan=people.map(p=>p.slice()),moves=[]
+    for(const {i,kind,name,weight,count} of pieces.sort((a,b)=>b.weight-a.weight)){
+      if(!weight)continue
+      let left=count
+      for(let j=0;j<n&&left&&plan[i][kind]>limits[kind];j++){
+        const num=Math.min(left,Math.floor((limits[kind]-plan[j][kind])/weight),Math.ceil((plan[i][kind]-limits[kind])/weight))
+        if(num<=0)continue
+        plan[j][kind]+=num*weight;plan[i][kind]-=num*weight;left-=num
+        moves.push((i+1)+' 号 → '+(j+1)+' 号 · '+['托运','随身'][kind]+' · '+name+' × '+num+'（'+num*weight/1000+' kg）')
+      }
+    }
+    const remain=plan.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'仍超 '+(g-limits[k])/1000+' kg']:[]))
+    if(excess.length)items.unshift('同类行李试分配（仅按重量，请核对物品是否能交由同行人携带）',...moves,...(remain.length?remain:['按本方案调整后均在限额内']),'原始清单')
     return [n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'
@@ -1843,20 +1888,45 @@ $id('clearData').onclick=()=>{
   records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p><p class="no-print muted">私密记录　${esc(d.private)}</p>`,'同名箱号保留独立记录，贵重物品请只填私密栏。');
   register(22,root=>{
     let game=read('hz22',null);
+    if(game&&(!Array.isArray(game.moves)||!Array.isArray(game.redo??[])||
+      ![...game.moves,...(game.redo||[])].every(x=>x===0||x===1)||![1,3,5,7].includes(+game.n)||
+      ![1,2].includes(+(game.lead??1))||!Number.isInteger(game.goal)||game.goal<1||game.goal>999)){
+      root.textContent='比赛记录异常，原记录未修改。';return;
+    }
+    function commit(next){
+      if(JSON.stringify(read('hz22',null))!==JSON.stringify(game)){
+        notifyStorage('比赛已在其他页面更新，未覆盖。请刷新后核对比分。');return
+      }
+      if(save('hz22',next)){game=next;draw()}
+    }
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"')+pick('lead','获胜条件',[[1,'达到目标分'],[2,'达到目标分且领先两分']]),'开始新比赛',d=>{
       if(!Number.isInteger(d.goal)){alert('请输入整数目标分');return}
       if(game&&game.moves.length&&!confirm('替换现有比赛进度？'))return;
-      game={...d,moves:[],redo:[]};draw();
+      commit({...d,moves:[],redo:[]});
     },'领先两分模式不设封顶分。撤销可跨局恢复。');
     function draw(){
       if(!game){out.textContent='开始比赛后即可计分。';return}
-      const redo=game.redo??=[];
+      const redo=game.redo??[];
       const {a,b,goal,n,moves}=game, wins=[0,0],history=[];let score=[0,0];
       for(const side of moves){if(++score[side]>=goal&&score[side]-score[1-side]>=(game.lead||1)){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
       const winner=wins.findIndex(x=>x>n/2);
       out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分${+game.lead===2?' · 需领先两分':''}</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
-      hook(out,op=>{if(op==='undo')redo.push(moves.pop());else if(op==='redo')moves.push(redo.pop());else{moves.push(+op);redo.length=0}draw()});save('hz22',game);
-    }draw();
+      const delta=Math.abs(score[0]-score[1])
+      if(winner<0&&+game.lead===2&&Math.min(...score)>=goal-1){
+        const note=document.createElement('p')
+        note.textContent=delta===0?'平分 · 需连得两分胜局':(score[0]>score[1]?a:b)+' 占先 · 再得一分胜局'
+        out.querySelector('h2').after(note)
+      }
+      hook(out,op=>{
+        const next={...game,moves:[...moves],redo:[...redo]}
+        if(op==='undo')next.redo.push(next.moves.pop())
+        else if(op==='redo')next.moves.push(next.redo.pop())
+        else{next.moves.push(+op);next.redo=[]}
+        commit(next)
+      });
+    }
+    if(game)for(const k of ['a','b','n','goal','lead'])f.elements[k].value=game[k]??1
+    draw();
   });
   records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按预计补货日期排列，修改库存、单位或用量时从当天重新推算，可用天数向下取整。');
   records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>做法或搭配<input name="method" placeholder="如蒸熟、和米饭一起"></label><label>家长备注<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.method||'')} ${esc(d.notes)}</p>`,'仅用于记录，不作过敏判断或喂养建议。');
@@ -1934,20 +2004,24 @@ $id('clearData').onclick=()=>{
         c.width=d.w;c.height=d.h;
         paint(c,img);
         const limit=Math.floor(d.size*1024);
-        let best=await jpg(c,1);
+        let quality=100,best=await jpg(c,1);
         if(best.size>limit&&rev===revision){
           let lo=1,hi=100;
-          best=await jpg(c,.01);
+          quality=1;best=await jpg(c,.01);
           while(hi-lo>1&&best.size<=limit){
             if(rev!==revision)return;
             const mid=Math.floor((lo+hi)/2),test=await jpg(c,mid/100);
-            if(test.size<=limit){best=test;lo=mid}else hi=mid;
+            if(test.size<=limit){best=test;lo=quality=mid}else hi=mid;
           }
         }
         if(rev!==revision)return;
         const ok=best.size<=limit;
         res.innerHTML=`<h3>${ok?'已达标':'未达标，请调大上限或减少像素'}</h3><p>原图 ${img.naturalWidth} × ${img.naturalHeight} 像素 · ${kb(d.photo.size)} KB</p><p>JPEG · ${d.w} × ${d.h} 像素 · ${best.size} 字节（${kb(best.size)} KB）</p><img alt="处理结果" style="display:block;max-width:100%;max-height:360px;margin:1em auto">${ok?btn('download','下载 JPEG'):''}`;
+        const info=document.createElement('p');
+        info.textContent='JPEG 编码质量 '+quality+' / 100'+(ok?' · 距上限还剩 '+(limit-best.size)+' 字节':' · 最低质量仍超出 '+(best.size-limit)+' 字节')+
+          (quality<40?'。压缩较强，请放大检查细节。':'');
         const preview=res.querySelector('img'),url=URL.createObjectURL(best);
+        preview.before(info);
         preview.onload=preview.onerror=()=>URL.revokeObjectURL(url);preview.src=url;
         hook(res,()=>{try{HZZ.download(best,'报名照-'+d.w+'x'+d.h+'.jpg')}catch(e){res.querySelector('h3').textContent=e.message}});
       }catch(e){if(rev===revision)res.textContent=e.message}
@@ -2011,11 +2085,18 @@ $id('clearData').onclick=()=>{
   });
   register(27,root=>{
     let pages=[],removed=null;
-    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('sort','按文件名排序')+btn('reverse','反转页序')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
+    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('sort','按文件名排序')+btn('reverse','反转页序')+btn('turnAll','全部右转')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
     const files=root.querySelector('input'),list=root.querySelector('[data-pages]'),status=root.querySelector('[role=status]');
     const recover=root.querySelector('#recoverPages');
+    function rotate(c){
+      const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
+      const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);
+      c.width=c.height=0
+      return rotated
+    }
     recover.onclick=()=>{if(removed&&!files.disabled){pages.splice(removed.index,0,...removed.items);removed=null;draw()}};
     hook(root,op=>{if(files.disabled)return;
+      if(op==='turnAll'){for(const page of pages)page.c=rotate(page.c);draw();return}
       if(op==='sort'||op==='reverse'){
         if(op==='sort')pages.sort((a,b)=>a.name.localeCompare(b.name,'zh',{numeric:true}));
         else pages.reverse();
@@ -2034,8 +2115,7 @@ $id('clearData').onclick=()=>{
           if(files.disabled)return;
           if(op==='drop'){removed={index:i,items:pages.splice(i,1)}}
           else if(op==='rotate'){
-            const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
-            const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);pages[i].c=rotated;
+            pages[i].c=rotate(c);
           }else{pages=HZZ.reorder(pages,i,{first:0,last:pages.length-1,up:i-1,down:i+1}[op])}
           draw();
         });

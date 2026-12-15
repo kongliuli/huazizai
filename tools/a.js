@@ -488,7 +488,10 @@
         for(let i=0;i<teams.length;i+=2)matches.push([...teams[i],...teams[i+1]])
         schedule.push(matches);record(matches,r)
       }
+      const appearances=active.map(i=>count[i])
+      const repeats=[...pairs.values()].reduce((sum,n)=>sum+n-1,0)
       totals=ids.map(i=>(roster.length?player(i):i+' 号')+' · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
+      totals.unshift('在赛球员出场 '+Math.min(...appearances)+'–'+Math.max(...appearances)+' 次 · 重复搭档 '+repeats+' 次（含已赛轮次）')
     }
     function display(out,locked=0,except=''){
       const rows=schedule.map((matches,r)=>{
@@ -505,6 +508,8 @@
       change.onclick=()=>{
         const n=out.querySelector('[name=locked]').value, raw=out.querySelector('[name=excluded]').value, ids=lines(raw).map(Number)
         if(!/^\d+$/.test(n)||+n>=rounds||ids.some(i=>!Number.isInteger(i)||i<1||i>size)){ui.err.textContent='请检查已赛轮数和退赛号码。';return}
+        if(+n<locked){ui.err.textContent='已锁定前 '+locked+' 轮，不能回退。重新生成可从头开始。';return}
+        if(new Set(ids).size!==ids.length||[...departures.keys()].some(i=>!ids.includes(i))){ui.err.textContent='请保留之前退赛的号码，每人只填一次。';return}
         try{generate(+n,new Set(ids));display(out,+n,raw);ui.err.textContent=''}catch(e){ui.err.textContent=e.message}
       }
       download.onclick=()=>poster('羽毛球双打轮转',[...rows,...totals])

@@ -558,7 +558,9 @@
   ],'生成桌号表',v=>{
     const cap=int(v.capacity,1,1000),limit=int(v.limit,1,1000)
     const groups=rows(v.groups,2).map(([name,n])=>({name,n:int(n)})).sort((a,b)=>b.n-a.n)
-    const tables=[],overflow=[]
+    if(!groups.length)throw Error('请填写至少一组宾客。')
+    if(new Set(groups.map(g=>g.name)).size!==groups.length)throw Error('小组昵称重复，请加编号区分。')
+    let tables=[],overflow=[]
     for(const g of groups){
       let table=tables.find(t=>t.n+g.n<=cap)
       if(!table&&g.n<=cap&&tables.length<limit){table={n:0,guests:[]};tables.push(table)}
@@ -566,8 +568,31 @@
       else overflow.push(g)
     }
     const total=groups.reduce((n,g)=>n+g.n,0),shortage=total-limit*cap
+    let status=''
+    if(overflow.length&&shortage<=0&&groups[0].n<=cap&&groups.length<=60){
+      // First-fit may leave groups out even when a complete arrangement exists.
+      const trial=Array.from({length:Math.min(groups.length,limit)},()=>({n:0,guests:[]}))
+      let budget=30000
+      function seat(i){
+        if(i===groups.length)return true
+        if(--budget<0)return false
+        const g=groups[i],seen=new Set()
+        for(const table of trial){
+          if(table.n+g.n>cap||seen.has(table.n))continue
+          seen.add(table.n)
+          table.n+=g.n;table.guests.push(g.name+' '+g.n+'人')
+          if(seat(i+1))return true
+          table.n-=g.n;table.guests.pop()
+          if(!table.n||budget<0)break
+        }
+        return false
+      }
+      if(seat(0)){tables=trial.filter(t=>t.n);overflow=[];status='已重新组合，全部整组入座。'}
+      else status=budget<0?'达到试排次数上限，可手动调整后重试。':'当前桌数与容量无法整组排完。'
+    }
     const advice=shortage>0?'总座位缺 '+shortage+' 个，按人数至少加 '+Math.ceil(shortage/cap)+' 桌':overflow.length?'总座位足够，整组未能排入，请尝试调整分组':'尚余 '+(-shortage)+' 个座位'
-    return ['共 '+total+' 人 · '+advice,'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+
+    return ['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
   },{private:true})
   // @include 18
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
@@ -579,15 +604,30 @@
       return Math.round(num(s,0,10000)*1000)
     }
     const limits=[grams(v.checked),grams(v.carry)]
-    const people=Array.from({length:n},()=>[0,0]),items=[]
+    const people=Array.from({length:n},()=>[0,0]),items=[],pieces=[]
     for(const [id,type,name,w,q] of rows(v.data,5)){
       const i=int(id,1,n)-1,kind=['托运','随身'].indexOf(type)
       if(kind<0)throw Error('类别请填托运或随身')
-      const g=grams(w)*int(q)
+      const weight=grams(w),g=weight*int(q)
+      pieces.push({i,kind,name,weight,count:int(q)})
       people[i][kind]+=g
       items.push(id+' 号 · '+type+' · '+name+' × '+q+' · '+g/1000+' kg')
     }
     const excess=people.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'需减重 '+(g-limits[k])/1000+' kg']:[]))
+    if(!items.length)throw Error('请先填写物品')
+    const plan=people.map(p=>p.slice()),moves=[]
+    for(const {i,kind,name,weight,count} of pieces.sort((a,b)=>b.weight-a.weight)){
+      if(!weight)continue
+      let left=count
+      for(let j=0;j<n&&left&&plan[i][kind]>limits[kind];j++){
+        const num=Math.min(left,Math.floor((limits[kind]-plan[j][kind])/weight),Math.ceil((plan[i][kind]-limits[kind])/weight))
+        if(num<=0)continue
+        plan[j][kind]+=num*weight;plan[i][kind]-=num*weight;left-=num
+        moves.push((i+1)+' 号 → '+(j+1)+' 号 · '+['托运','随身'][kind]+' · '+name+' × '+num+'（'+num*weight/1000+' kg）')
+      }
+    }
+    const remain=plan.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'仍超 '+(g-limits[k])/1000+' kg']:[]))
+    if(excess.length)items.unshift('同类行李试分配（仅按重量，请核对物品是否能交由同行人携带）',...moves,...(remain.length?remain:['按本方案调整后均在限额内']),'原始清单')
     return [n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'

@@ -111,3 +111,7 @@
 ## 家庭生活复审
 
 执行 `node shared/delivery.mjs build shared/example-home.json home-demo` 和 `python tools/home_test.py home-demo/tools.html`。覆盖 11、12、13、21、23、24、30 的闰日与跨年日期、寄养交接及隐私 PDF、优先与排除食材、库存调整、撤销最近一次删除、写入失败与饮水补记。删除撤销只在当前工具页面保留，切换或刷新后失效。三餐筛选基于内置菜例和名称匹配，无法判断实际库存量、过敏风险或食材状态。
+
+## 出行与活动复审
+
+运行 `node shared/delivery.mjs build shared/example-events.json events-demo` 和 `python tools/events_test.py events-demo/tools.html`。覆盖双打轮转和锁轮退赛、宴席整组重排、行李克级转移建议、领先两分和写入失败、透明图转 JPEG 与无法达标提示、多图排序旋转和 PDF 页数。婚宴在首轮未排完时最多对 60 组尝试 30000 次搜索，达到上限不代表无解。行李按单件重量提供同类转移示例，不更改原清单。JPEG 质量值为编码器请求值，仍须核对实际成品和报名方要求。

@@ -103,3 +103,7 @@
 ## 排班、核薪、装修与还款
 
 运行 `node shared/delivery.mjs build shared/example-shift.json shift-demo` 和 `python tools/shift_test.py shift-demo/tools.html` 复测网页、单文件和组合包。轮班以自然日生成全天日历事件，未来重新导入时请核对日历客户端的重复事件处理。核薪按班次取整到分，跨夜余差记入次日。装修比价先按各自数量列总价，另列同项目同单位的对齐金额。还款比较按固定利率等额本息模拟，费用仅计用户填写的一次性金额，不含其他合同条款。日历文件结构已检查，未测试手机日历导入。
+
+## 学习与办公复审
+
+运行 `node shared/delivery.mjs build shared/example-practice.json practice-demo` 和 `python tools/practice_test.py practice-demo/tools.html`。检查网页、完整离线版、组合包和六个单款包。覆盖背书自测隐藏原文、错题分组 PDF 及答案页、面试脱敏和追问、分段口播估时、模拟时钟前进与页面可见性恢复、暂停后刷新、写入失败、会议多行字段及版本号保留。未做真实手机长时间后台计时验证。

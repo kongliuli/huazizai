@@ -442,7 +442,8 @@
   })
   // @include 14
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
-    ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（可选，空格分隔）','','text',true],
+    ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（例如 1 3-6 9）','','text',true],
+    ['batch','分组练习（每组题数，可选）','','text',true],
     ['data','题目 | 答案','16 × 8 = ? | 128\n一千米等于多少米？ | 1000 米','area'],['answers','显示并打印答案对照',false,'checkbox']
   ],'生成重练纸',v=>{
     const entries=v.data.split('\n').filter(x=>x.trim()).map((s,i)=>{
@@ -450,13 +451,23 @@
       if(p<1||!s.slice(0,p).trim()||!s.slice(p+1).trim())throw Error('第 '+(i+1)+' 题请按「题目 | 答案」填写')
       return [s.slice(0,p).trim(),s.slice(p+1).trim()]
     })
-    const indices=v.pick?[...new Set(list(v.pick).map(x=>int(x,1,entries.length)-1))]:entries.map((_,i)=>i)
+    const selected=new Set()
+    for(const token of list(v.pick||'')){
+      const match=token.match(/^(\d+)(?:[-~至](\d+))?$/)
+      if(!match)throw Error('题号可填写单个数字或范围，例如 2-5')
+      const start=int(match[1],1,entries.length),end=int(match[2]||match[1],start,entries.length)
+      for(let n=start;n<=end;n++)selected.add(n-1)
+    }
+    const indices=v.pick?[...selected]:entries.map((_,i)=>i)
     if(!indices.length)throw Error('请选择有效题号')
     const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
     const blocks=indices.map(i=>[(i+1)+'. '+entries[i][0],...blanks,''])
     const answers=indices.map(i=>(i+1)+'. '+entries[i][1])
-    return {lines:[...blocks.flat(),...(v.answers?['答案对照',...answers]:[])],
-      pages:[{title:'错题重练纸',blocks},...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
+    const batch=v.batch?int(v.batch,1,100):blocks.length
+    const pages=[]
+    for(let i=0;i<blocks.length;i+=batch)pages.push({title:batch>=blocks.length?'错题重练纸':'重练 · 第 '+(pages.length+1)+' 组',blocks:blocks.slice(i,i+batch)})
+    return {lines:[...pages.flatMap(p=>[...(pages.length>1?[p.title]:[]),...p.blocks.flat()]),...(v.answers?['答案对照',...answers]:[])],
+      pages:[...pages,...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
   },{private:true})
   // @include 15
   tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
@@ -467,11 +478,15 @@
     const parts=[v.s,v.t,v.a,v.r].map(clean)
     const chars=parts.map(count),sum=chars.reduce((a,b)=>a+b,0)
     if(!sum)throw Error('请填写具体事例')
+    const focus=[]
+    if(chars[0]+chars[1]>chars[2]+chars[3])focus.push('背景和任务占了大半篇幅。能否用一句话介绍背景，把时间留给关键决策？')
+    if(!/\d|[一二三四五六七八九十百千万]/.test(parts[3]))focus.push('结果没有数字。可以用验收反馈、前后对比或可复核的记录说明变化，不必编造数据。')
+    if(/我们|团队|大家/.test(parts[2]))focus.push('行动中提到团队。你亲自完成了哪一步？同伴负责什么？')
     return ['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
       ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
-      '追问练习 · 哪项行动由你独立完成？你如何核实结果？']
+      ...focus,'追问练习 · 当时还考虑过哪个方案？为什么放弃？','复盘 · 如果时间缩短一半，你会保留哪一步？如何验证结果？']
   },{private:true})
-  // @include 16
+  // @include 15,16
   const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length
   // @include 16
   tool(16,'口播时长校准','先试读全文开头的一段，结束后可手调秒数和实际字数。默认每个数字、字母按一字算，标点和空白不计。',[
@@ -481,6 +496,14 @@
     const sample=int(v.sampleCount||count(v.sample),1,1e6),total=int(v.total||count(v.text),1,1e6),sec=num(v.time,0.01)
     const pause=num(v.pause),estimate=Math.round(total*sec/sample+pause)
     const lines=['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+    const speech=total*sec/sample
+    lines.push('语速减慢 10% · 约 '+Math.round(speech/.9+pause)+' 秒；加快 10% · 约 '+Math.round(speech/1.1+pause)+' 秒')
+    const segments=v.text.split(/\r?\n/).map(count).filter(Boolean)
+    if(segments.length>1){
+      const raw=segments.reduce((a,b)=>a+b,0)
+      lines.push('分段试读（不含额外停顿，按原文字数比例分配）')
+      segments.forEach((n,i)=>lines.push('第 '+(i+1)+' 段 · '+n+' 字 · 约 '+(speech*n/raw).toFixed(1)+' 秒'))
+    }
     if(v.target){
       const target=num(v.target,0.01)
       if(target<=pause)throw Error('目标时长必须大于额外停顿时间')

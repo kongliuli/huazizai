@@ -898,9 +898,21 @@ $id('clearData').onclick=()=>{
       <div class="tokens" style="white-space:pre-wrap;line-height:2.8"></div>
       <div class="actions"><button>显示答案</button><button class="secondary">清空选区</button><button class="secondary">打印练习与答案</button></div></div>
       <div class="result" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <button type="button" class="secondary no-print" id="recite">进入自测</button>
       <div class="solution" style="break-before:page;white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <style>@media screen {.solution[data-hidden]{display:none}}</style>`
     const text=root.querySelector('textarea'), tokens=root.querySelector('.tokens'),out=root.querySelector('.result'), answer=root.querySelector('.solution')
+    const recite=root.querySelector('#recite'),editor=tokens.parentElement
+    recite.onclick=()=>{
+      if(!editor.hidden&&!selected.size){root.querySelector('[role=alert]').textContent='先选择要背的字词。';return}
+      editor.hidden=!editor.hidden
+      recite.textContent=editor.hidden?'返回编辑':'进入自测'
+      answer.setAttribute('data-hidden','')
+      show.textContent='显示答案'
+      if(editor.hidden){recite.after(show);show.classList.add('no-print')}
+      else clear.before(show)
+      out.scrollIntoView({block:'nearest'})
+    }
     const [show,clear,printBtn]=root.querySelectorAll('.actions button:not(#auto-blank)')
     let chars=[], selected=new Set()
     function update(){
@@ -1465,7 +1477,8 @@ $id('clearData').onclick=()=>{
       ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
   })
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
-    ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（可选，空格分隔）','','text',true],
+    ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（例如 1 3-6 9）','','text',true],
+    ['batch','分组练习（每组题数，可选）','','text',true],
     ['data','题目 | 答案','16 × 8 = ? | 128\n一千米等于多少米？ | 1000 米','area'],['answers','显示并打印答案对照',false,'checkbox']
   ],'生成重练纸',v=>{
     const entries=v.data.split('\n').filter(x=>x.trim()).map((s,i)=>{
@@ -1473,13 +1486,23 @@ $id('clearData').onclick=()=>{
       if(p<1||!s.slice(0,p).trim()||!s.slice(p+1).trim())throw Error('第 '+(i+1)+' 题请按「题目 | 答案」填写')
       return [s.slice(0,p).trim(),s.slice(p+1).trim()]
     })
-    const indices=v.pick?[...new Set(list(v.pick).map(x=>int(x,1,entries.length)-1))]:entries.map((_,i)=>i)
+    const selected=new Set()
+    for(const token of list(v.pick||'')){
+      const match=token.match(/^(\d+)(?:[-~至](\d+))?$/)
+      if(!match)throw Error('题号可填写单个数字或范围，例如 2-5')
+      const start=int(match[1],1,entries.length),end=int(match[2]||match[1],start,entries.length)
+      for(let n=start;n<=end;n++)selected.add(n-1)
+    }
+    const indices=v.pick?[...selected]:entries.map((_,i)=>i)
     if(!indices.length)throw Error('请选择有效题号')
     const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
     const blocks=indices.map(i=>[(i+1)+'. '+entries[i][0],...blanks,''])
     const answers=indices.map(i=>(i+1)+'. '+entries[i][1])
-    return {lines:[...blocks.flat(),...(v.answers?['答案对照',...answers]:[])],
-      pages:[{title:'错题重练纸',blocks},...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
+    const batch=v.batch?int(v.batch,1,100):blocks.length
+    const pages=[]
+    for(let i=0;i<blocks.length;i+=batch)pages.push({title:batch>=blocks.length?'错题重练纸':'重练 · 第 '+(pages.length+1)+' 组',blocks:blocks.slice(i,i+batch)})
+    return {lines:[...pages.flatMap(p=>[...(pages.length>1?[p.title]:[]),...p.blocks.flat()]),...(v.answers?['答案对照',...answers]:[])],
+      pages:[...pages,...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
   },{private:true})
   tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
     ['job','应聘岗位','产品助理'],['hide','要隐藏的名称（顿号分隔）','','text',true],['s','情境 · 当时遇到什么情况？','','area'],['t','任务 · 你负责什么？','','area'],['a','行动 · 你具体采取了什么措施？','','area'],['r','结果 · 有哪些可验证的变化？','','area']
@@ -1489,9 +1512,13 @@ $id('clearData').onclick=()=>{
     const parts=[v.s,v.t,v.a,v.r].map(clean)
     const chars=parts.map(count),sum=chars.reduce((a,b)=>a+b,0)
     if(!sum)throw Error('请填写具体事例')
+    const focus=[]
+    if(chars[0]+chars[1]>chars[2]+chars[3])focus.push('背景和任务占了大半篇幅。能否用一句话介绍背景，把时间留给关键决策？')
+    if(!/\d|[一二三四五六七八九十百千万]/.test(parts[3]))focus.push('结果没有数字。可以用验收反馈、前后对比或可复核的记录说明变化，不必编造数据。')
+    if(/我们|团队|大家/.test(parts[2]))focus.push('行动中提到团队。你亲自完成了哪一步？同伴负责什么？')
     return ['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
       ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
-      '追问练习 · 哪项行动由你独立完成？你如何核实结果？']
+      ...focus,'追问练习 · 当时还考虑过哪个方案？为什么放弃？','复盘 · 如果时间缩短一半，你会保留哪一步？如何验证结果？']
   },{private:true})
   const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length
   tool(16,'口播时长校准','先试读全文开头的一段，结束后可手调秒数和实际字数。默认每个数字、字母按一字算，标点和空白不计。',[
@@ -1501,6 +1528,14 @@ $id('clearData').onclick=()=>{
     const sample=int(v.sampleCount||count(v.sample),1,1e6),total=int(v.total||count(v.text),1,1e6),sec=num(v.time,0.01)
     const pause=num(v.pause),estimate=Math.round(total*sec/sample+pause)
     const lines=['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+    const speech=total*sec/sample
+    lines.push('语速减慢 10% · 约 '+Math.round(speech/.9+pause)+' 秒；加快 10% · 约 '+Math.round(speech/1.1+pause)+' 秒')
+    const segments=v.text.split(/\r?\n/).map(count).filter(Boolean)
+    if(segments.length>1){
+      const raw=segments.reduce((a,b)=>a+b,0)
+      lines.push('分段试读（不含额外停顿，按原文字数比例分配）')
+      segments.forEach((n,i)=>lines.push('第 '+(i+1)+' 段 · '+n+' 字 · 约 '+(speech*n/raw).toFixed(1)+' 秒'))
+    }
     if(v.target){
       const target=num(v.target,0.01)
       if(target<=pause)throw Error('目标时长必须大于额外停顿时间')
@@ -1775,10 +1810,14 @@ $id('clearData').onclick=()=>{
   records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>做法或搭配<input name="method" placeholder="如蒸熟、和米饭一起"></label><label>家长备注<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.method||'')} ${esc(d.notes)}</p>`,'仅用于记录，不作过敏判断或喂养建议。');
   register(25,root=>{
     let state=read('hz25',null);
+    if(state&&(!Array.isArray(state.times)||state.times.length!==3||!state.times.every(n=>Number.isInteger(n)&&n>0&&n<=86400000)||
+       !Number.isFinite(state.end)||state.remaining!=null&&(!Number.isFinite(state.remaining)||state.remaining<0))){
+      root.textContent='计时记录格式异常，原记录未修改。';return;
+    }
     const [f,out]=form(root,['阅读','作答','检查'].map((s,i)=>num('m'+i,s+'（分钟）',[5,45,10][i],'min="0.01" max="1440"')).join(''),'开始计时',d=>{
       if(state&&(state.remaining??state.end-Date.now())>0&&!confirm('重新开始将替换当前计时，确定继续？'))return;
       const times=[d.m0,d.m1,d.m2].map(v=>Math.round(v*60000));
-      state={times,end:Date.now()+times.reduce((x,y)=>x+y)};sync();
+      sync({times,end:Date.now()+times.reduce((x,y)=>x+y)});
     },'开始会覆盖原计时。使用本机时间恢复，调整系统时钟会影响计时。');
     const presets=[[3,22,5],[5,45,10],[10,70,10],[10,95,15]];
     const quick=document.createElement('div');quick.className='actions';
@@ -1790,25 +1829,36 @@ $id('clearData').onclick=()=>{
       fields.forEach((el,j)=>el.value=presets[i][j]);
     });
     if(state)state.times.forEach((ms,i)=>f.elements.namedItem('m'+i).value=ms/60000);
-    function sync(){save('hz25',state);draw()}
+    function sync(next){
+      if(JSON.stringify(state)!==JSON.stringify(read('hz25',null))){
+        alert('其他页面已调整计时，请刷新后再操作。');return
+      }
+      if(save('hz25',next)){state=next;draw()}
+    }
     function fmtTime(ms){let s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
     function draw(){
       if(!state){out.textContent='等待开始';return}
       let left=state.remaining??(state.end-Date.now()),phase=2;
-      if(left<=0){out.innerHTML='<h3>计时结束</h3>';return}
+      if(left<=0){if(!out.querySelector('h3'))out.innerHTML='<h3 role="status">计时结束</h3>';return}
       const totalLeft=left;
       while(phase>0&&left>state.times[phase]){left-=state.times[phase];phase--}
       const text= ['阅读','作答','检查'][phase]+' · '+fmtTime(left);
       if(!out.querySelector('h2')||out.dataset.pause!==String(!!state.remaining)){
         out.dataset.pause=String(!!state.remaining);
         out.innerHTML='<h2></h2><p class="remaining"></p><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
-        hook(out,op=>{if(op==='reset')state=null;else if(state.remaining){state.end=Date.now()+state.remaining;delete state.remaining}else state.remaining=Math.max(0,state.end-Date.now());sync()});
+        hook(out,op=>{
+          if(op==='reset'){if(confirm('确定清除当前计时？'))sync(null)}
+          else if(state.remaining)sync({times:state.times,end:Date.now()+state.remaining})
+          else sync({...state,remaining:Math.max(0,state.end-Date.now())})
+        });
       }
       const heading=out.querySelector('h2');
       if(heading.textContent!==text)heading.textContent=text;
       const total=out.querySelector('.remaining'),summary=(state.remaining?'已暂停 · ':'')+'全程剩余 '+fmtTime(totalLeft);
       if(total.textContent!==summary)total.textContent=summary;
-    }draw();const timer=setInterval(draw,300);return ()=>clearInterval(timer);
+    }draw();const timer=setInterval(draw,300);
+    document.addEventListener('visibilitychange',draw);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',draw)};
   });
   const inputPhoto='<label>本机图片<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>';
   const decode=async file=>{
@@ -1959,11 +2009,16 @@ $id('clearData').onclick=()=>{
   });
   register(28,root=>{
     const [f,out]=form(root,'<label style="grid-column:1/-1">会议原文<textarea name="text" rows="6" required placeholder="张三负责提交预算，截止周五&#10;更新排期，负责人：小林，明天前"></textarea></label>','提取待确认条目',d=>{
-      const rows=d.text.split(/[\n。；;]+/).map(t=>t.trim()).filter(Boolean).map(t=>{
+      const parts=[];
+      for(const line of d.text.split(/[\n。；;]+/).map(t=>t.trim()).filter(Boolean)){
+        if(parts.length&&/^(负责人|指派给|截止到?|期限|最晚)\s*[:：]/.test(line)&&!parts.at(-1).includes(line.split(/[:：]/)[0].trim()))parts[parts.length-1]+='，'+line
+        else parts.push(line)
+      }
+      const rows=parts.map(t=>{
         let who='',due='';
         const owner=t.match(/(?:负责人|指派给|交给)\s*[:：]?\s*([\u4e00-\u9fa5a-zA-Z0-9_-]{1,12})(?=[，,\s]|$)/)||t.match(/@([\u4e00-\u9fa5a-zA-Z0-9_-]{1,12})/)||t.match(/^(?:[-*\d.、\s]*)(?:由)?([\u4e00-\u9fa5a-zA-Z_-]{1,8})\s*负责(?!人)/);
         if(owner){who=owner[1];t=t.replace(owner[0],'')}
-        const time=t.match(/(?:截止到?|期限|最晚|于)?\s*[:：]?\s*((?:\d{4}[-/.年])?\d{1,2}[-/.月]\d{1,2}日?|今天|明天|后天|本周末|月底|(?:下|本)?(?:周|星期)[一二三四五六日天])(?:上午|下午|晚上)?(?:\s*\d{1,2}[:点时]\d{0,2}分?)?前?/);
+        const time=t.match(/(?:截止到?|期限|最晚|于)?\s*[:：]?\s*((?:\d{4}[-/.年])?\d{1,2}[-/月]\d{1,2}日?|\d{4}\.\d{1,2}\.\d{1,2}|今天|明天|后天|本周末|月底|(?:下|本)?(?:周|星期)[一二三四五六日天])(?:上午|下午|晚上)?(?:\s*\d{1,2}[:点时]\d{0,2}分?)?前?/);
         if(time){due=time[0].replace(/^\s*(截止到?|期限|最晚|于)?\s*[:：]?\s*/,'');t=t.replace(time[0],'')}
         return {task:t.replace(/^[，,：:\s]+|[，,：:\s]+$/g,''),who,due};
       });
@@ -1971,7 +2026,7 @@ $id('clearData').onclick=()=>{
       const current=collect();
       if(current.length&&!confirm('将新条目追加到现有清单？取消可保留原清单和输入。'))return;
       draw([...current,...rows]);
-    },'每行或每句生成一条候选。可识别“张三负责”“负责人：张三”“@张三”、常见日期和周几。未识别的字段留空，逐条核对。');
+    },'每行或每句生成一条候选。单独一行的“负责人：”和“截止：”会接到上一条。自动提取可能有误，请逐条核对。');
     function collect(){
       return Array.from(out.querySelectorAll('section'),s=>({task:s.querySelector('[name=task]').value,who:s.querySelector('[name=who]').value,due:s.querySelector('[name=due]').value,done:s.querySelector('[type=checkbox]').checked}));
     }

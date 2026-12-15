@@ -1,0 +1,6 @@
+{
+ "brand":"自习与工作",
+ "accent":"#335864",
+ "namespace":"practice-demo",
+ "products":[{"id":"tools","toolIds":[5,14,15,16,25,28],"storage":{"tools.28":"memory"}}]
+}

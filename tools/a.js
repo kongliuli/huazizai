@@ -369,9 +369,21 @@
       <div class="tokens" style="white-space:pre-wrap;line-height:2.8"></div>
       <div class="actions"><button>显示答案</button><button class="secondary">清空选区</button><button class="secondary">打印练习与答案</button></div></div>
       <div class="result" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <button type="button" class="secondary no-print" id="recite">进入自测</button>
       <div class="solution" style="break-before:page;white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <style>@media screen {.solution[data-hidden]{display:none}}</style>`
     const text=root.querySelector('textarea'), tokens=root.querySelector('.tokens'),out=root.querySelector('.result'), answer=root.querySelector('.solution')
+    const recite=root.querySelector('#recite'),editor=tokens.parentElement
+    recite.onclick=()=>{
+      if(!editor.hidden&&!selected.size){root.querySelector('[role=alert]').textContent='先选择要背的字词。';return}
+      editor.hidden=!editor.hidden
+      recite.textContent=editor.hidden?'返回编辑':'进入自测'
+      answer.setAttribute('data-hidden','')
+      show.textContent='显示答案'
+      if(editor.hidden){recite.after(show);show.classList.add('no-print')}
+      else clear.before(show)
+      out.scrollIntoView({block:'nearest'})
+    }
     const [show,clear,printBtn]=root.querySelectorAll('.actions button:not(#auto-blank)')
     let chars=[], selected=new Set()
     function update(){

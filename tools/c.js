@@ -218,10 +218,14 @@
   // @include 25
   register(25,root=>{
     let state=read('hz25',null);
+    if(state&&(!Array.isArray(state.times)||state.times.length!==3||!state.times.every(n=>Number.isInteger(n)&&n>0&&n<=86400000)||
+       !Number.isFinite(state.end)||state.remaining!=null&&(!Number.isFinite(state.remaining)||state.remaining<0))){
+      root.textContent='计时记录格式异常，原记录未修改。';return;
+    }
     const [f,out]=form(root,['阅读','作答','检查'].map((s,i)=>num('m'+i,s+'（分钟）',[5,45,10][i],'min="0.01" max="1440"')).join(''),'开始计时',d=>{
       if(state&&(state.remaining??state.end-Date.now())>0&&!confirm('重新开始将替换当前计时，确定继续？'))return;
       const times=[d.m0,d.m1,d.m2].map(v=>Math.round(v*60000));
-      state={times,end:Date.now()+times.reduce((x,y)=>x+y)};sync();
+      sync({times,end:Date.now()+times.reduce((x,y)=>x+y)});
     },'开始会覆盖原计时。使用本机时间恢复，调整系统时钟会影响计时。');
     const presets=[[3,22,5],[5,45,10],[10,70,10],[10,95,15]];
     const quick=document.createElement('div');quick.className='actions';
@@ -233,25 +237,36 @@
       fields.forEach((el,j)=>el.value=presets[i][j]);
     });
     if(state)state.times.forEach((ms,i)=>f.elements.namedItem('m'+i).value=ms/60000);
-    function sync(){save('hz25',state);draw()}
+    function sync(next){
+      if(JSON.stringify(state)!==JSON.stringify(read('hz25',null))){
+        alert('其他页面已调整计时，请刷新后再操作。');return
+      }
+      if(save('hz25',next)){state=next;draw()}
+    }
     function fmtTime(ms){let s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
     function draw(){
       if(!state){out.textContent='等待开始';return}
       let left=state.remaining??(state.end-Date.now()),phase=2;
-      if(left<=0){out.innerHTML='<h3>计时结束</h3>';return}
+      if(left<=0){if(!out.querySelector('h3'))out.innerHTML='<h3 role="status">计时结束</h3>';return}
       const totalLeft=left;
       while(phase>0&&left>state.times[phase]){left-=state.times[phase];phase--}
       const text= ['阅读','作答','检查'][phase]+' · '+fmtTime(left);
       if(!out.querySelector('h2')||out.dataset.pause!==String(!!state.remaining)){
         out.dataset.pause=String(!!state.remaining);
         out.innerHTML='<h2></h2><p class="remaining"></p><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
-        hook(out,op=>{if(op==='reset')state=null;else if(state.remaining){state.end=Date.now()+state.remaining;delete state.remaining}else state.remaining=Math.max(0,state.end-Date.now());sync()});
+        hook(out,op=>{
+          if(op==='reset'){if(confirm('确定清除当前计时？'))sync(null)}
+          else if(state.remaining)sync({times:state.times,end:Date.now()+state.remaining})
+          else sync({...state,remaining:Math.max(0,state.end-Date.now())})
+        });
       }
       const heading=out.querySelector('h2');
       if(heading.textContent!==text)heading.textContent=text;
       const total=out.querySelector('.remaining'),summary=(state.remaining?'已暂停 · ':'')+'全程剩余 '+fmtTime(totalLeft);
       if(total.textContent!==summary)total.textContent=summary;
-    }draw();const timer=setInterval(draw,300);return ()=>clearInterval(timer);
+    }draw();const timer=setInterval(draw,300);
+    document.addEventListener('visibilitychange',draw);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',draw)};
   });
   // @include 26,27
   const inputPhoto='<label>本机图片<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>';
@@ -407,11 +422,16 @@
   // @include 28
   register(28,root=>{
     const [f,out]=form(root,'<label style="grid-column:1/-1">会议原文<textarea name="text" rows="6" required placeholder="张三负责提交预算，截止周五&#10;更新排期，负责人：小林，明天前"></textarea></label>','提取待确认条目',d=>{
-      const rows=d.text.split(/[\n。；;]+/).map(t=>t.trim()).filter(Boolean).map(t=>{
+      const parts=[];
+      for(const line of d.text.split(/[\n。；;]+/).map(t=>t.trim()).filter(Boolean)){
+        if(parts.length&&/^(负责人|指派给|截止到?|期限|最晚)\s*[:：]/.test(line)&&!parts.at(-1).includes(line.split(/[:：]/)[0].trim()))parts[parts.length-1]+='，'+line
+        else parts.push(line)
+      }
+      const rows=parts.map(t=>{
         let who='',due='';
         const owner=t.match(/(?:负责人|指派给|交给)\s*[:：]?\s*([\u4e00-\u9fa5a-zA-Z0-9_-]{1,12})(?=[，,\s]|$)/)||t.match(/@([\u4e00-\u9fa5a-zA-Z0-9_-]{1,12})/)||t.match(/^(?:[-*\d.、\s]*)(?:由)?([\u4e00-\u9fa5a-zA-Z_-]{1,8})\s*负责(?!人)/);
         if(owner){who=owner[1];t=t.replace(owner[0],'')}
-        const time=t.match(/(?:截止到?|期限|最晚|于)?\s*[:：]?\s*((?:\d{4}[-/.年])?\d{1,2}[-/.月]\d{1,2}日?|今天|明天|后天|本周末|月底|(?:下|本)?(?:周|星期)[一二三四五六日天])(?:上午|下午|晚上)?(?:\s*\d{1,2}[:点时]\d{0,2}分?)?前?/);
+        const time=t.match(/(?:截止到?|期限|最晚|于)?\s*[:：]?\s*((?:\d{4}[-/.年])?\d{1,2}[-/月]\d{1,2}日?|\d{4}\.\d{1,2}\.\d{1,2}|今天|明天|后天|本周末|月底|(?:下|本)?(?:周|星期)[一二三四五六日天])(?:上午|下午|晚上)?(?:\s*\d{1,2}[:点时]\d{0,2}分?)?前?/);
         if(time){due=time[0].replace(/^\s*(截止到?|期限|最晚|于)?\s*[:：]?\s*/,'');t=t.replace(time[0],'')}
         return {task:t.replace(/^[，,：:\s]+|[，,：:\s]+$/g,''),who,due};
       });
@@ -419,7 +439,7 @@
       const current=collect();
       if(current.length&&!confirm('将新条目追加到现有清单？取消可保留原清单和输入。'))return;
       draw([...current,...rows]);
-    },'每行或每句生成一条候选。可识别“张三负责”“负责人：张三”“@张三”、常见日期和周几。未识别的字段留空，逐条核对。');
+    },'每行或每句生成一条候选。单独一行的“负责人：”和“截止：”会接到上一条。自动提取可能有误，请逐条核对。');
     function collect(){
       return Array.from(out.querySelectorAll('section'),s=>({task:s.querySelector('[name=task]').value,who:s.querySelector('[name=who]').value,due:s.querySelector('[name=due]').value,done:s.querySelector('[type=checkbox]').checked}));
     }

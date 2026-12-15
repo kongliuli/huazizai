@@ -1,0 +1,45 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import subprocess,tempfile,sys
+import pymupdf
+with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
+ ids=[5,14,15,16,25,28]
+ b=p.chromium.launch(channel='msedge')
+ for f in ['tools/index.html','tools/化自在工具箱.html',*sys.argv[1:],None]:
+  t=b.new_page(offline=True,viewport={'width':375,'height':812})
+  errors=[];t.on('pageerror',lambda e:errors.append(str(e)))
+  t.set_default_timeout(4500)
+  def go(i):
+   path=Path(f) if f else Path(tmp)/f'{i}.html'
+   if not f:path.write_bytes(subprocess.check_output(['node','--input-type=module','-e',"import {bundle} from './shared/pack.mjs';process.stdout.write(bundle('tools',{},undefined,["+str(i)+"]))"]))
+   t.goto(path.resolve().as_uri()+'#'+str(i))
+   t.wait_for_function('i=>document.querySelector("#title").textContent===titles[i-1]',arg=i)
+  def fill(**fields):
+   for key,v in fields.items():t.locator('#tool [name='+key+']').first.fill(str(v))
+  def submit():t.locator('#tool form button:not([type=button])').first.click()
+  def result():return t.locator('#tool .result').last.inner_text()
+  go(5);t.click('#auto-blank');t.click('#recite')
+  assert not t.is_visible('#tool textarea') and not t.is_visible('.solution')
+  t.get_by_text('显示答案',exact=True).click();assert t.is_visible('.solution')
+  t.click('#recite');assert not t.is_visible('.solution')
+  go(14);fill(data='甲|红色\n乙|蓝色\n丙|白色',pick='2-3 3 1',batch=2)
+  t.check('[name=answers]');submit()
+  doc=pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf')
+  assert len(doc)==3 and '蓝色' not in doc[0].get_text() and '蓝色' in doc[2].get_text()
+  go(15);fill(job='青禾设计师',hide='青禾',s='青禾',t='研究',a='我们写了报告',r='反馈积极');submit()
+  assert '青禾' not in result() and '亲自' in result() and '验收反馈' in result(),result()
+  go(16);fill(text='第一\n第二段',sample='第一',time=2,pause=1);submit()
+  assert '第 2 段 · 3 字 · 约 3.0 秒' in result(),result()
+  go(25);t.evaluate("()=>{window.base=Date.now();Date.now=()=>window.base}")
+  fill(m0=1,m1=1,m2=1);submit()
+  t.evaluate("()=>{window.base+=65000;document.dispatchEvent(new Event('visibilitychange'))}")
+  assert '作答 · 0:55' in result(),result()
+  t.click('[data-op=toggle]');t.reload();t.wait_for_selector('[data-op=toggle]')
+  assert '已暂停' in result() and '0:55' in result()
+  t.evaluate("()=>{Storage.prototype.setItem=()=>{throw Error('quota')}}")
+  t.click('[data-op=toggle]');assert '已暂停' in result()
+  go(28);fill(text='更新到版本 2.5\n负责人：小林\n截止：下周五');submit()
+  assert t.input_value('[name=task]')=='更新到版本 2.5' and t.input_value('[name=who]')=='小林' and t.input_value('[name=due]')=='下周五'
+  assert not errors,errors
+  print(f or 'six single tools','pass',flush=True);t.close()
+ b.close()

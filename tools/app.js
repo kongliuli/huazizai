@@ -417,6 +417,10 @@ function boot(){
   $id('related').hidden=!next.length;
   $id('related').innerHTML='<h2>相关工具</h2>'+next.map(i=>'<a href="#'+i+'">'+icon(i)+titles[i-1]+'</a>').join('');
   if(!single)save('recent',[active,...idsFor('recent').filter(i=>i!==active)].slice(0,10));
+  if([4,5,6,26,27,28,30].includes(active)){
+   root.classList.add('special-tool','view-'+active)
+   $id('detail').classList.add('wide-detail')
+  }
   tools.open(active,root);
   if([1,2,3,19,20,29].includes(active)){
    $id('detail').classList.add('wide-detail')

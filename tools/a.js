@@ -310,7 +310,7 @@
       })
       if(!transfers.length) transfers.push('已结清')
       const summary='支出 '+cash(paid)+' · 退款 '+cash(refunds)+' · 净支出 '+cash(paid-refunds)
-      out.innerHTML='<p>'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
+      out.innerHTML='<p class="bill-total">'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p class="transfer">'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
       out.querySelector('button').onclick=()=>poster('旅行分账',[summary,...transfers,...balances],{kind:'split',summary:'净支出　'+cash(paid-refunds),sections:[
         {rows:['共 '+names.length+' 人 · 支出 '+cash(paid)+' · 退款 '+cash(refunds)]},
         {title:'建议转账',numbered:true,rows:transfers},
@@ -402,6 +402,7 @@
     recite.onclick=()=>{
       if(!editor.hidden&&!selected.size){root.querySelector('[role=alert]').textContent='先选择要背的字词。';return}
       editor.hidden=!editor.hidden
+      root.classList.toggle('testing',editor.hidden)
       recite.textContent=editor.hidden?'返回编辑':'进入自测'
       answer.setAttribute('data-hidden','')
       show.textContent='显示答案'
@@ -531,7 +532,7 @@
         roundsForImage.push({title:'第 '+(r+1)+' 轮　'+slot,rows:[games.join('\n')]})
         return '第 '+(r+1)+' 轮　'+slot+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+player(a)+'、'+player(b)+' vs '+player(c)+'、'+player(d)).join('　')+(rests.length?'　轮空：'+rests.map(player).join('、'):'')
       })
-      out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
+      out.innerHTML=`<h3>对阵表</h3>${rows.map((t,i)=>'<p class="court-row"><b>'+esc(roundsForImage[i].title)+'</b><span>'+esc(t.slice(roundsForImage[i].title.length).trim())+'</span></p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
         <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>全部退赛号码（逗号分隔，保留此前退赛者）<input name="excluded" value="${esc(except)}"></label>
         <div class="actions"><button>重排未来轮次</button><button class="secondary">保存排场图</button></div></div>`
       const [change,download]=out.querySelectorAll('button')

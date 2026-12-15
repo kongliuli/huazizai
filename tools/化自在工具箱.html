@@ -263,6 +263,70 @@ nav button[aria-pressed=true]:hover{background:#194e44}
   .sample-bar>label{font-size:14px;gap:8px}
  }
 }
+@media screen{
+ #tool.special-tool{background:transparent;box-shadow:none;padding:0;overflow:visible}
+ .special-tool>form,.special-tool>section,.special-tool>div.no-print,.special-tool>.result:not(:empty),.special-tool>.ledger:not(:empty),.special-tool>.solution{background:#fff;border:1px solid #d8e5df;border-radius:18px;padding:clamp(15px,2vw,24px);margin:0 0 14px;scroll-margin:12px}
+ .special-tool>.result:not(:empty){background:#eef6ef;font-variant-numeric:tabular-nums}
+ .special-tool h3{margin:6px 0 12px}
+ .special-tool label{font-size:14px;color:#355247}
+ .special-tool input[type=checkbox]{accent-color:#1c6752}
+ .special-tool .actions{gap:7px;flex-wrap:wrap}
+ .special-tool button{max-width:100%;font-size:14px;padding:10px 13px}
+ .special-tool form .actions button:not(.secondary){flex:auto}
+ .special-tool>[role=alert]:empty{display:none}
+ .view-4 #ledger-mode{padding:12px;background:#f9efdc;border-radius:10px;color:#714817;font-size:14px}
+ .view-4 .ledger p{border-bottom:1px solid #e3e8e2;padding:10px 0}
+ .view-4 .ledger button{margin:4px 0}
+ .view-4 [data-row]{color:#913c2c;background:#fff1ea}
+ .view-4 form .actions label{border-radius:12px;background:#e7f1eb;padding:4px 12px}
+ .view-4 .bill-total{font-weight:600;color:#195040}
+ .view-4 .transfer,.court-row{padding:12px 14px;background:#fff;border-radius:12px}
+ .view-4 .result button{margin:4px}
+ .special-tool.view-5>.result:not(:empty),.view-5 .solution{background:repeating-linear-gradient(to bottom,#fffdf7 0 39px,#e7e4d9 39px 40px);font:20px/40px "Microsoft YaHei",sans-serif;padding:0 18px 40px}
+ .view-5 .solution h3,.view-5 .result h3{line-height:40px;margin:0;color:#795337;font-size:16px}
+ .view-5 mark{background:#f9dd9b}
+ .view-5 #recite{margin:0 8px 14px 0}
+ .view-5.testing>.result{min-height:240px}
+ .view-5 .tokens{padding:12px;background:#faf8ef;border-radius:12px;margin:10px 0}
+ .view-5 .tokens button{min-width:32px;font-size:17px;border-radius:6px}
+ .court-row b,.court-row span{display:block}
+ .court-row b{color:#146551;font-size:15px;border-bottom:1px solid #e3e9e5;margin-bottom:6px}
+ .view-6 .result .grid span:first-child{grid-column:1/-1;font-weight:600}
+ .view-26 input[type=file],.view-27 input[type=file]{background:#f3f8f6;border:1px dashed #83a69a;padding:15px}
+ .special-tool input::file-selector-button{background:#195849;color:white;padding:9px 12px;border:0;border-radius:9px;margin-right:10px}
+ .view-26 .result img{box-shadow:0 4px 22px #16392c20}
+ .view-26 .result h3{text-align:center;font-size:23px}
+ .view-26 .result button{display:block;width:100%}
+ .view-27 [data-pages]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+ .view-27 [data-pages] section{min-width:0;background:white;border:1px solid #d8e5df;border-radius:16px;padding:16px;margin:0}
+ .view-27 [data-pages] canvas{display:block;margin:0 auto;max-height:240px!important;object-fit:contain;background:#f1f2ef}
+ .view-27 [data-op=drop],.view-28 [data-op^="remove:"]{color:#913c2c;background:#fff1ea}
+ .view-28 textarea{min-height:260px}
+ .view-28 .result section{padding:15px;background:white;border-radius:14px;margin:14px 0}
+ .view-28 .result section:has(input:checked){box-shadow:inset 4px 0 #347461}
+ .view-28 .result section>label:has(input:checked){font-weight:bold}
+ .view-28 .check-progress{font-weight:600;padding-bottom:12px;background:linear-gradient(to right,#206754 var(--checked),#d0e2d7 var(--checked)) left bottom/100% 5px no-repeat}
+ .view-30 .result>p:first-of-type{font-size:20px;font-weight:bold;color:#195365}
+ .view-30 progress{width:100%;accent-color:#21809a}
+ .view-30 ul{list-style:none;padding:0}
+ .view-30 li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:14px;padding:7px 0}
+ .view-30 li b{font-weight:500}
+ .view-30 li progress{height:14px}
+ @media(min-width:960px){
+  #tool.special-tool:not(.view-27):not(.testing){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:18px;align-items:start}
+  .special-tool:not(.testing)>.result{grid-column:2;grid-row:1}
+  .special-tool>.ledger,.special-tool>[role=alert],.view-5>.solution{grid-column:1/-1}
+  .view-5:not(.testing)>div.no-print{grid-row:1/3}
+  .view-5:not(.testing)>#recite{grid-column:2;grid-row:2}
+  .special-tool>.result:empty:before{content:none}
+ }
+}
+@media screen and (min-width:960px){
+ .view-5:not(.testing){grid-template-rows:auto 1fr}
+ .view-26:not(:has(.result:not(:empty))):after{content:'照片预览　/　JPEG\A\A 01　选择设备上的照片\A 02　设置目标尺寸与大小上限\A 03　调整取景，生成后核对成品';white-space:pre-line;border:1px dashed #9ab8ad;border-radius:18px;background:#eff6ef;color:#35574e;padding:38px;line-height:2.2;grid-column:2;grid-row:1}
+ .view-26 .photo-frame:not([hidden]){grid-template-columns:1fr}
+}
+@media screen and (max-width:640px){.view-28 textarea{min-height:150px}}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
@@ -950,6 +1014,10 @@ function boot(){
   $id('related').hidden=!next.length;
   $id('related').innerHTML='<h2>相关工具</h2>'+next.map(i=>'<a href="#'+i+'">'+icon(i)+titles[i-1]+'</a>').join('');
   if(!single)save('recent',[active,...idsFor('recent').filter(i=>i!==active)].slice(0,10));
+  if([4,5,6,26,27,28,30].includes(active)){
+   root.classList.add('special-tool','view-'+active)
+   $id('detail').classList.add('wide-detail')
+  }
   tools.open(active,root);
   if([1,2,3,19,20,29].includes(active)){
    $id('detail').classList.add('wide-detail')
@@ -1289,7 +1357,7 @@ $id('clearData').onclick=()=>{
       })
       if(!transfers.length) transfers.push('已结清')
       const summary='支出 '+cash(paid)+' · 退款 '+cash(refunds)+' · 净支出 '+cash(paid-refunds)
-      out.innerHTML='<p>'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
+      out.innerHTML='<p class="bill-total">'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p class="transfer">'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
       out.querySelector('button').onclick=()=>poster('旅行分账',[summary,...transfers,...balances],{kind:'split',summary:'净支出　'+cash(paid-refunds),sections:[
         {rows:['共 '+names.length+' 人 · 支出 '+cash(paid)+' · 退款 '+cash(refunds)]},
         {title:'建议转账',numbered:true,rows:transfers},
@@ -1380,6 +1448,7 @@ $id('clearData').onclick=()=>{
     recite.onclick=()=>{
       if(!editor.hidden&&!selected.size){root.querySelector('[role=alert]').textContent='先选择要背的字词。';return}
       editor.hidden=!editor.hidden
+      root.classList.toggle('testing',editor.hidden)
       recite.textContent=editor.hidden?'返回编辑':'进入自测'
       answer.setAttribute('data-hidden','')
       show.textContent='显示答案'
@@ -1508,7 +1577,7 @@ $id('clearData').onclick=()=>{
         roundsForImage.push({title:'第 '+(r+1)+' 轮　'+slot,rows:[games.join('\n')]})
         return '第 '+(r+1)+' 轮　'+slot+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+player(a)+'、'+player(b)+' vs '+player(c)+'、'+player(d)).join('　')+(rests.length?'　轮空：'+rests.map(player).join('、'):'')
       })
-      out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
+      out.innerHTML=`<h3>对阵表</h3>${rows.map((t,i)=>'<p class="court-row"><b>'+esc(roundsForImage[i].title)+'</b><span>'+esc(t.slice(roundsForImage[i].title.length).trim())+'</span></p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
         <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>全部退赛号码（逗号分隔，保留此前退赛者）<input name="excluded" value="${esc(except)}"></label>
         <div class="actions"><button>重排未来轮次</button><button class="secondary">保存排场图</button></div></div>`
       const [change,download]=out.querySelectorAll('button')
@@ -2939,7 +3008,21 @@ $id('clearData').onclick=()=>{
     function draw(rows){
       out.innerHTML=rows.map((r,i)=>`<section><h3>行动 ${i+1}</h3>${field('task','任务',r.task)}<div class="grid">${field('who','负责人',r.who)}${field('due','期限',r.due)}</div><label><input style="width:auto" type="checkbox" ${r.done?'checked':''}> 已核对</label>${btn('remove:'+i,'移除条目')}</section>`).join('')+'<div class="actions">'+btn('add','手动添加')+btn('save','保存核对结果')+btn('export','导出已核对项')+'</div><p role="status"></p>';
       out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('print','打印已核对项 / PDF'));
-      out.querySelectorAll('section').forEach(s=>s.oninput=e=>{if(e.target.type!=='checkbox')s.querySelector('[type=checkbox]').checked=false});
+      const progress=document.createElement('div')
+      progress.className='check-progress no-print'
+      out.prepend(progress)
+      function refresh(){
+        const count=checked().length
+        progress.textContent=rows.length?'已核对 '+count+' / '+rows.length+' 项':'粘贴纪要提取任务，或手动添加第一条。'
+        progress.style.setProperty('--checked',(rows.length?100*count/rows.length:0)+'%')
+        out.querySelector('[role=status]').textContent=''
+      }
+      out.querySelectorAll('section').forEach(s=>s.oninput=e=>{
+        const box=s.querySelector('[type=checkbox]')
+        if(e.target!==box||!s.querySelector('[name=task]').value.trim())box.checked=false
+        refresh()
+      })
+      refresh()
       hook(out,(op,i)=>{
         const current=collect();
         if(op==='remove'){if(confirm('移除这一条行动？')){current.splice(+i,1);draw(current)}return}
@@ -3041,7 +3124,7 @@ $id('clearData').onclick=()=>{
       out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>
         <section><h3>截至所选日期的 7 天</h3>
         <p>记录 ${days.filter(d=>d.logged).length} 天 · 达成个人计划 ${days.filter(d=>d.met).length} 天</p>
-        <ul>${days.map(d=>`<li>${esc(d.key)} · ${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</li>`).join('')}</ul></section>`;
+        <ul>${days.map(d=>`<li><span>${esc(d.key)}</span><progress aria-label="${esc(d.key)}" max="${d.target||1}" value="${Math.min(d.volume,d.target||1)}"></progress><b>${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</b></li>`).join('')}</ul></section>`;
       out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('weekly','下载七日记录'));
       hook(out,op=>{
         if(op==='weekly'){

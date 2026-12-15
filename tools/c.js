@@ -657,7 +657,21 @@
     function draw(rows){
       out.innerHTML=rows.map((r,i)=>`<section><h3>行动 ${i+1}</h3>${field('task','任务',r.task)}<div class="grid">${field('who','负责人',r.who)}${field('due','期限',r.due)}</div><label><input style="width:auto" type="checkbox" ${r.done?'checked':''}> 已核对</label>${btn('remove:'+i,'移除条目')}</section>`).join('')+'<div class="actions">'+btn('add','手动添加')+btn('save','保存核对结果')+btn('export','导出已核对项')+'</div><p role="status"></p>';
       out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('print','打印已核对项 / PDF'));
-      out.querySelectorAll('section').forEach(s=>s.oninput=e=>{if(e.target.type!=='checkbox')s.querySelector('[type=checkbox]').checked=false});
+      const progress=document.createElement('div')
+      progress.className='check-progress no-print'
+      out.prepend(progress)
+      function refresh(){
+        const count=checked().length
+        progress.textContent=rows.length?'已核对 '+count+' / '+rows.length+' 项':'粘贴纪要提取任务，或手动添加第一条。'
+        progress.style.setProperty('--checked',(rows.length?100*count/rows.length:0)+'%')
+        out.querySelector('[role=status]').textContent=''
+      }
+      out.querySelectorAll('section').forEach(s=>s.oninput=e=>{
+        const box=s.querySelector('[type=checkbox]')
+        if(e.target!==box||!s.querySelector('[name=task]').value.trim())box.checked=false
+        refresh()
+      })
+      refresh()
       hook(out,(op,i)=>{
         const current=collect();
         if(op==='remove'){if(confirm('移除这一条行动？')){current.splice(+i,1);draw(current)}return}
@@ -761,7 +775,7 @@
       out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>
         <section><h3>截至所选日期的 7 天</h3>
         <p>记录 ${days.filter(d=>d.logged).length} 天 · 达成个人计划 ${days.filter(d=>d.met).length} 天</p>
-        <ul>${days.map(d=>`<li>${esc(d.key)} · ${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</li>`).join('')}</ul></section>`;
+        <ul>${days.map(d=>`<li><span>${esc(d.key)}</span><progress aria-label="${esc(d.key)}" max="${d.target||1}" value="${Math.min(d.volume,d.target||1)}"></progress><b>${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</b></li>`).join('')}</ul></section>`;
       out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('weekly','下载七日记录'));
       hook(out,op=>{
         if(op==='weekly'){

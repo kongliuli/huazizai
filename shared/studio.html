@@ -21,7 +21,7 @@ input[type=color]{width:60px;padding:3px;height:42px}input[type=checkbox]{accent
 .grid label:has(:checked){background:#e4f2e9}
 .row{justify-content:space-between;margin:10px 0}
 #choices{max-height:330px;overflow:auto;margin-top:12px}
-#download{background:#174e3c;color:white;border:0;padding:13px 18px;flex:1}
+#export-kit{width:100%;margin:0 0 10px}#export-kit{background:#174e3c;color:white;border:0;padding:13px 18px;flex:1}
 iframe{width:100%;height:clamp(250px,42vh,450px);border:0;background:#f6f5ef;border-radius:10px;pointer-events:auto}
 #status{color:#985020;overflow-wrap:anywhere}p{margin:9px 0}details{margin-top:16px}summary{cursor:pointer}
 @media(max-width:850px){main{grid-template-columns:1fr;gap:16px}aside{position:static}}
@@ -45,9 +45,12 @@ iframe{width:100%;height:clamp(250px,42vh,450px);border:0;background:#f6f5ef;bor
 <div id="policies"></div></section></div>
 <aside><h2>交付首页预览</h2><small>可滚动查看，打开产品请先下载交付包。</small>
 <iframe title="交付首页静态预览" sandbox></iframe>
-<p id="summary"></p><div class="line"><button id="config">保存配置</button><button id="download">下载交付包 ↓</button></div>
+<p id="summary"></p>
+<button id="export-kit">配套下载 · 交付包与核验页 ↓</button>
+<small>先解压外层 ZIP。两个文件的编号相同，核验页请通过可信渠道单独发送。</small>
+<p></p><div class="line"><button id="config">保存配置</button><button id="download">下载交付包 ↓</button></div>
 <p><button id="receipt">下载供应商核验页</button></p>
-<small>保持交付配置不变，另存核验页。请通过可信渠道单独交给接收方，放在解压目录之外。</small>
+<small>单独下载时请保持配置不变。核验页请放在交付目录外。</small>
 <p id="status"  role="status"></p>
 <small>解压后打开 index.html。交付包只含所选应用与文件清单。配置中心包含全部源码，请留在内部。</small>
 <details><summary>核对已解压的文件</summary><p>选择交付目录里的全部文件，按当前配置逐一核对。</p><input type="file" multiple id="verify" aria-label="核对文件"></details>

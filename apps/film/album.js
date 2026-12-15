@@ -42,6 +42,12 @@
     };
     text.append(b);
    }
+   const save=document.createElement('a');
+   save.className='save-page';save.href=p.url;
+   save.download='我的纪念册-第'+String(i+1).padStart(2,'0')+'页.jpg';
+   save.textContent='保存本页 JPG';
+   save.setAttribute('aria-label','保存第 '+(i+1)+' 页 JPG');
+   text.append(save);
    li.append(img,text);$('leaves').append(li);
   });
  }

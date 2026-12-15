@@ -342,7 +342,7 @@
       }
       return map
     }
-    const a=parse(v.a),b=parse(v.b),out=[]
+    const a=parse(v.a),b=parse(v.b),out=[],comparable=[],excluded=[]
     function subtotal(n,p){
       const units=Math.round(n*1000)
       if(Math.abs(n*1000-units)>1e-6)throw Error('面积和数量最多填写三位小数。')
@@ -356,16 +356,25 @@
     let totalA=0,totalB=0,count=0
     for(const name of new Set([...a.keys(),...b.keys()])){
       const x=a.get(name),y=b.get(name)
-      if(!x||!y){out.push(name+' · '+(!x?'甲':'乙')+'方缺项');continue}
-      if(x.u!==y.u){out.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');continue}
+      if(!x||!y){excluded.push(name+' · '+(!x?'甲':'乙')+'方缺项');out.push(excluded.at(-1));continue}
+      if(x.u!==y.u){excluded.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');out.push(excluded.at(-1));continue}
       const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=subtotal(n,x.p),pb=subtotal(n,y.p)
       totalA+=pa;totalB+=pb;count++
+      comparable.push({left:name+' · '+n+x.u+'\n甲 '+money(pa)+' / 乙 '+money(pb),right:pa===pb?'相同':'乙'+(pb>pa?'贵 ':'省 ')+money(Math.abs(pb-pa))})
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
     if(![quoteA,quoteB,totalA,totalB].every(Number.isSafeInteger))throw Error('合计金额太大，请分批核对。')
-    return ['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
+    const lines=['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
       ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
       '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
+    return {lines,artwork:()=>({title:'装修报价核对单',kind:'renovation',
+      summary:!count?lines[1]:'可比项 · '+(totalA===totalB?'两份报价相同':'乙比甲'+(totalB>totalA?'多 ':'少 ')+money(Math.abs(totalB-totalA))),
+      sections:[
+        {title:'同口径金额 · '+count+' 项',rows:count?[totalA,totalB].map((n,i)=>({left:['甲方','乙方'][i],right:money(n),bar:n/Math.max(totalA,totalB,1)})):[]},
+        {title:'待核对 · 未计入差额',rows:excluded,checks:true},
+        {title:'可比明细 · 面积按填写值，其他按甲方数量',rows:comparable},
+        {title:'原始报价 · 各自数量',rows:[lines[0]]}
+      ]})}
   })
   // @include 10
   tool(10,'凑单支出比较','按单次满减计算，不参加商品只计入实付。凑单金额留空时自动取刚好达标的金额。',[
@@ -415,9 +424,15 @@
           '加购 '+money(best.sum)+' · 实付 '+money(total)+' · '+(total<a?'少付 '+money(a-total):total===a?'支出相同':'多付 '+money(total-a)+'，只考虑支出建议不凑单'))
       }else suggestions.push('备选全部加入仍差 '+money(gap-choices.reduce((x,y)=>x+y,0))+' 达标')
     }
-    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
+    const lines=[gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
       ...suggestions,...(extra<gap?['本次加购未达标，还差 '+money(gap-extra)]:[]),
       ...(gap?['刚好达标时实付 '+money(pay(t)),gap<=off?'想不多花，加购金额应在 '+money(gap)+' 至 '+money(off)+' 之间':'达到门槛至少多花 '+money(gap-off)]:[])]
+    return {lines,artwork:()=>({title:'满减凑单对比',kind:'basket',summary:lines[2],sections:[
+      {title:'本次实付 · 单次满 '+money(t)+' 减 '+money(off),rows:[a,b].map((value,i)=>({
+        left:i?'加购 '+money(extra):'直接购买',right:money(value),bar:value/Math.max(a,b,1)}))},
+      {title:'商品与门槛',rows:['参与 '+money(goods)+' · 不参与 '+money(other),lines[0],...lines.slice(3+suggestions.length)]},
+      {title:'备选组合 · 另一个加购方案',rows:suggestions}
+    ]})}
   })
   // @include 11
   tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
@@ -511,9 +526,16 @@
       return ['早','午','晚'][i]+'餐 · '+dish+'\n'+needs.map(amount).join('、')
     })
     const unused=[...stock].filter(k=>!used.has(k))
-    return [n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
+    const lines=[n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
       '缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量'),
       ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
+    return {lines,artwork:()=>({title:'一日三餐备料单',kind:'meal',summary:n+' 人份 · '+(missing.size?'需补 '+missing.size+' 种食材':'请核实食材余量'),
+      sections:[
+        ...out.map(row=>{const [title,ingredients]=row.split('\n');return {title,rows:[ingredients||'请另选菜品']}}),
+        {title:'采购清单',checks:true,rows:[...missing].map(amount)},
+        {title:'从现有食材取用',checks:true,rows:[...used].map(amount)},
+        {title:'本次未用',rows:unused.length?[unused.join('、')]:[]}
+      ]})}
   })
   // @include 14
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
@@ -589,7 +611,16 @@
       const budget=Math.floor((target-pause)*sample/sec+1e-8)
       lines.push('按当前语速，目标 '+target+' 秒内约可讲 '+budget+' 字',budget<total?'建议精简约 '+(total-budget)+' 字':'预计可再容纳 '+(budget-total)+' 字')
     }
-    return lines
+    const raw=segments.reduce((a,b)=>a+b,0)
+    const longest=segments.reduce((a,b)=>Math.max(a,b),1)
+    return {lines,artwork:()=>({title:'口播时间表',kind:'voice',summary:lines[1],sections:[
+      {title:'语速情境 · 含额外停顿 '+pause+' 秒',rows:[.9,1,1.1].map((rate,i)=>({
+        left:['放慢 10%','当前语速','加快 10%'][i],
+        right:'约 '+Math.round(speech/rate+pause)+' 秒',bar:(speech/rate+pause)/(speech/.9+pause)}))},
+      {title:'试读基准',rows:[lines[0],...(v.target?lines.slice(-2):[])]},
+      {title:'分段 · 按原文字数比例，不含额外停顿',rows:segments.length>1?segments.map((n,i)=>({
+        left:'第 '+(i+1)+' 段 · '+n+' 字',right:'约 '+(speech*n/raw).toFixed(1)+' 秒',bar:n/longest})):[]}
+    ]})}
   },{private:true,setup(form,at,invalidate){
     const button=document.createElement('button')
     button.className='secondary';button.type='button';button.textContent='开始试读'

@@ -411,6 +411,13 @@ function poster(title,lines,options={}){
   pay:['#21394b','#2d635e','#e1f1ef','工时核对','TIMESHEET'],
   luggage:['#19384c','#146859','#e7f1ef','行李限重','PACKING'],
   water:['#164756','#126d86','#e1f4fa','饮水记录','WEEKLY'],
+  renovation:['#243e50','#875822','#e9eff1','装修核对','QUOTES'],
+  basket:['#763e27','#994726','#f9ebd5','购物比较','BASKET'],
+  meal:['#334931','#886121','#eef1db','清菜计划','MENU'],
+  campaign:['#58352e','#964d34','#faede2','促销测算','CAMPAIGN'],
+  freight:['#173f4b','#29666b','#dff2ef','运费估算','SHIPPING'],
+  loan:['#1d334b','#315c85','#e3edf5','情境比较','REPAYMENT'],
+  voice:['#352b52','#625392','#eeeafa','口播校准','TIMING'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -1600,7 +1607,7 @@ $id('clearData').onclick=()=>{
       }
       return map
     }
-    const a=parse(v.a),b=parse(v.b),out=[]
+    const a=parse(v.a),b=parse(v.b),out=[],comparable=[],excluded=[]
     function subtotal(n,p){
       const units=Math.round(n*1000)
       if(Math.abs(n*1000-units)>1e-6)throw Error('面积和数量最多填写三位小数。')
@@ -1614,16 +1621,25 @@ $id('clearData').onclick=()=>{
     let totalA=0,totalB=0,count=0
     for(const name of new Set([...a.keys(),...b.keys()])){
       const x=a.get(name),y=b.get(name)
-      if(!x||!y){out.push(name+' · '+(!x?'甲':'乙')+'方缺项');continue}
-      if(x.u!==y.u){out.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');continue}
+      if(!x||!y){excluded.push(name+' · '+(!x?'甲':'乙')+'方缺项');out.push(excluded.at(-1));continue}
+      if(x.u!==y.u){excluded.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');out.push(excluded.at(-1));continue}
       const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=subtotal(n,x.p),pb=subtotal(n,y.p)
       totalA+=pa;totalB+=pb;count++
+      comparable.push({left:name+' · '+n+x.u+'\n甲 '+money(pa)+' / 乙 '+money(pb),right:pa===pb?'相同':'乙'+(pb>pa?'贵 ':'省 ')+money(Math.abs(pb-pa))})
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
     if(![quoteA,quoteB,totalA,totalB].every(Number.isSafeInteger))throw Error('合计金额太大，请分批核对。')
-    return ['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
+    const lines=['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
       ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
       '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
+    return {lines,artwork:()=>({title:'装修报价核对单',kind:'renovation',
+      summary:!count?lines[1]:'可比项 · '+(totalA===totalB?'两份报价相同':'乙比甲'+(totalB>totalA?'多 ':'少 ')+money(Math.abs(totalB-totalA))),
+      sections:[
+        {title:'同口径金额 · '+count+' 项',rows:count?[totalA,totalB].map((n,i)=>({left:['甲方','乙方'][i],right:money(n),bar:n/Math.max(totalA,totalB,1)})):[]},
+        {title:'待核对 · 未计入差额',rows:excluded,checks:true},
+        {title:'可比明细 · 面积按填写值，其他按甲方数量',rows:comparable},
+        {title:'原始报价 · 各自数量',rows:[lines[0]]}
+      ]})}
   })
   tool(10,'凑单支出比较','按单次满减计算，不参加商品只计入实付。凑单金额留空时自动取刚好达标的金额。',[
     ['goods','参与商品价格（空格分开）','68 19.9'],['other','不参与商品总额','10'],['threshold','满多少元','100'],['off','减多少元','20'],['extra','拟凑单金额（可选）','','text',true],
@@ -1672,9 +1688,15 @@ $id('clearData').onclick=()=>{
           '加购 '+money(best.sum)+' · 实付 '+money(total)+' · '+(total<a?'少付 '+money(a-total):total===a?'支出相同':'多付 '+money(total-a)+'，只考虑支出建议不凑单'))
       }else suggestions.push('备选全部加入仍差 '+money(gap-choices.reduce((x,y)=>x+y,0))+' 达标')
     }
-    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
+    const lines=[gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
       ...suggestions,...(extra<gap?['本次加购未达标，还差 '+money(gap-extra)]:[]),
       ...(gap?['刚好达标时实付 '+money(pay(t)),gap<=off?'想不多花，加购金额应在 '+money(gap)+' 至 '+money(off)+' 之间':'达到门槛至少多花 '+money(gap-off)]:[])]
+    return {lines,artwork:()=>({title:'满减凑单对比',kind:'basket',summary:lines[2],sections:[
+      {title:'本次实付 · 单次满 '+money(t)+' 减 '+money(off),rows:[a,b].map((value,i)=>({
+        left:i?'加购 '+money(extra):'直接购买',right:money(value),bar:value/Math.max(a,b,1)}))},
+      {title:'商品与门槛',rows:['参与 '+money(goods)+' · 不参与 '+money(other),lines[0],...lines.slice(3+suggestions.length)]},
+      {title:'备选组合 · 另一个加购方案',rows:suggestions}
+    ]})}
   })
   tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
     ['copies','打印份数（1 至 24）','1'],['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
@@ -1765,9 +1787,16 @@ $id('clearData').onclick=()=>{
       return ['早','午','晚'][i]+'餐 · '+dish+'\n'+needs.map(amount).join('、')
     })
     const unused=[...stock].filter(k=>!used.has(k))
-    return [n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
+    const lines=[n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
       '缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量'),
       ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
+    return {lines,artwork:()=>({title:'一日三餐备料单',kind:'meal',summary:n+' 人份 · '+(missing.size?'需补 '+missing.size+' 种食材':'请核实食材余量'),
+      sections:[
+        ...out.map(row=>{const [title,ingredients]=row.split('\n');return {title,rows:[ingredients||'请另选菜品']}}),
+        {title:'采购清单',checks:true,rows:[...missing].map(amount)},
+        {title:'从现有食材取用',checks:true,rows:[...used].map(amount)},
+        {title:'本次未用',rows:unused.length?[unused.join('、')]:[]}
+      ]})}
   })
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
     ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（例如 1 3-6 9）','','text',true],
@@ -1839,7 +1868,16 @@ $id('clearData').onclick=()=>{
       const budget=Math.floor((target-pause)*sample/sec+1e-8)
       lines.push('按当前语速，目标 '+target+' 秒内约可讲 '+budget+' 字',budget<total?'建议精简约 '+(total-budget)+' 字':'预计可再容纳 '+(budget-total)+' 字')
     }
-    return lines
+    const raw=segments.reduce((a,b)=>a+b,0)
+    const longest=segments.reduce((a,b)=>Math.max(a,b),1)
+    return {lines,artwork:()=>({title:'口播时间表',kind:'voice',summary:lines[1],sections:[
+      {title:'语速情境 · 含额外停顿 '+pause+' 秒',rows:[.9,1,1.1].map((rate,i)=>({
+        left:['放慢 10%','当前语速','加快 10%'][i],
+        right:'约 '+Math.round(speech/rate+pause)+' 秒',bar:(speech/rate+pause)/(speech/.9+pause)}))},
+      {title:'试读基准',rows:[lines[0],...(v.target?lines.slice(-2):[])]},
+      {title:'分段 · 按原文字数比例，不含额外停顿',rows:segments.length>1?segments.map((n,i)=>({
+        left:'第 '+(i+1)+' 段 · '+n+' 字',right:'约 '+(speech*n/raw).toFixed(1)+' 秒',bar:n/longest})):[]}
+    ]})}
   },{private:true,setup(form,at,invalidate){
     const button=document.createElement('button')
     button.className='secondary';button.type='button';button.textContent='开始试读'
@@ -1973,6 +2011,12 @@ $id('clearData').onclick=()=>{
     f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)); for(const el of f.elements){if(el.type==='number')d[el.name]=el.valueAsNumber; if(el.type==='text'){d[el.name]=el.value.trim();if(el.required&&!d[el.name]){el.focus();return}}}action(d,out,f)};
     return [f,out];
   }
+  function exportEstimate(out,title,kind,summary,sections){
+    const button=document.createElement('button')
+    button.className='secondary no-print';button.type='button';button.textContent='下载比较图'
+    button.onclick=()=>poster(title,[],{kind,summary,sections})
+    out.append(button)
+  }
   const ceilDiv=(a,b)=>a<=0n?0n:(a+b-1n)/b
   function money(value,den=1n){
     const v=BigInt(value),abs=v<0n?-v:v
@@ -2014,6 +2058,19 @@ $id('clearData').onclick=()=>{
         <p>计入推广费的保本售价 ${money(campaignFloor)}</p>
         <p>计入推广费后，每单仍赚 ${money(target)} 的最低售价 ${money(campaignTarget)} · ${gap(campaignTarget)}</p>
         <p>${pace}</p></section>`
+      exportEstimate(out,'电商促销底价','campaign','整场预计'+(profit<0n?'亏损 ':'结余 ')+money(profit<0n?-profit:profit,10000n),[
+        {title:'每单定价 · 含推广费',rows:[
+          {left:'计划促销价',right:money(price)},
+          {left:'保本售价',right:money(campaignFloor)},
+          {left:'每单目标利润 '+money(target),right:'最低 '+money(campaignTarget)},
+          gap(campaignTarget)]},
+        {title:'整场 · '+n+' 单',rows:[{left:'销售额',right:money(BigInt(price)*n)},{left:'推广费',right:money(budget)},pace]},
+        {title:'单笔成本 · 未计推广费',rows:[
+          '进货 '+money(cost)+' · 包装 '+money(pack)+' · 运费 '+money(ship),
+          '退款损失 '+money(refund)+' · 补贴 '+money(subsidy),
+          '按'+(fixed?'固定基数 '+money(amount):'实际售价')+' × '+d.fee+'% 计佣，计划价佣金 '+money(commission,10000n),
+          '不含其他税费和平台特殊规则。']}
+      ])
     },'单笔目标不含推广费。佣金按比例保留精度，汇总后显示至分，最低售价向上取到分。未计其他税费或平台特殊规则。');
     const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};
     f.elements.base.onchange=change;change();prepareEstimate(f);
@@ -2040,6 +2097,18 @@ $id('clearData').onclick=()=>{
         <p>每件 ${money(freight)} = 首重 ${money(first)} + ${extra} 个续重单位 × ${money(next)}</p></section>
         <p>体积重 ${kg(volume)} 千克 · 实重 ${d.kg} 千克 · ${volume>actual?'按体积重':actual>volume?'按实重':'两者相同'}</p>
         <p>${step?'向上进位至 '+d.step+' 千克':'不进位'}。按本档费用，单件重量上限 ${kg(allowed*div)} 千克，距上限 ${kg(spare)} 千克。</p>`;
+      exportEstimate(out,'寄件运费估算','freight',count+' 件合计 '+money(freight*count),[
+        {title:'单件计费重 '+kg(billed)+' kg',rows:[
+          d.x+' × '+d.y+' × '+d.z+' 厘米 · 系数 '+d.divisor,
+          {left:'实际重量',right:d.kg+' kg',bar:Number(actual)/Number(weight||1n)},
+          {left:'体积重量',right:kg(volume)+' kg',bar:Number(volume)/Number(weight||1n)},
+          step?'取较大值，向上取至 '+d.step+' kg':'取较大值，不进位']},
+        {title:'单件费用 '+money(freight),rows:[
+          {left:'首重 '+d.firstKg+' kg',right:money(first)},
+          {left:'续重 '+extra+' × '+money(next)+' / '+d.nextKg+' kg',right:money(extra*next)},
+          '本档重量上限 '+kg(allowed*div)+' kg · 余量 '+kg(spare)+' kg',
+          '逐件计费，续重不足一单位按一个计，未含附加费。']}
+      ])
     },'每件单独计费，续重不足一单位按一个计。不含附加费。尺寸、重量和系数支持六位小数，显示截到六位，费用按原始精度计算。');
     prepareEstimate(f);
   });
@@ -2526,6 +2595,7 @@ $id('clearData').onclick=()=>{
       if(!extra&&charge){out.textContent='未提前还款时，请把一次性费用设为 0。';return}
       const pay=b=>r===0?b/n:b*r/-Math.expm1(-n*Math.log1p(r));
       let originalInterest;
+      const results=[];
       function scenario(title,b,monthly){
         const principal=b;
         let interest=0,last=0,months=0,annual=0;
@@ -2542,6 +2612,7 @@ $id('clearData').onclick=()=>{
         const net=Math.round(saved*100)-Math.round(charge*100)
         const delta=base?'':`<p>较原计划少付利息 ¥${fmt(saved)} · 缩短 ${n-months} 期</p>
           <p>扣除一次性费用后${net<0?'多支出':net>0?'少支出':'支出不变'} ¥${fmt(Math.abs(net)/100)}</p>`
+        results.push({title,months,interest,base,net,regular:months>1?monthly:last,last})
         originalInterest??=interest
         return `<section><h3>${title}</h3>${delta}<p>计息本金 ¥${fmt(principal)} · 剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p>
           <p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p>
@@ -2551,6 +2622,15 @@ $id('clearData').onclick=()=>{
       const original=scenario('原计划',p,pay(p))
       out.innerHTML=original+(extra===p?scenario('一次性还清',0,0):
         scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p)))
+      exportEstimate(out,'提前还款情境','loan','剩余本金 ¥'+fmt(p),[
+        {title:'测算条件',rows:['年利率 '+d.rate+'% · 剩余 '+n+' 期','提前款 ¥'+fmt(extra)+' · 一次性费用 ¥'+fmt(charge)]},
+        {title:'总利息对比 · 不含费用',rows:results.map(x=>({left:x.title,right:'¥'+fmt(x.interest),bar:originalInterest?x.interest/originalInterest:0}))},
+        ...results.map(x=>({title:x.title+' · '+x.months+' 期',rows:[
+          ...(x.months?['常规月供 ¥'+fmt(x.regular)+' · 末期 ¥'+fmt(x.last)]:[]),
+          {left:'含本金及费用总支出',right:'¥'+fmt(p+x.interest+(x.base?0:charge))},
+          ...(x.base?[]:[{left:'扣费后较原计划',right:x.net===0?'支出不变':(x.net>0?'少支出 ':'多支出 ')+'¥'+fmt(Math.abs(x.net)/100),warn:x.net<0}])]})),
+        {title:'计算口径',rows:['固定利率、等额本息、月末还款，提前款在下期前冲减本金。未计日息、重定价和资金时间价值，以实际账单为准。']}
+      ])
     },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期不取整，汇总后显示至分。仅计填入的一次性费用，不含重定价、日息与资金时间价值。仅供比较，以实际账单为准。');
     f.elements.p.step='0.01'
     f.oninput=()=>f.nextElementSibling.replaceChildren()

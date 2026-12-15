@@ -65,6 +65,13 @@ function poster(title,lines,options={}){
   pay:['#21394b','#2d635e','#e1f1ef','工时核对','TIMESHEET'],
   luggage:['#19384c','#146859','#e7f1ef','行李限重','PACKING'],
   water:['#164756','#126d86','#e1f4fa','饮水记录','WEEKLY'],
+  renovation:['#243e50','#875822','#e9eff1','装修核对','QUOTES'],
+  basket:['#763e27','#994726','#f9ebd5','购物比较','BASKET'],
+  meal:['#334931','#886121','#eef1db','清菜计划','MENU'],
+  campaign:['#58352e','#964d34','#faede2','促销测算','CAMPAIGN'],
+  freight:['#173f4b','#29666b','#dff2ef','运费估算','SHIPPING'],
+  loan:['#1d334b','#315c85','#e3edf5','情境比较','REPAYMENT'],
+  voice:['#352b52','#625392','#eeeafa','口播校准','TIMING'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]

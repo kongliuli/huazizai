@@ -14,6 +14,13 @@
     f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)); for(const el of f.elements){if(el.type==='number')d[el.name]=el.valueAsNumber; if(el.type==='text'){d[el.name]=el.value.trim();if(el.required&&!d[el.name]){el.focus();return}}}action(d,out,f)};
     return [f,out];
   }
+  // @include 19,20,29
+  function exportEstimate(out,title,kind,summary,sections){
+    const button=document.createElement('button')
+    button.className='secondary no-print';button.type='button';button.textContent='下载比较图'
+    button.onclick=()=>poster(title,[],{kind,summary,sections})
+    out.append(button)
+  }
   // @include 19,20
   const ceilDiv=(a,b)=>a<=0n?0n:(a+b-1n)/b
   function money(value,den=1n){
@@ -57,6 +64,19 @@
         <p>计入推广费的保本售价 ${money(campaignFloor)}</p>
         <p>计入推广费后，每单仍赚 ${money(target)} 的最低售价 ${money(campaignTarget)} · ${gap(campaignTarget)}</p>
         <p>${pace}</p></section>`
+      exportEstimate(out,'电商促销底价','campaign','整场预计'+(profit<0n?'亏损 ':'结余 ')+money(profit<0n?-profit:profit,10000n),[
+        {title:'每单定价 · 含推广费',rows:[
+          {left:'计划促销价',right:money(price)},
+          {left:'保本售价',right:money(campaignFloor)},
+          {left:'每单目标利润 '+money(target),right:'最低 '+money(campaignTarget)},
+          gap(campaignTarget)]},
+        {title:'整场 · '+n+' 单',rows:[{left:'销售额',right:money(BigInt(price)*n)},{left:'推广费',right:money(budget)},pace]},
+        {title:'单笔成本 · 未计推广费',rows:[
+          '进货 '+money(cost)+' · 包装 '+money(pack)+' · 运费 '+money(ship),
+          '退款损失 '+money(refund)+' · 补贴 '+money(subsidy),
+          '按'+(fixed?'固定基数 '+money(amount):'实际售价')+' × '+d.fee+'% 计佣，计划价佣金 '+money(commission,10000n),
+          '不含其他税费和平台特殊规则。']}
+      ])
     },'单笔目标不含推广费。佣金按比例保留精度，汇总后显示至分，最低售价向上取到分。未计其他税费或平台特殊规则。');
     const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};
     f.elements.base.onchange=change;change();prepareEstimate(f);
@@ -84,6 +104,18 @@
         <p>每件 ${money(freight)} = 首重 ${money(first)} + ${extra} 个续重单位 × ${money(next)}</p></section>
         <p>体积重 ${kg(volume)} 千克 · 实重 ${d.kg} 千克 · ${volume>actual?'按体积重':actual>volume?'按实重':'两者相同'}</p>
         <p>${step?'向上进位至 '+d.step+' 千克':'不进位'}。按本档费用，单件重量上限 ${kg(allowed*div)} 千克，距上限 ${kg(spare)} 千克。</p>`;
+      exportEstimate(out,'寄件运费估算','freight',count+' 件合计 '+money(freight*count),[
+        {title:'单件计费重 '+kg(billed)+' kg',rows:[
+          d.x+' × '+d.y+' × '+d.z+' 厘米 · 系数 '+d.divisor,
+          {left:'实际重量',right:d.kg+' kg',bar:Number(actual)/Number(weight||1n)},
+          {left:'体积重量',right:kg(volume)+' kg',bar:Number(volume)/Number(weight||1n)},
+          step?'取较大值，向上取至 '+d.step+' kg':'取较大值，不进位']},
+        {title:'单件费用 '+money(freight),rows:[
+          {left:'首重 '+d.firstKg+' kg',right:money(first)},
+          {left:'续重 '+extra+' × '+money(next)+' / '+d.nextKg+' kg',right:money(extra*next)},
+          '本档重量上限 '+kg(allowed*div)+' kg · 余量 '+kg(spare)+' kg',
+          '逐件计费，续重不足一单位按一个计，未含附加费。']}
+      ])
     },'每件单独计费，续重不足一单位按一个计。不含附加费。尺寸、重量和系数支持六位小数，显示截到六位，费用按原始精度计算。');
     prepareEstimate(f);
   });
@@ -586,6 +618,7 @@
       if(!extra&&charge){out.textContent='未提前还款时，请把一次性费用设为 0。';return}
       const pay=b=>r===0?b/n:b*r/-Math.expm1(-n*Math.log1p(r));
       let originalInterest;
+      const results=[];
       function scenario(title,b,monthly){
         const principal=b;
         let interest=0,last=0,months=0,annual=0;
@@ -602,6 +635,7 @@
         const net=Math.round(saved*100)-Math.round(charge*100)
         const delta=base?'':`<p>较原计划少付利息 ¥${fmt(saved)} · 缩短 ${n-months} 期</p>
           <p>扣除一次性费用后${net<0?'多支出':net>0?'少支出':'支出不变'} ¥${fmt(Math.abs(net)/100)}</p>`
+        results.push({title,months,interest,base,net,regular:months>1?monthly:last,last})
         originalInterest??=interest
         return `<section><h3>${title}</h3>${delta}<p>计息本金 ¥${fmt(principal)} · 剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p>
           <p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p>
@@ -611,6 +645,15 @@
       const original=scenario('原计划',p,pay(p))
       out.innerHTML=original+(extra===p?scenario('一次性还清',0,0):
         scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p)))
+      exportEstimate(out,'提前还款情境','loan','剩余本金 ¥'+fmt(p),[
+        {title:'测算条件',rows:['年利率 '+d.rate+'% · 剩余 '+n+' 期','提前款 ¥'+fmt(extra)+' · 一次性费用 ¥'+fmt(charge)]},
+        {title:'总利息对比 · 不含费用',rows:results.map(x=>({left:x.title,right:'¥'+fmt(x.interest),bar:originalInterest?x.interest/originalInterest:0}))},
+        ...results.map(x=>({title:x.title+' · '+x.months+' 期',rows:[
+          ...(x.months?['常规月供 ¥'+fmt(x.regular)+' · 末期 ¥'+fmt(x.last)]:[]),
+          {left:'含本金及费用总支出',right:'¥'+fmt(p+x.interest+(x.base?0:charge))},
+          ...(x.base?[]:[{left:'扣费后较原计划',right:x.net===0?'支出不变':(x.net>0?'少支出 ':'多支出 ')+'¥'+fmt(Math.abs(x.net)/100),warn:x.net<0}])]})),
+        {title:'计算口径',rows:['固定利率、等额本息、月末还款，提前款在下期前冲减本金。未计日息、重定价和资金时间价值，以实际账单为准。']}
+      ])
     },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期不取整，汇总后显示至分。仅计填入的一次性费用，不含重定价、日息与资金时间价值。仅供比较，以实际账单为准。');
     f.elements.p.step='0.01'
     f.oninput=()=>f.nextElementSibling.replaceChildren()

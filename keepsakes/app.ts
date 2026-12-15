@@ -325,6 +325,7 @@ function draw(){
 
  if(Y){
   box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
+  yearWritingCue(step)
   const t=$('textarea')
   const updateCount=()=>{el('char-count').textContent=t.value.length+' / 60';$('progress').value=state.answers.filter(x=>x.trim()).length}
   t.value=state.answers[step];updateCount()

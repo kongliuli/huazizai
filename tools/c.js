@@ -193,6 +193,7 @@
   function records(id,fields,render,note){
     const policy=listPolicies[id];
     register(id,root=>{
+      document.getElementById('detail').classList.add('wide-detail')
       const key='hz'+id;
       let items=read(key,[]),editing=null,removed=null;
       function commit(next){
@@ -207,9 +208,22 @@
         const next=editing?items.map(row=>row===editing?d:row):[d,...items];
         if(!commit(next))return;
         if(!editing&&removed)removed.index++;
-        find.value='';filter.value='';
+        if(!editing){find.value='';filter.value=''}
         finish();
+        const updated=out.querySelector('[data-entry="'+items.indexOf(d)+'"]')
+        feedback.textContent=updated?'已保存 · '+d.name:'修改已保存，当前筛选条件下不显示这条记录。'
+        if(updated){
+          updated.classList.add('just-saved')
+          if(!matchMedia('(min-width:960px)').matches)updated.scrollIntoView({block:'nearest'})
+        }
       },note+' 数据保存在'+locationLabel(key)+'。');
+      root.classList.add('record-desk')
+      const heading=document.createElement('h2'),feedback=document.createElement('p')
+      heading.textContent='新增记录';f.prepend(heading)
+      feedback.setAttribute('role','status');feedback.className='record-feedback no-print'
+      const records=document.createElement('div'),search=document.createElement('div')
+      records.className='record-browser';search.className='record-search no-print'
+      root.append(records);records.append(search,feedback,out)
       const submit=f.querySelector('button'),cancel=document.createElement('button');
       cancel.type='button';cancel.className='secondary';cancel.textContent='取消编辑';cancel.hidden=true;
       cancel.onclick=finish;submit.after(cancel);
@@ -217,13 +231,19 @@
       find.type='search';find.className='no-print';
       find.placeholder=policy.placeholder;
       find.setAttribute('aria-label',find.placeholder);
-      out.before(find);find.oninput=draw;
+      search.append(find);find.oninput=draw;
 
       const filter=document.createElement('select');
       filter.className='no-print';
       filter.setAttribute('aria-label','筛选记录');
       filter.onchange=draw;
       find.after(filter);
+      const reset=document.createElement('button')
+      reset.type='button';reset.className='secondary';reset.textContent='清除筛选'
+      reset.onclick=()=>{find.value='';filter.value='';draw();find.focus()}
+      search.append(reset)
+      const counter=document.createElement('strong')
+      counter.setAttribute('role','status');search.prepend(counter)
       const undo=document.createElement('button');
       undo.type='button';undo.className='secondary no-print';undo.hidden=true;
       undo.onclick=()=>{
@@ -232,14 +252,15 @@
         if(!commit(next))return;
         removed=null;find.value='';filter.value='';draw()
       };
-      filter.after(undo);
+      feedback.before(undo);
       let draft=null;
       function finish(){
-        editing=null;f.reset();
+        editing=null;f.reset();heading.textContent='新增记录'
         if(draft){for(const [k,v] of draft)f.elements.namedItem(k).value=v;draft=null}
         cancel.hidden=true;submit.textContent='添加记录';draw();
       }
       function draw(){
+        feedback.textContent=''
         undo.hidden=!removed||!!editing;
         undo.textContent=removed?'撤销删除 · '+removed.record.name:'';
         const query=find.value.trim().toLowerCase();
@@ -251,7 +272,9 @@
         const rows=items.map((d,i)=>({d,i})).filter(({d})=>(!filter.value||category(d)===filter.value)&&Object.values(d).join(' ').toLowerCase().includes(query));
         if(policy.sort)rows.sort(policy.sort);
         const header=policy.header(items,rows,category);
-        out.innerHTML='<p>'+header+'</p>'+(rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}
+        counter.textContent='记录　'+rows.length+' / '+items.length
+        reset.hidden=!query&&!filter.value
+        out.innerHTML='<p>'+header+'</p>'+(rows.map(({d,i})=>`<section data-entry="${i}" style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}
           ${policy.detail?.(d,category)||''}<div class="actions no-print">${policy.tag?.(i)||''}${editing?(editing===d?'正在编辑':''):(policy.action?.(d,i)||'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。'));
         if(policy.exportRows&&rows.length){
           const download=document.createElement('button')
@@ -268,8 +291,9 @@
           }))return;
           if(op==='edit'){
             draft=new FormData(f);editing=d;
+            heading.textContent='编辑 · '+d.name
             for(const el of f.elements)if(el.name)el.value=d[el.name]??'';
-            submit.textContent='保存修改';cancel.hidden=false;draw();f.elements.namedItem('name').focus();return;
+            submit.textContent='保存修改';cancel.hidden=false;draw();f.scrollIntoView({block:'start'});f.elements.namedItem('name').focus({preventScroll:true});return;
           }
           if(op==='del'&&confirm('删除这条记录？')){
             const next=items.filter(row=>row!==d);
@@ -280,7 +304,7 @@
     });
   }
   // @include 21
-  records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p><p class="no-print muted">私密记录　${esc(d.private)}</p>`,'同名箱号保留独立记录，贵重物品请只填私密栏。');
+  records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p>${d.private?'<details class="no-print muted"><summary>查看私密记录</summary>'+esc(d.private)+'</details>':''}`,'同名箱号保留独立记录，贵重物品请只填私密栏。');
   // @include 22
   register(22,root=>{
     let game=read('hz22',null);

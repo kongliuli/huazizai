@@ -169,3 +169,45 @@ nav button[aria-pressed=true]:hover{background:#194e44}
   .score-pair .side b{font-size:clamp(36px,12vw,52px)}
  }
 }
+@media screen{
+ #tool.record-desk{background:none;box-shadow:none;overflow:visible;padding:0}
+ .record-desk form,.record-browser,.record-desk .result section{border-radius:17px;border:1px solid #d7e5de;background:white;padding:18px;scroll-margin-top:12px}
+ .record-desk form h2{margin:0 0 14px;font-size:19px}
+ .record-desk form .actions button{flex:1}
+ .record-desk .record-browser{margin-top:16px;background:#eef5ef}
+ .record-desk .result{padding:0;margin:10px 0 0;overflow:visible;background:transparent}
+ .record-desk .result>p{font-size:14px;color:#406657;margin:8px 0}
+ .record-desk .result section{margin:12px 0 0;padding:15px}
+ .record-desk .result section.just-saved{border-color:#48836a}
+ .record-desk .result h3{margin:0 0 6px;font-size:19px}
+ .record-desk .result section p{margin:5px 0;font-variant-numeric:tabular-nums}
+ .record-desk summary{cursor:pointer}
+ .record-desk .actions{gap:6px;margin-bottom:0}
+ .record-desk .result button{padding:9px 11px;font-size:14px}
+ .record-desk [data-op^="del:"]{color:#953e2f;background:#fff2ec;margin-left:auto}
+ .record-search{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+ .record-search input{grid-column:1/-1;grid-row:2}
+ .record-search strong{font-size:18px}
+ .record-search select,.record-search input{margin:0}
+ .record-search button{grid-column:1/-1;grid-row:3;font-size:14px;background:#dfece2}
+ .record-feedback{color:#225b47;font-size:14px}
+ .record-feedback:empty{display:none}
+ @media(min-width:960px){
+  .record-desk{display:grid;grid-template-columns:4fr 5fr;gap:20px;align-items:start}
+  .record-desk .record-browser{margin:0}
+ }
+ @media(max-width:440px){
+  .record-search{grid-template-columns:1fr}
+  .record-search button{grid-row:4}
+  .record-desk form,.record-desk .record-browser{padding:13px}
+ }
+}
+@media screen and (max-width:640px){
+ .record-desk form .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+ .record-desk label:has(textarea){grid-column:1/-1}
+ .record-desk .muted{font-size:13px;margin:6px 0 10px}
+ .record-desk .record-search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .record-search select{padding:8px;font-size:15px}
+ .record-search button{grid-row:3}
+ .record-desk .result section p{font-size:15px}
+}

@@ -13,7 +13,7 @@ const filmScripts=['scenes','stories','illustrations','editor','album','negative
 const allowed={
   ...Object.entries(extras).reduce((rows,[id,scripts])=>({...rows,[id]:['../../support.js','../../shared/runtime.js',...scripts]}),{}),
   ...Object.fromEntries(volumes.map(id=>[id,['../../support.js','../../shared/runtime.js']])),
-  film:['../../support.js',...filmScripts.map(name=>name+'.js')],
+  film:['../../support.js','../../shared/archive.js',...filmScripts.map(name=>name+'.js')],
   tools:['../shared/runtime.js','catalog.js','app.js','a.js','b.js','c.js'],
   photocard:['../../support.js','../../shared/archive.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
   itabag:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js']

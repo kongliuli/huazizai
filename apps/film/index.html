@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <script src="../../support.js"></script>
+<script src="../../shared/archive.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>胶卷档案袋 · 留下这一年的光</title>
 <meta name="description" content="挑选四张、六张或九张照片，做一张属于你的年度档案。照片只在本机处理。">
@@ -71,7 +72,9 @@
 <div class="line"><h2 id="album-heading">我的纪念册</h2><button id="back-edit">继续排版</button></div>
 <p class="note" id="book-help"></p><ol id="leaves"></ol>
 <p role="status" id="book-msg"></p>
-<div class="line"><button id="undo" hidden>撤销移除</button><button id="toPDF" class="solid full">下载整本 PDF</button></div>
+<button id="undo" hidden>撤销移除</button>
+<div class="album-exports"><button id="toPDF" class="solid">下载整本 PDF</button><button id="toZIP">逐页图片 ZIP</button></div>
+<p class="note" id="zip-info">解压后按页码查看 JPG 成片，适合挑选分享。</p>
 <p class="note">只保留当前页面里的成品，最多六页。下载后再关闭网页。</p></dialog>
 <dialog id="edit" aria-labelledby="frameTitle"><div class="line"><h2 id="frameTitle">调整照片</h2><button id="cancel">取消</button></div>
 <div class="crop-frame"><canvas id="crop" tabindex="0" aria-label="拖动照片调整构图，方向键微调，按住 Shift 加快"></canvas></div>

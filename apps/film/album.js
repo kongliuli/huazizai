@@ -14,7 +14,9 @@
  function render(){
   $('bookcount').textContent=pages.length+' 页';
   $('book-help').textContent=pages.length?'轻点成品放大。用前移、后移调整顺序，编辑区仍可继续制作下一页。':'先排好一页，轻点「收进这一页」。再换照片、换装帧或改结语，组成一本纪念册。';
-  $('toPDF').disabled=!pages.length;
+  $('toPDF').disabled=$('toZIP').disabled=!pages.length;
+  const size=pages.reduce((sum,p)=>sum+p.bytes.length,0);
+  $('zip-info').textContent=pages.length?'按当前顺序打包 '+pages.length+' 张 JPG · 约 '+(size<1048576?Math.ceil(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'):'解压后按页码查看 JPG 成片，适合挑选分享。';
   $('undo').hidden=!removed||pages.length>=6;
   $('leaves').replaceChildren();
   pages.forEach((p,i)=>{
@@ -97,11 +99,24 @@
   add('trailer\n<< /Root 1 0 R /Size '+offset.length+' >>\nstartxref\n'+start+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
  }
+ $('toZIP').onclick=()=>{
+  if(!pages.length)return;
+  try{
+   const files=new Map(pages.map((page,i)=>['page-'+String(i+1).padStart(2,'0')+'.jpg',page.bytes]));
+   download(window.HZZArchive.zip(files),'逐页图片.zip');
+   $('book-msg').textContent='已请求下载，解压后可单独分享每一页。';
+  }catch{
+   $('book-msg').textContent='图片打包失败，请重试或选择整本 PDF。';
+  }
+ };
+ function download(blob,suffix){
+  const file=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=file;a.download='我的纪念册-'+pages.length+'页'+suffix;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),60000);
+ }
  $('toPDF').onclick=()=>{
   if(!pages.length)return;
-  const file=URL.createObjectURL(bookPdf());
-  const a=document.createElement('a');a.href=file;a.download='我的纪念册-'+pages.length+'页.pdf';
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),60000);
+  download(bookPdf(),'.pdf');
   $('book-msg').textContent='已生成 '+pages.length+' 页 PDF，下载完成后请打开检查。';
  };
  window.addEventListener('pagehide',()=>{

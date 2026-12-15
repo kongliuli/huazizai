@@ -68,3 +68,5 @@ dialog .line{margin-bottom:14px}dialog .line button{padding:6px 10px;color:var(-
 #leaves .remove-page{color:#8a4229}#book-msg{font-size:13px;margin:8px 0;color:#873d25}#undo[hidden]{display:none}
 #album .line:has(#toPDF){gap:12px}#leaves img:focus-visible{outline:3px solid var(--teal)}
 @media(max-width:375px){#leaves button{padding:4px 6px}#leaves li{gap:10px}#leaves img{width:62px}.book-bar button{font-size:13px}}
+
+.album-exports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.album-exports button{padding:10px 4px;font-size:14px;min-height:44px}

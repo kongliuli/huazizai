@@ -372,6 +372,23 @@ a4.onclick=async()=>{
   delete a4.dataset.busy;
  }
 };
+const proofDialog=field('card-proof'),proofArt=field('proof-art');
+function displayProof(){
+ stampCard(proofArt.getContext('2d'),slots[which],0,0,proofArt.width,proofArt.height,which);
+ field('proof-count').textContent='0'+(which+1)+' / 04';
+ field('proof-note').textContent='1260 × 1760 px · PNG';
+}
+field('inspect-card').onclick=()=>{displayProof();webOutput.open(proofDialog)};
+for(const [id,step] of [['proof-prev',-1],['proof-next',1]]){
+ field(id).onclick=()=>{
+  serial.querySelector('[data-id="'+((which+step+4)%4)+'"]').click();
+  displayProof();
+ };
+}
+field('proof-close').onclick=()=>proofDialog.close();
+field('save-proof').onclick=()=>{
+ field('proof-note').textContent=webOutput.save(proofArt,'小卡-0'+(which+1)+'-'+(slots[which].title.trim()||'无题')+'.png');
+};
 field('save-set').onclick=()=>{
  const saveSetBtn=field('save-set');
  saveSetBtn.dataset.busy='true';

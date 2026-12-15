@@ -94,4 +94,9 @@
  };
  addEventListener('story:restored',()=>{back=null;showStatus()});
  showStatus();
+ const requested=new URLSearchParams(location.search).get('story');
+ if(requested&&/^[1-9]\d*$/.test(requested)&&Number(requested)<=themes.length&&!location.hash){
+  $('pick-story').click();choose(Number(requested)-1,0);
+  lib.scrollTop=0;
+ }
 })();

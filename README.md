@@ -41,7 +41,7 @@
 | 水拓漆扇 | [金桂夜航](apps/fan/#selection) | 八景漆谱，逐层落漆与题款 |
 | 电子痛包 | [行星剧场](apps/itabag/#selection) | 六套徽章与排法，可切回个人照片 |
 | 小卡工作室 | [晚风航线](apps/photocard/#selection) | 六套原创四联画，题字与装帧能独立使用 |
-| 胶卷档案袋 | [渡口以南](apps/film/#selection) | 六卷插画、四格拍摄清单和十八句结语，[浏览样片册](exhibit/film-stories.pdf) |
+| 胶卷档案袋 | [渡口以南](apps/film/#selection) | 八卷插画、四格拍摄清单和二十四句结语，[浏览样片册](exhibit/film-stories.pdf) |
 | 史镜 | [开篇先让谁出场](apps/shijing/#selection) | 八组对读，附十六个文献或馆藏入口 |
 | 今日穿搭签 | [晨会之前](apps/wardrobe/#selection) | 四季四种场合，十六套造型 |
 | 人生 K 线 | [换过一次办法](apps/kline/#selection) | 十二份复盘练习，虚构示例不进入个人记事 |

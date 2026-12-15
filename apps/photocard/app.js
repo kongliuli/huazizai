@@ -753,6 +753,15 @@ field('back-project').onclick=()=>{setsDialog.close();turnProject()};
 field('apply-series').onclick=()=>startEdition(false);
 field('apply-lettering').onclick=()=>startEdition(true);
 field('print-library').onclick=field('swap-volume').onclick=openPaper;
+if(!globalThis.HZZ_PROFILE&&location.hash.startsWith('#work=')){
+ const id=new URLSearchParams(location.hash.slice(1)).get('work');
+ goStep(1);viewCollection();
+ try{
+  const book=cardBook.read().find(item=>item.id===id);
+  if(book)useSeries(book,false);
+  else field('collection-status').textContent='没有找到这套收藏，可能已经移除。';
+ }catch(e){field('collection-status').textContent=problem(e)}
+}
 setsDialog.querySelector('.close-studio').onclick=()=>setsDialog.close();
 
 })();

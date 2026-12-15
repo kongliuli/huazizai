@@ -3,7 +3,7 @@
  const url=p=>new URL(p,root).href;
  const shell='hzz-pouch-shell-1';
  const chosen=new URLSearchParams(location.search).get('choose');
- const core=['pocket/index.html','pocket/shelf.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>p.thumb||'exhibit/'+p.id+'-small.webp')];
+ const core=['pocket/index.html','pocket/shelf.js','pocket/works.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>p.thumb||'exhibit/'+p.id+'-small.webp')];
  let promptInstall=null,inFlight=false,ready=new Map(),supported=false;
  const size=n=>n<1024*1024?Math.ceil(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
  const speak=message=>{$('updates').textContent=message};

@@ -1479,5 +1479,14 @@ $('bag-confirm').onclick=()=>{
  if(!pending)return;
  const next=pending;rememberCurrent();transfer.close();assignBag(next);
 };
+if(!globalThis.HZZ_PROFILE&&location.hash.startsWith('#work='))window.addEventListener('load',()=>{
+ const id=new URLSearchParams(location.hash.slice(1)).get('work');
+ goStep(1);openTransfer();
+ try{
+  const row=library.read().find(item=>item.id===id);
+  if(row)reviewBag(row,requestId);
+  else message.textContent='没有找到这套搭配，可能已经移除。';
+ }catch(e){message.textContent=problem(e)}
+},{once:true});
 
 })();

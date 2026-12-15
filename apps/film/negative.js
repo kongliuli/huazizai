@@ -186,5 +186,10 @@
   save(active)
  }catch{msg(warning)}};
  $('reels').onclick=()=>{$('drawer').showModal();fill()};
- updateCount()
+ updateCount();
+ if(!profile&&location.hash.startsWith('#work=')){
+  const id=new URLSearchParams(location.hash.slice(1)).get('work');
+  store('get',id).then(row=>row?unpack(row):say('没有找到这份底片，可能已经移除。'))
+   .catch(()=>say('无法打开这份底片，请从我的底片重新选择。'));
+ }
 })();

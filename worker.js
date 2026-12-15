@@ -3,7 +3,7 @@ const base=self.registration.scope;
 const addr=s=>new URL(s,base).href;
 const indexURL=addr('pocket/index.html');
 const common='hzz-pouch-shell-1';
-const front=['pocket/index.html','pocket/shelf.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg'];
+const front=['pocket/index.html','pocket/shelf.js','pocket/works.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg'];
 self.addEventListener('install',ev=>ev.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',ev=>ev.waitUntil(self.clients.claim()));
 async function readPack(id){

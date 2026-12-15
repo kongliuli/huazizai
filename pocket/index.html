@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="shelf.css">
 <script defer src="./collection.js"></script>
 <script defer src="./shelf.js"></script>
+<script defer src="./works.js"></script>
 </head>
 <body>
 <header><a href="../" class="brand"><img src="../icon.svg" width="34" height="34" alt="">化自在</a><a href="../" class="back">返回首页 ↗</a></header>
@@ -24,6 +25,18 @@
 <g transform="translate(143 32) rotate(14 77 60)"><rect width="113" height="131" fill="#f5e6c9"/><path d="M10 9H103V121H10Z" fill="none" stroke="#bd9b65"/><path d="M56 100 11 47Q54 -1 102 47Z" fill="#ce7951"/><path d="M56 100 34 28M56 100V19M56 100 81 31" stroke="#fdedc7"/></g>
 <path d="M31 212 15 99H303L278 212Z" fill="#dfbd7f" stroke="#f8deac"/><path d="M31 212 15 99H303L278 212Z" fill="url(#paper)"/><path d="M36 202H269L289 110H28Z" stroke="#83623b" stroke-dasharray="4 5" fill="none"/><circle cx="154" cy="152" r="26" fill="#af4b32"/><circle cx="154" cy="152" r="20" stroke="#f8d9a3" fill="none"/><path d="m143 151 8 8 14-16" stroke="#ffe4b7" fill="none" stroke-width="2"/></svg>
 </section>
+<details id="works">
+<summary>我的创作 <small>小卡 · 痛包 · 胶卷底片</small></summary>
+<p>只读取当前网站在此浏览器保存的作品。临时作品和独立文件不会出现在这里。</p>
+<div class="work-filter">
+<input type="search" aria-label="搜索作品名称" placeholder="搜索作品名称">
+<select aria-label="作品类型"><option value="">全部类型</option><option value="photocard">小卡</option><option value="itabag">痛包</option><option value="film">胶卷底片</option></select>
+<select aria-label="作品排序"><option value="recent">最近保存</option><option value="name">按名称</option></select>
+<button type="button">刷新</button>
+</div>
+<p role="status" id="work-count"></p>
+<div id="work-list"></div>
+</details>
 <div class="tools"><p id="availability" role="status"></p><button id="install" type="button">如何放到桌面？</button></div>
 <p class="intro" id="storage-note">首次下载需联网，除所选作品外，会一起保存入口和封面缩略图。大小为估算。影片、天气服务和平台搜索仍需联网。资料只放在你的浏览器，清理网站数据或设备释放空间可能导致离线资源和个人记录丢失，请另存重要成品。</p>
 <div id="updates" role="status"></div>

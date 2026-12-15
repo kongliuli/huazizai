@@ -31,6 +31,12 @@ with sync_playwright() as p:
    with zipfile.ZipFile(d.value.path()) as z:
     assert not z.testzip()
     z.extractall(temp)
+   with t.expect_download() as pair:t.click('#export-kit')
+   with zipfile.ZipFile(pair.value.path()) as kit:
+    assert not kit.testzip() and len(kit.namelist())==2
+    code=pair.value.suggested_filename.removesuffix('-kit.zip')
+    assert kit.read(code+'.zip')==d.value.path().read_bytes()
+    check=kit.read(code+'-check.html')
    subprocess.run(['node','shared/delivery.mjs','verify',str(cfg),temp],check=True)
    t.set_input_files('#file',Path(temp,'manifest.json'))
    t.locator('#status').filter(has_text='已载入').wait_for()
@@ -42,6 +48,7 @@ with sync_playwright() as p:
     with tempfile.TemporaryDirectory() as folder:
      page=Path(folder,'receipt.html')
      receipt.value.save_as(page)
+     assert page.read_bytes()==check
      assert page.stat().st_size<20000
      tab=b.new_page(offline=True)
      tab.on('pageerror',lambda e:errors.append(str(e)))

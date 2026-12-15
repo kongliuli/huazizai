@@ -49,3 +49,14 @@ body.d{background:radial-gradient(ellipse at top,#496759,#1e3935);min-height:100
 .d .leafArt.awake{background:linear-gradient(140deg,#e3f1dc,#d1d9b6)}
 .d .leafArt.curl{background:linear-gradient(140deg,#c0c5cf,#627b87)}
 .d .leafArt.gaze{background:linear-gradient(140deg,#f9dcab,#d69c6c)}
+.volumes{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 28px;font:18px KaiTi}
+.volumes a{padding:7px 12px;border-bottom:2px solid transparent}
+.volumes .selected{border-color:currentColor}
+body.d[data-book="1"]{background:#114963}
+body.d[data-book="2"]{background:#522942}
+.d .leafArt:is(.art1,.art2) img{object-fit:contain;object-position:bottom;height:75%;top:auto}
+.d .art1{background:radial-gradient(circle at 69% 23%,#ffcc69 12%,transparent 12.2%),linear-gradient(#87cfd4 55%,#26768a 55% 62%,#f9d193 62%)}
+.d .art2{background:radial-gradient(circle at 28% 21%,#ffe4ab 11%,transparent 11.2%),linear-gradient(#573957,#994d59 76%,#e2a472 76%)}
+.d .leafArt:is(.art1,.art2):nth-child(1){print-color-adjust:exact}
+.d .art1:is(.leaf3,.leaf4){background:radial-gradient(circle at 25% 60%,#ffbf57 16%,transparent 16.2%),linear-gradient(#374467,#f38c76 65%,#3b7184 65%)}
+@media(max-width:700px){.volumes{gap:6px;font-size:14px}.volumes a{padding:6px 3px}}

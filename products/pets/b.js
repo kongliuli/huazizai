@@ -27,10 +27,56 @@
   ['在床尾团成一圈','床尾的月光，今晚也请留给我。','床尾那块月亮，已经被我预订啦。'],
   ['睡在门外的小窝里','隔着半扇门，我也听得见你的晚安。','我去门外值夜班，顺便打个盹。']
  ]
- let playful=false
- const lines=()=>[arrival,together[answers[0]??0][1],night]
- const themes=['一路同行','沙发同桌','晚饭搭子']
- window.letterText=()=> (playful?'报告，亲爱的室友！':'亲爱的你，')+
+ const birthday=[
+  [
+   ['用鼻尖碰醒我','你还没睁眼，我就把第一句祝福放在你鼻尖。','今天的闹钟是我，按一下会响两声。'],
+   ['抢占最好的阳光','我替你存了一上午的太阳。','生日专座已晒热，请寿星入座！'],
+   ['趴在礼物盒旁','我在礼物边等了很久，想先看见你笑。','礼物归你，包装盒记得留给我。']
+  ],[
+   ['等我吹完蜡烛','烛光熄灭那一秒，我也许了一个愿。','许愿时我闭上眼，假装没偷听。'],
+   ['跟着我一起唱','我唱得很轻，只有你听得见。','跑调的那一句，算是我加的和声。'],
+   ['守在合照的边缘','你把我抱进镜头，我才知道这也是我的节日。','合照里那条模糊的尾巴，证明我到过。']
+  ],[
+   ['多些无事可做的午后','愿你新一岁，有好多午后可以慢慢过。','明年多休几天假，陪我练习睡懒觉。'],
+   ['一起去更多地方','愿你去想去的地方，回来讲故事给我听。','想去远方的话，行李箱请给我留一格。'],
+   ['每天都能安稳入睡','愿你每晚睡得安心，我就在你身边。','今后每晚的哄睡工作，继续由我承包。']
+  ]
+ ]
+ const reunion=[
+  [
+   ['贴在门后听动静','我听过许多次电梯响，今天这次最像你。','今天的第八趟电梯，终于把你送对了楼层。'],
+   ['守着我留下的衣服','你不在的日子，我把你的旧衬衫睡得很暖。','衣服替你值完班，终于能去洗衣机报到了。'],
+   ['坐在窗前看人来人往','我坐在窗边，把你的影子从人群里认了出来。','窗边侦察结束，目标已进入楼道。']
+  ],[
+   ['快步跑到我面前','门一开，那些等过的日子就只剩几步路。','这段冲刺打破了我自己的客厅纪录。'],
+   ['绕着行李箱闻一圈','行李上有陌生的风，你的手心还是熟悉的。','箱子检查完毕，外面的味道有点多。'],
+   ['站在远处慢慢眨眼','我慢慢眨了两次眼，一次说想你，一次说欢迎回来。','我忍住没跑，耳朵却先泄露了消息。']
+  ],[
+   ['关掉手机陪它坐一会儿','再坐一会儿吧，让我把今天记久一点。','手机也请休假，接下来是我的专属时间。'],
+   ['陪它玩最喜欢的游戏','熟悉的游戏一开始，家就回到从前的样子。','玩具都排好了队，今天得加赛三场。'],
+   ['一起靠着睡着','今晚我终于可以听着你的呼吸睡觉了。','今晚你负责打呼，我负责挤枕头。']
+  ]
+ ]
+ const papers=[
+  {title:'日常小情书',art:'orange',tag:'橘子邮局',note:'选出最像它的三个瞬间，收一封大橘的信。',stops:['归家','相伴','晚安'],greeting:['亲爱的你，','报告，亲爱的室友！'],titles:['一路同行','沙发同桌','晚饭搭子'],questions:first=>['开门那一刻，它在哪里？',together[first][0],'关了灯，它睡在哪里？'],lines:first=>[arrival,together[first][1],night]},
+  {title:'生日快乐呀',art:'paw',tag:'一年一封',note:'过生日的这天，它会替你许下什么愿望？',stops:['清晨','庆祝','许愿'],greeting:['生日快乐，我最牵挂的人。','寿星请注意！'],titles:['鼻尖上的祝福','一小盒阳光','礼物旁的我'],questions:()=>['生日的早晨，它会怎样叫你？','到了吹蜡烛的时候，它会做什么？','这一年，你最希望什么成真？'],lines:()=>birthday},
+  {title:'好久不见',art:'love',tag:'归途电报',note:'把一次久别重逢，写成一封抵达家门的信。',stops:['等候','见面','团圆'],greeting:['你终于回来了。','欢迎回到本星球！'],titles:['等一声门响','有你气味的家','从窗口到怀里'],questions:()=>['你出门的这些天，它最常在哪里？','门打开的那一刻，它怎么迎接你？','放下行李，你最想做什么？'],lines:()=>reunion}
+ ]
+ const storageKey=i=>'petLetterV6.'+i
+ let writable=true
+ const drafts=papers.map((_,i)=>{
+  try{
+   const data=JSON.parse(localStorage.getItem(storageKey(i)))
+   if(Array.isArray(data?.answers)&&data.answers.length<=3&&data.answers.every(v=>[0,1,2].includes(v))){
+    return {answers:data.answers,playful:data.playful===true}
+   }
+  }catch{writable=false}
+  return {answers:[],playful:false}
+ })
+ let selected=0,playful=false
+ const lines=()=>papers[selected].lines(answers[0]??0)
+ window.petCatalog.b=()=>papers.map(({title,note,art},i)=>({id:String(i),title,note,art,progress:drafts[i].answers.length+'/3'}))
+ window.letterText=()=>papers[selected].greeting[+playful]+
   answers.map((choice,i)=>lines()[i][choice][playful?2:1]).join('')
  function update(){
   render()
@@ -41,13 +87,25 @@
   else if(choice==='back')answers.pop()
   else if(choice==='reset'){answers.length=0;playful=false}
   else if(answers.length<3)answers.push(choice)
+  const draft=drafts[selected]
+  draft.playful=playful
+  try{
+   if(!answers.length)localStorage.removeItem(storageKey(selected))
+   else localStorage.setItem(storageKey(selected),JSON.stringify(draft))
+   writable=true
+  }catch{writable=false}
   update()
  }
  window.petViews.b=()=>{
+  selected=Number(location.hash.match(/^#b\/([012])$/)?.[1]??0)
+  const paper=papers[selected]
+  answers=drafts[selected].answers
+  playful=drafts[selected].playful
   const n=answers.length,done=n===3
-  const title=['开门那一刻，它在哪里？',together[answers[0]??0][0],'关了灯，它睡在哪里？',themes[answers[0]]][n]
-  const phase=['归家','相伴','晚安','来信'][n]
-  const stops=['归家','相伴','晚安'].map((label,i)=>`<span class="${i<n?'past':i===n?'now':''}">${i<n?'✓':'0'+(i+1)} ${label}</span>`).join('')
+  const title=done?paper.titles[answers[0]]:paper.questions(answers[0]??0)[n]
+  const phase=paper.stops[n]||'来信'
+  const stops=paper.stops.map((label,i)=>`<span class="${i<n?'past':i===n?'now':''}">${i<n?'✓':'0'+(i+1)} ${label}</span>`).join('')
+  const tabs=window.petCatalog.b().map(({title,id,progress})=>`<a href="#b/${id}" ${selected===+id?'aria-current="page"':''}>${title}<small>${progress}</small></a>`).join('')
   const body=done?`
     <div class="letter"><p>${window.letterText()}</p><p>—— 大橘</p></div>
     <div class="gifts">${btn('收藏这封信','makePrint(1)',true)}${btn(playful?'换成温柔口吻':'换成俏皮口吻',"mailStep('tone')")}</div>
@@ -55,13 +113,15 @@
    `:`
     <div class="actions">${lines()[n].map(([label],i)=>btn(label,'mailStep('+i+')')).join('')}</div>
    `
-  return `<div class="stage mail">
-    <div class="mail-head"><small>橘子邮局　 /　 ${done?'已送达':'第 0'+(n+1)+' 站'}</small>
-     <h1>它有多爱你</h1><p>${done?'用你选的三个片段，写一封想象中的来信。':'选出最像它的三个瞬间，收一封大橘的信。'}</p></div>
-    <aside>${poster(1)}<div class="postmark" aria-hidden="true">大橘邮戳<b>✦ ${phase} ✦</b>私 人 信 件</div></aside>
+  const cover=poster(1).replace('media/love.png','media/'+paper.art+'.png').replace('from Orange',['from Orange','Happy Birthday','Home again'][selected])
+  return `<div class="mail-tabs" aria-label="切换信笺">${tabs}</div><div class="stage mail paper${selected}">
+    <div class="mail-head"><small>${paper.tag}　 /　 ${done?'已送达':'第 0'+(n+1)+' 站'}</small>
+     <h1>${selected?paper.title:'它有多爱你'}</h1><p>${done?'用你选的三个片段，写一封想象中的来信。':paper.note}</p></div>
+    <aside>${cover}<div class="postmark" aria-hidden="true">大橘邮戳<b>✦ ${phase} ✦</b>私 人 信 件</div></aside>
     <div class="mail-body"><div class="stops">${stops}</div>
      <h2 tabindex="-1">${title}</h2>${body}
-     <div class="mail-edit">${n?btn('← 上一幕',"mailStep('back')"):''}${done?btn('重新写信',"mailStep('reset')"):''}</div>
+     <div class="mail-edit">${n?btn('← 上一幕',"mailStep('back')"):''}${n?btn('清空此信',"mailStep('reset')"):''}</div>
+     <small class="mail-status">${writable?(n?'此信已在本机保存，可随时续写。':'每封信的选择都会单独保存在本机。'):'当前浏览器无法存储，刷新后进度可能丢失。'}</small>
     </div></div>`
  }
 })()

@@ -49,3 +49,34 @@ body.a .a-clear{margin-left:auto;font-size:13px;border:none;padding:6px}
  body.a .a-arena .gifts{gap:10px}
  body.a .a-shelf small{font-size:12px}
 }
+body.a .a-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border:none}
+body.a .a-tabs button{border-radius:5px;background:#171a3410}
+body.a .a-tabs button:hover,body.a .a-tabs button[aria-pressed=true]{background:var(--club,#18203b);color:white}
+body.a .a-team-1{--club:#9e3221;--trim:#f8c674;--paper:#fff2cf;--field:repeating-conic-gradient(#a53324 0 25%,#802819 0 50%) 0 0/52px 52px}
+body.a .a-team-2{--club:#8a3457;--trim:#ffbbaa;--paper:#fff3ef;--field:radial-gradient(circle,#e7a2ae55 3px,transparent 4px) 0 0/28px 28px,#893557}
+body.a .a-team-3{--club:#205b49;--trim:#c7d879;--paper:#f5f6da;--field:repeating-radial-gradient(ellipse at 20% 60%,#396650 0 1px,#1c503c 2px 22px)}
+body.a .a-team-4{--club:#403469;--trim:#cec3ff;--paper:#f4f0ff;--field:radial-gradient(circle at 20% 10%,#ffe6b0 0 1px,transparent 2px) 0 0/53px 67px,linear-gradient(130deg,#181c4b,#644987)}
+body.a .a-team-5{--club:#6e1936;--trim:#f8cf72;--paper:#fff0d7;--field:repeating-linear-gradient(90deg,#581431,#96214d 18px,#45102b 36px)}
+body.a:has(.a-arena:not(.a-team-0)){background:#efe5d3}
+body.a .a-arena:not(.a-team-0){background:linear-gradient(105deg,transparent 40%,var(--paper) 40.1%),var(--field)}
+body.a .a-arena:not(.a-team-0) :is(.a-league,h1){color:var(--club);text-shadow:none}
+body.a .a-arena:not(.a-team-0) .poster{background:var(--trim);border-color:var(--club);box-shadow:6px 6px #12162880}
+body.a .a-arena:not(.a-team-0) .poster i{background:var(--club);transform:none;inset:26% 6% -10%;border-radius:50% 50% 0 0}
+body.a .a-arena:not(.a-team-0) .poster strong{color:var(--club);font-size:22cqw;letter-spacing:0}
+body.a .a-arena:not(.a-team-0) .poster img{bottom:0;height:80%}
+body.a .a-arena:not(.a-team-0) .poster em{background:var(--club);border-color:white;box-shadow:none}
+body.a .a-arena:not(.a-team-0) .a-medal[aria-pressed=true]{background:var(--trim)}
+body.a .a-arena:not(.a-team-0) :is(.a-next,.a-medal[aria-pressed=true] .a-coin,.gifts .on){background:var(--club)}
+body.a .a-team-1 .poster{transform:rotate(4deg);outline:3px dashed white;outline-offset:-11px}
+body.a .a-team-2 .poster{transform:none;border-radius:50% 50% 8% 8%}
+body.a .a-team-2 .poster strong{left:0;right:0;text-align:center;top:8%}
+body.a .a-team-3 .poster{transform:rotate(-2deg);border-radius:0;outline:4px double #205b49;outline-offset:-10px}
+body.a .a-team-4 .poster{transform:rotate(5deg);border-radius:45% 45% 12px 12px}
+body.a .a-team-4 .poster strong{left:0;right:0;text-align:center;top:7%}
+body.a .a-team-5 .poster{transform:none;border-radius:0;outline:5px dotted #ffebad;outline-offset:-12px}
+@media(max-width:850px){
+ body.a .a-arena:not(.a-team-0){background:var(--paper)}
+ body.a .a-arena:not(.a-team-0) .a-athlete{background:var(--field)}
+ body.a .a-score{background:#11153866;padding:4px 8px}
+ body.a .a-tabs button{font-size:13px}
+}

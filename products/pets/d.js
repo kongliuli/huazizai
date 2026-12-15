@@ -14,33 +14,46 @@ const endings=[[
  ['晚班车','后来我加班，最后一班车把我送回巷口。抬头，三楼那扇小窗里，有两颗圆圆的灯，一眨，又一眨。','curl',1],
  ['第七百个早晨','蓝毛巾晒得快要发白。今天我给窗台添了一只软垫。炭团往旁边挪了一点，给我也留了个朝南的位置。','home',2]
 ]]
-let route=0, toc=false, bookmark=null
-try{
- const mark=JSON.parse(localStorage.getItem('petBookV4'))
- if(mark&&[0,1].includes(mark.route)&&chapterNums[mark.page]&&Number.isInteger(mark.page))bookmark=mark
-}catch{}
+let route=0,toc=false,bookmark=null,volume=-1
+const reading=()=>bookshelf[volume]
+const marker=(i)=>i?'petBookV6.'+i:'petBookV4'
+function readPoint(key){
+ try{
+  const m=JSON.parse(localStorage.getItem(key))
+  if(m&&[0,1].includes(m.route)&&Number.isInteger(m.page)&&chapterNums[m.page])return m
+ }catch{}
+}
+window.petCatalog.d=()=>bookshelf.map(({title,note,art},i)=>({id:String(i),title,note,art,progress:((readPoint(marker(i)+'.auto')?.page??-1)+1)+'/6'}))
 function bookPage(n=page){
+ if(volume>0){
+  const {pages,art}=reading()
+  const [title,body]=n<2?pages[n]:pages[2+route][n-2]
+  const key=volume===1?art:['orange','paw','shy','love','paw','orange'][n]
+  return {title,body,key,scene:n%3,full:false}
+ }
  const [title,body,key,scene]=n<2?storyStart[n]:endings[route][n-2]
  return {title,body,key,scene,full:['home','book'].includes(key)}
 }
 function bookPicture(n=page){
  const {key,scene,title}=bookPage(n)
  const drawing=portrait(3,scene)
- return `<div class="leafArt ${key} leaf${n}" role="img" aria-label="${title}">${key?`<img alt="" src="media/${key}.png" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${drawing}</span>` :drawing}</div>`
+ return `<div class="leafArt art${volume} ${key} leaf${n}" role="img" aria-label="${title}">${key?`<img alt="" src="media/${key}.png" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${drawing}</span>` :drawing}</div>`
 }
 function turnBook(n,r=route){
- page=n;route=r;toc=false;render()
+ page=n;route=r;toc=false
+ try{localStorage.setItem(marker(volume)+'.auto',JSON.stringify({page,route}))}catch{}
+ render()
  if(matchMedia('(max-width:850px)').matches)scrollTo(0,0)
 }
 function saveMark(){
  bookmark={page,route}
- try{localStorage.setItem('petBookV4',JSON.stringify(bookmark))}catch{}
+ try{localStorage.setItem(marker(volume),JSON.stringify(bookmark))}catch{}
  render()
 }
 function printBook(){
  const pages=document.createElement('aside')
  pages.id='paperBook'
- pages.innerHTML=chapterNums.map((t,n)=>`<article>${bookPicture(n)}<small>炭团住下来　 · 　${t}</small><h2>${bookPage(n).title}</h2><p>${bookPage(n).body}</p></article>`).join('')
+ pages.innerHTML=chapterNums.map((t,n)=>`<article>${bookPicture(n)}<small>${reading().title}　 · 　${t}</small><h2>${bookPage(n).title}</h2><p>${bookPage(n).body}</p></article>`).join('')
  document.body.append(pages)
  Promise.allSettled([...pages.querySelectorAll('img')].map(x=>x.decode())).then(()=>{
   window.addEventListener('afterprint',()=>pages.remove(),{once:true})
@@ -48,15 +61,25 @@ function printBook(){
  })
 }
 window.petViews.d=()=>{
+ const num=Number(location.hash.split('/')[1]||0)
+ const index=Number.isInteger(num)&&bookshelf[num]?num:0
+ if(index!==volume){
+  volume=index;toc=false
+  bookmark=readPoint(marker(index))
+  const point=readPoint(marker(index)+'.auto')||bookmark
+  page=point?.page??0;route=point?.route??0
+ }
+ document.body.dataset.book=volume
+ const book=reading()
  const {title,body}=bookPage()
  const marked=bookmark&&page===bookmark.page&&route===bookmark.route
  const link=(n,label,r=route)=>btn(label,'turnBook('+n+','+r+')')
- const next=page===1?link(2,'留一个纸箱',0)+link(2,'铺好窗台',1):page===5?link(1,'换个结局'):link(page+1,'下一页　→')
- return `<div class="shelf"><b>毛孩子故事馆　/　炭团住下来</b><div>${btn(toc?'收起目录':'目录','toc=!toc;render()')}${bookmark&&!marked?link(bookmark.page,'回书签 '+(bookmark.page+1),bookmark.route):btn(marked?'已夹书签':'夹书签','saveMark()')}</div></div>
+ const next=page===1?link(2,book.options[0],0)+link(2,book.options[1],1):page===5?link(1,'换个结局'):link(page+1,'下一页　→')
+ return `<div class="volumes">${bookshelf.map((v,j)=>`<a class="${j===volume?"selected":""}" href="#d/${j}">${v.title}</a>`).join("")}</div><div class="shelf"><b>毛孩子故事馆　/　${book.title}</b><div>${btn(toc?'收起目录':'目录','toc=!toc;render()')}${bookmark&&!marked?link(bookmark.page,'回书签 '+(bookmark.page+1),bookmark.route):btn(marked?'已夹书签':'夹书签','saveMark()')}</div></div>
  ${toc?`<div class="contents">${chapterNums.map((t,n)=>link(n,t+'　'+bookPage(n).title)).join('')}</div>`:''}
- <div class="spread">${bookPicture()}<div class="leafText"><small>第 ${chapterNums[page]} 章　 /　 ${page<2?'初遇':route?'窗台篇':'纸箱篇'}</small>
+ <div class="spread">${bookPicture()}<div class="leafText"><small>第 ${chapterNums[page]} 章　 /　 ${book.parts[page<2?0:route+1]}</small>
  <h1>${title}</h1><p>${body}</p>
- ${page===1?'<b>那晚，你想让它睡在哪儿？</b>':''}
+ ${page===1?'<b>'+book.question+'</b>':''}
  <div class="turns">${page?link(page-1,'← 上一页'):''}${next}</div>
  <div class="pageLine">0${page+1}<progress value="${page+1}" max="6"></progress>06</div></div></div>
  <div class="bookTools">${btn('收藏这一页','makePrint(3)')}${btn('打印六页 · 存为 PDF','printBook()')}${btn('典藏版预览 ↗','offer(3)')}${!marked&&bookmark?btn('书签移到本页','saveMark()'):''}</div>`

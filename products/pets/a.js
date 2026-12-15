@@ -1,5 +1,12 @@
 (() => {
- const groups = ['运动场','小饭堂','陪伴组']
+ const groups = [
+  ['运动场','奔跑、起跳、接飞盘，记录它最快的一刻。','corgi','PAW LEAGUE'],
+  ['小饭堂','从准点开饭到一粒不剩，给小吃货颁奖。','orange','BISTRO'],
+  ['陪伴组','把它靠过来的每一刻，收藏成一枚小心意。','love','WITH YOU'],
+  ['探险队','跟着鼻尖和脚印，发现家门口的秘密。','gaze','OUTDOORS'],
+  ['梦工坊','晒太阳、说梦话，今天也要睡个好觉。','curl','MOON CLUB'],
+  ['剧场秀','纸箱是舞台，家里的小演员该谢幕了。','awake','SHOWTIME']
+ ]
  const events = [
   ['听见开罐就冲刺','开罐短跑冠军','门一响，四只脚都踩上了起跑线。'],
   ['半夜在走廊飞奔','夜间拉力车手','凌晨两点，客厅弯道又刷新了圈速。'],
@@ -9,7 +16,16 @@
   ['偷偷舔空酸奶盖','光盘行动家','最后一滴也有了好归宿。'],
   ['蹲在门口等我回家','最佳接站员','钥匙还没插进锁，欢迎仪式已经开场。'],
   ['睡觉时紧贴着我','贴贴暖炉','一团毛茸茸，把冬天挤到了床外。'],
-  ['在我难过时伸出爪','安慰专家','它什么都没说，手心却暖了起来。']
+  ['在我难过时伸出爪','安慰专家','它什么都没说，手心却暖了起来。'],
+  ['找到沙发下的玩具','寻宝向导','失踪好几周的小球，终于从沙发底下重见天日。'],
+  ['在窗边追踪飞鸟','观鸟哨兵','从早上八点到八点零三分，三只麻雀先后入境。'],
+  ['检查每一个新纸箱','开箱侦探','没人知道包裹里装的什么，它先替全家闻过一遍。'],
+  ['跟着阳光挪窝','追光睡神','午后，地板上的光斑带着一团绒毛绕了半个家。'],
+  ['睡着了还在蹬腿','梦境飞行员','小爪子轻轻一划，梦里的云海又退后了几公里。'],
+  ['把脸埋进被窝','棉花潜水员','被子里传来咕噜声，深度刚好到耳朵尖。'],
+  ['一拍照就歪头','封面模特','快门一响，连背景里的玩具都成了配角。'],
+  ['对着镜子打招呼','最佳分身奖','镜子里的搭档一句台词都没抢，动作却分毫不差。'],
+  ['听到音乐就摇摆','节奏领舞','尾巴抢先打了四拍，客厅里的观众全都跟上了。']
  ]
  window.medalTitles = events.map(e => e[1])
  const storage = 'pet.medals.v1'
@@ -21,13 +37,14 @@
  current=[...earned].pop()
  if(current!==undefined) team=Math.floor(current/3)
  const count=t=>[0,1,2].filter(j=>earned.has(3*t+j)).length
- const nextTeam=()=>[1,2,3].map(k=>(team+k)%3).find(t=>count(t)<3)
+ window.petCatalog.a=()=>groups.map(([title,note,art],i)=>({id:String(i),title,note,art,progress:count(i)+'/3'}))
+ const nextTeam=()=>groups.map((_,k)=>(team+k+1)%groups.length).find(t=>count(t)<3)
  const redraw=()=>{
   try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}
   render()
  }
  window.medalDesk={
-  tab(t){team=t;confirming=false;render()},
+  tab(t){history.replaceState(history.state,'','#a/'+t);team=t;confirming=false;render()},
   mark(i){
    confirming=false
    if(earned.has(i))earned.delete(i)
@@ -37,7 +54,7 @@
   },
   pin(i){earned.delete(i);earned.add(i);current=i;confirming=false;redraw()},
   reset(yes){
-   if(yes){earned.clear();current=undefined;team=0;confirming=false;redraw()}
+   if(yes){earned.clear();current=undefined;confirming=false;redraw()}
    else{confirming=!confirming;render()}
   }
  }
@@ -50,30 +67,45 @@
   'M1 10h22c-1 7-4 11-11 11S2 17 1 10M9 7l2-6h3l-2 6z',
   'M1 12L12 1l11 11h-3v10h-6v-7h-4v7H4V12z',
   'M12 22C-12 4 8-2 12 8 17-2 36 4 12 22z',
-  'M12 0l4 8 8 4-8 4-4 8-4-8-8-4 8-4z'
+  'M12 0l4 8 8 4-8 4-4 8-4-8-8-4 8-4z',
+  'M1 8h22v4H1zM3 13h7v3h4v-3h7v8H3zM4 6l3-4h10l3 4z',
+  'M2 5l9 6 6-8 6 6h-5q-3 13-16 11l5-6z',
+  'M2 5l10-4 10 4-10 5zM2 7l9 5v11l-9-5zM22 7l-9 5v11l9-5z',
+  'M12 1l3 4h5v5l4 3-5 3v5h-5l-3 3-3-4H3v-5l-3-3 4-3V4h5z',
+  'M1 11L23 2l-7 21-5-8 6-8-9 7z',
+  'M6 20a5 5 0 1 1 0-10 7 7 0 0 1 14-1 6 6 0 0 1-1 11z',
+  'M2 6h5l2-3h6l2 3h5v14H2zM12 8a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
+  'M11 2L1 6v12l10 4zM13 2l10 4v12l-10 4z',
+  'M8 3l13-2v16a4 4 0 1 1-3-4V7L10 9v10a4 4 0 1 1-3-4z'
  ]
  function badge(i){
   const done=earned.has(i)
   return `<button class="a-medal" aria-pressed="${done}" onclick="medalDesk.mark(${i})">
     <span class="a-coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${icon[i]}"/></svg></span>
-    <span><b>${done?events[i][1]:events[i][0]}</b><small>${done?'已颁发 · 点击撤回':'第 0'+(i+1)+' 号勋章'}</small></span><strong>${done?'✓':'＋'}</strong>
+    <span><b>${done?events[i][1]:events[i][0]}</b><small>${done?'已颁发 · 点击撤回':'第 '+String(i+1).padStart(2,'0')+' 号勋章'}</small></span><strong>${done?'✓':'＋'}</strong>
   </button>`
  }
  window.petViews.a=()=>{
+  const match=location.hash.match(/^#a\/([0-5])$/)
+  if(match&&team!==+match[1]){team=+match[1];confirming=false}
+  const [title,note,art,mark]=groups[team]
   const n=earned.size, recent=[...earned].slice(-3)
-  const rank=['新秀报到','闪耀新星','全明星','传奇选手'][Math.floor(n/3)]
+  const rank=['新秀报到','闪耀新星','全明星','传奇选手','金牌领队','王牌队长','名人堂'][Math.floor(n/3)]
   const next=nextTeam()
-  return `<div class="stage a-arena">
-   <div class="a-athlete">${poster(0)}<div class="a-score"><span>芝士　/　${rank}</span><b>0${n} <small>/ 09</small></b></div>
+  const card=poster(0).replace('media/corgi.png','media/'+art+'.png').replace('柯基芝士',title+'吉祥物')
+   .replace(/<strong>.*?<\/strong>/,'<strong>'+('★'.repeat(count(team))||'0'+(team+1))+'</strong>')
+   .replace(/scene\d/,'scene'+count(team)).replace(/<em>.*?<\/em>/,'<em>'+mark+'</em>')
+  return `<div class="stage a-arena a-team-${team}">
+   <div class="a-athlete">${card}<div class="a-score"><span>${title}　/　${rank}</span><b>${String(n).padStart(2,'0')} <small>/ 18</small></b></div>
     <div class="a-dots" aria-hidden="true">${events.map((_,i)=>`<i class="${earned.has(i)?'lit':''}"></i>`).join('')}</div>
    </div>
    <div class="a-board">
-    <small class="a-league">★　PAW LEAGUE　 /　 SEASON 01</small>
+    <small class="a-league">★　${mark}　 /　 VOL. 0${team+1}</small>
     <h1>毛孩子成就局</h1>
-    <p role="status">${n===9?'九枚集齐，芝士登上全明星名人堂！':current===undefined?'选出它做过的小事，给它颁发第一枚勋章。':events[current][2]}</p>
-    <div class="a-tabs">${groups.map((g,t)=>`<button aria-pressed="${team===t}" onclick="medalDesk.tab(${t})">${g} <small>${count(t)}/3</small></button>`).join('')}</div>
+    <p role="status">${n===events.length?'十八枚集齐，欢迎登上全明星名人堂！':Math.floor(current/3)===team?events[current][2]:note}</p>
+    <div class="a-tabs">${groups.map(([g],t)=>`<button aria-pressed="${team===t}" onclick="medalDesk.tab(${t})">${g} <small>${count(t)}/3</small></button>`).join('')}</div>
     <div class="a-list">${[0,1,2].map(j=>badge(team*3+j)).join('')}</div>
-    ${count(team)===3&&next!==undefined?`<button class="a-next" onclick="medalDesk.tab(${next})">本组集齐！去${groups[next]} →</button>`:''}
+    ${count(team)===3&&next!==undefined?`<button class="a-next" onclick="medalDesk.tab(${next})">本组集齐！去${groups[next][0]} →</button>`:''}
     ${n?`<div class="a-shelf"><small>卡面展示最近三枚 · 点称号加入卡面</small>${[...earned].map(i=>`<button aria-pressed="${recent.includes(i)}" onclick="medalDesk.pin(${i})">${events[i][1]}</button>`).join('')}</div>`:''}
     <div class="gifts">${n?btn('制作荣誉卡','makePrint(0)',true):''}<button class="offer" onclick="offer(0)">预览　${offers[0][0]}　↗</button>
     ${n?confirming?'<button onclick="medalDesk.reset(true)">确认清空</button><button onclick="medalDesk.reset(false)">取消</button>':'<button class="a-clear" onclick="medalDesk.reset(false)">重新颁奖</button>':''}</div>

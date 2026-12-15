@@ -40,3 +40,52 @@ body.b .mail .gifts button{padding:10px 15px;font-size:15px}
  body.b .mail .actions button{font-size:15px;padding:12px}
  body.b .mail .poster em{font-size:11cqw}
 }
+body.b .mail-tabs{max-width:780px;margin:auto;display:flex;justify-content:center;gap:8px}
+body.b .mail-tabs a{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;background:#fffaf095;padding:10px 0;border-radius:8px}
+body.b .mail-tabs a[aria-current],body.b .mail-tabs a:hover{background:#743029;color:#fff9eb}
+body.b .mail-tabs small{font:12px monospace}
+body.b .mail .mail-status{font-size:12px;opacity:.83}
+body.b:has(.paper1){background:#f9cf67;color:#58254c}
+body.b .mail.paper1{background:#fff5d5;border-radius:28px;box-shadow:0 8px #cc5643;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr)}
+body.b .mail.paper1:before{top:7px;background:radial-gradient(circle at center,#dc675c 3px,transparent 3.5px) center/22px 7px}
+body.b .paper1 aside{grid-column:1}
+body.b .paper1 .mail-head,body.b .paper1 .mail-body{grid-column:2}
+body.b .paper1 .mail-head h1,body.b .paper1 .mail-body h2{font-family:"Microsoft YaHei",sans-serif;font-weight:900}
+body.b .paper1 .mail-head h1{color:#c4463b;text-shadow:2px 3px #f5c256}
+body.b .paper1 aside:after{display:none}
+body.b .paper1 aside:before{border-radius:70% 55%;background:#f1999d;transform:rotate(16deg)}
+body.b .paper1 aside .poster{border:4px solid #642243;border-radius:50% 50% 15% 15%;background:radial-gradient(#fff6dc 2px,transparent 3px) center/24px 24px,#e79494;transform:rotate(-4deg)}
+body.b .paper1 .poster em{top:24%;font-size:10cqw;color:#682548;left:4%;background:#ffe497;padding:0 4%}
+body.b .paper1 .poster strong{top:3%;left:43%}
+body.b .paper1 .poster img{height:66%}
+body.b .paper1 .actions button{border:1px solid #662047;box-shadow:2px 3px #662047;border-radius:50px}
+body.b .paper1 .actions button:before{content:"✷　"}
+body.b .paper1 .letter{background:#fffaf0;padding:12px 16px;border:2px dashed #de9d73;border-radius:15px}
+body.b:has(.paper2){background:linear-gradient(#173c4a,#336372);color:#f6edd7}
+body.b .mail.paper2{color:#214653;background:#e9efe4;box-shadow:0 8px 0 #99b6ab,0 20px 40px #061c273b}
+body.b .mail.paper2:before{background:repeating-linear-gradient(90deg,#234856 0 3px,#e9efe4 3px 10px);height:10px}
+body.b .paper2 .mail-head h1{letter-spacing:.08em}
+body.b .paper2 .mail-head small,body.b .paper2 .mail-head p,body.b .paper2 .mail-body .stops span{color:#345964}
+body.b .paper2 aside:after{display:none}
+body.b .paper2 aside:before{background:#214653;transform:rotate(2deg)}
+body.b .paper2 aside .poster{transform:rotate(-2deg);background:radial-gradient(ellipse at 50% 57%,#eed9af 0 44%,transparent 44.5%),#265363}
+body.b .paper2 .poster em{color:#fff5e2;transform:none;letter-spacing:.05em}
+body.b .paper2 .poster strong{color:#ffe38c}
+body.b .paper2 .postmark{border-radius:0;color:#365565;height:max-content;aspect-ratio:auto;padding:8px 0;bottom:-3%}
+body.b .paper2 .actions button{border:0;border-bottom:1px dashed #55767f;background:transparent;border-radius:0}
+body.b .paper2 .actions button:before{content:"→　"}
+body.b .paper2 .actions button:hover,body.b .paper2 .gifts .on,body.b:has(.paper2) .mail-tabs a[aria-current]{background:#1e4955;color:#faf8e8}
+body.b:has(.paper2) .mail-tabs a:not([aria-current]):not(:hover){color:#153c4e}
+body.b:has(.paper2) dialog{background:#1e4955;color:#faf8e8}
+body.b:has(.paper2) input{color:#153c4e}
+@media(max-width:850px){
+ body.b .mail-tabs{gap:5px}
+ body.b .mail-tabs a{display:grid;gap:2px;font-size:14px;text-align:center;padding:6px 0}
+ body.b .mail.paper1{grid-template-columns:31% minmax(0,1fr)}
+ body.b .paper1 .mail-body{grid-column:1/3}
+ body.b .paper1 .mail-head{grid-column:2}
+ body.b .paper1 .poster em{font-size:9cqw}
+ body.b .paper1 .postmark{bottom:-14%}
+ body.b .paper2 .postmark{width:56px;padding:3px 0}
+ body.b .paper2 .mail-head h1{letter-spacing:0}
+}

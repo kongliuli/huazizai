@@ -31,15 +31,20 @@ function picture(x,y,w,h,cover=false){
  ctx.drawImage(image,x+(w-a)/2,y+(h-b)/2,a,b)
  ctx.restore()
 }
+function printVariant(){
+ const node=document.querySelector('.a-arena,.mail')
+ return Number(node?.className.match(/(?:a-team-|paper)(\d)/)?.[1]||0)
+}
 function drawCard(){
+ const variant=printVariant()
  if(!original)return
  const name=field('nickname').value.trim()||defaults[slot]
  const ink='#181e38',paper='#fff7df',red='#b33227'
  const serif='@px Georgia, serif',mono='bold @px monospace'
  if(slot===0){
-  rect(ink);rect('#ffcf32',24,24,1032,1392)
-  ctx.save();ctx.rotate(-.24);rect('#2544ad',-400,605,1800,640);ctx.restore()
-  words('ALL  STAR',540,224,202,paper,'italic 1000 @px Arial')
+  rect(ink);rect(['#ffcf32','#ffe9ba','#ffc6b0','#c3db9c','#c3c3ff','#ffd16c'][variant],24,24,1032,1392)
+  ctx.save();ctx.rotate(-.24);rect(['#2544ad','#97321a','#943256','#225d48','#433566','#9b203a'][variant],-400,605,1800,640);ctx.restore()
+  words(document.querySelector('.a-athlete em').textContent,540,224,202,ink,'italic 1000 @px Arial')
   picture(90,250,900,775)
   rect(ink,45,988,990,380)
   words(name,540,1120,100,'#ffce28')
@@ -48,11 +53,11 @@ function drawCard(){
   words(list.join('   /   '),540,1230,48,paper,undefined,'center',890)
   words('★ '.repeat(list.length)+'   MVP    /    0'+list.length,540,1320,50,'#ffce28',mono)
   rect('#f03c20',80,935,325,84)
-  words('NO.  07',241,995,54,'white',mono)
+  words('NO.  0'+(variant+1),241,995,54,'white',mono)
  }else if(slot===1){
-  rect('#e3a598');rect('#fff7e7',32,32,1016,1376)
-  words('Dear you,',95,212,113,red,'italic '+serif,'left',450)
-  words('一封来自毛孩子的信',103,300,37,red,undefined,'left')
+  rect(['#e3a598','#e0a335','#316469'][variant]);rect(['#fff7e7','#fff3d3','#f2eddc'][variant],32,32,1016,1376)
+  words(['Dear you,','Birthday!','Home again'][variant],95,212,113,red,'italic '+serif,'left',450)
+  words(petCatalog.b()[variant].title,103,300,37,red,undefined,'left')
   ctx.save();ctx.translate(795,310);ctx.rotate(.095)
   rect('#f8d0b7',-195,-195,390,390);picture(-195,-195,390,390);ctx.restore()
   for(let j=0;j<6;j++)rect('#eacac0',92,635+j*101,895,2)
@@ -71,7 +76,7 @@ function drawCard(){
   words(bookPage().title,80,945,74,'#383428','bold @px KaiTi,serif','left')
   paragraph(bookPage().body,85,1050,19,47,'#47382e',78)
   rect('#966b47',82,1318,912,2)
-  words('《'+name+'住下来》',80,1390,36,'#36564b',undefined,'left',760)
+  words('《'+reading().title.replace(reading().pet,name)+'》',80,1390,36,'#36564b',undefined,'left',760)
   words('0'+(page+1),990,1390,38,'#36564b',mono,'right')
  }
  field('save').download=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:names[slot])+'.png'
@@ -80,7 +85,7 @@ function drawCard(){
 async function makePrint(i){
  slot=i
  const request=++revision
- field('nickname').value=defaults[i]
+ field('nickname').value=i===3?reading().pet:i===0?['芝士','大橘','大橘','炭团','炭团','炭团'][printVariant()]:defaults[i]
  field('save').removeAttribute('href')
  field('status').textContent='正在排版…'
  ctx.clearRect(0,0,1080,1440)
@@ -88,8 +93,8 @@ async function makePrint(i){
  sheet.showModal()
  const img=new Image()
  const art=document.createElement('div')
- art.innerHTML=i===3?bookPicture():poster(i)
- const key=i===2?themeImage(currentTheme(),world):art.querySelector('img')?.getAttribute('src').split('/').pop().split('.')[0]
+ art.innerHTML=i===3?bookPicture():i<2?document.querySelector('.stage .poster').outerHTML:poster(i)
+ const key=i===1?petCatalog.b()[printVariant()].art:i===2?themeImage(currentTheme(),world):art.querySelector('img')?.getAttribute('src').split('/').pop().split('.')[0]
  const svg=art.querySelector('svg').cloneNode(true)
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
  svg.setAttribute('width',720);svg.setAttribute('height',840)

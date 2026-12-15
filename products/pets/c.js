@@ -39,6 +39,40 @@
       selected:t.routes.map((_,i)=>[0,1].includes(saved.selected?.[i])?saved.selected[i]:-1)}
   }
   const records=new Map(petThemes.map(t=>[t,state(t)]))
+  const resumeKey='petWorld.resume.v1'
+  let last={}
+  try{last=JSON.parse(localStorage.getItem(resumeKey))||{}}catch{}
+  const notes={
+    space:'在月背捡到一封来自地球的问候',wuxia:'披一身月色，追一段江湖奇缘',
+    court:'跟随小小的爪印，看宫墙内的春天',wilds:'翻开山海图，与奇兽结伴而行',
+    canal:'沿水巷慢慢走，收一纸江南春色',bakery:'在面包香里开张，给街坊添点甜',
+    railtrip:'坐一班慢车，看看窗外的远方',campus:'放学铃响，校园里的冒险刚开始',
+    garageband:'去屋顶唱一首属于自己的歌',spell:'骑上会打喷嚏的扫帚去送信',
+    clue:'从失踪的牛角包查起，解开雾巷奇案',clockwork:'拨动发条，让停摆的钟楼再次报时'
+  }
+  function scene(t){
+    const saved=last.scenes?.[t.id]
+    if(Number.isInteger(saved)&&t.routes[saved])return saved
+    const {log}=records.get(t)
+    return Math.max(0,t.routes.findIndex((_,i)=>!log.has(i*2)||!log.has(i*2+1)))
+  }
+  function remember(t,n){
+    last={id:t.id,scenes:{...last.scenes,[t.id]:n}}
+    try{localStorage.setItem(resumeKey,JSON.stringify(last))}catch{}
+  }
+  window.petCatalog??={}
+  window.petCatalog.c=()=>petThemes.map(t=>({
+    id:t.id,title:t.name,note:notes[t.id]||t.routes.map(r=>r.place).join(' · '),
+    art:t.art,progress:records.get(t).log.size+'/'+total(t)
+  }))
+  function nextStop(t){
+    const peers=petThemes.filter(p=>p.tag===t.tag)
+    const index=peers.indexOf(t)
+    const others=peers.slice(index+1).concat(peers.slice(0,index))
+    const next=others.find(p=>records.get(p).log.size<total(p))||others[0]
+    if(!next)return ''
+    return `<a class="sister" href="#c/${next.id}"><small>${t.tag} · 下一站</small><b>${next.name}　→</b></a>`
+  }
   const current=()=>active.routes[world].choices[records.get(active).selected[world]]
   window.orbitTitle=()=>current()?.[1]||active.routes[world].role
   window.currentTheme=()=>active
@@ -66,22 +100,24 @@
     const tally=petThemes.reduce((a,t)=>a+records.get(t).log.size,0)
     const max=petThemes.reduce((a,t)=>a+total(t),0)
     const cards=petThemes.map(t=>{
-      const {log,selected}=records.get(t)
+      const {log}=records.get(t)
       if(category==='身份收藏册')return [...log].reverse().map(j=>{
         const n=Math.floor(j/2),route=t.routes[n],role=route.choices[j%2][1]
         return `<button class="savedRole" onclick="openCollected('${t.id}',${j})">${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${route.place}</small></button>`
       }).join('')
       if(!(category==='全部'||category===t.tag||category==='探索中'&&log.size>0&&log.size<total(t)||category==='已集齐'&&log.size===total(t)))return ''
-      const first=selected.findIndex((_,i)=>!log.has(2*i)||!log.has(2*i+1))
-      return `<a href="#c/${t.id}/${Math.max(first,0)}">${cover(t,0,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
+      return `<a href="#c/${t.id}/${scene(t)}">${cover(t,0,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
     }).join('')
-    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p><div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}</div><div class="covers">${cards||'<p>这里还没有主题。先去「全部」里选一张喜欢的海报吧。</p>'}</div></div>`
+    const previous=petThemes.find(p=>p.id===last.id)
+    const resume=previous?`<div class="waypoints"><a href="#c/${previous.id}"><small>继续上次的旅程</small><b>${previous.name} · ${previous.routes[scene(previous)].place}　→</b></a>${nextStop(previous)}</div>`:''
+    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p>${resume}<div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}</div><div class="covers">${cards||'<p>这里还没有主题。先去「全部」里选一张喜欢的海报吧。</p>'}</div></div>`
   }
   window.petViews.c=()=>{
     const [,id,index]=location.hash.split('/')
     active=petThemes.find(t=>t.id===id)
     if(!active)return hall()
-    world=['0','1','2'].includes(index)?Number(index):0
+    world=['0','1','2'].includes(index)?Number(index):scene(active)
+    remember(active,world)
     const {log}=records.get(active),routes=active.routes,route=routes[world],end=current()
     const tally=i=>Number(log.has(i*2))+Number(log.has(i*2+1))
     const next=[1,2].map(k=>(world+k)%3).find(i=>tally(i)<2)??(world+1)%3
@@ -98,6 +134,7 @@
           <h2>${orbitTitle()}</h2><p>${end?end[2]:route.prompt}</p>
           ${end?`<div class="paths"><button onclick="orbitGo(${world},-1)">↺　重选路线</button><button onclick="orbitGo(${next})">去${routes[next].place} →</button></div>`:`<div class="fork">${branches}</div>`}
           <div class="gifts">${btn('制作主题海报','makePrint(2)',true)}<button class="offer" onclick="offer(2)">预览主题套装 ↗</button></div>
+          ${end?nextStop(active):''}
         </div>
       </div></div>`
   }

@@ -82,3 +82,42 @@ body.c .covers button.savedRole{padding:0;border:0;text-align:left;border-radius
 body.c .covers .savedRole b{display:block;margin:10px 0 4px}
 body.c .savedRole:hover small{color:#132944}
 body.c .collection .fork button:hover,body.c .collection .paths button:hover{background:var(--mist);color:var(--beam)}
+body.c .waypoints{display:flex;gap:16px;margin:16px 0}
+body.c .waypoints a,body.c .collection .sister{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(106deg,#163659,#101d38);border:1px solid #547197;border-radius:8px;flex:1}
+body.c .waypoints .sister,body.c .collection .sister{background:linear-gradient(106deg,#212545,#141731);border-color:#605e91}
+body.c .waypoints small,body.c .collection .sister small{color:#c0ddff}
+body.c .waypoints a:hover,body.c .collection .sister:hover{border-color:#b7e9ff}
+body.c .collection .sister{margin-top:18px;font-size:15px;padding:12px}
+body.c .collection .trail button:not([aria-pressed=true]):hover{background:#274369;color:white}
+body.c .collection .signal,body.c .collection .flight span{color:#cbe2ff}
+body.c .collection .fork button,body.c .collection .paths button{border-color:#647d9e}
+body.c .collection .gifts .on:hover{background:white;color:#10183f}
+body.c .collection .orbit-copy p{color:#f3f6ff}
+body.c .hall small{color:#bcd5f5}
+body.c .hall .filters button{min-height:40px}
+body.c .collection .trail button{min-height:46px}
+@media(max-width:950px){
+ body.c .waypoints a{align-items:start;flex-direction:column;gap:3px;padding:12px;font-size:14px}
+ body.c .waypoints{gap:8px}
+ body.c .waypoints small{font-size:12px}
+ body.c .collection .trail span{display:none}
+}
+@media(max-width:550px){
+ body.c .collection .stage canvas{height:auto;width:min(60vw,24dvh)}
+ body.c .collection .stage{gap:12px}
+ body.c .collection .flight{display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+ body.c .collection .flight h1{grid-column:2;text-align:center;letter-spacing:0;font-size:18px}
+ body.c .collection .flight span{font-size:12px}
+ body.c .collection .trail button{flex-direction:column;gap:2px;font-size:14px}
+ body.c .collection .trail small{font-size:12px;margin:0}
+ body.c .collection .orbit-copy h2{font-size:27px}
+ body.c .collection .fork button{font-size:15px;gap:10px;min-height:48px}
+ body.c .collection .gifts .on{padding:12px 15px}
+ body.c .collection .signal{letter-spacing:.04em}
+ body.c .hall .covers b{font-size:14px}
+ body.c .hall .covers small{font-size:12px}
+ body.c .hall .filters{gap:6px;margin:16px 0}
+ body.c .hall .filters button{font-size:14px}
+ body.c .waypoints{flex-direction:column}
+ body.c .waypoints a{flex-direction:row;align-items:center}
+}

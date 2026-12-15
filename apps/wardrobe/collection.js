@@ -145,17 +145,34 @@ function paint(d,idx){
  if(!wasOpen)d.showModal();d.scrollTop=0;
  if(focusSel){const target=$(focusSel,d);if(target)target.focus({preventScroll:true});}
 }
+let routePending=true;
+function routeWardrobe(){
+ if(!routePending)return;
+ const key=location.hash.slice(4);
+ const trigger=$('[data-closet-route="'+(['free','saved','week'].includes(key)?key:'none')+'"]');
+ if(!trigger||!location.hash.startsWith('#go-'))return;
+ routePending=false;
+ if(!document.querySelector('dialog[open]'))trigger.click();
+}
+window.addEventListener('hashchange',()=>{routePending=true;routeWardrobe()});
 function add(){
  const parent=$('.ws-info'),head=$('.weekstudio');
  if(!parent||!head)return;
  const current=Math.floor(((new Date().getMonth()+10)%12)/3)*4;
- row(head,'wardrobe',`<button type="button" data-fit-enter><div class="fit-mini">${artBox(looks[current],'cover')}</div><span><small>春 · 夏 · 秋 · 冬</small><b>四季衣橱，16 套造型</b><em>选场合、看剪裁，试试一衣四穿　↗</em></span></button>`,$('.ws-nav',head));
+ row(head,'wardrobe',`<button type="button" data-fit-enter><div class="fit-mini">${artBox(looks[current],'cover')}</div><span><small>春 · 夏 · 秋 · 冬</small><b>四季衣橱，16 套造型</b><em>选场合、看剪裁，试试一衣四穿　↗</em></span></button>
+`,$('.ws-nav',head));
+ row(head,'wardrobe-shortcuts',` <nav class="closet-links" aria-label="衣橱快捷入口">
+ <button data-closet-route="free">自由换装</button>
+ <button data-closet-route="saved">搭配收藏</button>
+ <button data-closet-route="week">七日计划</button>
+ </nav>`,$('.cs-head',head)||head.firstElementChild);
  if(!$('.fit-studio',parent)){
    const d=document.createElement('dialog');d.className='edition fit-studio';d.setAttribute('aria-label','四季造型集');
    d.addEventListener('click',e=>{if(e.target===d)d.close()});
    d.addEventListener('close',()=>{pendingConfirm=false;$('[data-fit-enter]')?.focus({preventScroll:true})});
    parent.append(d);
  }
+ routeWardrobe();
 }
 function bindTry(parent,panel,apply,status,getLook,confirmed,setConfirmed){
  apply.onclick=()=>{
@@ -481,6 +498,28 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=$('.fit-studio');
  if(!d)return;
+ if(b.dataset.closetRoute){
+  const route=b.dataset.closetRoute;
+  paint(d,selected);
+  openFree(d);
+  const free=$('.free-studio[open]');
+  const main=route==='week'?$('.week-open',free):null;
+  if(route==='saved'){
+   const shelf=$('.look-library',free);
+   shelf.open=true;
+   $('input',shelf).focus({preventScroll:true});
+   shelf.scrollIntoView({block:'nearest'});
+  }
+  if(main){
+   main.click();
+   $('.capsule-week[open]')?.addEventListener('close',()=>free.close(),{once:true});
+  }
+  free.addEventListener('close',()=>{
+   if(d.open)d.close();
+   requestAnimationFrame(()=>b.focus({preventScroll:true}));
+  },{once:true});
+  return
+ }
  if(b.hasAttribute('data-fit-enter')){paint(d,selected);return}
  if(!d.contains(b))return;
  if(b.classList.contains('free-open'))openFree(d);else if(b.classList.contains('mix-open'))openMix(d);

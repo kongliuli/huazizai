@@ -607,6 +607,10 @@ function renderYearHistory(){
  const box=el('year-cards');box.replaceChildren()
  const years=Object.entries(state.years).filter(([,answers])=>answers.some(x=>x.trim())).sort(([a],[b])=>Number(b)-Number(a))
  if(!years.length){box.textContent='完成一年的回答后，这里会留下回看入口。';return}
+ if(years.length>1){
+  const compare=btn('跨年对照 · 同一题',()=>compareYears(years),true)
+  compare.id='compare-years';box.append(compare)
+ }else box.append('再写一个年份，就能对照两年的同一题。')
  years.forEach(([year,answers])=>{
   const card=document.createElement('div');card.className='year-card'
   const title=document.createElement('b');title.textContent=year+' 年'
@@ -688,6 +692,7 @@ function draw(){
 
  if(Y){
   box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
+  yearWritingCue(step)
   const t=$('textarea')
   const updateCount=()=>{el('char-count').textContent=t.value.length+' / 60';$('progress').value=state.answers.filter(x=>x.trim()).length}
   t.value=state.answers[step];updateCount()
@@ -1196,6 +1201,79 @@ function mountMemoir(){
 }
 mountMemoir()
 
+function mountInterview(){
+ const topics=[
+  ['老屋','小时候推开家门，第一眼能看见什么？','家里哪把椅子总有人坐？他坐在那里做什么？','如果能从老屋带走一件小东西，你会选什么？'],
+  ['饭桌','家里开饭时，谁负责喊大家回来？','有道菜你一闻就知道是谁做的吗？怎么做的？','饭桌上有句常听见的话，你还记得吗？'],
+  ['上学','上学那条路，你最熟悉的是哪一段？','同桌借过你什么，或给你起过什么外号？','有没有一位老师说过一句话，你到现在还记得？'],
+  ['工作','第一天去上班，你是怎么找到地方的？','那时谁手把手教过你一件事？','第一次拿到工钱，最先想买什么？'],
+  ['过年','家里开始做哪件事，你就知道快过年了？','哪一年过年，家里多了一个人或一道菜？','你最想把哪一项过年的习惯留给孩子们？'],
+  ['老照片','这张照片是谁提议拍的？那天为什么聚在一起？','按下快门之前，有人说了什么逗大家笑？','照片里没拍到的地方，还有谁在场？'],
+  ['远行','第一次一个人去远处，行李里放了什么？','到了陌生地方，有谁帮过你一次？','回家的时候，最先认出来的是哪处风景？'],
+  ['留句话','小时候最想快点学会的一件事是什么？','哪一次，你觉得自己做了个好决定？','有什么小窍门，想亲自教给下一代？']
+ ]
+ const start=btn('大字访谈 · 陪家人聊聊',open,true)
+ start.id='interview'
+ el('feature').prepend(start)
+ const home=el('note').parentElement ,fields=home.querySelector('.story-meta') ,note=el('note')
+ const panel=document.createElement('dialog')
+ panel.id='interview-panel'
+ panel.setAttribute('aria-label','家庭访谈')
+ panel.innerHTML=`<style>
+ #interview-panel{width:min(95vw,760px);max-height:94dvh;overflow:auto;padding:clamp(12px,3vw,26px);background:#fff8e9;color:#3d3028}
+ #interview-panel .row{flex-wrap:wrap;gap:8px}
+ #interview-panel button,#interview-topic{font:600 16px system-ui;padding:10px 12px;min-height:44px;border-radius:10px}
+ #interview-topic{background:#fffaf0;color:#593627;border:1px solid #be9970}
+ #ask{background:#24463d;color:#fff6df;padding:18px;border-radius:16px;margin:14px 0}
+ #ask small{color:#f6ce8e;letter-spacing:2px}
+ #ask h2{font:700 clamp(24px,4vw,34px)/1.5 var(--serif);margin:10px 0 0;color:inherit}
+ #interview-fields{display:grid;gap:8px;margin:12px 0}
+ #interview-fields input,#interview-fields textarea{font:17px/1.55 system-ui;min-width:0;width:100%;box-sizing:border-box}
+ #interview-fields textarea{min-height:118px}
+ #interview-panel p{margin:8px 0;font:15px/1.55 system-ui}
+ #interview-info{color:#894522}
+ </style>
+ <div class="row"><select id="interview-topic" aria-label="访谈话题"></select><button id="interview-close">返回家书</button></div>
+ <div id="ask" aria-live="polite"><small id="ask-index"></small><h2 id="ask-text"></h2></div>
+ <div class="row"><button id="ask-prev">上一问</button><button id="ask-next">换一问</button></div>
+ <p>听家人慢慢说，不想答可以跳过。只收录写下的文字，换题和返回会保留本页草稿。</p>
+ <div id="interview-fields"></div>
+ <div class="row"><button class="primary" id="ask-save">写进家书</button><span id="ask-size"></span></div>
+ <p role="status" id="interview-info"></p>`
+ document.body.append(panel)
+ let index=0
+ const topic=el('interview-topic'),status=el('interview-info')
+ topics.forEach(([name],i)=>topic.add(new Option(name,String(i))))
+ function paint(){
+  const row=Math.floor(index/3)
+  topic.selectedIndex=row
+  el('ask-index').textContent=topics[row][0]+'　·　'+(index%3+1)+' / 3'
+  el('ask-text').textContent=topics[row][1+index%3]
+ }
+ function count(){
+  el('ask-size').textContent=note.value.length+' / 500'
+  el('ask-save').disabled=!note.value.trim()
+ }
+ function open(){
+  el('interview-fields').append(fields,note)
+  status.textContent='';paint();count()
+  panel.showModal();panel.scrollTop=0
+ }
+ topic.onchange=()=>{index=topic.selectedIndex*3;paint()}
+ el('ask-prev').onclick=()=>{index=(index+topics.length*3-1)%(topics.length*3);paint()}
+ el('ask-next').onclick=()=>{index=(index+1)%(topics.length*3);paint()}
+ note.addEventListener('input',()=>{count();status.textContent=''})
+ el('ask-save').onclick=()=>{
+  const before=state.notes.length
+  el('put').click()
+  count()
+  status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':'家书里已有这段话。'
+ }
+ el('interview-close').onclick=()=>panel.close()
+ panel.onclose=()=>{home.prepend(fields,note);start.focus({preventScroll:true})}
+}
+mountInterview()
+
 function mountBackup(){
  const key=kind+'-v1'
  const area=document.createElement('details')
@@ -1217,10 +1295,10 @@ function mountBackup(){
  const info=el('backup-info'),actions=el('backup-actions')
  const previous=key+'-before-restore'
  function current(){
-  if(Y)return {year:state.year,years:state.years}
+  if(Y)return {year:state.year,years:state.years,letters:(state       ).letters||{}}
   if(P)return {activePet:state.activePet,pets:state.pets}
   if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos}
-  return {items:state.items,collection:shelfState.collection||[]}
+  return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
  }
  function pack(){
   return JSON.stringify({format:'huazizai-1',kind,data:current()})
@@ -1237,7 +1315,13 @@ function mountBackup(){
    for(const [y,answers] of Object.entries(years)){
     if(!['2023','2024','2025','2026'].includes(y)||!Array.isArray(answers)||answers.length!==8||!answers.every(x=>string(x,60)))throw Error()
    }
-   return {year,years,answers:years[year]}
+   const letters=data.letters===undefined?{}:data.letters
+   if(!letters||typeof letters!=='object'||Array.isArray(letters))throw Error()
+   for(const [y,v] of Object.entries(letters)                  ){
+    if(!Object.hasOwn(years,y)||!v||!string(v.text,180)||!v.text.trim()||!string(v.name,16)||
+       !['paper','night'].includes(v.style)||Object.keys(v).some(k=>!['text','name','style'].includes(k)))throw Error()
+   }
+   return {year,years,answers:years[year],letters}
   }
   if(P){
    const {activePet,pets}=data
@@ -1254,7 +1338,9 @@ function mountBackup(){
   if(F){
    const collection=data.collection===undefined?[]:data.collection
    if(!validCollection(collection))throw Error()
-   return {items,collection}
+   const meals=data.meals===undefined?[]:data.meals
+   if(!validMeals(meals))throw Error()
+   return {items,collection,meals:meals.map(({dish,date,place,note,photo,favorite}          )=>({dish,date,place,note,photo,...(favorite?{favorite}: {})}))}
   }
   if(!string(name,12)||!Array.isArray(notes)||!notes.every(x=>string(x,535)))throw Error()
   const {storyPhotos=[]}=data
@@ -1268,10 +1354,10 @@ function mountBackup(){
   return {items,name,notes,storyPhotos:pictures}
  }
  function summary(d    ){
-  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x       )=>x.trim()).length+' 题').join('、')
+  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x       )=>x.trim()).length+' 题'+(d.letters?.[y]?' · 含私人信笺':'')).join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
   if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
-  return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款'
+  return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款，手账 '+(d.meals?.length||0)+' 餐'
  }
  let pending='',snapshot='',stored            =null,generation=0
  function clear(message=''){
@@ -1287,6 +1373,14 @@ function mountBackup(){
     await image.decode()
     if(token!==generation)return
     if(Math.max(image.naturalWidth,image.naturalHeight)>1280)throw Error()
+   }
+   if(F)for(const meal of d.meals){
+    if(!meal.photo)continue
+    const image=new Image()
+    image.src=meal.photo
+    await image.decode()
+    if(token!==generation)return
+    if(Math.max(image.naturalWidth,image.naturalHeight)>480)throw Error()
    }
    snapshot=pack()
    stored=localStorage.getItem(key)

@@ -17,10 +17,12 @@
    '横版3:2手绘水彩插画，单只'+(species==='cat'?'猫咪':'狗狗')+'的日常一刻。'+scene+'四足体态自然，全身留足边距，背景简洁，无其他角色、文字、水印或边框。'
   return {position,action,prop,prompt}
  }
+ let sample='', reference=null, pending=0, editAvailable=false
  function startPage(){
   return `<h1>它在异时空，是什么身份？</h1><p>回想最近一个月，选出它平时的样子。先答 12 题，遇到拿不准的维度再补问，最多 20 题。仅作趣味创作。</p>
   <div class="pets">${['cat','dog'].map((s,i)=>`<button data-species="${s}" aria-pressed="${s===species}"><img src="media/${i?'corgi':'orange'}.png" onerror="this.hidden=true" alt="">${i?'狗狗':'猫咪'}</button>`).join('')}</div>
-  <label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button>`
+  <label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button>
+   <details class="look"><summary>先看 16 个身份与提示词</summary><p>选择上方猫咪或狗狗，再打开任意身份试做。样例不计入测评。</p><div class="roles">${petQuiz.roles.map(r=>'<button data-try="'+r.code+'">'+r.role+'</button>').join('')}</div></details>`
  }
  function question(q){
   const count=history.length
@@ -37,62 +39,117 @@
   const uncertain=result.compatible.length>1
   const outcome=uncertain?(result.compatible.length===2?'还可能是'+result.compatible.map(r=>r.name).join('或')+'。':'多个维度还拿不准，先留一张日常卡。'):`${role.name}　·　${themeName(role.theme)} / ${role.place}`
   return `<div class="quizResult"><div><canvas id="pq-card" width="1080" height="1440" aria-label="人格图预览"></canvas><div class="quizActions"><a id="pq-download" download>下载 PNG</a><button id="pq-keep">加入作品夹</button></div><p role="status" id="pq-saved"></p></div>
-   <div><small>单宠十六型　·　${result.code}</small><h2>${role.role}</h2><p>${outcome}</p>
-   <details><summary>看看四个维度</summary>${result.axes.map(({one,zero},i)=>`<p>${axes[i]}　${labels[i][result.code[i]]||'待观察'} · ${labels[i][1]} ${one} 票 / ${labels[i][0]} ${zero} 票 ${one+zero===5&&Math.abs(one-zero)===1?'有时也会换一面':''}</p>`).join('')}</details>
+   <div><small>${sample?'身份试阅':'单宠十六型'}　·　${species==='cat'?'猫咪':'狗狗'}　·　${result.code}</small><h2>${role.role}</h2><p>${outcome}</p>
+   <details ${sample?"hidden":""}><summary>看看四个维度</summary>${result.axes.map(({one,zero},i)=>`<p>${axes[i]}　${labels[i][result.code[i]]||'待观察'} · ${labels[i][1]} ${one} 票 / ${labels[i][0]} ${zero} 票 ${one+zero===5&&Math.abs(one-zero)===1?'有时也会换一面':''}</p>`).join('')}</details>
    <details open><summary>补充画面细节 · 可跳过</summary><div class="details">${petQuiz.details[species].map(({text,options},i)=>`<label>${text}<select id="pq-detail${i}"><option value="">跳过</option>${options.map(x=>'<option>'+x+'</option>').join('')}<option value="custom">自己写</option></select><input type="text" maxlength="16" id="pq-custom${i}" aria-label="自填细节" hidden></label>`).join('')}</div>
    <label>基础毛色<select id="pq-fur">${['自然毛色','橘色','黑白','奶油色','灰色','棕色'].map(x=>'<option>'+x+'</option>').join('')}</select></label></details>
    <label>它的台词<input id="pq-line" type="text" maxlength="42"></label>
    <label><input id="pq-hide" type="checkbox"> 隐藏答题依据</label>
-   <details open><summary>站位、动作与绘图提示词</summary>
-    <p id="pq-composition"></p><textarea id="pq-prompt" aria-label="完整绘图提示词" readonly rows="6"></textarea>
-    <button id="pq-copy">复制提示词</button><small id="pq-copymsg" role="status"></small></details>
+   <div class="studioBox"><small>异时空肖像　 /　 参考图可选</small>
+   <p id="pq-pose"></p>
+   <div class="quizActions"><label class="picker">选宠物照片<input type="file" id="pq-ref" accept="image/jpeg,image/png,image/webp"></label><button id="pq-clear" hidden>移除照片</button></div>
+   <p id="pq-note" role="status">选图仅在本机预览。可复制提示词到图生图工具，再导入成图。</p>
+   <details id="pq-editor" open><summary>查看与编辑生图提示词</summary>
+   <textarea id="pq-prompt" aria-label="生图提示词" rows="7" maxlength="1600"></textarea>
+   <div class="quizActions"><button id="pq-copy">复制提示词</button><button id="pq-restore">按答案重写</button></div><p id="pq-msg" role="status"></p></details>
+   <div class="quizActions"><label class="picker">导入已生成的图<input type="file" id="pq-import" accept="image/jpeg,image/png,image/webp"></label><button id="pq-revert" hidden>返回原图</button></div></div>
    <button id="pq-ai" class="primary" disabled>生成一张 AI 人格图</button>
    <p class="feedback" id="pq-status" role="status"></p>
-   <div class="quizActions"><button id="pq-back">改上一题</button><button id="pq-reset">重新测评</button></div></div></div>`
+   <div class="quizActions"><button id="pq-back" ${sample?"hidden":""}>改上一题</button><button id="pq-reset">${sample?"返回选择":"重新测评"}</button></div></div></div>`
  }
  window.personalityView=()=>{
-  result=petQuiz.score(species,history)
+  result=sample?{compatible:petQuiz.roles.filter(r=>r.code===sample),code:sample,evidence:[],axes:[]}:petQuiz.score(species,history)
   return '<div class="persona"><a href="#c">← 平行世界主题馆</a><div class="quizPanel">'+(!started?startPage():result.next?question(result.next):finish())+'</div></div>'
  }
  function refresh(){
-  seq++;model=null;art=null
+  seq++;pending++;model=null;art=null;reference=null
   render();scrollTo(0,0)
  }
  function paint(){
   const card=el('card')
-  const {position,action,prop,prompt}=promptParts()
-  el('composition').textContent='站位 · '+position+'\n动作 · '+action+'\n布景与外观 · '+(prop||'简洁背景')
-  el('prompt').value=prompt
-  el('copymsg').textContent=''
-  drawPersonality(card,model,art)
+  drawPersonality(card,{...model,caption:model.ai?'AI 插画':art?'导入成图':reference?'照片预览':sample?'身份试阅':'本地预览'},art||reference)
   el('download').href=card.toDataURL('image/png')
-  el('download').download=model.name+'-'+model.role+(model.ai?'-AI':'-本地预览')+'.png'
+  el('download').download=model.name+'-'+model.role+(model.ai?'-AI':art?'-导入成图':reference?'-照片':'-本地预览')+'.png'
   el('saved').textContent=''
  }
+ function syncBrief(){
+  const parts=promptParts()
+  el('pose').textContent='站位 · '+parts.position+'。动作 · '+parts.action+'。布景与外观 · '+(parts.prop||'简洁背景')+'。'
+  const prompt=(reference?'编辑参考图，保留原宠物脸型、毛色、体型和斑纹。':'')+parts.prompt
+  if(!model.manual)model.brief=prompt
+  el('prompt').value=model.brief
+  el('msg').textContent=model.manual?'保留了手动编辑。若要套用最新选项，请按答案重写。':''
+ }
+ function wireEditor(update){
+  syncBrief()
+  el('prompt').oninput=e=>{model.manual=true;model.brief=e.target.value;seq++;feedback()}
+  el('restore').onclick=()=>{model.manual=false;update()}
+  el('copy').onclick=async()=>{
+   const box=el('prompt')
+   try{await navigator.clipboard.writeText(box.value);el('msg').textContent='提示词已复制。'}
+   catch{box.select();el('msg').textContent=document.execCommand('copy')?'提示词已复制。':'请按 Ctrl+C 复制选中文字。'}
+  }
+  el('clear').onclick=()=>{pending++;reference=null;update()}
+  el('revert').onclick=()=>{pending++;art=null;model.ai=false;seq++;paint();feedback()}
+  for(const key of ['ref','import'])el(key).onchange=async e=>{
+   const file=e.target.files[0];e.target.value=''
+   if(!file)return
+   const stamp=++pending
+   const url=URL.createObjectURL(file)
+   try{
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>16*1024*1024)throw Error()
+    const img=new Image();img.src=url;await img.decode()
+    if(stamp!==pending)return
+    if(img.naturalWidth*img.naturalHeight>48000000)throw Error()
+    const scale=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight))
+    const canvas=document.createElement('canvas')
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+    if(key==='ref'){reference=canvas;update()}
+    else{seq++;art=canvas;model.ai=false;paint();feedback()}
+    el('card').scrollIntoView({block:'center'})
+   }catch{if(stamp===pending)el('note').textContent='无法读取，请选用 16 MB、4800 万像素以内的 JPG、PNG 或 WebP。已保留上次预览。'}
+   finally{URL.revokeObjectURL(url)}
+  }
+ }
  function feedback(){
-  el('status').textContent=model.ai?'AI 插画已生成，文字由本机排版。':source?'当前为本地预览。点击生成仅将物种、角色场景、毛色和已选画面细节发送至图像服务，不发送昵称、台词或原始答案。':'本地预览 · 未连接 AI 生成服务。可保存预览，或使用已配置的本地服务打开本页。'
-  el('ai').disabled=!source
+  el('clear').hidden=!reference
+  el('revert').hidden=!art
+  el('note').textContent=(art?(model.ai?'已显示 AI 成图。':'已显示导入成图。'):reference?'当前显示本机照片，尚未生成。':'选图只在本机预览。')+'可复制提示词到外部工具，完成后导入成图。'
+  const enabled=reference?editAvailable:source
+  el('ai').hidden=!enabled;el('ai').textContent=reference?'发送参考图并生成':'用提示词生成插画'
+  el('ai').disabled=!enabled||!model.brief.trim()
+  el('status').textContent=enabled?(reference?'点击生成将发送缩放后的照片和提示词给已配置的图生图服务。':'点击生成将仅发送提示词给已配置的图像服务。'):'未连接'+(reference?'图生图':'文生图')+'服务。可下载当前预览。'
  }
  async function generate(){
-  const token=++seq
-  el('ai').disabled=true;el('status').textContent='正在生成一张画面，原预览仍可下载…'
-  const {prompt}=promptParts()
+  pending++;const token=++seq
+  el('ai').disabled=true;el('status').textContent='生成中，原画面仍可下载…'
+  const prompt=model.brief
   try{
-   const response=await fetch('api/personality',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({species,prompt}),signal:AbortSignal.timeout(160000)})
+   const body=new FormData()
+   body.append('prompt',prompt)
+   if(reference){
+    const image=await new Promise(resolve=>reference.toBlob(resolve,'image/png'))
+    if(seq!==token)return
+    if(!image)throw Error()
+    body.append('image',image,'pet.png')
+   }
+   const response=await fetch(reference?'api/personality/edit':'api/personality',{method:'POST',...(reference?{body}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({species,prompt})}),signal:AbortSignal.timeout(160000)})
    if(!response.ok||response.headers.get('Content-Type')!=='image/png')throw Error()
    const url=URL.createObjectURL(await response.blob())
    try{
     const img=new Image();img.src=url;await img.decode()
     if(seq!==token||!el('card'))return
     art=img;model.ai=true;paint();feedback()
+    el('card').scrollIntoView({block:'center'})
    }finally{URL.revokeObjectURL(url)}
   }catch{
    if(seq===token&&el('status')){
-    el('status').textContent='生成未成功，已保留当前画面。请稍后重试。'
-    el('ai').disabled=false
+    feedback();el('status').textContent='生成未成功，已保留当前画面。请稍后重试。'
    }
   }
  }
+
  window.mountPersonality=()=>{
   if(!started){
    el('name').value=nickname
@@ -100,6 +157,7 @@
     species=b.dataset.species
     document.querySelectorAll('[data-species]').forEach(v=>v.setAttribute('aria-pressed',v===b))
    })
+   document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{sample=b.dataset.try;nickname=el('name').value.trim();started=true;refresh()})
    el('start').onclick=()=>{nickname=el('name').value.trim();started=true;refresh()}
    return
   }
@@ -112,12 +170,13 @@
    })
    return
   }
-  el('reset').onclick=()=>{started=false;nickname='';history=[];refresh()}
+  el('reset').onclick=()=>{started=false;if(!sample)nickname='';sample='';history=[];refresh()}
   el('line').value=model.line
   el('line').oninput=e=>{model.line=e.target.value;paint()}
+  el('hide').parentElement.hidden=!result.evidence.length
   el('hide').checked=!model.evidence.length
   el('hide').onchange=e=>{model.evidence=e.target.checked?[]:result.evidence;paint()}
-  const update=()=>{seq++;model.ai=false;art=null;paint();feedback()}
+  const update=()=>{seq++;pending++;model.ai=false;art=null;syncBrief();paint();feedback()}
   el('fur').value=model.fur
   el('fur').onchange=e=>{model.fur=e.target.value;update()}
   model.details.forEach((value,i)=>{
@@ -136,17 +195,9 @@
    }catch{msg.textContent='未能保存，请下载 PNG。'}
   }
   el('ai').onclick=generate
-  el('copy').onclick=async()=>{
-   try{
-    await navigator.clipboard.writeText(el('prompt').value)
-    el('copymsg').textContent='已复制'
-   }catch{
-    el('prompt').select()
-    el('copymsg').textContent='已选中，请使用系统复制。'
-   }
-  }
+  wireEditor(update)
   feedback()
-  if(location.hostname==='127.0.0.1')fetch('api/personality').then(r=>r.json()).then(x=>{source=x.configured===true;if(el('status'))feedback()}).catch(()=>{})
+  if(location.hostname==='127.0.0.1')fetch('api/personality').then(r=>r.json()).then(x=>{source=x.configured===true;editAvailable=x.edit===true;if(el('status'))feedback()}).catch(()=>{})
  }
- window.addEventListener('hashchange',()=>seq++)
+ window.addEventListener('hashchange',()=>{seq++;pending++})
 })()

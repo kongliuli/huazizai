@@ -59,3 +59,10 @@ A/B/C 套装新增 A5 试印，D 扉页可写本次赠言。18 款独立徽章�
 ## 平行世界 · 单宠十六型
 入口 #c/personality。猫狗各 20 道题、12 题起，32 份站位动作提示词。按题库多数规则提前停止，3:2 在正常补问路径不会出现。node test-personality.cjs 复算题库和场景映射。Edge 375/1440 已验年糕样例、狗版全跳过、提示词覆盖与剪贴板、本地导出、作品夹回读。
 直接打开 index.html 只做本地预览。python -B personality_server.py 仅监听 127.0.0.1，默认 8765 端口可用 PET_PORT 调整。进程环境 OPENAI_API_KEY 由操作者配置，PET_IMAGE_MODEL 可选。未配置时禁用真实生成。点击生成才将物种和所见提示词发给服务端调用图像接口，一次一幅，可能计费。不将密钥写入仓库或浏览器。仅测无密钥与替身响应成功/失败，未验证付费 API。会话工具样图单独留存。
+
+### 离线试阅与图生图接入
+双击「打开异时空测评.html」。选择猫或狗后展开「先看 16 个身份与提示词」可直接试阅。可在结果页选本机照片、编辑或复制提示词；到自选工具完成后导入横版 3:2 JPG、PNG 或 WebP。选图和导入不会自动上传。画面更新或离开前请下载或收藏。直接打开的文件与 HTTP 地址可能使用不同存储。
+
+保留原 POST /api/personality JSON 文生图。另设 POST /api/personality/edit，同源 multipart/form-data，字段 image 为长边不超过 2048 的 PNG、prompt 为 1 到 1600 字，合计不超过 18 MiB。GET /api/personality 返回 configured 和 edit 两项能力。已选图时仅可走 edit，不降级为纯文生图。
+
+使用 Python 3.10+，可把自己的 pet_edit.py 放在静态目录以外并将其父目录加入当前进程的 PYTHONPATH。模块实现 edit(*, image: bytes, prompt: str) -> bytes，调用自选服务并返回单张横版 PNG 原始字节。密钥仅由服务进程读取。设置 PET_EDIT_MODULE=pet_edit，再运行 python -B personality_server.py，访问 http://127.0.0.1:8765/#c/personality。未设置模块时保持离线预览。未接外部图生图模型，仅验证同源替身请求及回填。

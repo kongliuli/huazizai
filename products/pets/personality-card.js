@@ -133,7 +133,7 @@ window.drawPersonality=(canvas,model,photo)=>{
   g.lineJoin='round';g.lineCap='round'
   rect(0,0,1080,1440,cream)
   text(model.name,56,63,43,base,591)
-  text(model.ai?'AI 插画':'本地预览',1022,64,30,base,267,'right')
+  text(model.caption||(model.ai?'AI 插画':'本地预览'),1022,64,30,base,267,'right')
   text(model.job,53,154,83,base,591)
   text(model.role,1022,155,51,base,367,'right','KaiTi,serif')
   g.save()

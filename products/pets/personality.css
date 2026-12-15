@@ -151,3 +151,15 @@
 .persona textarea{display:block;width:100%;background:#09192e;color:#e6ebff;padding:12px;font:15px/1.65 "Microsoft YaHei",sans-serif;border:1px solid #ffffff40;border-radius:10px;margin:12px 0}
 .persona #pq-copymsg{display:block}
 .persona .pets img[hidden]{display:none}
+
+.persona .look{margin-top:24px}
+.persona .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.persona .studioBox{margin:18px 0;padding:16px;border:1px solid var(--hair);border-radius:18px;background:#17274a90}
+.persona .studioBox p{font-size:14px;margin:9px 0;line-height:1.75}
+.persona .studioBox textarea{width:100%;box-sizing:border-box;padding:12px;font:15px/1.7 inherit;font-family:inherit;font-size:15px;line-height:1.7;background:#0b1630;color:#f6efe3;border-radius:10px;border:1px solid var(--hair);resize:vertical;margin-top:12px}
+.persona .studioBox .picker{position:relative;overflow:hidden;padding:10px 13px;cursor:pointer;background:#f9d6ab;color:#1d2641;border-radius:12px;font-size:15px}
+.persona .studioBox .picker:focus-within{outline:2px solid white}
+.persona .studioBox .picker input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.persona .studioBox .quizActions{margin:9px 0;flex-wrap:wrap}
+.persona .studioBox summary{color:var(--apricot)}
+.persona .quizResult>div{min-width:0}

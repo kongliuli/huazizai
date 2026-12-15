@@ -194,3 +194,76 @@ function mountMemoir(){
  modal.onclose=()=>{busy.clear();sequence++;edition='';frame.srcdoc='';el('edition-list').replaceChildren()}
 }
 mountMemoir()
+
+function mountInterview(){
+ const topics=[
+  ['老屋','小时候推开家门，第一眼能看见什么？','家里哪把椅子总有人坐？他坐在那里做什么？','如果能从老屋带走一件小东西，你会选什么？'],
+  ['饭桌','家里开饭时，谁负责喊大家回来？','有道菜你一闻就知道是谁做的吗？怎么做的？','饭桌上有句常听见的话，你还记得吗？'],
+  ['上学','上学那条路，你最熟悉的是哪一段？','同桌借过你什么，或给你起过什么外号？','有没有一位老师说过一句话，你到现在还记得？'],
+  ['工作','第一天去上班，你是怎么找到地方的？','那时谁手把手教过你一件事？','第一次拿到工钱，最先想买什么？'],
+  ['过年','家里开始做哪件事，你就知道快过年了？','哪一年过年，家里多了一个人或一道菜？','你最想把哪一项过年的习惯留给孩子们？'],
+  ['老照片','这张照片是谁提议拍的？那天为什么聚在一起？','按下快门之前，有人说了什么逗大家笑？','照片里没拍到的地方，还有谁在场？'],
+  ['远行','第一次一个人去远处，行李里放了什么？','到了陌生地方，有谁帮过你一次？','回家的时候，最先认出来的是哪处风景？'],
+  ['留句话','小时候最想快点学会的一件事是什么？','哪一次，你觉得自己做了个好决定？','有什么小窍门，想亲自教给下一代？']
+ ]
+ const start=btn('大字访谈 · 陪家人聊聊',open,true)
+ start.id='interview'
+ el('feature').prepend(start)
+ const home=el('note').parentElement!,fields=home.querySelector('.story-meta')!,note=el('note')
+ const panel=document.createElement('dialog')
+ panel.id='interview-panel'
+ panel.setAttribute('aria-label','家庭访谈')
+ panel.innerHTML=`<style>
+ #interview-panel{width:min(95vw,760px);max-height:94dvh;overflow:auto;padding:clamp(12px,3vw,26px);background:#fff8e9;color:#3d3028}
+ #interview-panel .row{flex-wrap:wrap;gap:8px}
+ #interview-panel button,#interview-topic{font:600 16px system-ui;padding:10px 12px;min-height:44px;border-radius:10px}
+ #interview-topic{background:#fffaf0;color:#593627;border:1px solid #be9970}
+ #ask{background:#24463d;color:#fff6df;padding:18px;border-radius:16px;margin:14px 0}
+ #ask small{color:#f6ce8e;letter-spacing:2px}
+ #ask h2{font:700 clamp(24px,4vw,34px)/1.5 var(--serif);margin:10px 0 0;color:inherit}
+ #interview-fields{display:grid;gap:8px;margin:12px 0}
+ #interview-fields input,#interview-fields textarea{font:17px/1.55 system-ui;min-width:0;width:100%;box-sizing:border-box}
+ #interview-fields textarea{min-height:118px}
+ #interview-panel p{margin:8px 0;font:15px/1.55 system-ui}
+ #interview-info{color:#894522}
+ </style>
+ <div class="row"><select id="interview-topic" aria-label="访谈话题"></select><button id="interview-close">返回家书</button></div>
+ <div id="ask" aria-live="polite"><small id="ask-index"></small><h2 id="ask-text"></h2></div>
+ <div class="row"><button id="ask-prev">上一问</button><button id="ask-next">换一问</button></div>
+ <p>听家人慢慢说，不想答可以跳过。只收录写下的文字，换题和返回会保留本页草稿。</p>
+ <div id="interview-fields"></div>
+ <div class="row"><button class="primary" id="ask-save">写进家书</button><span id="ask-size"></span></div>
+ <p role="status" id="interview-info"></p>`
+ document.body.append(panel)
+ let index=0
+ const topic=el('interview-topic'),status=el('interview-info')
+ topics.forEach(([name],i)=>topic.add(new Option(name,String(i))))
+ function paint(){
+  const row=Math.floor(index/3)
+  topic.selectedIndex=row
+  el('ask-index').textContent=topics[row][0]+'　·　'+(index%3+1)+' / 3'
+  el('ask-text').textContent=topics[row][1+index%3]
+ }
+ function count(){
+  el('ask-size').textContent=note.value.length+' / 500'
+  el('ask-save').disabled=!note.value.trim()
+ }
+ function open(){
+  el('interview-fields').append(fields,note)
+  status.textContent='';paint();count()
+  panel.showModal();panel.scrollTop=0
+ }
+ topic.onchange=()=>{index=topic.selectedIndex*3;paint()}
+ el('ask-prev').onclick=()=>{index=(index+topics.length*3-1)%(topics.length*3);paint()}
+ el('ask-next').onclick=()=>{index=(index+1)%(topics.length*3);paint()}
+ note.addEventListener('input',()=>{count();status.textContent=''})
+ el('ask-save').onclick=()=>{
+  const before=state.notes.length
+  el('put').click()
+  count()
+  status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':'家书里已有这段话。'
+ }
+ el('interview-close').onclick=()=>panel.close()
+ panel.onclose=()=>{home.prepend(fields,note);start.focus({preventScroll:true})}
+}
+mountInterview()

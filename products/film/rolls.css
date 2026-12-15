@@ -1,0 +1,20 @@
+#rolls{padding:clamp(32px,5vw,70px) 0;scroll-margin-top:12px}
+.roll-head{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.roll-head p,.roll-list small{font:600 12px/1.6 Consolas,monospace;letter-spacing:.12em;color:#974026}
+.roll-head h2{font:600 clamp(26px,3vw,40px)/1.3 "Songti SC",SimSun,serif;margin:6px 0 0}
+.roll-head a{color:#84361e;font-size:14px}
+.roll-tip{font-size:15px;color:#425c62;line-height:1.7;margin:14px 0 22px}
+.roll-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px}
+.roll-list a{display:block;text-decoration:none;color:var(--ink);position:relative}
+.roll-art{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:13px 7px;background:#23302e;box-shadow:0 6px 10px #21302314;position:relative}
+.roll-art:before,.roll-art:after{content:"";position:absolute;height:4px;left:7px;right:7px;top:4px;background:repeating-linear-gradient(90deg,#ede7d3 0 6px,transparent 6px 12px)}
+.roll-art:after{top:auto;bottom:4px}
+.roll-art canvas{display:block;width:100%;height:auto;min-width:0}
+.roll-list small,.roll-list strong,.roll-list span{display:block}
+.roll-list small{margin-top:12px}
+.roll-list strong{font-size:clamp(16px,1.6vw,21px);line-height:1.5}
+.roll-list strong:after{content:'↗';float:right;color:#984127}
+.roll-list span{color:#506362;font-size:13px;margin-top:4px}
+.roll-list a:hover .roll-art,.roll-list a:focus-visible .roll-art{outline:3px solid #ac5633;outline-offset:3px}
+@media(max-width:850px){.roll-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 14px}}
+@media(max-width:400px){.roll-list span{font-size:12px}.roll-list strong:after{display:none}}

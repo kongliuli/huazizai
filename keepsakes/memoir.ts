@@ -10,7 +10,7 @@ function mountMemoir(){
  <p style="font-size:14px">每则故事可配一张照片。图片和题注自动保存在本机，备份包含压缩图。取消勾选后，本次纪念册会略过整则故事及配图。</p>
  <label style="display:block;margin:10px 0">编排方式
  <select id="edition-order" style="font:16px system-ui;max-width:100%;padding:8px;border-radius:8px">
- <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option></select></label>
+ <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option><option value="time">按时间编排 · 含年表</option></select></label>
  <div id="edition-list" style="max-height:32vh;overflow:auto"></div>
  <div class="row" style="margin:12px 0"><button id="edition-save" class="primary">保存离线纪念册</button><button id="edition-print">打印 / 存为 PDF</button></div>
  <iframe title="家庭纪念册预览" style="width:100%;height:35vh;border:1px solid #c4bca8"></iframe>`
@@ -154,7 +154,11 @@ function mountMemoir(){
    @media print{body,section,article{background:white}main{max-width:none}section,article{padding:0;margin:0;break-after:page}
    article:last-child{break-after:auto}img{height:135mm}h1{font-size:32pt}p{font-size:13pt;line-height:1.85}h2,small{break-after:avoid}}
   `
-  const grouped=el('edition-order').value==='speaker'
+  const timeline=el('edition-order').value==='time'
+  const dateFor=(note:string)=>storyDates()[state.notes.indexOf(note)]||'时间待考'
+  if(timeline)notes=notes.slice().sort((a,b)=>dateOrder(dateFor(a))-dateOrder(dateFor(b)))
+  const groupFor=(note:string)=>timeline?dateFor(note):storyParts(note).speaker
+  const grouped=timeline||el('edition-order').value==='speaker'
   if(grouped)style.textContent+=`
    .cover{border-top:10px solid #21483e}
    .contents a,.return{color:#225349;text-decoration:none}
@@ -198,14 +202,14 @@ function mountMemoir(){
   if(grouped){
    cover.className='cover'
    for(const note of notes){
-    const key=storyParts(note).speaker
+    const key=groupFor(note)
     if(!chapters.has(key))chapters.set(key,[])
     chapters.get(key)!.push(note)
    }
    const contents=doc.createElement('section')
    contents.className='contents';contents.id='contents'
    line(contents,'small','目 录　／　共 '+chapters.size+' 章')
-   line(contents,'h2','听家里人慢慢说')
+   line(contents,'h2',timeline?'一家人的时间轴':'听家里人慢慢说')
    let number=0
    for(const [speaker,stories] of chapters){
     const anchor=doc.createElement('a')
@@ -221,7 +225,7 @@ function mountMemoir(){
   let chapter=0
   notes.forEach((note,i)=>{
    if(grouped){
-    const {speaker}=storyParts(note)
+    const speaker=groupFor(note)
     const stories=chapters.get(speaker)!
     if(stories[0]===note){
      const title=doc.createElement('section')
@@ -238,7 +242,7 @@ function mountMemoir(){
     }
    }
    const page=doc.createElement('article')
-   line(page,'small','家书　／　'+String(i+1).padStart(2,'0'))
+   line(page,'small','家书　／　'+String(i+1).padStart(2,'0')+(timeline?'　·　'+dateFor(note):''))
    const split=note.indexOf('说：')
    if(split>0&&split<=33){
     line(page,'h2',note.slice(0,split)+'说')
@@ -323,7 +327,7 @@ function mountInterview(){
   el('ask-save').disabled=!note.value.trim()
  }
  function open(){
-  el('interview-fields').append(fields,note)
+  el('interview-fields').append(fields,el('story-when').parentElement,note)
   status.textContent='';paint();count()
   panel.showModal();panel.scrollTop=0
  }
@@ -338,7 +342,7 @@ function mountInterview(){
   status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':'家书里已有这段话。'
  }
  el('interview-close').onclick=()=>panel.close()
- panel.onclose=()=>{home.prepend(fields,note);start.focus({preventScroll:true})}
+ panel.onclose=()=>{home.prepend(fields,el('story-when').parentElement,note);start.focus({preventScroll:true})}
 }
 mountInterview()
 
@@ -530,7 +534,10 @@ function editFamilyStory(index:number,refresh:()=>void){
  el('story-bound').textContent=photo?'修改后保留原照片和题注。':'保留原来的收录顺序。'
  name.value=parts.speaker;place.value=parts.place;text.value=parts.text
  text.maxLength=Math.max(500,parts.text.length)
- const snapshot=()=>JSON.stringify([name.value,place.value,text.value])
+ text.parentElement.before(storyDateField('rev-when'))
+ const when=el('rev-when'),dates=storyDates()
+ when.value=dates[index]||''
+ const snapshot=()=>JSON.stringify([name.value,place.value,text.value,when.value])
  const initial=snapshot()
  function check(){
   const who=name.value.trim(),where=place.value.trim(),body=text.value.trim()
@@ -540,10 +547,10 @@ function editFamilyStory(index:number,refresh:()=>void){
    (parsed.text!==body||parsed.speaker!==(who||(where?'家人':''))||parsed.place!==where)?'请检查讲述人和地点中的分隔符，或补填讲述人。':
    state.notes.some((s,i)=>i!==index&&s===next)?'这段故事已存在，请保留两篇的区别。':''
   info.textContent=error||text.value.length+' / '+text.maxLength+' 字'
-  save.disabled=!!error||snapshot()===initial||next===original
+  save.disabled=!!error||snapshot()===initial||(next===original&&when.value===dates[index])
   return next
  }
- name.oninput=place.oninput=text.oninput=check
+ when.onchange=name.oninput=place.oninput=text.oninput=check
  const leave=()=>snapshot()===initial||confirm('放弃这次修改？原故事会保留。')
  el('rev-cancel').onclick=()=>{if(leave())box.close()}
  box.oncancel=e=>{if(!leave())e.preventDefault()}
@@ -558,12 +565,45 @@ function editFamilyStory(index:number,refresh:()=>void){
    if(!stored||JSON.stringify(stored)!==JSON.stringify(state)){
     info.textContent='记录已变更，请复制当前文字并刷新后重试。';return
    }
-   const raw=JSON.stringify({...state,notes,storyPhotos})
+   const changed=dates.slice();changed[index]=when.value
+   const raw=JSON.stringify({...state,notes,storyPhotos,storyDates:changed})
    localStorage.setItem(key,raw)
    if(localStorage.getItem(key)!==raw)throw Error()
   }catch{info.textContent='未能保存，请检查存储空间。原故事和本次输入已保留。';return}
-  state.notes=notes;state.storyPhotos=storyPhotos
+  dates[index]=when.value;state.notes=notes;state.storyPhotos=storyPhotos
   box.close();refresh();notify('已更新这段家庭故事。')
  }
  check();box.showModal()
+}
+
+function validStoryDates(value:any,notes:string[]){
+ return value===undefined||Array.isArray(value)&&value.length===notes.length&&value.every(v=>typeof v==='string'&&(!v||/^(?:1[89]|20)\d(?:\d年|0年代)$/.test(v)))
+}
+function storyDates():string[]{
+ const data=state as typeof state & {storyDates?:string[]}
+ if(!data.storyDates||!validStoryDates(data.storyDates,state.notes))data.storyDates=state.notes.map(()=>'')
+ return data.storyDates
+}
+function dateOrder(value:string){
+ const year=parseInt(value,10)
+ return year?year*2+(value.endsWith('年代')?0:1):99999
+}
+function storyDateField(id:string){
+ const label=document.createElement('label'),select=document.createElement('select')
+ label.textContent='故事发生时间（可选）'
+ select.id=id
+ select.style.cssText='display:block;width:100%;max-width:100%;font:16px system-ui;padding:10px;border:1px solid #bca88f;border-radius:10px;background:#fffdf5;color:#234438'
+ select.add(new Option('记不清，先留空',''))
+ for(const approx of [true,false]){
+  const group=document.createElement('optgroup')
+  group.label=approx?'大致年代':'具体年份'
+  const now=new Date().getFullYear()
+  for(let y=approx?Math.floor(now/10)*10:now;y>=1800;y-=approx?10:1){
+   const value=y+(approx?'年代':'年')
+   group.append(new Option(value,value))
+  }
+  select.append(group)
+ }
+ label.append(select)
+ return label
 }

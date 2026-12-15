@@ -13,7 +13,7 @@ async function readPack(id){
  const key=await ref.text();
  if(key.startsWith(PREFIX+id+'-')&&await caches.has(key))return caches.open(key);
 }
-async function fallback(path,req){
+async function fallback(path,req,clientId){
  const meta=await caches.open(common);
  const index=()=>meta.match(indexURL);
  if(/^apps\/[a-z]+\//.test(path)){
@@ -24,8 +24,10 @@ async function fallback(path,req){
    if(exact)return exact
   }
  }
- if(path==='shared/runtime.js'){
-  const pack=await readPack('photocard');
+ if(path==='shared/runtime.js'||path==='shared/editions.js'){
+  const client=clientId&&await self.clients.get(clientId);
+  const caller=client?.url||req.referrer||'';
+  const pack=await readPack(caller.startsWith(addr('apps/itabag/'))?'itabag':'photocard');
   const runtime=pack&&await pack.match(addr(path));
   if(runtime)return runtime;
  }
@@ -45,12 +47,12 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if((req.cache==='reload'&&req.mode!=='navigate')||req.method!=='GET'||!url.href.startsWith(base)||req.headers.has('range'))return;
  const path=url.href.slice(base.length).split(/[?#]/)[0];
- if(path!=='shared/runtime.js'&&!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
+ if(!path.startsWith('shared/')&&!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
  event.respondWith(fetch(req).then(async response=>{
   if(!response.ok&&response.status>=500){
-   const backup=await fallback(path,req);
+   const backup=await fallback(path,req,event.clientId);
    if(backup.ok)return backup;
   }
   return response;
- }).catch(()=>fallback(path,req)));
+ }).catch(()=>fallback(path,req,event.clientId)));
 });

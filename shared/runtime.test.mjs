@@ -53,7 +53,7 @@ test('离开时资源只回收一次，入口不能重复注册',()=>{
   assert.equal(calls,1);
 });
 test('两类单文件不依赖外部脚本，标准工具箱与源码一致',()=>{
-  for(const id of ['tools','photocard']){
+  for(const id of ['tools','photocard','itabag']){
     const html=bundle(id);
     assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+stylesheet/i);
     if(id==='tools')assert.equal(html,readFileSync(new URL('../tools/化自在工具箱.html',import.meta.url),'utf8').replaceAll('\r\n','\n'));
@@ -81,4 +81,23 @@ test('工程文件检查归属、版本、容量和内容摘要',async()=>{
   }
   await assert.rejects(codec.decode(new Blob(['{'])));
   await assert.rejects(codec.encode({name:'x'.repeat(1024)}));
+});
+test('小卡与痛包共享同一套插画，作品夹内每个包都能独立取用',()=>{
+  const source=readFileSync(new URL('./editions.js',import.meta.url),'utf8');
+  const window={};
+  runInNewContext(source,{window});
+  const {prints}=window.HZZEditions;
+  assert.equal(new Set(prints.map(item=>item.name)).size,prints.length);
+  assert.ok(prints.length>=8);
+  for(const item of prints){
+    for(const key of ['titles','sub','layout'])assert.equal(item[key].length,4);
+    assert.equal(item.ink.length,5);
+  }
+  const self={};
+  runInNewContext(readFileSync(new URL('../pocket/collection.js',import.meta.url),'utf8'),{self});
+  for(const id of ['photocard','itabag']){
+    const pack=self.HZZ_PACKS.find(entry=>entry.id===id);
+    assert.ok(pack.files.includes('shared/editions.js'));
+    assert.ok(bundle(id).includes('window.HZZEditions='));
+  }
 });

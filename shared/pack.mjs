@@ -7,10 +7,11 @@ const root=new URL('../',import.meta.url);
 const read=url=>readFileSync(url,'utf8').replaceAll('\r\n','\n');
 const allowed={
   tools:['../shared/runtime.js','catalog.js','app.js','a.js','b.js','c.js'],
-  photocard:['../../support.js','../../shared/runtime.js','./app.js']
+  photocard:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
+  itabag:['../../support.js','../../shared/editions.js','./app.js']
 };
 export function bundle(id,storage={}){
-  const base=new URL(id==='tools'?'tools/':'apps/photocard/',root);
+  const base=new URL(id==='tools'?'tools/':'apps/'+id+'/',root);
   const pending=new Set(allowed[id]);
   if(!pending.size)throw Error('未注册的产品');
   let html=read(new URL('index.html',base));
@@ -36,8 +37,8 @@ export function bundle(id,storage={}){
 
 if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const [, ,dir,...ids]=process.argv;
-  if(!dir||!ids.length)throw Error('用法 node shared/pack.mjs 新目录 tools photocard');
-  const profiles={tools:{'tools.recent':'memory'},photocard:{'photocard.sets':'memory'}};
+  if(!dir||!ids.length)throw Error('用法 node shared/pack.mjs 新目录 tools photocard itabag');
+  const profiles={tools:{'tools.recent':'memory'},photocard:{'photocard.sets':'memory'},itabag:{}};
   const artifacts=ids.map(id=>{
     if(!Object.hasOwn(profiles,id))throw Error('未知产品 '+id);
     const storage=profiles[id],html=bundle(id,storage);

@@ -1,0 +1,125 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6ef;color:#21231f;font:16px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(90%,1300px);margin:auto}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{padding:22px 0;font-weight:600}
+footer{border-top:1px solid #8886;margin-top:32px;font-size:14px}
+a{color:inherit;text-decoration:none}
+button,nav a{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:30px;padding:9px 18px}
+nav a{padding:4px 14px}
+button:hover,.on,nav a:hover{color:white;background:#242621;border-color:#242621}
+h1,h2{line-height:1.2;letter-spacing:-.04em;margin:0}
+h1{font-size:clamp(34px,4vw,70px)}
+h2{font-size:clamp(26px,2.6vw,44px);margin:16px 0}
+.gallery h1{margin-top:3vh}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw;margin:32px 0}
+article a{display:block;transition:transform .2s}
+article a:hover{transform:translateY(-5px)}
+article b{display:block;font-size:clamp(18px,1.6vw,26px);margin:14px 0 4px}
+article button{margin-top:14px;font-size:14px;padding:6px 16px}
+small{display:block;font-size:14px}
+.poster{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:4/5;container-type:inline-size;border-radius:12px}
+.poster>*{position:absolute}
+.poster img,.poster span{height:100%;width:100%;bottom:0;object-fit:contain;object-position:center bottom}
+.poster svg{height:100%;width:100%}
+.poster em{font:900 italic 6cqw Arial;letter-spacing:.05em;left:8%;bottom:6%}
+.poster strong{font:900 italic 44cqw/1 Arial}
+.poster.a{background:repeating-linear-gradient(-58deg,transparent 0 14%,#f9ae1d 14% 15%),#ffd039;border:4px solid #1b2130}
+.a.poster i{background:#2444ac;inset:35% -15% -18%;transform:rotate(-14deg);border-top:2cqw solid white}
+.a.poster strong{right:10%;top:0;color:#fff8d9;letter-spacing:-.09em}
+.a.poster:not(.scene0) strong{font-size:20cqw;left:8%;color:#ec4426}
+.a.poster img{height:86%;bottom:4%;filter:drop-shadow(0 0 3px white)}
+.a.poster em{color:white;background:#e83822;border:1cqw solid #161923;padding:2% 5%;transform:rotate(-6deg);box-shadow:1cqw 1cqw #161923}
+.b.poster{background:radial-gradient(ellipse at 50% 66%,#ffefcf 0 52%,transparent 52.3%),#efafa3}
+.b.poster i{inset:4%;border:1px solid #ffefe2}
+.b.poster strong{top:18%;right:10%;font:16cqw Georgia;color:#a23a32;transform:rotate(15deg)}
+.b.poster img{height:78%}
+.b.poster em{top:6%;left:9%;bottom:auto;font:italic 15cqw Georgia;color:#872d27;transform:rotate(-7deg)}
+.c.poster{--light:#a6e6ff;--dark:#173672;background:radial-gradient(circle at 34% 40%,#fff 0 .6px,transparent 1.3px) 0 0/37px 43px,radial-gradient(circle at 65% 55%,var(--light),var(--dark) 42%,#070c20 73%);color:var(--light)}
+.c.scene1{--dark:#742e76;--light:#ffa6cb}.c.scene2{--dark:#005458;--light:#9affe6}
+.c.poster i{inset:18% 8% 15%;border-radius:50%;box-shadow:0 0 28px var(--light),inset 0 0 25px var(--light);border:2px solid}
+.c.poster:after{content:"";position:absolute;inset:43% -10% 36%;border-radius:50%;border-bottom:3px solid;transform:rotate(-24deg);filter:drop-shadow(0 0 7px var(--light))}
+.c.poster strong{font:normal 24cqw/1 Georgia;top:4%;width:100%;text-align:center;letter-spacing:-.06em}
+.c.poster img{height:78%;filter:contrast(1.1) saturate(.65);mask-image:linear-gradient(black 65%,transparent)}
+.c.poster em{font:4cqw monospace;color:white;letter-spacing:.35em}
+.d.poster{background:#f3e2c5}
+.d.poster img{object-fit:cover}
+.d.poster.scene1 img{object-fit:contain;height:80%}
+.d.poster strong{z-index:1;top:7%;right:7%;font:6cqw serif;border:1px solid;padding:1%;color:#953c28}
+.d.poster em{font:8cqw KaiTi,serif;color:#3d3429;left:10%;top:7%;writing-mode:vertical-rl;letter-spacing:.3em;background:#fff8e4db;padding:4% 2%;bottom:auto;height:max-content}
+.stage{display:grid;grid-template-columns:42% 1fr;gap:0 7%;align-items:center;padding:4% 7%;min-height:68vh}
+.stage .poster{grid-area:1/1/3/2;width:100%}
+.stage h1{align-self:end}
+.copy{align-self:start;padding-top:26px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+.offer{font-size:14px;border:none;border-bottom:1px solid;border-radius:0;padding:4px 0}
+dialog{width:min(390px,92%);padding:24px;border:0;border-radius:18px;background:inherit;color:inherit}
+dialog::backdrop{background:#0d0e1dbb}
+figure{width:60%;margin:auto}
+dialog h2{font-size:22px}
+body.a{background:#ffc82d;color:#131c36}
+.a .stage{background:linear-gradient(105deg,#2342a8 38%,#fff8e8 38.1%);border:4px solid;border-radius:20px;box-shadow:7px 7px}
+.a .stage .poster{transform:rotate(-5deg);box-shadow:7px 7px}
+.a h1{font-style:italic;text-shadow:3px 3px #ffc828}
+.a .actions button{flex:1 1 100%;border:2px solid #131c36;border-radius:6px;text-align:left;font-weight:bold;box-shadow:3px 3px #131c36}
+.a .actions .on{background:#2444ac}
+body.b{background:#f1c6b9;color:#783330}
+.b .stage{max-width:1030px;margin:2vh auto;background:#fff8ec;padding:5%;box-shadow:0 20px 60px #6a221d24;grid-template-columns:1fr 40%}
+.b .stage .poster{grid-column:2;transform:rotate(4deg);border:10px solid white;box-shadow:0 6px 24px #70281f28;border-radius:0}
+.b .copy,.b h1{grid-column:1}
+.b h1,.d h1,.d h2,.b h2,.b .copy p{font-family:KaiTi,STKaiti,serif}
+.b .copy p{font-size:20px;line-height:2;background:repeating-linear-gradient(transparent 0 39px,#c6776533 39px 40px)}
+.b .actions button{width:100%;text-align:left;border:1px dashed}
+.b .actions button:before{content:'♡　'}
+.b button:hover,.b nav .on{background:#913831}
+body.c{background:#060b1c;color:#def4ff}
+.c .stage{padding:0;grid-template-columns:40% 55%;gap:5%;position:relative}
+.c .stage .poster{grid-column:2;aspect-ratio:1.08;border-radius:0;mask-image:linear-gradient(90deg,transparent,black 15%,black 90%,transparent)}
+.c .stage strong{font-size:17cqw}
+.c h1,.c .copy{grid-column:1}
+.c .copy small{color:#96c1fb;letter-spacing:.22em}
+.c h2{font-weight:300;letter-spacing:.12em}
+.c .actions button{font-size:14px;border-radius:0;padding:10px;border-color:#697eaa}
+.c button:hover,.c .on,.c nav a:hover{background:#b6e8ff;color:#071021}
+body.d{background:#345147;color:#ffefcf}
+.d .stage{position:relative;grid-template-columns:1fr 1fr;padding:0;gap:0;background:#fff7e3;color:#433325;box-shadow:0 12px 0 #d9c7a4,0 22px 40px #172d2c;border-radius:4px 18px 18px 4px}
+.d .stage .poster{border-radius:0;height:100%;max-height:80vh;aspect-ratio:auto;min-height:480px}
+.d .stage .poster:after{content:"";position:absolute;inset:0;box-shadow:inset -20px 0 32px -18px #47392788}
+.d .stage h1,.d .copy{padding:0 12%}
+.d .stage h1{font-size:20px;letter-spacing:.3em;margin:36px 0}
+.d .copy p{font:22px/2.2 KaiTi,serif;text-indent:2em}
+.d .copy{padding-bottom:36px}
+.d .actions button{border-radius:2px}
+.d .actions .on{background:#355449}
+@media(max-width:850px){
+.grid{grid-template-columns:repeat(2,1fr);gap:24px 14px}
+.stage,.b .stage,.c .stage,.d .stage{display:flex;flex-direction:column;padding:20px;min-height:0}
+.stage h1,.d .stage h1{align-self:center;font-size:26px;margin:0 0 15px}
+.stage .poster,.c .stage .poster,.d .stage .poster{width:auto;height:clamp(195px,32vh,330px);aspect-ratio:4/5;min-height:0}
+.a .stage{background:#fff8e8}
+.b .stage .poster{border-width:5px}
+.copy,.d .copy{padding:20px 0 0;width:100%}
+.d .stage .poster{width:100%;aspect-ratio:auto}
+.d .stage .poster img{object-position:50% 65%}
+.d .stage .poster em{font-size:5cqw}
+.d .copy p,.b .copy p{font-size:18px;line-height:2}
+.c .stage .poster{aspect-ratio:1.12}
+.c .stage{padding:0}
+.c .actions{gap:6px}
+.c .actions button{font-size:13px;padding:8px 5px}
+header,footer{padding:16px 0;font-size:13px}
+nav{gap:4px}nav a{padding:4px 9px}
+article small,footer small{font-size:12px}
+h2{margin:10px 0;font-size:24px}
+p,.actions{margin:12px 0}
+}
+@media(max-width:400px){article b{font-size:15px}main{width:93%}.d .stage .poster em{font-size:6cqw}}
+.b.poster em{white-space:nowrap;font-size:13cqw}
+.d.poster em{white-space:nowrap;height:auto;bottom:auto}
+@media(max-width:850px){.d .stage .poster em{font-size:min(5cqw,20px)}}
+.c.poster.scene1 i{border-radius:48% 10% 48% 10%;transform:rotate(37deg);background:repeating-radial-gradient(ellipse,#ffbae922 0 6%,transparent 7% 14%)}
+.c.poster.scene1:after{transform:rotate(35deg);border-top:1px solid}
+.c.poster.scene2 i{border:0;inset:0;border-radius:0;box-shadow:none;background:repeating-linear-gradient(116deg,transparent 5%,#a1ffea24 8%,transparent 12%)}
+.c.poster.scene2:after{transform:rotate(-6deg);inset:68% -10% 12%;box-shadow:0 10px #0da6aa66,0 22px #00375777,0 35px #86ffe844}
+.d.poster em{height:fit-content;max-height:none;line-height:1.25}
+.b .copy p{overflow-wrap:anywhere}

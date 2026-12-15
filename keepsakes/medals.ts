@@ -6,9 +6,9 @@ function mountMedals(){
  <div id="medal-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:8px"></div>
  <button id="medal-save" class="primary" style="margin-top:14px">预览勋章海报</button>`
  el('feature').append(panel)
- const colors=['#a13f26','#1a6170','#934224','#386349','#98435d','#5b427e','#145b50','#994820','#9f252a']
- const words=['街','面','家','宴','甜','童','城','全','百']
- const titles=['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家','童年收藏家','街巷百晓生','五味全能王','百味大满贯']
+ const colors=['#a13f26','#1a6170','#934224','#386349','#98435d','#5b427e','#145b50','#984016','#303465','#994820','#9f252a']
+ const words=['街','面','家','宴','甜','童','城','早','夜','全','百']
+ const titles=['街头寻味家','嗦粉面霸','家乡菜行家','饭局召集人','甜品鉴赏家','童年收藏家','街巷百晓生','晨光寻味家','月下食客','五味全能王','百味大满贯']
  function seal(g:CanvasRenderingContext2D,id:number,x:number,y:number,r:number,active:boolean){
   g.save();g.translate(x,y);g.scale(r/100,r/100)
   const color=active?colors[id]:'#77736d',gold=active?'#ffdc88':'#ddd8cf'
@@ -35,8 +35,8 @@ function mountMedals(){
  function render(){
   const counts=groups.map(group=>group.slice(1).filter(dish=>state.items.includes(dish)).length)
   const amounts=[...counts,...foodBooks.map(book=>book.dishes.filter(dish=>shelfState.collection?.includes(dish)).length),Math.min(...counts),state.items.length]
-  const targets=[10,10,10,10,10,24,24,5,100]
-  const labels=[...groups.map(g=>g[0]),'童年零食','地方小吃','每类至少','经典百味']
+  const targets=[10,10,10,10,10,24,24,24,24,5,100]
+  const labels=[...groups.map(g=>g[0]),...foodBooks.map(book=>book.name),'每类至少','经典百味']
   const ids:number[]=[]
   const grid=el('medal-grid')
   grid.replaceChildren()
@@ -56,7 +56,7 @@ function mountMedals(){
    caption.textContent=labels[i]+' '+Math.min(amounts[i],targets[i])+'/'+targets[i]+(earned?' ✓':'')
    item.append(canvas,name,caption);grid.append(item)
   })
-  el('medal-count').textContent=ids.length+' / 9'
+  el('medal-count').textContent=ids.length+' / '+titles.length
   const save=el('medal-save')
   save.disabled=!ids.length
   save.onclick=()=>{
@@ -72,10 +72,10 @@ function mountMedals(){
    g.fillStyle='#183b36';g.font='bold 84px SimSun';g.fillText('我的风味勋章',540,260)
    g.font='32px Microsoft Yahei';g.fillText('已点亮 '+ids.length+' 枚',540,332)
    const cols=ids.length===1?1:ids.length<=4?2:3,rows=Math.ceil(ids.length/cols)
-   const r=cols===1?238:cols===2?151:108
+   const r=cols===1?238:cols===2?151:rows===4?82:108
    ids.forEach((id,i)=>{
     const row=Math.floor(i/cols),num=Math.min(cols,ids.length-row*cols)
-    const x=540+(i%cols-(num-1)/2)*920/cols,y=810+(row-(rows-1)/2)*920/rows
+    const x=540+(i%cols-(num-1)/2)*920/cols,y=788+(row-(rows-1)/2)*920/rows
     seal(g,id,x,y,r,true)
     g.font='bold '+(cols===3?34:44)+'px Microsoft Yahei'
     g.fillText(titles[id],x,y+r+49)

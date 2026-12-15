@@ -434,13 +434,13 @@ body #stage-0{padding-top:5px}
 #cloth-row .is-selected{outline:2px solid #87364e;outline-offset:1px}
 </style><style>
 #mini-bow{position:absolute;width:43px;height:auto;top:-13px;pointer-events:none;z-index:3}
-.ribbon-picker{margin:16px 0;color:#503538;font:600 14px/1.5 system-ui}
-.ribbon-picker>div{display:flex;gap:5px;margin-top:7px}
-.ribbon-picker button,#layer-panel .ribbon-picker button{flex:1;display:grid;place-items:center;min-height:42px;padding:4px 0;font:13px system-ui;border-radius:10px;background:#fffaf5;color:#503538;border:1px solid #dccbc2;cursor:pointer}
-.ribbon-picker canvas{width:53px;max-width:100%;height:auto}
-.ribbon-picker button[aria-pressed=true],#layer-panel .ribbon-picker button[aria-pressed=true]{background:#fae8e4;border-color:#87364e;box-shadow:inset 0 0 0 1px #87364e}
-.ribbon-picker button:disabled{opacity:.48}
-</style></head>
+:is(.ribbon-picker,.charm-picker){margin:16px 0;color:#503538;font:600 14px/1.5 system-ui}
+:is(.ribbon-picker,.charm-picker)>div{display:flex;gap:5px;margin-top:7px}
+:is(.ribbon-picker,.charm-picker) button,#layer-panel :is(.ribbon-picker,.charm-picker) button{flex:1;display:grid;place-items:center;min-height:42px;padding:4px 0;font:13px system-ui;border-radius:10px;background:#fffaf5;color:#503538;border:1px solid #dccbc2;cursor:pointer}
+:is(.ribbon-picker,.charm-picker) canvas{width:53px;max-width:100%;height:auto}
+:is(.ribbon-picker,.charm-picker) button[aria-pressed=true],#layer-panel :is(.ribbon-picker,.charm-picker) button[aria-pressed=true]{background:#fae8e4;border-color:#87364e;box-shadow:inset 0 0 0 1px #87364e}
+:is(.ribbon-picker,.charm-picker) button:disabled{opacity:.48}
+</style><style>#mini-charm{position:absolute;width:20px;top:4px;pointer-events:none;z-index:3}.charm-picker canvas{width:43px}</style></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -483,13 +483,13 @@ body #stage-0{padding-top:5px}
       </div>
       <div class="pick-wrap"><button id="open-club"><b>主题徽章铺</b><small>八组原画 · 一键试摆 →</small></button>
         <div class="mini-stage">
-          <div class="mini-bag" id="mini-bag"><span class="mini-handle" id="mini-handle"></span><div class="mini-window" id="mini-window"></div><canvas id="mini-bow" width="240" height="180"></canvas><span class="mini-plate" id="mini-plate">电 子 痛 包</span></div>
+          <div class="mini-bag" id="mini-bag"><span class="mini-handle" id="mini-handle"></span><div class="mini-window" id="mini-window"></div><canvas id="mini-charm" width="120" height="240"></canvas><canvas id="mini-bow" width="240" height="180"></canvas><span class="mini-plate" id="mini-plate">电 子 痛 包</span></div>
           <p class="mini-caption" id="mini-caption">粉色痛包 · 透明痛布</p>
         </div>
         <h3 class="choice-title">包 色</h3>
         <div class="choice-row" id="bag-row"></div>
         <h3 class="choice-title">痛 布</h3>
-        <div class="choice-row" id="cloth-row"></div><div class="ribbon-picker"></div>
+        <div class="choice-row" id="cloth-row"></div><div class="ribbon-picker"></div><div class="charm-picker"></div>
         <button class="hz-action plan-open">量尺寸 · 算容量与补购</button><p class="pick-note">包型定整体气质，痛布定吧唧压在什么底上。选错了也不要紧，进来还能返回换。</p>
       </div>
       <div class="dock"><button type="button" class="primary-btn" id="btn-to-s2" style="width:100%;">开始放吧唧</button></div>
@@ -627,7 +627,7 @@ body #stage-0{padding-top:5px}
 <dialog id="layer-panel" aria-labelledby="layer-title">
 <header><h2 id="layer-title">徽章图层</h2><button id="layer-done">完成</button></header>
 <p>上面的徽章遮住下面的徽章。点缩略图选中，顺序保持不变。</p>
-<div class="ribbon-picker"></div><div id="layer-list"></div>
+<div class="ribbon-picker"></div><div class="charm-picker"></div><div id="layer-list"></div>
 <div id="layer-actions"><button>置顶</button><button>上移</button><button>下移</button><button>置底</button></div>
 <div id="layer-tone" style="grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0"><label>调色 <select aria-label="调色预设"></select></label><label style="flex:1;min-width:110px">强度 <output></output><input style="display:block;width:100%" aria-label="调色强度" type="range" min="0" max="100" step="5"></label></div>
 <p id="layer-state" role="status"></p>

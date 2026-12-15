@@ -224,3 +224,14 @@ test('互动交付仅连接所选分支，78 幅牌画随包加载',()=>{
   assert.equal((files.get('starwhisper.html').match(/"[^"]+":"data:image\/webp;base64,/g)||[]).length,78);
   assert.ok(!files.get('pair.html').includes('window.deliveryStore'));
 });
+test('探索包裁剪天气查询并保留人物分片、图源和本地恢复保护',()=>{
+ const cfg=JSON.parse(readFileSync(new URL('./example-explore.json',import.meta.url),'utf8'));
+ const files=compile(cfg);
+ for(const id of ['stars','shijing','wardrobe']){
+  const page=files.get(id+'.html');
+  assert.ok(page.includes('临时模式不支持重载恢复'));
+  assert.ok(!page.includes('api.open-meteo.com'));
+ }
+ assert.ok(files.get('shijing.html').includes('window.__MIRROR_PACKAGE__='));
+ assert.ok(files.get('stars.html').includes('id="art-credits"'));
+});

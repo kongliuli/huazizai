@@ -2,6 +2,9 @@
 export function builder(root,read){
 const volumes=['year','food','book','pet'];
 const extras={
+ stars:['./plates.js','./eyes.js','./folio.js','./workbench.js'],
+ wardrobe:['./workbench.js','./revisit.js','./collection.js'],
+ shijing:['./workbench.js','./revisit.js','./collection.js'],
  tongpin:['chapters.js'],quiz:['./questions.js','./game.js'],pair:[],
  kline:['./workbench.js','./revisit.js','./collection.js'],
  starwhisper:['./topics.js','./inquiry.js','./app.js','./letters.js']
@@ -45,6 +48,18 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
   const extra=Object.hasOwn(extras,id);
   if(extra){
     const deferred=[];
+    if(id==='shijing'){
+      const mirror=read(new URL('mirror.js',base));
+      html=html.replace('<script type="module" src="./mirror.js"></script>',()=>'<script type="module">'+mirror+'</script>');
+    }
+    if(id==='wardrobe'){
+      const query=html.indexOf('function Sn({fill:e})');
+      const end=html.indexOf('function Cn({inventory:',query);
+      if(query<0||end<0)throw Error('天气组件已变化');
+      html=html.slice(0,query)+'function Sn(){return null}'+html.slice(end);
+      html=html.replace('disabled:!l||!c,className:`at-primary`,onClick:m,children:`确认恢复并刷新`',
+        'disabled:deliveryStore.mode==="memory"||!l||!c,className:`at-primary`,onClick:m,children:deliveryStore.mode==="memory"?"临时模式不支持重载恢复":"确认恢复并刷新"');
+    }
     html=html.replace(/<link [^>]*href="(?:\.\/)?([a-z]+\.css)"[^>]*>/g,(_,css)=>'<style>'+read(new URL(css,base))+'</style>')
       .replace(/<script (?:defer )?src="((?:\.\/)?[a-z]+\.js)"(?: defer)?><\/script>/g,(tag,name)=>{
         if(!tag.includes('defer'))return tag;
@@ -58,7 +73,7 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
     if(id==='tongpin'){
       html=html.replace(/<a href="\.\.\/(quiz|pair)\/">.*?<\/a>/g,(a,k)=>companions.includes(k)?a.replace('../'+k+'/',k+'.html'):'');
     }
-    if(id==='pair'||id==='kline'){
+    if(['pair','kline','shijing','stars'].includes(id)){
       const guard=id==='pair'?'disabled:!g||l,children:`确认恢复`':'disabled:!c,children:`确认恢复`';
       if(!html.includes(guard))throw Error('备份恢复接口已变化');
       html=html.replace(guard,guard.replace('disabled:',"disabled:deliveryStore.mode==='memory'||").replace('children:',"children:deliveryStore.mode==='memory'?'临时模式不支持重载恢复':"));
@@ -136,10 +151,49 @@ function mount(){
     }
     return body?'<script>'+config+body.replaceAll('</script','<\\/script')+'</script>':'';
   });
-  if(pending.size || /<script[^>]+src=|<link[^>]+stylesheet/i.test(html))throw Error('单文件资源不完整');
+  const unbundled=html.replace(/<script(?: type="module")?>.*?<\/script>/gis,'').match(/<script[^>]+src=|<link[^>]+stylesheet/i);
+  if(pending.size || unbundled)throw Error('单文件资源不完整 '+id+' '+[...pending].join(',')+' '+(unbundled?.[0]||''));
   if(id==='tongpin'||id==='quiz'){
     const img=id==='quiz'?'./cups.jpg':'./media/4ff41fa4be7e5e09.jpg';
     html=html.replaceAll(img,'data:image/jpeg;base64,'+read(new URL(img,base)));
+  }
+  if(id==='stars'){
+    const pictures=new Map();
+    html=html.replace(/\.\/media\/[a-f0-9]+\.(jpg|webp)/g,(path,ext)=>{
+      if(!pictures.has(path))pictures.set(path,'data:image/'+(ext==='jpg'?'jpeg':ext)+';base64,'+read(new URL(path,base)));
+      return pictures.get(path);
+    });
+    const credits=read(new URL('credits.json',base)).replaceAll('<','\\u003c');
+    html=html.replace('</body>',()=>'<script type="application/json" id="art-credits">'+credits+'</script></body>');
+  }
+  if(id==='shijing'){
+    html=html.replace(/await fetch\(new URL\((path|p),(script|own)\)\)/g,'await mirrorData($1)')
+      .replace(/new URL\((\w+)\.portraitUrl\.replace\([^)]*\),(script|own)\)\.href/g,'window.__MIRROR_PACKAGE__.portraitMap[$1.portraitUrl]');
+    const table={},portraitMap={};
+    function load(path){return table[path]=JSON.parse(read(new URL(path.slice(1),base)))}
+    const index=load('/data/figures/index.json');
+    load('/portraits/credits.json');
+    for(const {portraitUrl:path,shardId} of index.figures){
+      if(!/^\/portraits\/[a-z0-9-]+\.(jpg|png)$/.test(path)||!/^[-a-z0-9]+$/.test(shardId))throw Error('人物路径异常 '+path);
+      const key='/data/figures/shards/'+shardId+'.json';
+      if(!table[key])load(key);
+      portraitMap[path]='data:image/'+(path.endsWith('.png')?'png':'jpeg')+';base64,'+read(new URL(path.slice(1),base));
+    }
+    const data=JSON.stringify({table,portraitMap}).replaceAll('<','\\u003c');
+    html=html.replace('</head>',()=>`<script>window.__MIRROR_PACKAGE__=${data};
+      function mirrorData(path){
+        const data=window.__MIRROR_PACKAGE__.table['/'+path.replace(/^\\//,'')];
+        if(!data)throw Error('包内资料缺失');
+        return {ok:true,json:async()=>data}
+      }
+      function offlineSources(){
+        for(const link of document.querySelectorAll('a[href^="http"]')){
+          link.removeAttribute('href');link.removeAttribute('target');
+          link.textContent=link.textContent.replace('↗','')+'（离线）';
+        }
+      }
+      new MutationObserver(offlineSources).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['href']});
+      </script></head>`);
   }
   if(extra&&id!=='quiz'){
     html=html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g,(tag,attrs,js)=>{
@@ -158,6 +212,9 @@ function mount(){
 }
 
 const products={
+  shijing:['史镜','从 120 位人物中阅读历史与性格对照','records'],
+  stars:['星星发牌了','看画、记下观察与今日行动','records'],
+  wardrobe:['今日穿搭签','手动记录天气，整理衣橱和搭配计划','records'],
   tongpin:['同频','同屏轮流回答三道题','records'],
   quiz:['同频默契','好友出题，轮流猜答案',''],
   pair:['同频一下','面对面游玩或手动交换口令','records'],

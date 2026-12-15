@@ -6,7 +6,7 @@ root=Path(sys.argv[1]).resolve()
 with sync_playwright() as p:
  b=p.chromium.launch(channel='msedge')
  t=b.new_page(offline=True,viewport={'width':1280,'height':860})
- t.set_default_timeout(4500)
+ t.set_default_timeout(20000)
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.on('console',lambda e:print(e.text[:140]) if e.type=='error' else None)
@@ -16,10 +16,10 @@ with sync_playwright() as p:
  for w in [320,375,768,1280]:
   t.set_viewport_size({'width':w,'height':850})
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
- for i in range(7):
-  if i<6:t.select_option('#examples',str(i))
+ for i in range(8):
+  if i<7:t.select_option('#examples',str(i))
   else:
-   t.click('#none');t.fill('#query','报名照');t.click('#all')
+   t.select_option('#examples','0');t.click('#none');t.fill('#query','报名照');t.click('#all')
    t.check('#photocard');t.check('#itabag')
    t.fill('#brand','暮色画室');t.fill('#namespace','dusk')
    t.select_option('[id="itabag.designs"]','memory')

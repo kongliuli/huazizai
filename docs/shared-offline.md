@@ -193,7 +193,7 @@ node shared/delivery.mjs build shared/example-studio.json studio-demo
 node shared/delivery.mjs verify shared/example-studio.json studio-demo
 ```
 
-目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、film、year、food、book、pet、tongpin、quiz、pair、kline、starwhisper、tools（默认完整工具箱，可用 toolIds 裁剪）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。
+目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、film、year、food、book、pet、tongpin、quiz、pair、kline、starwhisper、stars、wardrobe、shijing、tools（默认完整工具箱，可用 toolIds 裁剪）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。
 
 ### 工具按需交付
 
@@ -209,9 +209,9 @@ node shared/delivery.mjs build shared/example-photo.json photo-demo
 
 ### 内部交付配置中心
 
-从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 6 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
+从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 7 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
 
-每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 7 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。
+每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 8 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。
 
 ### 胶卷与生活纪念册
 
@@ -224,3 +224,9 @@ node shared/delivery.mjs build shared/example-photo.json photo-demo
 shared/example-interactive.json 选择同频、好友猜题、同频一下、人生 K 线和星语塔罗。同频仅链接已选的同系列分支。异地同玩依赖双方自行交换口令，文件版不依赖在线房间服务。quiz 不写持久记录，其余四款按各自的 .records 配置。pair 和 kline 原版恢复备份后依赖刷新，临时模式禁用确认恢复。部分原产品文案仍使用“本机”，以启动时临时模式提示和配置为准。独立版仅替换页面标题及入口品牌，未替换所有产品内文。牌面 WebP 数据随包内联。
 
 运行 python shared/interactive_test.py 解压目录 检查五个入口，覆盖同频示例纪念卡、五题示例局、双人主题选择、经历输入入口、78 张牌面解码和抽牌解读。仅覆盖已测路径。
+
+### 探索包
+
+shared/example-explore.json 包括 shijing、stars、wardrobe，存储键均为产品编号加 .records。史镜使用内置索引、8 个分片和图源清单，附带 120 张人物图。外部馆藏与资料链接在离线页不可点击。星星发牌了内联图片和来源清单。穿搭签移除城市查询组件，保留手动天气。临时模式不提供依赖刷新页面的备份恢复。生成器依赖原应用构建后的脚本结构，升级源版本时须重跑检查。
+
+从仓库根目录运行 python shared/explore_test.py 解压目录，用断网 Edge 检查 375 像素页面、手动保存气温、三次翻牌、80 张 WebP 解码、全部人物图解码、12 题流程和结果页入口。未验收低内存设备、所有分支、实体供应商沙箱和第三方素材再分发许可。

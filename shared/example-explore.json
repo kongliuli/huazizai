@@ -1,0 +1,10 @@
+{
+  "brand": "见微研究室",
+  "accent": "#235f58",
+  "namespace": "explore-demo",
+  "products": [
+    {"id":"shijing"},
+    {"id":"stars"},
+    {"id":"wardrobe"}
+  ]
+}

@@ -99,6 +99,7 @@
       if(v('due')) list.push('交付日期 '+v('due'))
       if(v('terms')) list.push('说明 '+v('terms'))
       out.innerHTML = `<h3>${esc(v('title'))}</h3>${list.map(l=>'<p>'+esc(l)+'</p>').join('')}<div class="actions no-print"><button>导出客户图</button><button class="secondary">保存为新版本</button></div>`
+      out.querySelectorAll('p')[items.length+2].classList.add('quote-total')
       const floor = cents(v('base'))
       if (floor) {
         const check = document.createElement('p')

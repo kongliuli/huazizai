@@ -278,6 +278,39 @@ function printable(root,readPages){
  root.preparePaper=prepare;
  return ()=>{if(prepare())window.print()};
 }
+function setupCalculator(root){
+ const form=root.querySelector('form'),result=root.querySelector(':scope > .result')
+ const error=root.querySelector(':scope > [role=alert]')
+ const edit=document.createElement('button')
+ edit.type='button';edit.className='edit-inputs no-print';edit.textContent='↑ 返回调整输入'
+ edit.onclick=()=>{
+  form.scrollIntoView({block:'start'})
+  form.querySelector('input:not([disabled]),textarea,select')?.focus({preventScroll:true})
+ }
+ result.after(edit)
+ result.tabIndex=-1
+ result.setAttribute('aria-label','计算结果')
+ root.classList.add('calculator')
+ function mark(){
+  root.classList.toggle('pending',!result.firstChild&&!error?.textContent)
+ }
+ function follow(){
+  mark()
+  const target=error?.textContent?error:result
+  if(!target.textContent)return
+  if(target===error)target.tabIndex=-1
+  if(target.getBoundingClientRect().top<0||target.getBoundingClientRect().top>innerHeight*.62){
+   target.focus({preventScroll:true})
+   target.scrollIntoView({block:'start'})
+  }
+ }
+ root.addEventListener('input',mark)
+ form.addEventListener('submit',follow)
+ root.addEventListener('click',e=>{
+  if(e.target.closest('button')&&result.firstChild)mark()
+ })
+ mark()
+}
 function boot(){
  addEventListener('beforeprint',()=>$id('tool')?.preparePaper?.());
  addEventListener('afterprint',()=>$id('tool')?.querySelector('.paper-only')?.replaceChildren());
@@ -372,6 +405,7 @@ function boot(){
  if(!active&&!origin)lastY=scrollY;
  active=single?toolCatalog[0].id:Number(location.hash.slice(1));if(!tools.has(active))active=0;
  const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
+ $id('detail').classList.remove('wide-detail')
  $id('home').hidden=!!active;$id('detail').hidden=!active;
  document.title=active?titles[active-1]+' · 化自在':'化自在 · 随身工具箱';
  if(active){
@@ -384,6 +418,10 @@ function boot(){
   $id('related').innerHTML='<h2>相关工具</h2>'+next.map(i=>'<a href="#'+i+'">'+icon(i)+titles[i-1]+'</a>').join('');
   if(!single)save('recent',[active,...idsFor('recent').filter(i=>i!==active)].slice(0,10));
   tools.open(active,root);
+  if([1,2,3,19,20,29].includes(active)){
+   $id('detail').classList.add('wide-detail')
+   setupCalculator(root)
+  }
   $id('title').focus({preventScroll:true});
  }
  showScope(active);draw();scrollTo(0,active?0:lastY)

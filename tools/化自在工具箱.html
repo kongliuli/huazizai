@@ -100,6 +100,41 @@ nav button[aria-pressed=true]:hover{background:#194e44}
 }
 @media(min-width:761px){#filters button{flex:1}}
 @media(max-width:360px){.personal a{width:100%;margin:0}}
+@media screen{
+ #tool.calculator{background:transparent;box-shadow:none;padding:1px;overflow:visible}
+ .calculator>form,.calculator>.result,.calculator>[role=alert]:not(:empty),.calculator.pending:after{
+  background:#fff;border:1px solid #d7e4dc;border-radius:18px;padding:clamp(16px,2.1vw,26px);margin:0;scroll-margin-top:16px}
+ .calculator>form:before,.calculator>.result:not(:empty):before{
+  display:block;font-size:14px;letter-spacing:.08em;font-weight:700;color:#477067;margin-bottom:16px}
+ .calculator>form:before{content:"填写数据"}
+ .calculator>.result:not(:empty):before{content:"计算结果"}
+ .calculator>.result{background:linear-gradient(145deg,#ecf7eb,#f9fcf6);font-variant-numeric:tabular-nums;margin-top:14px}
+ .calculator>.result h3{font-size:19px;line-height:1.5;margin:18px 0 8px}
+ .calculator>.result h3:first-child{font-size:clamp(23px,2.2vw,30px);line-height:1.3;color:#125843;margin:0 0 14px}
+ .calculator>.result section{border-top:1px solid #ceded3;padding-top:5px;margin-top:18px}
+ .calculator .grid{gap:6px 14px}
+ .calculator form label{color:#35574e;font-size:14px}
+ .calculator form input,.calculator form textarea,.calculator form select{background:#fafcf9;color:#163c31;line-height:1.5;min-height:46px}
+ .calculator form button{width:100%;margin-top:5px;min-height:46px}
+ .calculator .muted{font-size:14px;line-height:1.7}
+ .calculator>[role=alert]:empty,.calculator>.result:empty+.edit-inputs{display:none}
+ .calculator>[role=alert]:not(:empty){margin-top:14px;background:#fff1e9;border-color:#edc9b0}
+ .edit-inputs{display:block;margin:10px auto;background:transparent;color:#245845;font-size:14px}
+ .calculator>.result>button{margin:5px 6px 5px 0}
+}
+@media screen and (min-width:960px){
+ #detail.wide-detail{max-width:1100px}
+ .calculator{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+ .calculator>form{grid-column:1;grid-row:1}
+ .calculator>.result,.calculator>[role=alert]:not(:empty),.calculator.pending:after{grid-column:2;grid-row:1;margin:0}
+ .calculator.pending:after{content:"输入已修改，请重新计算。";color:#41665a;border-style:dashed;background:#f0f6ef}
+ .calculator>.edit-inputs{display:none}
+ .calculator>div.no-print{grid-column:1/-1}
+}
+@media screen{
+ .calculator .quote-total{font-size:24px;font-weight:700;color:#125843;border-top:1px solid #bcd7c3;padding-top:14px}
+ .calculator>.result p{text-wrap:pretty}
+}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
@@ -648,6 +683,39 @@ function printable(root,readPages){
  root.preparePaper=prepare;
  return ()=>{if(prepare())window.print()};
 }
+function setupCalculator(root){
+ const form=root.querySelector('form'),result=root.querySelector(':scope > .result')
+ const error=root.querySelector(':scope > [role=alert]')
+ const edit=document.createElement('button')
+ edit.type='button';edit.className='edit-inputs no-print';edit.textContent='↑ 返回调整输入'
+ edit.onclick=()=>{
+  form.scrollIntoView({block:'start'})
+  form.querySelector('input:not([disabled]),textarea,select')?.focus({preventScroll:true})
+ }
+ result.after(edit)
+ result.tabIndex=-1
+ result.setAttribute('aria-label','计算结果')
+ root.classList.add('calculator')
+ function mark(){
+  root.classList.toggle('pending',!result.firstChild&&!error?.textContent)
+ }
+ function follow(){
+  mark()
+  const target=error?.textContent?error:result
+  if(!target.textContent)return
+  if(target===error)target.tabIndex=-1
+  if(target.getBoundingClientRect().top<0||target.getBoundingClientRect().top>innerHeight*.62){
+   target.focus({preventScroll:true})
+   target.scrollIntoView({block:'start'})
+  }
+ }
+ root.addEventListener('input',mark)
+ form.addEventListener('submit',follow)
+ root.addEventListener('click',e=>{
+  if(e.target.closest('button')&&result.firstChild)mark()
+ })
+ mark()
+}
 function boot(){
  addEventListener('beforeprint',()=>$id('tool')?.preparePaper?.());
  addEventListener('afterprint',()=>$id('tool')?.querySelector('.paper-only')?.replaceChildren());
@@ -742,6 +810,7 @@ function boot(){
  if(!active&&!origin)lastY=scrollY;
  active=single?toolCatalog[0].id:Number(location.hash.slice(1));if(!tools.has(active))active=0;
  const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
+ $id('detail').classList.remove('wide-detail')
  $id('home').hidden=!!active;$id('detail').hidden=!active;
  document.title=active?titles[active-1]+' · 化自在':'化自在 · 随身工具箱';
  if(active){
@@ -754,6 +823,10 @@ function boot(){
   $id('related').innerHTML='<h2>相关工具</h2>'+next.map(i=>'<a href="#'+i+'">'+icon(i)+titles[i-1]+'</a>').join('');
   if(!single)save('recent',[active,...idsFor('recent').filter(i=>i!==active)].slice(0,10));
   tools.open(active,root);
+  if([1,2,3,19,20,29].includes(active)){
+   $id('detail').classList.add('wide-detail')
+   setupCalculator(root)
+  }
   $id('title').focus({preventScroll:true});
  }
  showScope(active);draw();scrollTo(0,active?0:lastY)
@@ -879,6 +952,7 @@ $id('clearData').onclick=()=>{
       if(v('due')) list.push('交付日期 '+v('due'))
       if(v('terms')) list.push('说明 '+v('terms'))
       out.innerHTML = `<h3>${esc(v('title'))}</h3>${list.map(l=>'<p>'+esc(l)+'</p>').join('')}<div class="actions no-print"><button>导出客户图</button><button class="secondary">保存为新版本</button></div>`
+      out.querySelectorAll('p')[items.length+2].classList.add('quote-total')
       const floor = cents(v('base'))
       if (floor) {
         const check = document.createElement('p')

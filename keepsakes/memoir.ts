@@ -267,3 +267,160 @@ function mountInterview(){
  panel.onclose=()=>{home.prepend(fields,note);start.focus({preventScroll:true})}
 }
 mountInterview()
+
+function storyParts(note:string){
+ const m=/^(?:\[([^\n]{1,18})\] )?([^\n]{1,12}?)说：([\s\S]+)$/.exec(note)
+ return m?{place:m[1]||'',speaker:m[2],text:m[3]}:{place:'',speaker:'',text:note}
+}
+function mountStoryCards(){
+ const launch=btn('按讲述人找故事 · 制作故事卡',openCards)
+ launch.id='family-cards'
+ el('notes').before(launch)
+ function openCards(){
+  if(!state.notes.length){notify('请先写进一段家书。');el('note').focus();return}
+  const box=document.createElement('dialog')
+  box.id='story-cards';box.setAttribute('aria-label','家庭故事卡')
+  box.innerHTML=`<style>
+  #story-cards{width:min(950px,96vw);padding:16px;max-height:94dvh;overflow:auto;background:#fff8e9}
+  #story-cards .book-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+  #story-cards select{width:100%;padding:10px;font-size:16px;border:1px solid #c3ad93;background:#fff;border-radius:10px}
+  #story-cards canvas{width:100%;display:block}
+  #story-cards .sheet{max-height:65dvh;overflow:auto;border:1px solid #dac9ab}
+  #speaker-stories{max-height:30dvh;overflow:auto;margin:12px 0}
+  #speaker-stories button{display:block;width:100%;text-align:left;font-size:15px;overflow-wrap:anywhere;margin:4px 0}
+  #speaker-stories [aria-pressed=true]{background:#204b43;color:#fff4db}
+  #story-cards .options{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+  #story-cards label{display:flex;align-items:center;gap:5px}
+  #story-cards input{width:18px;height:18px;accent-color:#204b43}
+  #story-cards small{display:block;line-height:1.6}
+  @media(max-width:640px){#story-cards .book-grid{grid-template-columns:minmax(0,1fr)}#speaker-stories{max-height:18dvh}#story-cards .sheet{max-height:44dvh}}
+  </style>
+  <div class="row"><strong>家书 · 一人一忆</strong><button id="stories-back">返回</button></div>
+  <div class="book-grid"><div>
+  <select id="speaker-filter" aria-label="按讲述人筛选"></select>
+  <div id="speaker-stories"></div>
+  <div class="options"></div>
+  <small>只导出当前故事。正文和照片里可能含有私人信息，请先核对。长文会自动加长图片。</small></div>
+  <div><div class="sheet"><canvas width="1080" height="1440" aria-label="故事卡预览"></canvas></div>
+  <div class="row"><button class="primary" id="story-download">保存故事卡 PNG</button></div><small role="status"></small></div></div>`
+  document.body.append(box)
+  const filter=el('speaker-filter'),list=el('speaker-stories'),save=el('story-download')
+  const canvas=box.querySelector('canvas')!,g=canvas.getContext('2d')!
+  const entries=state.notes.map(note=>({...storyParts(note),photo:state.storyPhotos.find(p=>p.note===note)?.src}))
+  const speakers=[...new Set(entries.map(e=>e.speaker))]
+  filter.add(new Option('全部讲述人 · '+entries.length+' 篇',''))
+  speakers.forEach((s,i)=>filter.add(new Option((s||'未署名')+' · '+entries.filter(e=>e.speaker===s).length+' 篇',String(i))))
+  const flags=['讲述人','地点','照片'].map(title=>{
+   const label=document.createElement('label'),input=document.createElement('input')
+   input.type='checkbox';label.append(input,title);box.querySelector('.options')!.append(label)
+   input.onchange=paint;return input
+  })
+  let selected=0,revision=0
+  function pick(index:number){
+   selected=index
+   const item=entries[index]
+   flags.forEach((input,i)=>{input.checked=false;input.disabled=![item.speaker,item.place,item.photo][i]})
+   for(const button of list.children)button.setAttribute('aria-pressed',String(button.dataset.index===String(index)))
+   paint()
+  }
+  function show(){
+   list.replaceChildren()
+   entries.forEach((item,i)=>{
+    if(filter.value!==''&&item.speaker!==speakers[Number(filter.value)])return
+    const b=btn((item.speaker||'未署名')+' · '+Array.from(item.text).slice(0,24).join('')+(item.text.length>24?'…':''),()=>pick(i))
+    b.dataset.index=String(i);list.append(b)
+   })
+   pick(Number(list.firstElementChild.dataset.index))
+  }
+  async function paint(){
+   const token=++revision,item=entries[selected],message=box.querySelector('[role=status]')!
+   save.disabled=true;message.textContent='';canvas.width=1080
+   const img=new Image()
+   if(flags[2].checked&&item.photo){
+    img.src=item.photo
+    try{await img.decode()}catch{if(token===revision)message.textContent='照片读取失败，请取消配图。';return}
+    if(token!==revision||!box.open)return
+   }
+   const lines:string[]=[]
+   for(const part of item.text.split(/\r?\n/)){
+    const chars=Array.from(part.trim())
+    if(!chars.length)continue
+    while(chars.length){
+     let n=Math.ceil(chars.length/Math.ceil(chars.length/21))
+     while(n<chars.length&&/[，。！？、；：”）]/.test(chars[n]))n++
+     lines.push(chars.splice(0,n).join(''))
+    }
+   }
+   if(lines.length>50){
+    const compact=Array.from(item.text.replace(/\s+/g,' '))
+    lines.length=0
+    while(compact.length)lines.push(compact.splice(0,21).join(''))
+    message.textContent='段落较多，已合并换行。'
+   }
+   const illustrated=!flags[2].checked&&lines.length<=6
+   const top=flags[2].checked||illustrated?912:472
+   canvas.height=Math.max(1440,top+lines.length*67+186)
+   const h=canvas.height,ink='#20473f',paper='#fff3d7',gold='#dbb87c'
+   function rect(x:number,y:number,w:number,height:number,color:string){g.fillStyle=color;g.fillRect(x,y,w,height)}
+   function text(str:string,x:number,y:number,size:number,color:string,width:number){
+    g.fillStyle=color;g.font=size+'px STSong,SimSun,serif';g.fillText(str,x,y,width)
+   }
+   rect(0,0,1080,h,paper);rect(0,0,1080,311,ink)
+   g.textAlign='left';text('家 书     /     口 述 往 事',94,104,33,gold,750)
+   text(flags[0].checked?item.speaker+'说':'记忆里的那一天',90,229,75,paper,743)
+   g.strokeStyle=gold;g.lineWidth=5;g.strokeRect(880,86,107,138)
+   text('家',905,149,53,gold,60);text('忆',905,207,53,gold,60)
+   if(flags[2].checked){
+    const scale=Math.min(900/img.width,460/img.height)
+    rect(90,349,900,460,'#e5d5b8')
+    g.drawImage(img,540-img.width*scale/2,579-img.height*scale/2,img.width*scale,img.height*scale)
+   }
+   if(illustrated){
+    g.save();g.beginPath();g.rect(90,349,900,460);g.clip()
+    const sky=g.createLinearGradient(0,349,0,809)
+    sky.addColorStop(0,'#eaa476');sky.addColorStop(1,'#fae7ae')
+    g.fillStyle=sky;g.fillRect(90,349,900,460)
+    g.fillStyle=paper;g.beginPath();g.arc(740,480,82,0,Math.PI*2);g.fill()
+    for(let j=0;j<3;j++){
+     g.fillStyle=['#c48764','#797c60','#465d50'][j]
+     g.beginPath();g.moveTo(90,810)
+     for(let x=90;x<=990;x+=5)g.lineTo(x,580+j*75+46*Math.sin(x/115+j*2))
+     g.lineTo(990,810);g.fill()
+    }
+    for(const [x,y,w] of [[130,693,264],[612,726,195],[362,634,275]]){
+     rect(x,y,w,200,paper)
+     g.fillStyle=ink;g.beginPath();g.moveTo(x-30,y);g.lineTo(x+w/2,y-100);g.lineTo(x+w+30,y);g.fill()
+     rect(x+w*.39,y+46,w*.22,145,'#90452e')
+     for(const left of [x+25,x+w-62]){
+      rect(left,y+30,37,50,ink);rect(left+5,y+5+30,27,40,gold);rect(left+17,y+30,3,45,ink)
+     }
+    }
+    g.strokeStyle=ink;g.lineWidth=5
+    for(const x of [274,356,425]){
+     g.beginPath();g.moveTo(x,436+x%60);g.quadraticCurveTo(x+22,435+x%60,x+30,449+x%60);g.quadraticCurveTo(x+39,430+x%60,x+61,432+x%60);g.stroke()
+    }
+    g.restore()
+   }
+   text(flags[1].checked?item.place:'旧时光 · 家庭回忆录',95,top-40,32,'#984529',886)
+   lines.forEach((line,i)=>{
+    text(line,95,top+49+i*67,41,'#392f25',888)
+    rect(95,top+65+i*67,890,1,'#dcc9a6')
+   })
+   const y=h-96
+   rect(0,y+29,1080,68,ink)
+   for(let i=0;i<9;i++){
+    const x=120*i,roof=i%3===1?108:66
+    g.fillStyle=i%2?ink:'#57796a';g.beginPath();g.moveTo(x,y+32);g.lineTo(x,y);g.lineTo(x+60,y-roof);g.lineTo(x+120,y);g.lineTo(x+120,y+32);g.fill()
+    rect(x+44,y-14,30,33,gold)
+   }
+   save.disabled=false;box.querySelector('.sheet')!.scrollTop=0
+   message.textContent+='1080 × '+h+' PNG'
+  }
+  filter.onchange=show
+  save.onclick=()=>download(canvas.toDataURL(),'家书-故事卡.png')
+  el('stories-back').onclick=()=>box.close()
+  box.onclose=()=>{revision++;box.remove()}
+  box.showModal();show()
+ }
+}
+mountStoryCards()

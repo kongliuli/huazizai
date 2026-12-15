@@ -25,6 +25,19 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   p.locator('#annual-list input[name=answer]').nth(i).check()
  for i in [1,2]:p.locator('#annual-list input[name=picture]').nth(i).check()
  p.locator('#annual-list input[name=picture]').nth(2).uncheck()
+ import base64
+ p.click('#annual-postcard')
+ assert p.locator('#chapter-id option').count()==6
+ assert p.locator('#chapter-pic option').count()==2 and p.input_value('#chapter-pic')==''
+ assert '2' not in p.locator('#chapter-id option').evaluate_all('opts=>opts.map(o=>o.value)')
+ p.select_option('#chapter-id','1')
+ for style in ['paper','night','photo']:
+  if style=='photo':p.select_option('#chapter-pic','1')
+  else:p.select_option('#chapter-theme',style)
+  with p.expect_download() as card:p.click('#chapter-save')
+  assert card.value.path().read_bytes()==base64.b64decode(p.eval_on_selector('#chapter-card canvas','c=>c.toDataURL()').split(',')[1])
+  if out and '--sample' in sys.argv:card.value.save_as(out/(style+'.png'))
+ p.click('#chapter-back')
  styles=[]
  for style in ['paper','night']:
   p.select_option('#annual-style',style)

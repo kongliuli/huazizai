@@ -13,7 +13,7 @@
       try {
         err.textContent = ''
         action(val, out, form, run)
-      } catch (e) { err.textContent = e.message }
+      } catch (e) { out.replaceChildren(); err.textContent = e.message }
     }
     form.onsubmit = e => { e.preventDefault(); run() }
     form.oninput = () => { err.textContent = ''; out.replaceChildren() }
@@ -42,11 +42,11 @@
       const goal = f + cents(v('profit'))
       const needed = m > 0 ? Math.ceil(goal/m) : null
       const minPrice = q ? p - m + Math.ceil(goal/q) : null
-      const target = needed === null ? '每份贡献须大于零才能靠增量获利。'
+      const target = goal===0&&m===0?'收支持平，已达到零利润目标。':needed === null ? '每份贡献须大于零才能靠增量获利。'
         : '目标销量 ' + needed + ' 份 · ' + (needed > q ? '还差 ' + (needed-q) + ' 份' : '预计可达标')
       const balance = n => `${n} 份 · ${m*n-f < 0 ? '亏损' : '结余'} ${cash(Math.abs(m*n-f))}`
-      const n = m > 0 ? Math.ceil(f/m) : null
-      out.innerHTML = `<h3>${m <= 0 ? '无法靠增加销量回本' : '保本量 ' + n + ' 份'}</h3><p>预计营业额 ${cash(p*q)}　${balance(q)}</p><p class="muted">每份贡献 ${cash(m)}${n ? '<br>' + balance(n-1) + '　' + balance(n) : ''}</p><h3>目标净利润 ${cash(goal-f)}</h3><p>${target}</p><p>${q ? '按预计销量，每份至少定价 '+cash(minPrice) : '填写预计销量后可反推最低售价。'}</p>`
+      const n = m > 0 ? Math.ceil(f/m) : m===0&&f===0?0:null
+      out.innerHTML = `<h3>${n===null ? '无法靠增加销量回本' : '保本量 ' + n + ' 份'}</h3><p>预计营业额 ${cash(p*q)}　${balance(q)}</p><p class="muted">每份贡献 ${cash(m)}${n ? '<br>' + balance(n-1) + '　' + balance(n) : ''}</p><h3>目标净利润 ${cash(goal-f)}</h3><p>${target}</p><p>${q ? '按预计销量，每份至少定价 '+cash(minPrice) : '填写预计销量后可反推最低售价。'}</p>`
       const scenarios = [70,100,130].map(percent=>{
         const units=Math.round(q*percent/100)
         requireOk(Number.isSafeInteger(m*units-f),'情境总金额过大，请缩小销量。')
@@ -106,6 +106,9 @@
       quote={title:v('title'),blocks:[...list.slice(0,items.length),list.slice(items.length)]}
       download.onclick = () => poster(v('title'),list)
       keep.onclick = () => {
+        if(JSON.stringify(read('quotes-v1',[]))!==JSON.stringify(history)){
+          ui.err.textContent='报价版本已在另一页面更新。请先保留当前输入，再重新打开。';return
+        }
         const next = [...history,{data:Object.fromEntries(new FormData(form)),total}]
         if (!save('quotes-v1',next)) return
         history.push(next.at(-1))
@@ -186,27 +189,71 @@
 
   // @include 4
   register(4, root => {
-    const init = read('group-v1', {names:['甲','乙','丙'],bills:[
+    const example = {names:['甲','乙','丙'],bills:[
       {who:0,participants:[0,1,2],value:12000},
       {who:1,participants:[1,2],value:6000}
-    ]})
-    let {names,bills}=init, removed=null
+    ]}
+    const key='group-v1'
+    let previous=read(key,null)
+    function valid({names,bills}){
+      const member=i=>Number.isInteger(i)&&i>=0&&i<names.length
+      return Array.isArray(names)&&names.length>=2&&names.length<=100&&names.every(n=>typeof n==='string'&&n.trim())&&
+        new Set(names).size===names.length&&Array.isArray(bills)&&bills.every(b=>b&&member(b.who)&&
+        Number.isSafeInteger(b.value)&&Math.abs(b.value)<=1e9&&b.value!==0&&(!b.memo||typeof b.memo==='string')&&
+        Array.isArray(b.participants)&&b.participants.length&&b.participants.every(member)&&
+        new Set(b.participants).size===b.participants.length&&
+        (b.shares===undefined||Array.isArray(b.shares)&&b.shares.length===b.participants.length&&
+        b.shares.every(v=>Number.isSafeInteger(v)&&v>=0)&&b.shares.reduce((a,b)=>a+b,0)===Math.abs(b.value)))
+    }
+    if(blocked.has(key)||previous!==null&&!valid(previous)){
+      root.textContent='原账本无法读取，已保留原记录。请先核对本机数据。';return
+    }
+    let {names,bills}=previous||example,removed=null
+    function commit(next,nextNames=names){
+      const data={names:nextNames,bills:next}
+      if(!valid(data)){err.textContent='请检查账单金额和成员。';return false}
+      const current=read(key,null)
+      if(blocked.has(key)||JSON.stringify(current)!==JSON.stringify(previous)){
+        err.textContent='账本已变化或无法读取。请保留输入，重新打开账本核对。';return false
+      }
+      if(!save(key,data)){err.textContent='未写入，账本和输入均已保留。';return false}
+      previous=data;names=nextNames;bills=next;return true
+    }
     root.innerHTML = `<section class="no-print"><label>成员（逗号分隔）<input name="names" value="${esc(names.join('，'))}"></label><button class="secondary" id="restart">用此名单新建空账本</button>
+      <p id="ledger-mode" role="status"></p>
       <form><div class="grid"><label>付款人 / 退款接收人<select name="who"></select></label>${field('value','金额（元）',100)}</div>
       <label>用途（选填）<input name="memo" maxlength="50" placeholder="例如车费、晚餐"></label><p>分摊人 · 尾分按名单顺序分配</p><div class="actions"></div>
+      <label><input type="checkbox" name="custom" style="width:auto"> 按实际金额分摊</label>
+      <div id="portions" hidden><div class="grid"></div><p role="status"></p></div>
       <label><input type="checkbox" name="refund" style="width:auto"> 这笔是退款</label>
       <button>记一笔</button></form></section><p role="alert"></p><div class="ledger"></div><div class="result"></div>`
     const form=root.querySelector('form'), err=root.querySelector('[role=alert]'), ledger=root.querySelector('.ledger'), out=root.querySelector('.result')
+    const portions=root.querySelector('#portions')
+    function split(){
+      portions.hidden=!form.elements.custom.checked
+      let sum=0
+      form.querySelectorAll('[name=people]').forEach((box,i)=>{
+        const field=form.elements['part'+i]
+        field.disabled=portions.hidden||!box.checked
+        field.parentElement.hidden=field.disabled
+        if(!field.disabled)sum+=cents(field.value)
+      })
+      const diff=cents(form.elements.value.value)-sum
+      portions.querySelector('p').textContent='已分 '+cash(sum)+' · '+(diff===0?'金额一致':diff>0?'还差 '+cash(diff):'超出 '+cash(-diff))
+    }
+    form.oninput=split
     function setup(){
       form.elements.who.innerHTML=names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')
       form.querySelector('.actions').innerHTML=names.map((n,i)=>`<label><input style="width:auto" type="checkbox" name="people" checked value="${i}"> ${esc(n)}</label>`).join('')
-      render()
+      portions.querySelector('.grid').innerHTML=names.map((n,i)=>field('part'+i,esc(n)+'（元）',0)).join('')
+      split();render()
     }
     function render(){
       err.textContent=''
+      root.querySelector('#ledger-mode').textContent=previous?'当前账本 · '+storageLabel(key)+' · '+bills.length+' 笔':'示例账本 · 记第一笔时自动排除下方两笔示例。'
       const net=names.map(()=>0), advances=names.map(()=>0), statements=names.map(()=>[])
       let paid=0, refunds=0
-      ledger.innerHTML=bills.map(({who,value,participants,memo},i)=>{
+      ledger.innerHTML=bills.map(({who,value,participants,memo,shares},i)=>{
         if(value<0) refunds-=value
         else paid+=value
         net[who]+=value
@@ -215,13 +262,13 @@
         const label=(i+1)+'. '+(memo||'未备注')
         statements[who].push(label+(value<0?' · 收退款 ':' · 垫付 ')+cash(a))
         participants.forEach((id,k)=>{
-          const share=Math.sign(value)*(Math.floor(a/count)+(k<a%count?1:0))
+          const share=Math.sign(value)*(shares?shares[k]:Math.floor(a/count)+(k<a%count?1:0))
           net[id]-=share
           statements[id].push(label+(value<0?' · 退回分摊 ':' · 承担 ')+cash(Math.abs(share)))
         })
-        return `<p>${memo?esc(memo)+' · ':''}${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map(j=>names[j]).join('、'))} 分摊 <button class="secondary no-print" data-copy="${i}">再记同类</button> <button class="secondary no-print" data-row="${i}">移除</button></p>`
+        return `<p>${memo?esc(memo)+' · ':''}${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map((j,k)=>names[j]+(shares?' '+cash(shares[k]):'')).join('、'))} 分摊 <button class="secondary no-print" data-copy="${i}">再记同类</button> ${previous?'<button class="secondary no-print" data-row="'+i+'">移除</button>':''}</p>`
       }).join('')
-      const balances=net.map((v,i)=>names[i]+' '+(v>=0?'应收':'应付')+cash(Math.abs(v)))
+      const balances=net.map((v,i)=>names[i]+' '+(v===0?'已结清':(v>0?'应收':'应付')+cash(Math.abs(v))))
       const details=net.map((v,i)=>names[i]+' · 净垫付 '+cash(advances[i])+' · 分摊 '+cash(advances[i]-v))
       const transfers=[]
       let pos=0
@@ -248,21 +295,22 @@
         const undo=document.createElement('button')
         undo.className='secondary no-print'
         undo.textContent='撤销上次移除'
-        undo.onclick=()=>{bills.splice(removed.index,0,removed.bill);removed=null;render()}
+        undo.onclick=()=>{const next=bills.slice();next.splice(removed.index,0,removed.bill);if(commit(next)){removed=null;render()}}
         ledger.append(undo)
       }
-      save('group-v1',{names,bills})
     }
     root.querySelector('#restart').onclick=()=>{
       const next=lines(root.querySelector('[name=names]').value)
       if(next.length<2 || next.length>100 || new Set(next).size!==next.length){err.textContent='请填写 2 至 100 个不重复姓名。';return}
-      if(bills.length&&!confirm('新账本将替换当前记录，请先保存结算图。继续吗？'))return
-      names=next;bills=[];removed=null;form.reset();setup()
+      if(previous&&bills.length&&!confirm('新账本将替换当前记录，请先保存结算图。继续吗？'))return
+      if(commit([],next)){removed=null;form.reset();root.querySelector('[name=names]').value=next.join('，');setup()}
     }
     ledger.onclick=e=>{
       if(e.target.hasAttribute('data-row')){
         const index=+e.target.dataset.row
-        removed={index,bill:bills.splice(index,1)[0]}
+        const bill=bills[index]
+        if(!previous||!commit(bills.filter((_,i)=>i!==index)))return
+        removed={index,bill}
         render()
       }
       if(e.target.hasAttribute('data-copy')){
@@ -271,7 +319,13 @@
         form.elements.value.value=(Math.abs(bill.value)/100).toFixed(2)
         form.elements.memo.value=bill.memo||''
         form.elements.refund.checked=bill.value<0
-        form.querySelectorAll('[name=people]').forEach(el=>el.checked=bill.participants.includes(+el.value))
+        form.elements.custom.checked=!!bill.shares
+        form.querySelectorAll('[name=people]').forEach(el=>{
+          const pos=bill.participants.indexOf(+el.value)
+          el.checked=pos>=0
+          form.elements['part'+el.value].value=pos>=0&&bill.shares?(bill.shares[pos]/100).toFixed(2):0
+        })
+        split()
         form.elements.value.focus()
         form.elements.value.select()
       }
@@ -280,7 +334,16 @@
       e.preventDefault()
       const participants=new FormData(form).getAll('people').map(Number), value=cents(form.elements.value.value)
       if(!participants.length||!value){err.textContent='请选择分摊人并填写正数金额。';return}
-      bills.push({who:+form.elements.who.value,participants,memo:form.elements.memo.value.trim(),value:form.elements.refund.checked?-value:value})
+      if(lines(root.querySelector('[name=names]').value).join('，')!==names.join('，')){
+        err.textContent='名单已改动，请先新建账本，或恢复当前成员名单。';return
+      }
+      const bill={who:+form.elements.who.value,participants,memo:form.elements.memo.value.trim(),value:form.elements.refund.checked?-value:value}
+      if(form.elements.custom.checked){
+        bill.shares=participants.map(i=>cents(form.elements['part'+i].value))
+        if(bill.shares.reduce((a,b)=>a+b,0)!==value){err.textContent='分摊金额合计必须等于本笔金额。';return}
+      }
+      if(!previous&&!confirm('将用当前名单开始正式记账，只保存这一笔，不带入示例。继续吗？'))return
+      if(!commit([...(previous?bills:[]),bill]))return
       form.elements.memo.value=''
       form.elements.refund.checked=false
       render()

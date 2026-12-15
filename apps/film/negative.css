@@ -79,3 +79,11 @@ header .solid:hover{background:linear-gradient(180deg,#f0c37f,#e2ab5e);color:#17
 .options>.begin{margin-top:0}
 .options>#notice{margin:8px 0 14px}
 @media(max-width:365px){#contact-sheet[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#edit .crop-frame{position:relative;width:min(100%,calc(40dvh * var(--aspect,1)));margin:6px auto 18px}
+#edit #crop{display:block;width:100%;height:auto;max-height:none}
+.crop-frame.thirds:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent calc(100% - 1px),#fff9 0) 0 0 / 33.33333% 100%,linear-gradient(transparent calc(100% - 1px),#fff9 0) 0 0 / 100% 33.33333%;box-shadow:inset 0 0 0 1px #fff9}
+#edit .crop-tools{display:flex;gap:6px;margin:8px 0}
+#edit .crop-tools button{flex:1;font-size:14px;padding-inline:4px}
+#edit .crop-tools [aria-pressed=true]{background:#254b42;color:#fff7df}
+#edit #zoom-val{font-variant-numeric:tabular-nums;min-width:4em}
+#edit #crop:focus-visible{outline:3px solid #b86128;outline-offset:3px}

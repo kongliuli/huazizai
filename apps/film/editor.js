@@ -276,7 +276,7 @@ async function decode(f){
 function lock(b){
   busy=b;
   for(const el of document.querySelectorAll('#layouts button,#filters button'))el.disabled=b;
-  for(const id of ['pick','save','replace','done','prev','next','cancel','reset-crop'])$(id).disabled=b;
+  for(const id of ['pick','save','replace','done','prev','next','cancel','reset-crop','zoom','crop-undo','crop-redo'])$(id).disabled=b;
   for(const el of document.querySelectorAll('#counts button,#targets button,#contact-sheet button'))el.disabled=b;
   if($('edit').open&&!b)preview();
 }
@@ -301,16 +301,60 @@ function openEdit(i){
   if(busy)return;
   selected=i;draft=photos.map(p=>p&&{...p});
   if(!draft[i]){$('single').click();return}
-  $('edit').showModal();preview();
+  clearSteps();$('edit').showModal();preview();
 }
 const cut=$('crop'),ctx=cut.getContext('2d');
+const cropBack=[],cropForward=[];
+let zoomStart=null;
+function frameState(){
+  return {selected,changed:draft.changed,frames:draft.map(p=>p&&{...p})};
+}
+function clearSteps(){
+  cropBack.length=cropForward.length=0;zoomStart=null;drag=null;
+}
+function updateSteps(){
+  $('crop-undo').disabled=busy||!cropBack.length;
+  $('crop-redo').disabled=busy||!cropForward.length;
+}
+function noteChange(before){
+  if(!before)return;
+  const prev=before.frames[before.selected],cur=draft[selected];
+  if(before.selected===selected&&prev.image===cur.image&&prev.scale===cur.scale&&prev.x===cur.x&&prev.y===cur.y)return;
+  cropBack.push(before);
+  if(cropBack.length>12)cropBack.shift();
+  cropForward.length=0;updateSteps();
+}
+function stepCrop(from,to){
+  if(!from.length||busy||drag)return;
+  to.push(frameState());
+  const snapshot=from.pop();
+  selected=snapshot.selected;draft=snapshot.frames;draft.changed=snapshot.changed;zoomStart=null;preview();
+}
+$('crop-undo').onclick=()=>stepCrop(cropBack,cropForward);
+$('crop-redo').onclick=()=>stepCrop(cropForward,cropBack);
+$('grid-toggle').onclick=()=>{
+  const on=cut.parentElement.classList.toggle('thirds');
+  $('grid-toggle').setAttribute('aria-pressed',String(on));
+};
+cut.onkeydown=e=>{
+  const direction={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(!direction||busy||drag)return;
+  e.preventDefault();
+  const before=frameState(),cur=draft[selected],step=e.shiftKey ? .1 : .01;
+  const scale=Math.max(cut.width/cur.image.width,cut.height/cur.image.height)*cur.scale;
+  if(cur.image.width*scale>cut.width+.01)cur.x=Math.min(1,Math.max(0,cur.x+direction[0]*step));
+  if(cur.image.height*scale>cut.height+.01)cur.y=Math.min(1,Math.max(0,cur.y+direction[1]*step));
+  noteChange(before);preview();
+};
 function preview(){
   const {w,h}=slots[selected],cur=draft[selected];
   const k=Math.min(780/w,820/h);
   cut.width=Math.round(w*k);cut.height=Math.round(h*k);
   drawImage(ctx,cur,0,0,cut.width,cut.height,tone);
   $('zoom').value=cur.scale;
-  $('zoom-val').textContent=cur.scale.toFixed(1)+'×';
+  $('zoom-val').textContent=cur.scale.toFixed(2)+'×';
+  cut.parentElement.style.setProperty('--aspect',cut.width/cut.height);
+  updateSteps();
   $('reset-crop').disabled=busy||(cur.scale===1&&cur.x===.5&&cur.y===.5);
   $('frameTitle').textContent='第 '+(selected+1)+' 张 · 拖动裁切';
   $('prev').disabled=selected===0;$('next').disabled=selected===count-1;
@@ -319,32 +363,38 @@ function move(dir){
   const to=selected+dir;
   if(to<0||to>=count)return;
   const current=dir<0?$('prev'):$('next'),other=dir<0?$('next'):$('prev');
-  [draft[selected],draft[to]]=[draft[to],draft[selected]];selected=to;preview();
+  const before=frameState();
+  [draft[selected],draft[to]]=[draft[to],draft[selected]];selected=to;noteChange(before);preview();
   if(current.disabled)(other.disabled?$('done'):other).focus();
 }
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('zoom').oninput=e=>{draft[selected].scale=+e.target.value;preview()};
-$('reset-crop').onclick=()=>{const cur=draft[selected];if(!cur||busy)return;cur.scale=1;cur.x=.5;cur.y=.5;preview()};
+$('zoom').oninput=e=>{zoomStart??=frameState();draft[selected].scale=+e.target.value;preview()};
+$('zoom').onchange=()=>{noteChange(zoomStart);zoomStart=null};
+$('reset-crop').onclick=()=>{const cur=draft[selected];if(!cur||busy)return;const before=frameState();cur.scale=1;cur.x=.5;cur.y=.5;noteChange(before);preview()};
 let drag;
 cut.onpointerdown=e=>{
+  if(busy||drag)return;
   cut.setPointerCapture(e.pointerId);
-  drag={x:e.clientX,y:e.clientY,start:{...draft[selected]},rect:cut.getBoundingClientRect()};
+  drag={before:frameState(),pointer:e.pointerId,x:e.clientX,y:e.clientY,start:{...draft[selected]},rect:cut.getBoundingClientRect()};
 };
 cut.onpointermove=e=>{
-  if(!drag)return;
+  if(!drag||drag.pointer!==e.pointerId)return;
   const {start,rect}=drag,s=start.image,r=Math.max(rect.width/s.width,rect.height/s.height)*start.scale;
   const crop=draft[selected],clamp=v=>Math.max(0,Math.min(1,v));
-  crop.x=clamp(start.x-(e.clientX-drag.x)/Math.max(1,s.width*r-rect.width));
-  crop.y=clamp(start.y-(e.clientY-drag.y)/Math.max(1,s.height*r-rect.height));preview();
+  if(s.width*r-rect.width>.5)crop.x=clamp(start.x-(e.clientX-drag.x)/Math.max(1,s.width*r-rect.width));
+  if(s.height*r-rect.height>.5)crop.y=clamp(start.y-(e.clientY-drag.y)/Math.max(1,s.height*r-rect.height));preview();
 };
-cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=()=>drag=null;
+cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=e=>{
+  if(!drag||drag.pointer!==e.pointerId)return;
+  noteChange(drag.before);drag=null;
+};
 $('replace').onclick=()=>$('single').click();
 $('single').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||busy)return;
   lock(true);
   try{
     const pic=await decode(f);
-    if($('edit').open){draft[selected]=pic;draft.changed=true;preview()}
+    if($('edit').open){const before=frameState();draft[selected]=pic;draft.changed=true;noteChange(before);preview()}
     else{photos[selected]=pic;draw()}
   }catch{
     if($('edit').open)$('frameTitle').textContent='未能读取，已保留原图';
@@ -353,7 +403,7 @@ $('single').onchange=async e=>{
 };
 $('edit').onclick=e=>{if(e.target===$('edit')&&!busy)$('edit').close()};
 $('edit').oncancel=e=>{if(busy)e.preventDefault()};
-$('edit').onclose=()=>{draft=[];drag=null};
+$('edit').onclose=()=>{draft=[];clearSteps()};
 $('cancel').onclick=()=>$('edit').close();
 $('done').onclick=()=>{
   photos.splice(0,photos.length,...draft);

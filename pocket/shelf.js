@@ -4,18 +4,18 @@
  const shell='hzz-pouch-shell-1';
  const chosen=new URLSearchParams(location.search).get('choose');
  const core=['pocket/index.html','pocket/shelf.js','pocket/works.js','pocket/archive.js','pocket/storage.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>p.thumb||'exhibit/'+p.id+'-small.webp')];
- let promptInstall=null,inFlight=false,ready=new Map(),supported=false;
+ let promptInstall=null,inFlight=false,ready=new Map(),incomplete=new Map(),supported=false;
  const size=n=>n<1024*1024?Math.ceil(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
  const speak=message=>{$('updates').textContent=message};
- const status=()=>{$('availability').textContent=!navigator.onLine?'当前离线，已下载的作品可以直接打开。':supported?'可单独选择下载，随时移除。':'当前浏览器仅支持在线打开。可试试在系统浏览器打开本页。'};
+ const status=()=>{$('availability').textContent=!navigator.onLine?(incomplete.size?'当前离线，缺少文件的作品请联网修复。':'当前离线，已下载的作品可以直接打开。'):supported?'可单独选择下载，随时移除。':'当前浏览器仅支持在线打开。可试试在系统浏览器打开本页。'};
  function index(){
-  $('count').textContent=ready.size?'已带走 '+ready.size+' 件作品':'挑几件，留在手边';
+  $('count').textContent=ready.size?'已带走 '+(ready.size-incomplete.size)+' 件作品'+(incomplete.size?' · '+incomplete.size+' 件待修复':''):'挑几件，留在手边';
   const slot=$('all');slot.replaceChildren();
   for(const [saved,title] of [[true,'已经带走'],[false,'选择作品']]){
    const rows=packs.filter(it=>ready.has(it.id)===saved);
    if(!rows.length)continue;
    const sec=document.createElement('section'),header=document.createElement('h2');
-   header.textContent=title;sec.append(header);
+   header.textContent=saved&&incomplete.size?'本机离线包':title;sec.append(header);
    for(const it of rows){
     const row=document.createElement('article');
     row.id='app-'+it.id;row.className=it.id===chosen?'selected':'';
@@ -25,9 +25,19 @@
     const thumb=it.thumb||'exhibit/'+it.id+'-small.webp';
     row.innerHTML='<img src="../'+thumb+'" alt="" width="68" height="85" loading="lazy"><div class="copy"><a href="'+entry+'">'+it.name+'</a><p>'+it.line+'</p><small>'+(outdated?'有新版 · ':current?'已离线保存 · ':'')+size(it.total)+'</small></div><div class="actions"><a href="'+entry+'">打开 ↗</a></div>';
     const actions=row.querySelector('.actions');
-    if((!current||outdated)&&supported){
+    const missing=incomplete.get(it.id);
+    if(missing){
+     const note=row.querySelector('small');
+     note.textContent='缺少 '+missing+' 个文件 · '+(navigator.onLine?'重新下载 '+size(it.total):'联网后可修复');
+     note.style.fontWeight='bold';
+     if(!navigator.onLine){
+      for(const a of row.querySelectorAll('a'))a.removeAttribute('href');
+      actions.querySelector('a').remove();
+     }
+    }
+    if((!current||outdated||missing)&&supported){
      const get=document.createElement('button');
-     get.textContent=outdated?'更新离线包':'下载离线包';get.className='take';get.onclick=()=>save(it,get);get.disabled=!navigator.onLine||inFlight;actions.append(get);
+     get.textContent=missing?'修复离线包':outdated?'更新离线包':'下载离线包';get.className='take';get.onclick=()=>save(it,get);get.disabled=!navigator.onLine||inFlight;actions.append(get);
     }
     if(current){
      const drop=document.createElement('button');
@@ -43,12 +53,22 @@
   const resp=await meta.match(key(it.id));
   const name=resp?await resp.text():'';
   if(!name.startsWith('hzz-pouch-'+it.id+'-')||!await caches.has(name))return;
-  const cache=await caches.open(name);
-  if(!(await cache.match(url('apps/'+it.id+'/index.html'))))return;
   return name;
  }
  async function refresh(){
   const meta=await caches.open(shell),values=await Promise.all(packs.map(it=>copied(meta,it)));
+  const broken=new Map();
+  await Promise.all(packs.map(async(it,i)=>{
+   const name=values[i];
+   if(!name)return;
+   const entries=new Set((await (await caches.open(name)).keys()).map(req=>req.url));
+   // Older packages may legitimately use different assets.
+   const expected=name.endsWith('-'+it.version)?it.files:['apps/'+it.id+'/index.html'];
+   const missing=expected.filter(file=>!entries.has(url(file))).length;
+   if(missing)broken.set(it.id,missing);
+  }));
+  if(inFlight)return;
+  incomplete=broken;
   ready=new Map(packs.map((p,i)=>[p.id,values[i]]).filter(x=>x[1]));
   status();index();
  }
@@ -96,10 +116,11 @@
   }catch(e){
    if(!committed)await caches.delete(bucket).catch(()=>{});
    speak('下载未完成，请检查连接和可用空间。原有作品记录不受影响。');
-   note.textContent='未完成，可重试';button.textContent=original;
+   note.textContent=incomplete.has(it.id)?'修复未完成 · 原离线包已保留':'未完成，可重试';button.textContent=original;
   }finally{
    inFlight=false;
    if(committed){await refresh();$('app-'+it.id).scrollIntoView({block:'nearest'})}
+   else if(!navigator.onLine)index();
    else document.querySelectorAll('article button').forEach(b=>b.disabled=false);
   }
  }

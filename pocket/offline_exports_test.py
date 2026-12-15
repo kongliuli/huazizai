@@ -19,6 +19,23 @@ def test_offline_exports(root=None):
    row='#app-'+app
    t.click(row+' .take')
    t.wait_for_selector(row+' .remove')
+   if app=='film':
+    assert t.evaluate("""async()=>{
+     const meta=await caches.open('hzz-pouch-shell-1');
+     const key=await (await meta.match(new URL('ready-film',location.href))).text();
+     return (await caches.open(key)).delete(new URL('../shared/archive.js',location.href));
+    }""")
+    t.reload()
+    repair=t.locator(row+' .take')
+    repair.wait_for()
+    assert repair.inner_text()=='修复离线包'
+    c.set_offline(True)
+    t.wait_for_function("document.querySelector('#app-film .take')?.disabled")
+    assert not t.locator(row+' a[href]').count()
+    c.set_offline(False)
+    repair.click()
+    t.wait_for_selector(row+' .take',state='detached',timeout=120000)
+    assert '已离线保存' in t.inner_text(row+' small')
    c.new_cdp_session(t).send("Network.clearBrowserCache");t.close();c.set_offline(True);t=c.new_page()
    t.goto(root+'pocket/');t.click(row+' .actions a');t.wait_for_load_state()
    print(app,t.url,flush=True)

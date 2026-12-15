@@ -18,6 +18,10 @@
 <div class="caption"><span id="status" aria-live="polite">原创样片</span><span>轻点照片，裁切或换序</span></div>
 </section>
 <section class="options" aria-label="编辑档案">
+<div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
+<div id="counts" class="segmented" role="group" aria-label="照片数量"></div></div>
+<div id="contact-sheet" role="group" aria-label="逐张选图与裁切"></div>
+<p class="note" id="notice">点缩略图裁切或换序，点空格补图。照片只在本机处理。</p>
 <button type="button" class="choose-film" id="pick-story"><span class="ticker"><canvas aria-hidden="true" width="94" height="94" id="mini-view"></canvas></span><span><small>六卷主题　/　含四格拍摄清单</small><strong id="theme-title">从一卷故事开始</strong></span><span aria-hidden="true">↗</span></button>
 <div id="story-use" hidden><div class="story-line"><b id="selected-story"></b><button id="undo-story" hidden>还原上一页</button></div>
 <label>本页标题<input id="story-heading" maxlength="10" placeholder="写一个短标题"></label>
@@ -25,9 +29,6 @@
 <details><summary>四格拍摄清单</summary><ol id="shotlist"></ol></details></div>
 <div id="desk"><button id="reels" type="button">我的底片 <span id="reel-count">打开</span></button><button id="neg-store" type="button">保存草稿</button></div>
  <div class="book-bar"><button id="book" type="button">我的纪念册 <span id="bookcount">0 页</span></button><button id="addPage" type="button">＋ 收进这一页</button></div>
-<div class="begin"><button id="pick" class="solid"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4-4 3.5 3 3.5-5 4 5"/></svg><span>换成我的照片</span></button>
-<div id="counts" class="segmented" role="group" aria-label="照片数量"></div></div>
-<p class="note" id="notice">导入后不会自动保存。想下次接着排，可手动保存草稿。</p>
 <div class="block"><h2>装帧</h2><div id="layouts" class="choices" role="group" aria-label="装帧"></div></div>
 <div class="block"><h2>色调</h2><div id="filters" class="choices" role="group" aria-label="色调"></div></div>
 <div class="block text">

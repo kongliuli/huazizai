@@ -129,7 +129,7 @@ const webOutput = (() => {
     seal: { x: 932, y: 1246, s: 60 }
   };
 
-  var state = { step: 0, bow:0, bagIdx: 0, clothIdx: 0, badges: [], selected: -1, drag: null, card: null };
+  var state = { step: 0, charm:0, bow:0, bagIdx: 0, clothIdx: 0, badges: [], selected: -1, drag: null, card: null };
 
   var el = {};
   var canvas = null;
@@ -273,37 +273,89 @@ const webOutput = (() => {
     c.fillStyle=brushedMetal(c,0,0,9,true);c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();
     c.restore();
   }
+  const charms=['无挂件','星糖','桃心','玉穗'];
+  function drawCharm(c,x,y,code){
+    if(!code)return;
+    const kind=Math.ceil(code/2);
+    c.save();c.translate(x,y);c.scale(code%2?-1:1,1);
+    const gold=brushedMetal(c,0,0,38,true);
+    c.shadowColor='#36132755';c.shadowBlur=5;c.shadowOffsetY=4;
+    function enamel(path,paint,edge,width){
+      c.fillStyle=paint;c.fill(path);c.strokeStyle=edge;c.lineWidth=width;c.stroke(path);
+    }
+    function oval(x,y,r,h,ink,line,width){
+      const p=new Path2D();p.ellipse(x,y,r,h,0,0,Math.PI*2);enamel(p,ink,line,width);
+    }
+    oval(-27,0,14,14,'#875f38',gold,6);
+    for(let j=0;j<5;j++){
+      c.save();c.translate(j===0?-10:j===1?-2:0,j*16+5);c.rotate(j===0?-1.15:-.15);
+      oval(0,0,j%2?4:8,12,'transparent',gold,4);c.restore();
+    }
+    c.translate(0,115);c.rotate(-.12);
+    const paint=c.createLinearGradient(-22,-39,19,43);
+    [[],['#fff8be','#ffce58','#c16b20'],['#ffe3df','#ec6687','#8d173a'],['#d3fff6','#4cbab0','#126462']][kind].forEach((v,i)=>paint.addColorStop(i/2,v));
+    if(kind===1)enamel(new Path2D('M0 -40 L13 -14 L42 -9 L21 12 L26 41 L0 27 L-27 41 L-21 12 L-42 -9 L-13 -14 Z'),paint,gold,6);
+    if(kind===2)enamel(new Path2D('M0 39 C-12 26 -54 0 -39 -26 Q-20 -47 0 -25 Q23 -47 39 -26 C54 0 12 26 0 39Z'),paint,gold,6);
+    if(kind===3){
+      oval(0,-14,23,23,paint,gold,5);
+      c.shadowColor='transparent';
+      for(let i=-5;i<=5;i++){
+        c.beginPath();c.moveTo(i*2,18);c.quadraticCurveTo(i*3,55,i*5-8,88-Math.abs(i)*2);
+        c.lineWidth=6;c.strokeStyle=i%2?'#26827c':'#60b7aa';c.stroke();
+      }
+      c.fillStyle=gold;c.fillRect(-14,9,28,16);
+    }
+    c.shadowColor='transparent';oval(-10,-14,5,7,'#ffffffbd','transparent',0);
+    c.restore();
+  }
+  function syncCharm(){
+    const code=state.charm||0,mini=$('mini-charm');
+    mini.style.left=code%2?'-12%':'96%';
+    mini.width=120;drawCharm(mini.getContext('2d'),60,20,code);
+    syncPicker('charm',code);
+  }
   function syncBow(){
+    syncCharm();
     const code=state.bow||0,mini=$('mini-bow');
     mini.style.left=code%2?'10%':'54%';
     mini.width=240;drawBow(mini.getContext('2d'),120,79,code);
-    document.querySelectorAll('.ribbon-picker').forEach(box=>{
+    syncPicker('ribbon',code);
+  }
+  function syncPicker(type,code){
+    document.querySelectorAll('.'+type+'-picker').forEach(box=>{
       box.querySelectorAll('button').forEach((b,i)=>{
         b.disabled=i>=4&&!code;
         b.setAttribute('aria-pressed',String(i<4?i===Math.ceil(code/2):!!code&&i===4+(code%2===0?1:0)));
       });
     });
   }
-  function setupBows(){
-    document.querySelectorAll('.ribbon-picker').forEach(box=>{
-      box.innerHTML='提手蝴蝶结<div></div><div></div>';
-      [...ribbons.map(r=>r[0]),'左侧','右侧'].forEach((label,i)=>{
+  function setupPicker(type,title,labels){
+    const bow=type==='ribbon',key=bow?'bow':'charm';
+    document.querySelectorAll('.'+type+'-picker').forEach(box=>{
+      box.innerHTML=title+'<div></div><div></div>';
+      box.setAttribute('role','group');box.setAttribute('aria-label',title);
+      [...labels,'左侧','右侧'].forEach((label,i)=>{
         const b=document.createElement('button');b.type='button';
         if(i>0&&i<4){
-          const sample=document.createElement('canvas');sample.width=240;sample.height=180;
-          drawBow(sample.getContext('2d'),120,79,i*2-1);b.append(sample);
+          const sample=document.createElement('canvas');sample.width=bow?240:152;sample.height=bow?180:152;
+          const c=sample.getContext('2d');
+          if(bow)drawBow(c,120,79,i*2-1);
+          else{c.scale(.8,.8);drawCharm(c,95,-24,i*2)}
+          b.append(sample);
         }
         b.append(label);
         b.onclick=()=>{
-          const code=i<4?(i?i*2-(state.bow&&state.bow%2===0?0:1):0):Math.ceil(state.bow/2)*2-(i===4?1:0);
-          if(code===state.bow)return;
-          checkpoint();state.bow=code;state.card=null;syncBow();schedulePaint();
+          const current=state[key]||0;
+          const left=current?current%2:bow?1:0;
+          const code=i<4?(i?i*2-left:0):Math.ceil(current/2)*2-(i===4?1:0);
+          if(code===current)return;
+          checkpoint();state[key]=code;state.card=null;syncBow();schedulePaint();
         };
         box.children[i<4?0:1].append(b);
       });
     });
-    syncBow();
   }
+
   function strapClasp(ctx,x,y,bag){
     ctx.save();
     ctx.translate(x,y);
@@ -494,6 +546,7 @@ const webOutput = (() => {
     ctx.restore();
     strapClasp(ctx,handle.cx-handle.r,body.y,bag);
     strapClasp(ctx,handle.cx+handle.r,body.y,bag);
+    drawCharm(ctx,state.charm%2?body.x-22:body.x+body.w+22,body.y+49,state.charm);
     drawBow(ctx,handle.cx+(state.bow%2?-1:1)*handle.r,body.y+12,state.bow);
 
     
@@ -1362,14 +1415,14 @@ formations.push(
 const arrangements=['踏浪五枚','林间五枚','错落五枚','双排六枚','环绕六枚','对角四枚','花冠五枚','逐风五枚'];
 let clubId=0,formationId=0,clubShelf=new Map(),workingId=-1;
 function captureBag(){
- return {bow:state.bow||0,bagIdx:state.bagIdx,clothIdx:state.clothIdx,badges:state.badges.map(b=>({...b})),selected:state.selected,design:workingId};
+ return {charm:state.charm||0,bow:state.bow||0,bagIdx:state.bagIdx,clothIdx:state.clothIdx,badges:state.badges.map(b=>({...b})),selected:state.selected,design:workingId};
 }
 function rememberCurrent(){if(state.badges.length)clubShelf.set(workingId,captureBag())}
 function assignBag(v,record=true){
  if(record)checkpoint();
  imageReadSeq++;
  canvas.classList.remove('is-dragging');
- state.bow=v.bow||0;syncBow();state.bagIdx=v.bagIdx;state.clothIdx=v.clothIdx;state.badges=v.badges;state.selected=v.selected;workingId=v.design;state.card=null;state.drag=null;
+ state.charm=v.charm||0;state.bow=v.bow||0;syncBow();state.bagIdx=v.bagIdx;state.clothIdx=v.clothIdx;state.badges=v.badges;state.selected=v.selected;workingId=v.design;state.card=null;state.drag=null;
  renderChoices();$('badge-themes').close();goStep(v.badges.length?3:2); $('back-original').hidden=!clubShelf.has(-1)||workingId===-1;
 }
 function restorePersonal(){
@@ -1499,7 +1552,9 @@ function renderLayers(){
  });
  $('layer-state').textContent=top<0?'添加徽章后就能调整图层。':i<0?'请选择一枚徽章。':'当前选中第 '+(i+1)+' 层，共 '+(top+1)+' 层。';
 }
-setupBows();
+setupPicker('charm','侧边挂件',charms);
+setupPicker('ribbon','提手蝴蝶结',ribbons.map(r=>r[0]));
+syncBow();
 $('layer-done').onclick=()=>closeDialog(layerPanel);
 for(const step of [2,3]){
  const bar=document.createElement('div');
@@ -1518,7 +1573,7 @@ entryButton.textContent='我的痛包 · 打开工程';
 entryButton.onclick=openTransfer;
 $('open-club').after(entryButton);
 const validIndex=(v,list)=>Number.isInteger(v)&&v>=0&&v<list.length;
-const validBag=v=>v&&(v.bow===undefined||(Number.isInteger(v.bow)&&v.bow>=0&&v.bow<=6))&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
+const validBag=v=>v&&(v.charm===undefined||(Number.isInteger(v.charm)&&v.charm>=0&&v.charm<=6))&&(v.bow===undefined||(Number.isInteger(v.bow)&&v.bow>=0&&v.bow<=6))&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
  (v.design===-1||validIndex(v.design,prints))&&Array.isArray(v.badges)&&v.badges.length>=1&&v.badges.length<=MAX_BADGES&&
  v.badges.every(b=>b&&[b.x,b.y,b.r,b.rot].every(Number.isFinite)&&b.x>=0&&b.x<=CARD_W&&b.y>=0&&b.y<=CARD_H&&
  b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&HZZ.validTone(b.tone)&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png));
@@ -1551,9 +1606,9 @@ function listBags(){
 }
 $('bag-keep').onclick=()=>{
  try{
-  const {bow,bagIdx,clothIdx,design,badges}=captureBag();
+  const {bow,charm,bagIdx,clothIdx,design,badges}=captureBag();
   const name=$('bag-title').value.trim()||BAGS[bagIdx].name;
-  library.save({name,bow,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
+  library.save({name,bow,charm,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
   listBags();message.textContent='已保存到'+bagStorage.label+'。';
  }catch(e){message.textContent=problem(e)}
 };
@@ -1565,8 +1620,8 @@ function badgeCopy({img,x,y,r,rot,tone},limit=640){
 }
 $('bag-export').onclick=async()=>{
  try{
-  const {bow,bagIdx,clothIdx,design,badges}=captureBag();
-  const file=await codec.encode({bow,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b))});
+  const {bow,charm,bagIdx,clothIdx,design,badges}=captureBag();
+  const file=await codec.encode({bow,charm,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b))});
   HZZ.download(file,BAGS[bagIdx].name+'.itabag.json');
   message.textContent='已请求下载工程。图片仅保留方形副本，请保管原图。';
  }catch(e){message.textContent=e.message}
@@ -1589,7 +1644,7 @@ $('bag-file').onchange=async event=>{
   if(token===requestId)await reviewBag(data,token);
  }catch(e){if(token===requestId)message.textContent=e.message}
 };
-async function reviewBag({bow=0,bagIdx,clothIdx,design,badges},token){
+async function reviewBag({bow=0,charm=0,bagIdx,clothIdx,design,badges},token){
  try{
   const layers=[];
   for(const {x,y,r,rot,tone,png} of badges){
@@ -1612,8 +1667,8 @@ async function reviewBag({bow=0,bagIdx,clothIdx,design,badges},token){
   ctx.restore();
   ctx.translate(156,121);ctx.scale(.39,.39);ctx.translate(-540,-785);
   layers.forEach(layer=>drawBadge(ctx,layer,false,false));
-  pending={bow,bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};
-  message.textContent=BAGS[bagIdx].name+' · '+CLOTHS[clothIdx].name+' · '+layers.length+' 枚徽章 · '+ribbons[Math.ceil(bow/2)][0]+(bow?(bow%2?'左结':'右结'):'')+'。打开后可撤销。';
+  pending={bow,charm,bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};
+  message.textContent=BAGS[bagIdx].name+' · '+CLOTHS[clothIdx].name+' · '+layers.length+' 枚徽章 · '+ribbons[Math.ceil(bow/2)][0]+(bow?(bow%2?'左结':'右结'):'')+' · '+charms[Math.ceil(charm/2)]+(charm?(charm%2?'左挂':'右挂'):'')+'。打开后可撤销。';
   $('bag-review').hidden=false;
   $('bag-confirm').focus();
  }catch(e){if(token===requestId)message.textContent=e.message}

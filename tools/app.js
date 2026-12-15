@@ -293,7 +293,7 @@ function boot(){
   const ids=read(key,[]);
   return Array.isArray(ids)?[...new Set(ids.filter(i=>tools.has(i)))]:[];
  };
- let selection='全部',pins=idsFor('pins'),active=0;
+ let selection='全部',pins=idsFor('pins'),active=0,origin=0;
  const q=$id('query'),nav=$id('filters'),catalog=$id('catalog'),pin=$id('pin');
  function toggle(i){
   const next=pins.includes(i)?pins.filter(n=>n!==i):[i,...pins];
@@ -303,26 +303,47 @@ function boot(){
   const star=pins.includes(i);
   return `<div class="item"><a href="#${i}">${icon(i)}<div><b>${titles[i-1]}</b><span>${descriptions[i-1]}</span></div></a><button aria-label="收藏${titles[i-1]}" aria-pressed="${star}" class="star ${star?'on':''}" data-id="${i}">${star?'★':'☆'}</button></div>`;
  }
+ const personal=document.createElement('div')
+ personal.className='personal'
+ nav.after(personal)
  for(const name of ['全部',...groups.map(g=>g[0]),'收藏','最近']){
   const button=document.createElement('button');
+  button.dataset.label=name;
   button.textContent=name;
   button.onclick=()=>{selection=name;draw()};
-  nav.append(button);
+  if(name==='收藏'||name==='最近')personal.append(button);
+  else nav.append(button);
  }
  function draw(){
   pin.textContent=pins.includes(active)?'★ 已收藏':'☆ 收藏';
   pin.setAttribute('aria-pressed',String(pins.includes(active)));
-  for(const b of nav.children)b.setAttribute('aria-pressed',String(selection===b.textContent));
+  const recent=idsFor('recent')
+  for(const b of [...nav.children,...personal.children]){
+    const label=b.dataset.label
+    b.setAttribute('aria-pressed',String(selection===label))
+    if(label==='收藏'||label==='最近'){
+      const count=label==='收藏'?pins.length:recent.length
+      b.setAttribute('aria-label',label)
+      b.innerHTML=(label==='收藏'?'☆ ':'◷ ')+label+' <small>'+count+'</small>'
+    }
+  }
+  personal.querySelector('a')?.remove()
+  if(recent.length&&selection==='全部'&&!q.value.trim()){
+    const resume=document.createElement('a')
+    resume.href='#'+recent[0]
+    resume.textContent='上次使用 · '+titles[recent[0]-1]+' ↗'
+    personal.append(resume)
+  }
   const words=q.value.trim().normalize('NFKC').toLowerCase().split(/\s+/);
   let html='',total=0;
-  for(const [name,ids] of [...groups,['收藏',pins],['最近',idsFor('recent')]]){
+  for(const [name,ids,bg,fg] of [...groups,['收藏',pins],['最近',recent]]){
    if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
    const matches=ids.filter(i=>{
     const info=[titles[i-1],descriptions[i-1],aliases[i-1],groups.find(g=>g[1].includes(i))[0]].join(' ').toLowerCase();
     return words.every(word=>info.includes(word));
    });
    total+=matches.length;
-   if(matches.length)html+='<h2>'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
+   if(matches.length)html+='<h2 style="--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8')+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
   }
   $id('summary').hidden=!words[0] && selection==='全部';
   $id('count').textContent=selection+' · '+total+' 款工具';
@@ -338,13 +359,17 @@ function boot(){
   const i=e.target.dataset.id;
   if(!i)return;
   toggle(+i);
-  (catalog.querySelector('[data-id="'+i+'"]')||nav.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+  (catalog.querySelector('[data-id="'+i+'"]')||$id('home').querySelector('button[aria-pressed=true]')).focus({preventScroll:true});
  };
  pin.onclick=()=>toggle(active);
- let lastY=0;
+ let lastY=0,fromRecent=false;
+ $id('home').addEventListener('click',e=>{
+  const link=e.target.closest('a[href^="#"]')
+  if(link){origin=Number(link.hash.slice(1));lastY=scrollY;fromRecent=personal.contains(link)}
+ });
  function route(){
  tools.leave();
- if(!active)lastY=scrollY;
+ if(!active&&!origin)lastY=scrollY;
  active=single?toolCatalog[0].id:Number(location.hash.slice(1));if(!tools.has(active))active=0;
  const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
  $id('home').hidden=!!active;$id('detail').hidden=!active;
@@ -362,6 +387,16 @@ function boot(){
   $id('title').focus({preventScroll:true});
  }
  showScope(active);draw();scrollTo(0,active?0:lastY)
+ if(!active&&origin){
+  const anchor=fromRecent?personal.querySelector('a'):catalog.querySelector('a[href="#'+origin+'"]')
+  const target=anchor||$id('home').querySelector('button[aria-pressed=true]')
+  target?.focus({preventScroll:true})
+  if(target){
+   const rect=target.getBoundingClientRect()
+   if(rect.top<0||rect.bottom>innerHeight)target.scrollIntoView({block:'nearest'})
+  }
+  origin=0;fromRecent=false
+ }
  }
  if(!single)addEventListener('hashchange',route);
  route();

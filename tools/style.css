@@ -69,3 +69,27 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  #tool .paper-only .label-sheet>div{min-height:36mm;border:1px dashed #697d70;padding:4mm;font-size:11pt;line-height:1.55;break-inside:avoid}
  #tool .paper-only .label-sheet>div:first-line{font-weight:bold;font-size:14pt}
 }
+#filters{margin:18px 0 10px;gap:6px}
+#filters button{min-height:42px;border-radius:11px;background:#edf3ee;color:#234b40}
+#filters button[aria-pressed=true]{background:#154c40;color:white}
+.personal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dbe6dd;padding:0 0 10px}
+.personal button,.personal a{background:transparent;color:#285a4c;font-size:14px;font-weight:500;padding:7px 10px;min-height:40px;line-height:26px}
+.personal button[aria-pressed=true],.personal button:hover,.personal a:hover{background:#e1eee6}
+.personal small,#catalog h2 small{margin:0;color:inherit;font:600 13px/1.7 system-ui}
+.personal small{margin-left:3px}
+.personal a{margin-left:auto;border-radius:10px}
+#catalog h2{display:flex;align-items:center;gap:9px;letter-spacing:.03em;margin-top:24px}
+#catalog h2:before{content:"";width:5px;height:19px;border-radius:4px;background:var(--tone)}
+#catalog h2 small{padding:0 8px;border-radius:15px;background:var(--tint);color:var(--tone)}
+.item .star.on{color:#946007}
+.item a{padding-right:44px}
+@media(max-width:760px){
+ #filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 5px;gap:5px}
+ #filters button{padding:5px 1px;font-size:14px}
+ .personal{gap:2px;padding-bottom:5px}
+ .personal button{padding:7px 6px}
+ .personal a{font-size:13px;padding:7px 5px}
+ #catalog h2{margin:16px 0 10px}
+}
+@media(min-width:761px){#filters button{flex:1}}
+@media(max-width:360px){.personal a{width:100%;margin:0}}

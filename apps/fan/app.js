@@ -111,23 +111,23 @@ const webOutput = (() => {
 
     const DIP_METHODS = {
       vertical: {
-        label: '垂直',
+        label: '直浸',
         tip: '垂直入水，保留原纹'
       },
       diagonal: {
-        label: '斜插',
+        label: '斜染',
         tip: '斜插，漆纹斜展'
       },
       rotate: {
-        label: '旋转',
+        label: '旋染',
         tip: '漆纹随扇面回旋'
       },
       zigzag: {
-        label: 'Z字',
+        label: '摇染',
         tip: '左右摆动，漆纹起伏'
       },
       free: {
-        label: '自由',
+        label: '手拓',
         tip: '下浸上提 · 松手留白'
       }
     };
@@ -163,7 +163,10 @@ const webOutput = (() => {
     
     // Surface finish travels with the pigment. Only the display buffer receives light.
     const finishes = ['素漆','金漆','银漆','珠光'];
-    let finish=0, followVeins=true, drift=null;
+    let finish=0, dropMode=0, drift=null, tool=0, amount=100, brushWidth=100, power=100;
+    let preference=-1, depth=1, speedFactor=1;
+    const toolNames=['漆棒','漆针','木梳','旋漆','弹漆','描金','生花'];
+    const dropModes=['顺纹','自由','点染'];
     function illuminate(out,base,material,n,light=.42,wet=0){
       out.set(base);
       for(let i=0;i<base.length;i++){
@@ -527,6 +530,7 @@ const webOutput = (() => {
     }
 
     function goToStep(nextStep) {
+      document.querySelectorAll('.stage').forEach(el=>el.inert=el.id!=='stage-'+nextStep);
       const prevStep = state.step;
       const appRoot = document.getElementById('app');
       if (appRoot) {
@@ -570,7 +574,9 @@ const webOutput = (() => {
         goToStep(1);
         if (!step1IntroPlayed) {
           step1IntroPlayed = true;
-          animatedSeedPalette(PALETTES[state.paletteIndex].colors);
+          const palette=PALETTES[state.paletteIndex];
+          applyLayers(basinEngine,0,2,palette.colors);
+          spawnRipple(basinEngine.size/2,basinEngine.size/2,160);
         }
       }
     });
@@ -615,7 +621,7 @@ const webOutput = (() => {
       }
       const angle=xx+yy>100?.5*Math.atan2(2*xy,xx-yy)+Math.PI/2:
         (state.paletteIndex===basicCount+3?-.64:.22*Math.sin(y*.08));
-      return {angle,stretch:followVeins&&basinEngine.dropCount?(xx+yy>100?2.55:1.46):1,finish};
+      return {angle,stretch:dropMode===0&&basinEngine.dropCount?(xx+yy>100?2.55:1.46):1,finish};
     }
 
     function animatedDropInk(x, y, targetR, hexColor, withFallingVisual = true) {
@@ -822,6 +828,20 @@ const webOutput = (() => {
         rippleCtx.restore();
       }
 
+      if(pointerState){
+        const c=rippleCtx,{x,y}=pointerState;
+        c.save();c.translate(x,y);c.strokeStyle='#fffcdf';c.shadowBlur=3;c.shadowColor='#183226';c.lineWidth=1.5;
+        c.beginPath();
+        if(tool===2){
+          const a=pointerState.direction||0;
+          c.rotate(a);
+          for(let i=-2;i<=2;i++){c.moveTo(-10,i*19*brushWidth/100);c.lineTo(1,i*19*brushWidth/100)}
+        }else{
+          c.arc(0,0,[7,3,0,25,18,9,24][tool]*brushWidth/100,0,Math.PI*2);
+          if(tool===1||tool===5){c.moveTo(0,0);c.lineTo(16,-24)}
+        }
+        c.stroke();c.restore();
+      }
       rippleRaf = requestAnimationFrame(animateRipples);
     }
     startRippleLoop();
@@ -831,13 +851,76 @@ const webOutput = (() => {
 
     function getBasinCoords(event) {
       const rect = basinWell.getBoundingClientRect();
+      const offset=event.pointerType==='touch'&&[1,5].includes(tool)?23:0;
       return {
         x: ((event.clientX - rect.left) / rect.width) * basinEngine.size,
-        y: ((event.clientY - rect.top) / rect.height) * basinEngine.size
+        y: Math.max(0,((event.clientY - rect.top-offset) / rect.height) * basinEngine.size)
       };
     }
 
+    // All brushes edit the same pigment and material buffers.
+    function stroke(x,y,u,v,tap=false) {
+      const e=basinEngine,n=e.size,w=brushWidth/100,f=power/100;
+      const len=Math.hypot(u-x,v-y)||1,tx=(u-x)/len,ty=(v-y)/len;
+      const pull=(a,b,dx,dy,r)=>e.swirlStroke(a,b,a+dx*f,b+dy*f,r*w,true);
+      if(tool===4){
+        for(let i=0;i<Math.ceil(5*f);i++){
+          const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*32*w;
+          e.dropPigment(u+Math.cos(a)*d,v+Math.sin(a)*d,(1+Math.random()*2)*amount/100,state.activeColor,true,{finish,stretch:1});
+        }
+      }else if(tool===5){
+        e.spin=e.flow=null;
+        const r=9*w, gold=e.packRGBA(223,173,76);
+        for(let j=Math.max(0,Math.floor(Math.min(y,v)-r));j<=Math.min(n-1,Math.ceil(Math.max(y,v)+r));j++){
+          for(let i=Math.max(0,Math.floor(Math.min(x,u)-r));i<=Math.min(n-1,Math.ceil(Math.max(x,u)+r));i++){
+            const t=Math.min(len,Math.max(0,(i-x)*tx+(j-y)*ty));
+            const d=Math.hypot(i-x-tx*t,j-y-ty*t);
+            if(d>r)continue;
+            const k=j*n+i,p=e.pixels[k];
+            let edge=0;
+            for(const c of [0,8,16])edge+=Math.abs((p>>c&255)-(e.pixels[k+1]>>c&255))+Math.abs((p>>c&255)-(e.pixels[k+n]>>c&255));
+            if(d<1.35*w*f||edge>112&&e.material[k+1]!==1&&e.material[k+n]!==1){
+              e.pixels[k]=gold;e.material[k]=1;
+            }
+          }
+        }
+        e.dropCount++;e.dirty=true;
+      }else if(tool===6){
+        const r=16*w,theta=tap?0:Math.atan2(v-y,u-x);
+        const colors=PALETTES[state.paletteIndex].colors;
+        for(let i=0;i<5;i++){
+          const a=theta+i*Math.PI*.4,dx=Math.cos(a),dy=Math.sin(a);
+          e.dropPigment(x+r*dx,y+r*dy,r*.62,state.activeColor,true,{angle:a,stretch:1.42,finish});
+          pull(x+r*dx,y+r*dy,r*.82*dx,r*.82*dy,.043);
+        }
+        e.dropPigment(x,y,r*.42,colors[2],true,{finish:1});
+      }else if(tool===3){
+        const r=n*.21*w;
+        e.flow=e.spin=null;
+        const pixels=e.buffer,metal=e.nextMaterial;
+        pixels.set(e.pixels);metal.set(e.material);
+        for(let j=Math.max(0,Math.floor(v-r));j<Math.min(n,v+r);j++)for(let i=Math.max(0,Math.floor(u-r));i<Math.min(n,u+r);i++){
+          const dx=i-u,dy=j-v,d=Math.hypot(dx,dy)/r;
+          if(d>=1)continue;
+          const a=(tap?2.4:.62)*f*(1-d)**2;
+          const X=Math.round(u+dx*Math.cos(a)-dy*Math.sin(a)),Y=Math.round(v+dy*Math.cos(a)+dx*Math.sin(a));
+          if(X<0||X>=n||Y<0||Y>=n)continue;
+          e.pixels[j*n+i]=pixels[Y*n+X];e.material[j*n+i]=metal[Y*n+X];
+        }
+        e.dirty=true;
+      }else if(tap){
+        animatedDropInk(x,y,accentRadius(x,y),state.activeColor);
+      }else if(tool===2){
+        for(let i=-2;i<=2;i++){
+          const d=i*19*w;
+          pull(x-ty*d,y+tx*d,u-x,v-y,.024);
+        }
+      }else pull(x,y,u-x,v-y,tool===1?.049:.28);
+    }
+
     basinWell.addEventListener('pointerdown', event => {
+      if(!event.isPrimary||event.button!==0||pointerState)return;
+      checkpoint();
       event.preventDefault();
       clearSeedQueue();
       basinWell.setPointerCapture(event.pointerId);
@@ -850,7 +933,7 @@ const webOutput = (() => {
         startX: pt.x,
         startY: pt.y,
         moved: false,
-        holding: true,
+        holding: tool<3,
         downTime: performance.now(),
         lastHoldPulse: 0,
         holdPulses: 0
@@ -865,22 +948,27 @@ const webOutput = (() => {
       if (!pointerState || pointerState.id !== event.pointerId) return;
       const pt = getBasinCoords(event);
       const dist = Math.hypot(pt.x - pointerState.x, pt.y - pointerState.y);
-      if (dist > 4) {
+      if (dist > (tool===4?16:3)) {
         const speed=Math.min(1,22/dist,16/Math.max(1,performance.now()-pointerState.downTime));
-        drift={x:pt.x,y:pt.y,vx:(pt.x-pointerState.x)*speed,vy:(pt.y-pointerState.y)*speed,time:performance.now()};
+        if(tool===0)drift={x:pt.x,y:pt.y,vx:(pt.x-pointerState.x)*speed,vy:(pt.y-pointerState.y)*speed,time:performance.now()};
         pointerState.downTime=performance.now();
         pointerState.moved = true;
         pointerState.holding = false;
-        basinEngine.swirlStroke(pointerState.x, pointerState.y, pt.x, pt.y, 0.28, true);
+        if(tool!==6)stroke(pointerState.x,pointerState.y,pt.x,pt.y);
         stirTrails.push({ x0: pointerState.x, y0: pointerState.y, x1: pt.x, y1: pt.y, alpha: 0.52 });
         if (Math.random() < 0.38) spawnRipple(pt.x, pt.y, 46);
+        pointerState.direction=Math.atan2(pt.y-pointerState.y,pt.x-pointerState.x);
         pointerState.x = pt.x;
         pointerState.y = pt.y;
         
       }
     });
 
-    function accentRadius(x,y) {
+    function accentRadius(x,y){
+      const base=dropMode===2?basinEngine.size*.014:autoRadius(x,y);
+      return base*amount/100;
+    }
+    function autoRadius(x,y) {
       const n=basinEngine.size;
       if(!basinEngine.dropCount)return n*.096;
       // Sample local contrast, preserving narrow veins and template centres.
@@ -891,7 +979,7 @@ const webOutput = (() => {
         const p=sample(x+n*.055*Math.cos(i*Math.PI/6),y+n*.055*Math.sin(i*Math.PI/6));
         for(const shift of [0,8,16])contrast=Math.max(contrast,Math.abs((base>>shift&255)-(p>>shift&255)));
       }
-      if(!followVeins)return n*.066;
+      if(dropMode===1)return n*.066;
       const detailed=state.paletteIndex>=basicCount;
       return n*(detailed?.038:.074)/(1+contrast/170);
     }
@@ -899,9 +987,9 @@ const webOutput = (() => {
     function finishBasinPointer(event) {
       if (!pointerState || pointerState.id !== event.pointerId) return;
       if(event.type!=='pointerup')drift=null;
-      if(event.type==='pointerup'&&!pointerState.moved&&!pointerState.holdPulses){
-        const {x,y}=pointerState;
-        animatedDropInk(x,y,accentRadius(x,y),state.activeColor);
+      if(event.type==='pointerup'&&!pointerState.holdPulses&&(!pointerState.moved||tool===6)){
+        const {startX,startY,x,y,moved}=pointerState;
+        stroke(startX,startY,x,y,!moved);
       }
       pointerState = null;
     }
@@ -964,7 +1052,7 @@ const webOutput = (() => {
     function renderBegoniaDialog() {
       const grid = document.getElementById('begonia-grid');
       grid.innerHTML = '';
-      PALETTES.forEach((p, idx) => {
+      PALETTES.slice(0,basicCount).forEach((p, idx) => {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'begonia-card' + (idx === state.paletteIndex ? ' is-selected' : '');
@@ -974,13 +1062,13 @@ const webOutput = (() => {
           <span class="begonia-poetic">${p.poetic}</span>
         `;
         card.addEventListener('click', () => {
-          if(idx>=basicCount){byId('palette-dialog').close();openFolio(idx-basicCount);return}
+          checkpoint();cancelWet();
           state.paletteIndex = idx;
           state.activeColor = p.colors[0];
           state.title = p.name;
           state.line1 = p.couplet[0];
           state.line2 = p.couplet[1];
-          cancelWet();undos.length=0;redos.length=0;setUndoButtons();animatedSeedPalette(p.colors);
+          if(!basinEngine.dropCount)animatedSeedPalette(p.colors);
           renderPaletteControls();
           renderBegoniaDialog();
           document.getElementById('palette-dialog').close();
@@ -1037,7 +1125,7 @@ const webOutput = (() => {
       webOutput.open(document.getElementById('fanbox-dialog'));
     });
 
-    document.getElementById('btn-to-step2').addEventListener('click', () => {
+    function settlePool(){
       clearSeedQueue();
       drift=null;
       fallingDrops.splice(0).forEach(d=>d.onHit());
@@ -1049,6 +1137,9 @@ const webOutput = (() => {
       if(stirAnimFrames)basinEngine.vortexStir(.095*stirAnimFrames,true);
       stirAnimFrames=0;
       basinEngine.flush();
+    }
+    document.getElementById('btn-to-step2').addEventListener('click', () => {
+      settlePool();
       if (basinEngine.dropCount === 0) {
         basinEngine.seedPalette(PALETTES[state.paletteIndex].colors);
       }
@@ -1440,10 +1531,10 @@ const webOutput = (() => {
       }
       finder.style.borderRadius = state.shape==='round'?'50%':'8px';
     }
-    function position(p) {
+    function position(p,method=state.dipMethod) {
       const fold = state.shape==='folding';
       let x=0, angle=0;
-      switch(state.dipMethod) {
+      switch(method) {
         case 'diagonal': angle=-.36; x=(p-.5)*36; break;
         case 'rotate': angle=1.05*Math.sin(p*Math.PI); break;
         case 'zigzag': x=28*Math.sin(p*Math.PI*3.4); angle=.12*Math.cos(p*Math.PI*3.4); break;
@@ -1454,6 +1545,8 @@ const webOutput = (() => {
     }
 
     function resetTransfer() {
+      // The shorter folding fan has not reached the water at 40% travel.
+      if(state.shape==='folding')depth=Math.max(.55,depth);
       dipProgress=elapsed=0;
       dipDragging=dipAutoPlaying=false;
       state.freeOffset={x:0,y:0,tilt:0};
@@ -1471,35 +1564,41 @@ const webOutput = (() => {
       texels=new Uint32Array(lit.length);
       finishMap=new Uint8Array(lit.length);
       film=basinEngine.pixels.slice();
+      document.getElementById('trial').hidden=false;
       finder.parentElement.open=false;
       tip.textContent=DIP_METHODS[state.dipMethod].tip;
       play.setAttribute('aria-label','开始入水');
-      play.title='开始入水';
+      play.title='开始入水';play.textContent='入水 ↓';
+      if(depth!==1&&state.dipMethod!=='free')tip.textContent+=' · '+Math.round(depth*100)+'%';
       document.getElementById('fan-crop').hidden=false;
       showCrop();
     }
 
-    function contact(p,flush=true) {
-      pose=position(p);
-      const {x,y,angle,scale,tilt}=pose;
-      const n=plate.width, fold=state.shape==='folding';
+    function contact(p,flush=true,preview=null) {
+      const projected=position(p,preview?.method);
+      if(!preview)pose=projected;
+      const target=preview?.pixels??texels;
+      const {x,y,angle,scale,tilt}=projected;
+      const n=preview?.size??plate.width, fold=state.shape==='folding';
       const cos=Math.cos(angle), sin=Math.sin(angle);
       const radius=fold?166:116;
-      const k=(n-1)/2, reach=k/crop.zoom;
-      const ox=k+(k-reach)*crop.x, oy=k+(k-reach)*crop.y;
+      const k=(n-1)/2,sourceHalf=(plate.width-1)/2,reach=sourceHalf/crop.zoom;
+      const ox=sourceHalf+(sourceHalf-reach)*crop.x, oy=sourceHalf+(sourceHalf-reach)*crop.y;
       for(let j=0;j<n;j++){
         const v=j/(n-1), ly=(fold?68:116)-v*radius*(fold?1.42:2);
         for(let i=0;i<n;i++){
           const idx=j*n+i;
-          if(texels[idx]) continue;
+          if(target[idx]) continue;
           const u=i/k-1, lx=-u*radius;
           const distance=y+(lx*sin+ly*cos)*scale*tilt-lineY;
-          const meniscus=1.6*Math.sin(i*.063+x*.03)+.8*Math.sin(i*.19);
+          const px=i*plate.width/n;
+          const meniscus=1.6*Math.sin(px*.063+x*.03)+.8*Math.sin(px*.19);
           if(p<1 && distance<meniscus)continue;
           const a=u*cos+(2*v-1)*sin-(x-210)/120;
           const b=(2*v-1)*cos-u*sin;
           const r=Math.max(1,Math.hypot(a,b));
-          const source=Math.round(oy+b/r*reach)*n+Math.round(ox+a/r*reach);
+          const source=Math.round(oy+b/r*reach)*plate.width+Math.round(ox+a/r*reach);
+          if(preview){target[idx]=basinEngine.imageU32[source];continue}
           texels[idx]=film[source];
           finishMap[idx]=basinEngine.material[source];
           const radial=lx*lx+(ly+98)**2;
@@ -1593,8 +1692,8 @@ const webOutput = (() => {
     function renderDipFrame(now) {
       if(dipAutoPlaying) {
         elapsed+=Math.min(.06,(now-dipLastTime)/1000);
-        const duration=manual?0:2.34*(1-startDepth)+.1;
-        if(!manual)advance(startDepth+(1-startDepth)*smooth(elapsed/duration));
+        const duration=manual?0:(2.34*(depth-startDepth)+.1)/speedFactor;
+        if(!manual)advance(startDepth+(depth-startDepth)*smooth(elapsed/duration));
         const t=elapsed-duration;
         const lift=smooth((t-.26)/1.34),turn=smooth((t-1.6)/.96);
         const dry=smooth((t-2.56)/.84);
@@ -1613,7 +1712,7 @@ const webOutput = (() => {
     function stopDipScene(){cancelAnimationFrame(dipRaf);dipRaf=null}
     function finishTransfer(){
       dipAutoPlaying=false;
-      if(!manual)advance(1);
+      if(!manual)advance(depth);
       lightPlate(.42,0);
       state.dyedTexture=plate;
       setRawSurface(plate);
@@ -1626,9 +1725,10 @@ const webOutput = (() => {
       elapsed=0;
       dipLastTime=performance.now();
       dipAutoPlaying=true;
+      document.getElementById('trial').hidden=true;
       document.getElementById('fan-crop').hidden=true;
       play.setAttribute('aria-label','跳过动画');
-      play.title='跳过动画';
+      play.title='跳过动画';play.textContent='跳过';
     }
     document.querySelectorAll('#dip-methods-row .hairline-btn').forEach(btn=>{
       btn.onclick=()=>{
@@ -1648,6 +1748,7 @@ const webOutput = (() => {
       dipDragging=true;
       dragDepth=dipProgress;dragSide=state.freeOffset.x;
       dipDragStartX=e.clientX;dipDragStartY=e.clientY;
+      document.getElementById('trial').hidden=true;
       document.getElementById('fan-crop').hidden=true;
     };
     dipCanvas.onpointermove=e=>{
@@ -1672,7 +1773,7 @@ const webOutput = (() => {
       dipDragging=false;
       if(!stained){resetTransfer();return}
       tip.textContent='再拖动补染 · 右下角收扇';
-      play.title='收扇';
+      play.title='收扇';play.textContent='收扇 ↑';
       play.setAttribute('aria-label','收扇');
     };
     dipCanvas.onpointercancel=dipCanvas.onpointerup;
@@ -2082,9 +2183,8 @@ const webOutput = (() => {
     });
 
     document.getElementById('btn-remake').addEventListener('click', () => {
-      basinHint.classList.remove('is-hidden');
       goToStep(1);
-      animatedSeedPalette(PALETTES[state.paletteIndex].colors);
+      byId('new-pool').click();
     });
 
     document.querySelectorAll('[data-close-dialog]').forEach(btn => {
@@ -2207,7 +2307,7 @@ byId('ink-apply').onclick=()=>{
  desk.close();
 };
 const undos=[],redos=[];
-function waterSnapshot(){return {material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function waterSnapshot(){return {variation,material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
  drift=null;
  basinEngine.spin=basinEngine.flow=null;
@@ -2215,12 +2315,13 @@ function cancelWet(){
 }
 function setUndoButtons(){byId('water-undo').disabled=!undos.length;byId('water-redo').disabled=!redos.length}
 function checkpoint(){
+ settlePool();
  undos.push(waterSnapshot());if(undos.length>12)undos.shift();redos.length=0;setUndoButtons()
 }
 function returnWater(from,to){
  if(!from.length)return;
- cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);basinEngine.material.set(item.material);
- state.paletteIndex=item.palette;state.activeColor=item.active;
+ settlePool();cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);basinEngine.material.set(item.material);
+ variation=item.variation;state.paletteIndex=item.palette;state.activeColor=item.active;
   state.title=item.title;state.line1=item.line1;state.line2=item.line2;state.sealText=item.seal;
   document.querySelector('[data-method="'+item.method+'"]').click();byId('card-'+item.shape).click();renderPaletteControls();basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
 }
@@ -2228,7 +2329,7 @@ byId('water-undo').onclick=()=>returnWater(undos,redos);
 byId('water-redo').onclick=()=>returnWater(redos,undos);
 byId('btn-stir').addEventListener('click',checkpoint,true);
 byId('btn-clear').addEventListener('click',()=>{checkpoint();cancelWet()},true);
-byId('basin-well').addEventListener('pointerdown',checkpoint,true);
+
 setUndoButtons();
 
 /* Only runs on deliberate save, never during a visit or share. */
@@ -2357,6 +2458,7 @@ async function applyRecipe(row,shape){
  }catch(e){recipeInfo.textContent=problem(e)}
 }
 function openRecipes(){
+ settlePool();
  byId('water-name').value=PALETTES[state.paletteIndex].name;
  recipeInfo.textContent='';byId('water-preview').src=basinCanvas.toDataURL('image/png');
  renderRecipes();webOutput.open(recipeDialog);recipeDialog.scrollTop=0;
@@ -2388,6 +2490,7 @@ byId('collect-fan').onclick=()=>{
 };
 
 byId('golden-water').onclick=()=>{
+ settlePool();
  if(!basinEngine.dropCount){showToast('有漆色后就能描金。');return}
  cancelWet();
  const field=basinEngine.pixels.slice(),n=basinEngine.size;
@@ -2517,22 +2620,16 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
   e.render();
 }
 byId('new-pool').onclick=()=>{
-  checkpoint();cancelWet();variation++;
+  checkpoint();cancelWet();changeVariation();
   const idx=state.paletteIndex-basicCount;
   applyLayers(basinEngine,idx>=0?idx:0,2,PALETTES[state.paletteIndex].colors);
   basinHint.classList.add('is-hidden');
   spawnRipple(basinEngine.size/2,basinEngine.size/2,145);
 };
-byId('next-view').onclick=()=>{variation++;renderFolio()};
-byId('finish').onclick=()=>{
-  finish=(finish+1)%finishes.length;
-  byId('finish').textContent=finishes[finish];
-};
-byId('follow').onclick=()=>{
-  followVeins=!followVeins;
-  byId('follow').textContent=followVeins?'顺纹':'自由';
-  byId('follow').setAttribute('aria-pressed',String(followVeins));
-};
+byId('next-view').onclick=()=>{changeVariation();renderFolio()};
+function changeVariation(){
+  variation=preference<0?variation+1:4*(Math.floor(variation/4)+1)+preference;
+}
 function renderFolio(){
  const f=folios[currentFolio];
  byId('folio-edition').textContent='第 '+(currentFolio+1)+' 景 · '+DIP_METHODS[f.dip].label+'入水 · '+['疏','满','流','聚'][variation%4];
@@ -2547,7 +2644,7 @@ function renderFolio(){
  byId('folio-index').querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',String(i===currentFolio)));
  applyLayers(folioPreview,currentFolio,phase)
 }
-function openFolio(i=0){
+function openFolio(i=Math.max(0,state.paletteIndex-basicCount)){
  currentFolio=i;phase=2;byId('folio-labels').checked=false;renderFolio();webOutput.open(library);library.scrollTop=0
 }
 folios.forEach((f,i)=>{
@@ -2558,10 +2655,12 @@ folios.forEach((f,i)=>{
  b.append(colors);byId('folio-index').append(b)
 });
 function acceptFolio(chooseShape){
+ const wasDefault=!state.title||state.title===PALETTES[state.paletteIndex].name;
  const f=folios[currentFolio];
  checkpoint();cancelWet();
  basinEngine.material.set(folioPreview.material);basinEngine.pixels.set(folioPreview.pixels);basinEngine.dropCount=folioPreview.dropCount;basinEngine.usedColors=folioPreview.usedColors.slice();
  state.paletteIndex=basicCount+currentFolio;state.activeColor=f.colors[2];
+ if(wasDefault)state.title=f.name;
  if(byId('folio-labels').checked){
    state.title=f.name;[state.line1,state.line2]=f.couplet;state.sealText=f.seal;
  }
@@ -2575,4 +2674,181 @@ byId('folio-edit').onclick=()=>acceptFolio(false);
 byId('folio-apply').onclick=()=>acceptFolio(true);
 library.querySelector('.close-studio').onclick=()=>library.close();
 
+
+// A single drawer keeps the pool visible between tool selections.
+const drawer=byId('workbench'),body=byId('bench-content');
+function panel(title){
+  drawer.classList.remove('preview-mode');
+  byId('bench-title').textContent=title;
+  body.replaceChildren();
+  if(!drawer.open)webOutput.open(drawer);
+  drawer.scrollTop=0;
+}
+byId('bench-close').onclick=()=>drawer.close();
+function launch(id){drawer.close();byId(id).click()}
+function choices(names,selected,apply,cols=names.length){
+  const group=element('div','','choices');
+  group.style.setProperty('--cols',cols);
+  names.forEach((name,i)=>{
+    const b=control(name,()=>{
+      for(const child of group.children)child.setAttribute('aria-pressed',String(b===child));
+      apply(i);
+    });
+    if(selected!==null)b.setAttribute('aria-pressed',String(i===selected));
+    group.append(b);
+  });
+  body.append(group);
+  return [...group.children];
+}
+function range(label,min,max,value,change){
+  const row=element('label',label),slider=element('input',''),valueText=element('output',value+'%');
+  slider.type='range';slider.min=min;slider.max=max;slider.value=value;
+  slider.setAttribute('aria-label',label);
+  slider.oninput=()=>{valueText.textContent=slider.value+'%';change(+slider.value)};
+  row.append(slider,valueText);body.append(row);
+}
+function updateBench(){
+  byId('ink-btn').lastChild.textContent=finish?finishes[finish]:'漆料';
+  byId('tool-btn').lastChild.textContent=tool?toolNames[tool]:'工具';
+  byId('ink-btn').title=finishes[finish]+' · '+dropModes[dropMode]+' · '+amount+'%';
+  byId('tool-btn').title=toolNames[tool];
+}
+byId('ink-btn').onclick=()=>{
+  panel('漆料');
+  const swatches=choices(finishes,finish,i=>{finish=i;updateBench()});
+  const light=['#ffffff45','#f6c654ee','#dce8faff','#bff4efdd'];
+  swatches.forEach((btn,i)=>{
+    const orb=element('i','');
+    orb.style.background='radial-gradient(circle at 30% 23%,#fff9,transparent 30%),linear-gradient(128deg,transparent 16%,'+light[i]+' 42%,transparent 72%),'+state.activeColor;
+    btn.prepend(orb);
+  });
+  range('滴量',35,170,amount,v=>{amount=v;updateBench()});
+  const desc=element('p','');
+  const select=i=>{
+    dropMode=i;desc.textContent=['沿原有漆纹铺展','圆润铺开，推开邻色','小滴落色，留住细纹'][i];
+    updateBench();
+  };
+  choices(dropModes,dropMode,select);select(dropMode);body.append(desc);
+  body.append(control('回到点漆',()=>{tool=0;updateBench();drawer.close()}));
+};
+const paths=[
+  'M6 26L22 4Q25 1 28 5L11 28Z',
+  'M4 28L24 4L28 6Z M7 28H17',
+  'M3 7H29V12H3ZM5 12V25M10 12V25M16 12V25M22 12V25M27 12V25',
+  'M28 16a12 12 0 1 1-12-12c12 0 12 19 1 19s-8-13-1-13 6 8 1 7',
+  'M8 12a3 3 0 1 0 .1 0M22 5a2 2 0 1 0 .1 0M17 18a4 4 0 1 0 .1 0M27 15a1 1 0 1 0 .1 0M6 24a1 1 0 1 0 .1 0',
+  'M3 24Q9 12 15 22T29 18M18 4L20 10L26 12L20 14L18 20L16 14L10 12L16 10Z',
+  'M16 15C2 -4 30 -4 16 15C34 1 34 29 17 17C31 34 1 34 15 17C-2 30 -2 2 16 15Z'
+];
+byId('tool-btn').onclick=()=>{
+  panel('漆艺工具');
+  const info=element('p','');
+  function pick(i){
+    tool=i;updateBench();
+    info.textContent=['轻点落漆，拖动推色','细划勾花，轻点落漆','五齿平梳，轻点落漆','轻点卷起漆纹，拖动连续回旋','轻点散落漆星，划过留下一串碎点','沿途点金，贴近色纹时勾边','点按开花，拖动确定花瓣朝向'][tool];
+  }
+  choices(toolNames,tool,pick,4).forEach((b,i)=>{
+    b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+paths[i]+'"/></svg>');
+  });
+  pick(tool);body.append(info);
+  range('粗细',55,165,brushWidth,v=>brushWidth=v);
+  range('力度',45,155,power,v=>power=v);
+  choices(['整池旋漆','整池描金'],null,i=>launch(i?'golden-water':'btn-stir'));
+};
+function preferences(){
+  panel('构图');
+  choices(['随缘','疏','满','流','聚'],preference+1,i=>preference=i-1);
+  body.append(element('p','保留配色 · 疏留白，满铺色，流随势，聚成簇'));
+  choices(['换一池','留存水纹'],null,i=>launch(i?'water-open':'new-pool'));
+}
+byId('pool-style').onclick=preferences;
+function historyView(){
+  settlePool();
+  panel('水纹回望');
+  if(!undos.length){body.append(element('p','点漆或推纹后，上一池会留在这里。'));return}
+  const rows=undos.slice().reverse();
+  const items=choices(rows.map((_,i)=>i?'前 '+(i+1)+' 步':'上一步'),null,i=>{
+    const snapshot=rows[i];checkpoint();
+    returnWater([snapshot],[]);
+    drawer.close();
+  },3);
+  const tmp=element('canvas','');tmp.width=tmp.height=basinEngine.size;
+  const ctx=tmp.getContext('2d'),img=ctx.createImageData(tmp.width,tmp.height);
+  rows.forEach((row,i)=>{
+    illuminate(new Uint32Array(img.data.buffer),row.data,row.material,tmp.width);
+    ctx.putImageData(img,0,0);
+    const c=element('canvas','');c.width=c.height=112;
+    c.getContext('2d').drawImage(tmp,0,0,112,112);items[i].prepend(c);
+  });
+}
+function hold(id,action){
+  const el=byId(id);
+  let timer,fired;
+  el.onpointerdown=()=>{fired=false;timer=setTimeout(()=>{fired=true;action()},550)};
+  el.onpointercancel=el.onpointerup=el.onpointerleave=()=>clearTimeout(timer);
+  el.addEventListener('click',e=>{if(fired&&e.detail){e.stopImmediatePropagation();fired=false}},true);
+  el.oncontextmenu=e=>e.preventDefault();
+}
+hold('water-undo',historyView);hold('new-pool',preferences);
+byId('extra').onclick=()=>{
+  panel('更多');
+  const buttons=choices(['水纹回望','留存水纹','我的扇匣','新起一池'],null,i=>{
+    if(i===0)historyView();else launch(['','water-open','btn-fanbox','btn-clear'][i]);
+  },2);
+  buttons[3].classList.add('danger');
+};
+byId('quiet').onclick=()=>{
+  const on=byId('stage-1').classList.toggle('quiet');
+  byId('quiet').textContent=on?'退出':'⛶';
+  byId('quiet').setAttribute('aria-label',on?'退出沉浸':'沉浸模式');
+};
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'&&state.step===1&&byId('stage-1').classList.contains('quiet'))byId('quiet').click()
+});
+const books=[library,byId('palette-dialog'),recipeDialog];
+const openBook=i=>byId(['open-folio','btn-open-palette','water-open'][i]).click();
+books.forEach((book,index)=>{
+  const tabs=element('nav','','folio-links');
+  ['八景','配色','留存'].forEach((label,i)=>{
+    const btn=control(label,()=>{if(index!==i){book.close();openBook(i)}});
+    btn.setAttribute('aria-current',String(index===i));tabs.append(btn);
+  });
+  const target=book.querySelector('.inner')||byId('begonia-grid').parentElement;
+  target.prepend(tabs);
+});
+byId('library-btn').onclick=()=>openBook(0);
+for(const [id,label] of [['btn-to-step2','择扇'],['btn-to-step3','取景'],['btn-to-step6','装裱']]){
+  byId(id).textContent=label+' →';byId(id).setAttribute('aria-label',label);
+}
+byId('trial').onclick=()=>{
+  panel('试染');
+  drawer.classList.add('preview-mode');
+  const methods=Object.keys(DIP_METHODS).filter(k=>k!=='free');
+  const items=choices(methods.map(k=>DIP_METHODS[k].label),methods.indexOf(state.dipMethod),i=>{
+    document.querySelector('[data-method='+methods[i]+']').click();
+    drawer.close();
+  },2);
+  const size=112;
+  const views=items.map(b=>{
+    const canvas=element('canvas','');canvas.width=canvas.height=154;b.prepend(canvas);return canvas;
+  });
+  function preview(){
+    methods.forEach((method,i)=>{
+      const texture=element('canvas','');texture.width=texture.height=size;
+      const c=texture.getContext('2d'),img=c.createImageData(size,size);
+      const sample={method,size,pixels:new Uint32Array(img.data.buffer)};
+      for(let step=1;step<=Math.floor(depth*64);step++)contact(step/64,false,sample);
+      c.putImageData(img,0,0);
+      const ctx=views[i].getContext('2d');
+      ctx.clearRect(0,0,154,154);
+      drawRealisticFan(ctx,{cx:77,cy:state.shape==='round'?68:70,scale:.45,shape:state.shape,textureCanvas:texture});
+    });
+  }
+  range('浸入深度',state.shape==='folding'?55:40,100,Math.round(depth*100),v=>{depth=v/100;resetTransfer();preview()});
+  range('入水速度',55,160,Math.round(speedFactor*100),v=>speedFactor=v/100);
+  body.append(element('p','选一幅试染图切换技法 · 手拓时深浅由手势决定'));
+  preview();
+};
+document.querySelectorAll('.stage:not(.is-active)').forEach(el=>el.inert=true);
+updateBench();
 })();

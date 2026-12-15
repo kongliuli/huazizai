@@ -1957,6 +1957,72 @@ dialog.sheet-dialog::backdrop{
 #stage-1 .mix-actions button{padding-inline:clamp(6px,3vw,14px)}
 #stage-1 .basin-gesture-hint{margin-top:12px}
 @media(max-height:700px){#stage-1 .porcelain-basin{width:min(83vw,47dvh);height:min(83vw,47dvh)}}
+</style><style>
+#stage-1{--foot:calc(186px + var(--safe-bottom));--top:calc(96px + var(--safe-top) + var(--host-top,0px));--bowl:min(91vw,520px,calc(100dvh - var(--top) - var(--foot) - 12px))}
+#stage-1 .top-right-tools{gap:3px;align-items:center;flex-direction:row}
+#stage-1 .top-right-tools>.hairline-btn,#stage-1 .begonia-entry-btn,#stage-1 #basin-hint{display:none}
+#stage-1 .water-tools{display:flex;flex-direction:row;gap:0}
+#stage-1 .top-right-tools button:not(.hairline-btn){width:41px;height:43px;background:none;border:none;box-shadow:none;font:22px/1 serif;color:#244f43;padding:0}
+#stage-1 .top-right-tools #extra{letter-spacing:2px;font-weight:bold}
+#stage-1 .basin-stage-wrap{position:absolute;inset:var(--top) 0 var(--foot);padding:0;display:grid;place-items:center;height:auto}
+#stage-1 .porcelain-basin{width:var(--bowl);height:var(--bowl);max-width:none;max-height:none}
+.pool-line,#bench,#stage-1 .step1-bottom-bar{position:absolute;display:flex;align-items:center;justify-content:center;left:0;right:0;width:auto;transform:none;z-index:8}
+.pool-line{bottom:calc(133px + var(--safe-bottom));gap:16px}
+.pool-line button,#bench button,#trial{border:0;background:none;font:15px/1.4 var(--font-serif);letter-spacing:.09em;color:#214f44;padding:10px 6px}
+#pool-style{display:flex;gap:8px;align-items:center}
+#new-pool{color:#815f2b;border-left:1px solid #b7955966;padding-left:17px}
+#stage-1 .step1-bottom-bar{bottom:calc(77px + var(--safe-bottom));padding:0;height:51px;background:none}
+#stage-1 #pearl-row{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);padding:8px 16px;border:0;background:none;box-shadow:none}
+#stage-1 .pearl-dot{width:34px;height:34px}
+#bench{bottom:calc(10px + var(--safe-bottom));right:calc(50% - min(47vw,260px) + 100px);left:calc(50% - min(47vw,260px));justify-content:space-evenly;border-top:1px solid #aa90513b}
+#bench button{display:grid;justify-items:center;gap:4px;min-width:56px;padding:8px 4px;font-size:14px}
+#bench svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#app .stage .next-fab{background:#214f43;color:#fff9ed;width:88px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font:16px var(--font-serif);letter-spacing:.1em;gap:5px;bottom:calc(18px + var(--safe-bottom));right:calc(50% - min(46vw,250px))}
+#app .next-fab svg{width:17px;height:17px}
+#stage-1.quiet{--foot:calc(90px + var(--safe-bottom));--top:68px;--bowl:min(97vw,670px,calc(100dvh - var(--top) - var(--foot)))}
+#stage-1.quiet :is(.corner-brand,.water-tools,#bench,.pool-line,#extra),#app #stage-1.quiet #btn-to-step2{display:none}
+#stage-1.quiet .step1-bottom-bar{bottom:calc(20px + var(--safe-bottom))}
+#workbench{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100vw;max-height:82dvh;background:#faf6ed;border:0;border-radius:24px 24px 0 0;color:#25483f;padding:0;box-shadow:0 -10px 46px #1e352a1a;overflow:auto;overscroll-behavior:contain}
+#workbench::backdrop{background:#132b2761}
+#workbench section{padding:0 20px calc(23px + var(--safe-bottom))}
+#workbench header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#faf6ed;padding:13px 0;z-index:2;border-bottom:1px solid #ad8d4c42;margin-bottom:12px}
+#workbench strong{font:20px var(--font-serif);letter-spacing:.13em}
+#workbench button,.folio-links button{color:#224d42;font:15px var(--font-serif);padding:10px 6px;border:1px solid #a29c7f66;background:#fffdf73d;border-radius:12px;min-height:43px}
+#workbench #bench-close{border:0;color:#845f2f;padding-inline:12px}
+#workbench .choices,.folio-links{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px;margin:10px 0}
+#workbench [aria-pressed=true],.folio-links button[aria-current=true]{background:#e1ebe2;border-color:#447468;color:#153f35}
+#workbench small,#workbench p{color:#71654e;font:13px/1.65 var(--font-serif);display:block;margin:6px 0}
+#workbench .choices svg{display:block;margin:0 auto 7px;width:32px;height:32px;stroke:currentColor;stroke-width:1.4;fill:none;stroke-linecap:round}
+#workbench .choices i{display:block;margin:0 auto 9px;width:39px;height:39px;border-radius:50%;box-shadow:inset -3px -4px 7px #26180048,0 0 0 2px #fff,0 0 0 3px #b7975a70}
+#workbench label{font:15px var(--font-serif);display:flex;gap:12px;align-items:center;margin:17px 0}
+#workbench input{accent-color:#245044;flex:1;width:60px}
+#workbench canvas{width:100%;height:auto;border-radius:50%;display:block;margin:0 auto 6px}
+#workbench .danger{color:#983d2c}
+#workbench button:disabled{opacity:.45}
+#trial{position:absolute;right:13px;top:60px;z-index:10;font-size:14px}
+#trial[hidden],#stage-3:has(#fan-crop[open]) #trial{display:none}
+.folio-links{margin:8px 16px}
+#stage-3 .dip-methods-row{margin-bottom:calc(82px + var(--safe-bottom))}
+@media(max-width:370px){#workbench button{font-size:13px}#stage-1 .corner-brand .vertical-title{font-size:15px}}
+</style><style>
+#stage-1 .top-right-tools #extra{font:16px/1 sans-serif;letter-spacing:1px;white-space:nowrap}
+#stage-1 .top-right-tools #quiet{font:18px/1 var(--font-serif);white-space:nowrap}
+#stage-1 .water-tools button:disabled{opacity:.32}
+#stage-1 #pearl-row .pearl-dot{width:32px!important;height:32px!important;min-width:32px;flex:none;touch-action:manipulation}
+#stage-1 #pearl-row .pearl-dot:before{content:"";position:absolute;inset:-5px;border-radius:50%}
+#stage-1 .pool-line #active-palette-label{font:16px var(--font-serif);letter-spacing:.13em}
+#stage-1 .pool-line #pool-style{font-size:12px}
+#workbench.preview-mode canvas{width:min(118px,16dvh);border-radius:0}
+#workbench.preview-mode .choices button{padding:3px 6px}
+#workbench.preview-mode label{margin:11px 0}
+#workbench.preview-mode section{padding-bottom:calc(12px + var(--safe-bottom))}
+#workbench.preview-mode header{padding:6px 0}
+#workbench label output{min-width:44px;text-align:right}
+#stage-1 .top-right-tools #quiet,#stage-1 .water-tools button,#new-pool{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+#stage-1 .step1-bottom-bar{border:0;box-shadow:none}
+#stage-1 #bench{border:0}
+#app #stage-3 #btn-start-dip{font-size:15px}
+@media(max-height:590px){#stage-1{--top:72px}#stage-1 .corner-brand .tiny-seal{display:none}#stage-1 .corner-brand .vertical-title{writing-mode:horizontal-tb}}
 </style></head>
 <body>
   <div class="theater-root" id="app">
@@ -1994,7 +2060,9 @@ dialog.sheet-dialog::backdrop{
         <span class="tiny-seal" aria-hidden="true">染</span>
       </div>
 
-      <div class="top-right-tools"><div class="water-tools"><button id="water-undo" aria-label="撤销水纹">↶ 撤销</button><button id="water-redo" aria-label="重做水纹">↷ 重做</button></div>
+      <div class="top-right-tools"><div class="water-tools"><button id="water-undo" aria-label="撤销水纹">↶</button><button id="water-redo" aria-label="重做水纹">↷</button></div>
+        <button id="quiet" aria-label="沉浸模式">⛶</button>
+        <button id="extra" aria-label="更多">•••</button>
         <button type="button" class="hairline-btn" id="btn-fanbox" aria-label="扇匣">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10h16"/><path d="M10 14h4"/></svg>
@@ -2025,16 +2093,20 @@ dialog.sheet-dialog::backdrop{
         <div class="basin-gesture-hint" id="basin-hint">点漆 · 长按加色 · 拖动推纹</div>
       </div>
 
-      <div class="pigment-tools">
-        <button id="follow" aria-pressed="true">顺纹</button>
-        <button id="finish" title="切换下一滴的材质">素漆</button>
-        <button id="new-pool">换一池</button>
+      <div class="pool-line">
+        <button id="pool-style" aria-label="构图偏好"><span id="active-palette-label"></span> ﹀</button>
+        <button id="new-pool">⟳ 换一池</button>
       </div>
-      <div class="mix-actions"><button id="open-folio">八景漆谱</button><button id="golden-water">描金</button><button id="water-open">水纹谱</button></div><div class="step1-bottom-bar">
+      <div hidden><button id="open-folio">八景漆谱</button><button id="golden-water">描金</button><button id="water-open">水纹谱</button></div>
+      <nav id="bench" aria-label="水拓创作">
+        <button id="library-btn"><svg viewBox="0 0 24 24"><path d="M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20Z M12 6V21"/></svg>漆谱</button>
+        <button id="ink-btn"><svg viewBox="0 0 24 24"><path d="M12 2C11 6 5 10 5 15a7 7 0 0 0 14 0C19 10 13 6 12 2ZM8 14q0 4 4 4"/></svg>漆料</button>
+        <button id="tool-btn"><svg viewBox="0 0 24 24"><path d="M8 14 19 3q3-1 2 2L11 17ZM11 17q-1 5-9 4 3-2 3-5 1-3 3-2"/></svg>工具</button>
+      </nav>
+      <div class="step1-bottom-bar">
         <div class="pearl-row" id="pearl-row" role="group" aria-label="选择漆色"></div>
         <button type="button" class="begonia-entry-btn" id="btn-open-palette" aria-label="打开四叶海棠配色">
           <svg class="begonia-mini" id="begonia-mini-svg" viewBox="0 0 40 40" aria-hidden="true"></svg>
-          <span id="active-palette-label">空山新雨</span>
         </button>
       </div>
 
@@ -2095,7 +2167,7 @@ dialog.sheet-dialog::backdrop{
       <label>左右<input name="x" type="range" min="-1" max="1" step=".02" value="0"></label>
       <label>上下<input name="y" type="range" min="-1" max="1" step=".02" value="0"></label>
       </details>
-      <div class="dip-canvas-wrap">
+      <button id="trial">试染</button><div class="dip-canvas-wrap">
         <canvas id="dip-canvas"></canvas>
       </div>
 
@@ -2104,31 +2176,31 @@ dialog.sheet-dialog::backdrop{
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 4v14"/><path d="M8 14l4 4 4-4"/><path d="M5 20h14"/></svg>
           </span>
-          <span>垂直</span>
+          <span>直浸</span>
         </button>
         <button type="button" class="hairline-btn" data-method="diagonal" aria-pressed="false">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M6 6l11 11"/><path d="M12 17h5v-5"/><path d="M4 20h16"/></svg>
           </span>
-          <span>斜插</span>
+          <span>斜染</span>
         </button>
         <button type="button" class="hairline-btn" data-method="rotate" aria-pressed="false">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M7 12c0 2.2 2.2 4 5 4s5-1.8 5-4"/><path d="M15 10l2 2-2 2"/></svg>
           </span>
-          <span>旋转</span>
+          <span>旋染</span>
         </button>
         <button type="button" class="hairline-btn" data-method="zigzag" aria-pressed="false">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M7 5l10 4-10 5 10 4"/><path d="M5 20h14"/></svg>
           </span>
-          <span>Z字</span>
+          <span>摇染</span>
         </button>
         <button type="button" class="hairline-btn" data-method="free" aria-pressed="false">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 5a2 2 0 0 1 2 2v5l3 1.5a2 2 0 0 1 1 2.2l-.7 3.3H9l-2.3-4.2a1.5 1.5 0 0 1 2.3-1.8L10 14V7a2 2 0 0 1 2-2z"/></svg>
           </span>
-          <span>自由</span>
+          <span>手拓</span>
         </button>
       </div>
 
@@ -2356,6 +2428,10 @@ dialog.sheet-dialog::backdrop{
 <footer><button id="folio-edit">用这池水纹</button><button id="folio-apply" class="primary">取景入扇</button></footer>
 </dialog>
 
+<dialog id="workbench" aria-labelledby="bench-title">
+  <section><header><strong id="bench-title"></strong><button aria-label="收起" id="bench-close">完成</button></header>
+  <div id="bench-content"></div></section>
+</dialog>
 <script src="./app.js"></script>
 </body>
 </html>

@@ -46,6 +46,29 @@ with sync_playwright() as p:
   text=export('下载练习图','错题重练')
   assert 'SECRET' not in text and 'ANSWER' not in text
   assert 'SECRET' in export('单独下载答案图','答案测试')
+  go(3);submit(items='面粉，1kg，12，250g，300g\n黄油，200g，18，100g\n牛奶，1L，10，100ml，500ml')
+  text=export('保存备料图','烘焙备料')
+  assert '¥48.00' in text and '库存足够' in text
+  go(21);submit(name='B07 · 餐具',room='厨房',list='陶瓷碗、汤勺、玻璃杯、茶壶、咖啡滤杯',private='PRIVATE999')
+  text=export('下载公开标签','搬家标签')
+  assert 'PRIVATE999' not in text and '咖啡滤杯' in text
+  go(6);submit(rounds=3,begin='19:30',courts=2,roster='小林、小米、小乔、小陈、小宁、小方、小宇、小陶')
+  assert '19:30' in export('保存排场图','羽毛球赛程')
+  submit(rounds=30)
+  t.evaluate('window.ink=[]');t.get_by_text('保存排场图').click()
+  seen=[]
+  while True:
+   t.wait_for_selector('.poster-pages canvas')
+   seen.extend(t.evaluate('ink.map(row=>row[0])'))
+   if t.get_by_text('下一张',exact=True).is_disabled():break
+   t.evaluate('window.ink=[]')
+   t.get_by_text('下一张',exact=True).click()
+  assert all(sum(s.startswith('第 '+str(i)+' 轮　') for s in seen)==1 for i in range(1,31))
+  assert t.evaluate('document.querySelector(".poster-pages").scrollWidth<=innerWidth')
+  with t.expect_download() as d:t.get_by_text('保存这张',exact=True).click()
+  assert d.value.suggested_filename.endswith('-'+t.locator('.poster-pages span').inner_text().split('/')[-1].strip().zfill(2)+'.png')
+  Image.open(d.value.path()).verify()
+  t.get_by_text('关闭',exact=True).click()
   assert not errors,errors
   print(source,'PASS')
  b.close()

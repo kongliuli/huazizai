@@ -164,7 +164,7 @@
         return values
       })
       requireOk(rows.length,'请填写食材。')
-      const order=+v('order'), batches=Math.ceil(order/n), purchases=[]
+      const order=+v('order'), batches=Math.ceil(order/n), purchases=[],shopping=[],stocked=[]
       let budget=0
       const quantity=n=>(String(n/1000000n)+'.'+String(n%1000000n).padStart(6,'0')).replace(/\.?0+$/,'')
       const parts = rows.map(([name,buy,price,use,stock])=>{
@@ -180,6 +180,9 @@
           requireOk(Number.isSafeInteger(packs) && Number.isSafeInteger(budget),'采购数量或金额过大，请检查采购规格。')
           const measure=kind==='质量'?'g':kind==='体积'?'ml':'个'
           const remaining=left+BigInt(packs)*b-demand
+          const stockLine=name+' · 需 '+quantity(demand)+measure+' · 余 '+quantity(remaining)+measure
+          if(packs)shopping.push({left:name+'　'+packs+' 份 × '+buy+'\n用量 '+quantity(demand)+measure+' · 备料后余 '+quantity(remaining)+measure,right:cash(packs*amount(price))})
+          else stocked.push(stockLine)
           purchases.push(name+' · 需 '+quantity(demand)+measure+' · 库存 '+quantity(left)+measure+' · '+packs+' 份 × '+buy+' · '+cash(packs*amount(price))+' · 预计剩余 '+quantity(remaining)+measure)
         }
         sum += cost
@@ -195,7 +198,10 @@
         const plan=order+' 件需做 '+batches+' 炉 · 预计多出 '+(batches*n-order)+' 件'
         const subtotal='列明食材采购预算 '+cash(budget)+'（抵扣库存后整包购买，不含其他费用）'
         out.insertAdjacentHTML('beforeend',`<h3>下一单备料清单</h3><p>${plan}</p>${purchases.map(x=>'<p>'+esc(x)+'</p>').join('')}<p>${subtotal}</p><button class="secondary no-print">保存备料图</button>`)
-        out.querySelector('button').onclick=()=>poster('烘焙备料清单',[plan,...purchases,subtotal])
+        out.querySelector('button').onclick=()=>poster('烘焙备料清单',[],{kind:'bakery',summary:'采购预算　'+cash(budget),sections:[
+          {rows:[plan]},{title:'按整包采购',checks:true,rows:shopping},{title:'库存足够，无需购买',rows:stocked},
+          {rows:['仅含列明食材，已抵扣库存，不含包装和人工。']}
+        ]})
       }
     })
   })
@@ -501,14 +507,19 @@
       const appearances=active.map(i=>count[i])
       const repeats=[...pairs.values()].reduce((sum,n)=>sum+n-1,0)
       totals=ids.map(i=>(roster.length?player(i):i+' 号')+' · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
-      totals.unshift('在赛球员出场 '+Math.min(...appearances)+'–'+Math.max(...appearances)+' 次 · 重复搭档 '+repeats+' 次（含已赛轮次）')
+      const minGames=Math.min(...appearances),maxGames=Math.max(...appearances)
+      totals.unshift('在赛球员'+(minGames===maxGames?'均出场 '+minGames:'出场 '+minGames+'–'+maxGames)+' 次 · 重复搭档 '+repeats+' 次（含已赛轮次）')
     }
     function display(out,locked=0,except=''){
+      const roundsForImage=[]
       const rows=schedule.map((matches,r)=>{
         const playing=new Set(matches.flat()), rests=[]
         for(let i=1;i<=size;i++) if(!playing.has(i) && r<(departures.get(i)??rounds)) rests.push(i)
         const start=startTime+r*(duration+gap)
         const slot=startTime===null?'':timeLabel(start)+'–'+timeLabel(start+duration)+'　'
+        const games=matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'　'+player(a)+'、'+player(b)+'  vs  '+player(c)+'、'+player(d))
+        if(rests.length)games.push('轮空　'+rests.map(player).join('、'))
+        roundsForImage.push({title:'第 '+(r+1)+' 轮　'+slot,rows:[games.join('\n')]})
         return '第 '+(r+1)+' 轮　'+slot+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+player(a)+'、'+player(b)+' vs '+player(c)+'、'+player(d)).join('　')+(rests.length?'　轮空：'+rests.map(player).join('、'):'')
       })
       out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
@@ -522,7 +533,9 @@
         if(new Set(ids).size!==ids.length||[...departures.keys()].some(i=>!ids.includes(i))){ui.err.textContent='请保留之前退赛的号码，每人只填一次。';return}
         try{generate(+n,new Set(ids));display(out,+n,raw);ui.err.textContent=''}catch(e){ui.err.textContent=e.message}
       }
-      download.onclick=()=>poster('羽毛球双打轮转',[...rows,...totals])
+      download.onclick=()=>poster('羽毛球双打轮转',[],{kind:'sport',summary:size+' 人报名 · '+rounds+' 轮 · 每轮 '+duration+' 分钟',sections:[
+        ...roundsForImage,{title:'出场统计',rows:totals}
+      ]})
     }
     const ui=mount(root,`<div class="grid">${field('size','人数（4–100）',8,'int')}${field('courts','场地数',1,'int')}${field('rounds','轮次（1–60）',4,'int')}</div>
       <label>球员名单（选填，按号码顺序，用逗号或换行分隔）<textarea name="roster" rows="2" placeholder="小林，小乔，小宋，小陈"></textarea></label>

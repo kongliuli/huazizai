@@ -50,6 +50,9 @@ function poster(title,lines,options={}){
   quote:['#183651','#c98c46','#eef3f8','服务报价','ESTIMATE'],
   split:['#174c42','#be633e','#eaf3ed','费用结算','SETTLEMENT'],
   study:['#3d3d69','#996a42','#f1eff8','学习手帖','STUDY'],
+  bakery:['#673b2a','#945326','#fbefdd','烘焙工坊','BAKE LIST'],
+  box:['#284d44','#8c501e','#e8f1df','搬家箱贴','PACKING'],
+  sport:['#153757','#17634f','#dcf4de','球场手册','MATCH DAY'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -73,7 +76,13 @@ function poster(title,lines,options={}){
   }
   return output
  }
- const draw=[]
+ let draw=[]
+ const pages=[]
+ function finish(){
+   pages.push({height:y+84,draw})
+   draw=[]
+   if(pages.length>80)throw Error('超过 80 张，请分批导出。')
+ }
  let y=0
  function rect(x,top,w,h,color){
   draw.push(()=>{ctx.fillStyle=color;ctx.fillRect(x,top,w,h)})
@@ -86,12 +95,15 @@ function poster(title,lines,options={}){
  }
  try{
   const headings=wrap(title,920,56,true)
+  function header(){
   y=154+headings.length*78
   rect(0,0,1080,y,ink)
   rect(72,57,10,32,'#f5bf74')
   text(label,100,55,28,'#ffffff',true)
   text(en,1008,57,26,'#ffffff',false,'right')
   headings.forEach((line,i)=>text(line,72,124+78*i,56,'#ffffff',true))
+  }
+  header()
   if(summary){
    const values=wrap(summary,880,45,true)
    rect(0,y,1080,76+values.length*62,tint)
@@ -101,36 +113,72 @@ function poster(title,lines,options={}){
   }
   for(const section of sections){
    if(!section.rows.length)continue
-   y+=40
-   if(section.title){
-    text(section.title,72,y,31,accent,true)
-    y+=60
+   let fresh=true
+   function sectionHeader(){
+     y+=40
+     if(section.title){
+       for(const s of wrap(section.title,920,31,true)){text(s,72,y,31,accent,true);y+=46}
+       y+=14
+     }
    }
    for(const [i,entry] of section.rows.entries()){
-    if(y>14500)throw Error('图片过长，请分段导出。')
     const pair=typeof entry==='object'
     const right=pair?entry.right:''
     const body=pair?entry.left:entry
     ctx.font=font(34,true)
     const reserved=right?Math.ceil(ctx.measureText(right).width)+40:0
-    const left=section.numbered?154:72
+    const left=section.numbered||section.checks?154:72
     const rows=wrap(body,1000-left-reserved,34)
-    if(section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
-    rows.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
-    if(right)text(right,1008,y+14,34,ink,true,'right')
-    y+=rows.length*52+32
-    rect(72,y,936,2,'#dbe3df')
-    y+=4
+    for(let offset=0;offset<rows.length;offset+=28){
+     const group=rows.slice(offset,offset+28)
+     if(y+group.length*52+36+(fresh?100:0)>2520){
+       finish();header();fresh=true
+     }
+     if(fresh){sectionHeader();fresh=false}
+     if(!offset&&section.checks){
+       rect(76,y+22,29,29,accent);rect(79,y+25,23,23,'#fffefa')
+     }
+     if(!offset&&section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
+     group.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
+     if(!offset&&right)text(right,1008,y+14,34,ink,true,'right')
+     y+=group.length*52+32
+     rect(72,y,936,2,'#dbe3df')
+     y+=4
+    }
    }
   }
-  if(y>14500)throw Error('图片过长，请分段导出。')
-  canvas.width=1080;canvas.height=y+72
+  finish()
+  function render(index){
+  const page=pages[index]
+  canvas.width=1080;canvas.height=page.height
   ctx.textBaseline='top';ctx.fillStyle='#fffefa';ctx.fillRect(0,0,1080,canvas.height)
-  draw.forEach(fn=>fn())
-  canvas.toBlob(blob=>{
-   try{if(!blob)throw Error();HZZ.download(blob,Array.from(title).slice(0,55).join('')+'.png')}
-   catch{alert('图片导出失败，请检查设备是否允许下载。')}
+  page.draw.forEach(fn=>fn())
+  if(pages.length>1){
+    ctx.fillStyle=ink;ctx.font=font(26);ctx.textAlign='right'
+    ctx.fillText((index+1)+' / '+pages.length,1008,page.height-57)
+  }
+  }
+  const download=index=>canvas.toBlob(blob=>{
+    const suffix=pages.length===1?'':'-'+String(index+1).padStart(2,'0')
+    try{if(!blob)throw Error();HZZ.download(blob,Array.from(title).slice(0,55).join('')+suffix+'.png')}
+    catch{alert('图片导出失败，请检查设备是否允许下载。')}
   })
+  if(pages.length===1){render(0);return download(0)}
+  let index=0
+  const dialog=document.createElement('dialog')
+  dialog.className='poster-pages'
+  dialog.innerHTML='<div class="actions"><button class="secondary">上一张</button><span role="status"></span><button class="secondary">下一张</button><button>保存这张</button><button class="secondary">关闭</button></div>'
+  const [prev,next,save,close]=dialog.querySelectorAll('button')
+  function show(i){
+    index=i;render(i)
+    prev.disabled=!i;next.disabled=i===pages.length-1
+    dialog.querySelector('span').textContent=(i+1)+' / '+pages.length
+    dialog.scrollTop=0
+  }
+  prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1)
+  save.onclick=()=>download(index);close.onclick=()=>dialog.close()
+  dialog.onclose=()=>{canvas.width=0;dialog.remove()}
+  dialog.append(canvas);document.body.append(dialog);show(0);dialog.showModal()
  }catch(e){alert(e.message)}
 }
 const groups=[

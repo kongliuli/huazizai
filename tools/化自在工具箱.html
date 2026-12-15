@@ -65,6 +65,11 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .paper-only section h1{font-size:19pt;line-height:1.4;break-after:avoid;border-bottom:1.5pt solid #21493e;padding-bottom:4mm;margin:0 0 6mm}
  .paper-only section>div{white-space:pre-wrap;break-inside:avoid;padding:2mm 0;border-bottom:.5pt solid #ddd;orphans:2;widows:2}
 }
+.poster-pages{border:0;background:#fafbf9;padding:0;width:min(94vw,580px);max-height:90vh;border-radius:14px}
+.poster-pages::backdrop{background:#102b27ad}
+.poster-pages .actions{background:white;position:sticky;top:0;margin:0;padding:12px;gap:6px;justify-content:center}
+.poster-pages button{padding:10px;font-size:14px}
+.poster-pages canvas{display:block;width:100%;height:auto}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
@@ -385,6 +390,9 @@ function poster(title,lines,options={}){
   quote:['#183651','#c98c46','#eef3f8','服务报价','ESTIMATE'],
   split:['#174c42','#be633e','#eaf3ed','费用结算','SETTLEMENT'],
   study:['#3d3d69','#996a42','#f1eff8','学习手帖','STUDY'],
+  bakery:['#673b2a','#945326','#fbefdd','烘焙工坊','BAKE LIST'],
+  box:['#284d44','#8c501e','#e8f1df','搬家箱贴','PACKING'],
+  sport:['#153757','#17634f','#dcf4de','球场手册','MATCH DAY'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -408,7 +416,13 @@ function poster(title,lines,options={}){
   }
   return output
  }
- const draw=[]
+ let draw=[]
+ const pages=[]
+ function finish(){
+   pages.push({height:y+84,draw})
+   draw=[]
+   if(pages.length>80)throw Error('超过 80 张，请分批导出。')
+ }
  let y=0
  function rect(x,top,w,h,color){
   draw.push(()=>{ctx.fillStyle=color;ctx.fillRect(x,top,w,h)})
@@ -421,12 +435,15 @@ function poster(title,lines,options={}){
  }
  try{
   const headings=wrap(title,920,56,true)
+  function header(){
   y=154+headings.length*78
   rect(0,0,1080,y,ink)
   rect(72,57,10,32,'#f5bf74')
   text(label,100,55,28,'#ffffff',true)
   text(en,1008,57,26,'#ffffff',false,'right')
   headings.forEach((line,i)=>text(line,72,124+78*i,56,'#ffffff',true))
+  }
+  header()
   if(summary){
    const values=wrap(summary,880,45,true)
    rect(0,y,1080,76+values.length*62,tint)
@@ -436,36 +453,72 @@ function poster(title,lines,options={}){
   }
   for(const section of sections){
    if(!section.rows.length)continue
-   y+=40
-   if(section.title){
-    text(section.title,72,y,31,accent,true)
-    y+=60
+   let fresh=true
+   function sectionHeader(){
+     y+=40
+     if(section.title){
+       for(const s of wrap(section.title,920,31,true)){text(s,72,y,31,accent,true);y+=46}
+       y+=14
+     }
    }
    for(const [i,entry] of section.rows.entries()){
-    if(y>14500)throw Error('图片过长，请分段导出。')
     const pair=typeof entry==='object'
     const right=pair?entry.right:''
     const body=pair?entry.left:entry
     ctx.font=font(34,true)
     const reserved=right?Math.ceil(ctx.measureText(right).width)+40:0
-    const left=section.numbered?154:72
+    const left=section.numbered||section.checks?154:72
     const rows=wrap(body,1000-left-reserved,34)
-    if(section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
-    rows.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
-    if(right)text(right,1008,y+14,34,ink,true,'right')
-    y+=rows.length*52+32
-    rect(72,y,936,2,'#dbe3df')
-    y+=4
+    for(let offset=0;offset<rows.length;offset+=28){
+     const group=rows.slice(offset,offset+28)
+     if(y+group.length*52+36+(fresh?100:0)>2520){
+       finish();header();fresh=true
+     }
+     if(fresh){sectionHeader();fresh=false}
+     if(!offset&&section.checks){
+       rect(76,y+22,29,29,accent);rect(79,y+25,23,23,'#fffefa')
+     }
+     if(!offset&&section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
+     group.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
+     if(!offset&&right)text(right,1008,y+14,34,ink,true,'right')
+     y+=group.length*52+32
+     rect(72,y,936,2,'#dbe3df')
+     y+=4
+    }
    }
   }
-  if(y>14500)throw Error('图片过长，请分段导出。')
-  canvas.width=1080;canvas.height=y+72
+  finish()
+  function render(index){
+  const page=pages[index]
+  canvas.width=1080;canvas.height=page.height
   ctx.textBaseline='top';ctx.fillStyle='#fffefa';ctx.fillRect(0,0,1080,canvas.height)
-  draw.forEach(fn=>fn())
-  canvas.toBlob(blob=>{
-   try{if(!blob)throw Error();HZZ.download(blob,Array.from(title).slice(0,55).join('')+'.png')}
-   catch{alert('图片导出失败，请检查设备是否允许下载。')}
+  page.draw.forEach(fn=>fn())
+  if(pages.length>1){
+    ctx.fillStyle=ink;ctx.font=font(26);ctx.textAlign='right'
+    ctx.fillText((index+1)+' / '+pages.length,1008,page.height-57)
+  }
+  }
+  const download=index=>canvas.toBlob(blob=>{
+    const suffix=pages.length===1?'':'-'+String(index+1).padStart(2,'0')
+    try{if(!blob)throw Error();HZZ.download(blob,Array.from(title).slice(0,55).join('')+suffix+'.png')}
+    catch{alert('图片导出失败，请检查设备是否允许下载。')}
   })
+  if(pages.length===1){render(0);return download(0)}
+  let index=0
+  const dialog=document.createElement('dialog')
+  dialog.className='poster-pages'
+  dialog.innerHTML='<div class="actions"><button class="secondary">上一张</button><span role="status"></span><button class="secondary">下一张</button><button>保存这张</button><button class="secondary">关闭</button></div>'
+  const [prev,next,save,close]=dialog.querySelectorAll('button')
+  function show(i){
+    index=i;render(i)
+    prev.disabled=!i;next.disabled=i===pages.length-1
+    dialog.querySelector('span').textContent=(i+1)+' / '+pages.length
+    dialog.scrollTop=0
+  }
+  prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1)
+  save.onclick=()=>download(index);close.onclick=()=>dialog.close()
+  dialog.onclose=()=>{canvas.width=0;dialog.remove()}
+  dialog.append(canvas);document.body.append(dialog);show(0);dialog.showModal()
  }catch(e){alert(e.message)}
 }
 const groups=[
@@ -765,7 +818,7 @@ $id('clearData').onclick=()=>{
         return values
       })
       requireOk(rows.length,'请填写食材。')
-      const order=+v('order'), batches=Math.ceil(order/n), purchases=[]
+      const order=+v('order'), batches=Math.ceil(order/n), purchases=[],shopping=[],stocked=[]
       let budget=0
       const quantity=n=>(String(n/1000000n)+'.'+String(n%1000000n).padStart(6,'0')).replace(/\.?0+$/,'')
       const parts = rows.map(([name,buy,price,use,stock])=>{
@@ -781,6 +834,9 @@ $id('clearData').onclick=()=>{
           requireOk(Number.isSafeInteger(packs) && Number.isSafeInteger(budget),'采购数量或金额过大，请检查采购规格。')
           const measure=kind==='质量'?'g':kind==='体积'?'ml':'个'
           const remaining=left+BigInt(packs)*b-demand
+          const stockLine=name+' · 需 '+quantity(demand)+measure+' · 余 '+quantity(remaining)+measure
+          if(packs)shopping.push({left:name+'　'+packs+' 份 × '+buy+'\n用量 '+quantity(demand)+measure+' · 备料后余 '+quantity(remaining)+measure,right:cash(packs*amount(price))})
+          else stocked.push(stockLine)
           purchases.push(name+' · 需 '+quantity(demand)+measure+' · 库存 '+quantity(left)+measure+' · '+packs+' 份 × '+buy+' · '+cash(packs*amount(price))+' · 预计剩余 '+quantity(remaining)+measure)
         }
         sum += cost
@@ -796,7 +852,10 @@ $id('clearData').onclick=()=>{
         const plan=order+' 件需做 '+batches+' 炉 · 预计多出 '+(batches*n-order)+' 件'
         const subtotal='列明食材采购预算 '+cash(budget)+'（抵扣库存后整包购买，不含其他费用）'
         out.insertAdjacentHTML('beforeend',`<h3>下一单备料清单</h3><p>${plan}</p>${purchases.map(x=>'<p>'+esc(x)+'</p>').join('')}<p>${subtotal}</p><button class="secondary no-print">保存备料图</button>`)
-        out.querySelector('button').onclick=()=>poster('烘焙备料清单',[plan,...purchases,subtotal])
+        out.querySelector('button').onclick=()=>poster('烘焙备料清单',[],{kind:'bakery',summary:'采购预算　'+cash(budget),sections:[
+          {rows:[plan]},{title:'按整包采购',checks:true,rows:shopping},{title:'库存足够，无需购买',rows:stocked},
+          {rows:['仅含列明食材，已抵扣库存，不含包装和人工。']}
+        ]})
       }
     })
   })
@@ -1099,14 +1158,19 @@ $id('clearData').onclick=()=>{
       const appearances=active.map(i=>count[i])
       const repeats=[...pairs.values()].reduce((sum,n)=>sum+n-1,0)
       totals=ids.map(i=>(roster.length?player(i):i+' 号')+' · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
-      totals.unshift('在赛球员出场 '+Math.min(...appearances)+'–'+Math.max(...appearances)+' 次 · 重复搭档 '+repeats+' 次（含已赛轮次）')
+      const minGames=Math.min(...appearances),maxGames=Math.max(...appearances)
+      totals.unshift('在赛球员'+(minGames===maxGames?'均出场 '+minGames:'出场 '+minGames+'–'+maxGames)+' 次 · 重复搭档 '+repeats+' 次（含已赛轮次）')
     }
     function display(out,locked=0,except=''){
+      const roundsForImage=[]
       const rows=schedule.map((matches,r)=>{
         const playing=new Set(matches.flat()), rests=[]
         for(let i=1;i<=size;i++) if(!playing.has(i) && r<(departures.get(i)??rounds)) rests.push(i)
         const start=startTime+r*(duration+gap)
         const slot=startTime===null?'':timeLabel(start)+'–'+timeLabel(start+duration)+'　'
+        const games=matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'　'+player(a)+'、'+player(b)+'  vs  '+player(c)+'、'+player(d))
+        if(rests.length)games.push('轮空　'+rests.map(player).join('、'))
+        roundsForImage.push({title:'第 '+(r+1)+' 轮　'+slot,rows:[games.join('\n')]})
         return '第 '+(r+1)+' 轮　'+slot+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+player(a)+'、'+player(b)+' vs '+player(c)+'、'+player(d)).join('　')+(rests.length?'　轮空：'+rests.map(player).join('、'):'')
       })
       out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
@@ -1120,7 +1184,9 @@ $id('clearData').onclick=()=>{
         if(new Set(ids).size!==ids.length||[...departures.keys()].some(i=>!ids.includes(i))){ui.err.textContent='请保留之前退赛的号码，每人只填一次。';return}
         try{generate(+n,new Set(ids));display(out,+n,raw);ui.err.textContent=''}catch(e){ui.err.textContent=e.message}
       }
-      download.onclick=()=>poster('羽毛球双打轮转',[...rows,...totals])
+      download.onclick=()=>poster('羽毛球双打轮转',[],{kind:'sport',summary:size+' 人报名 · '+rounds+' 轮 · 每轮 '+duration+' 分钟',sections:[
+        ...roundsForImage,{title:'出场统计',rows:totals}
+      ]})
     }
     const ui=mount(root,`<div class="grid">${field('size','人数（4–100）',8,'int')}${field('courts','场地数',1,'int')}${field('rounds','轮次（1–60）',4,'int')}</div>
       <label>球员名单（选填，按号码顺序，用逗号或换行分隔）<textarea name="roster" rows="2" placeholder="小林，小乔，小宋，小陈"></textarea></label>
@@ -1861,7 +1927,12 @@ $id('clearData').onclick=()=>{
     action:(d,i)=>btn('stage:'+i,'改为'+stages[((d.stage||0)+1)%3]),
     handle(op,d,replace){
       if(op==='stage'){replace({...d,stage:((d.stage||0)+1)%3});return true}
-      if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return true}
+      if(op==='tag'){
+        const items=d.list.split(/[、,，\n]/).map(s=>s.trim()).filter(Boolean)
+        poster(d.name,[],{kind:'box',summary:'送至　'+d.room,sections:[
+          {title:'箱内物品 · '+items.length+' 项',checks:true,rows:items}
+        ]});return true
+      }
     }
   };
   listPolicies[23]={

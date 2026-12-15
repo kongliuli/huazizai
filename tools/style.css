@@ -58,3 +58,8 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .paper-only section h1{font-size:19pt;line-height:1.4;break-after:avoid;border-bottom:1.5pt solid #21493e;padding-bottom:4mm;margin:0 0 6mm}
  .paper-only section>div{white-space:pre-wrap;break-inside:avoid;padding:2mm 0;border-bottom:.5pt solid #ddd;orphans:2;widows:2}
 }
+.poster-pages{border:0;background:#fafbf9;padding:0;width:min(94vw,580px);max-height:90vh;border-radius:14px}
+.poster-pages::backdrop{background:#102b27ad}
+.poster-pages .actions{background:white;position:sticky;top:0;margin:0;padding:12px;gap:6px;justify-content:center}
+.poster-pages button{padding:10px;font-size:14px}
+.poster-pages canvas{display:block;width:100%;height:auto}

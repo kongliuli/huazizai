@@ -101,7 +101,12 @@
     action:(d,i)=>btn('stage:'+i,'改为'+stages[((d.stage||0)+1)%3]),
     handle(op,d,replace){
       if(op==='stage'){replace({...d,stage:((d.stage||0)+1)%3});return true}
-      if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return true}
+      if(op==='tag'){
+        const items=d.list.split(/[、,，\n]/).map(s=>s.trim()).filter(Boolean)
+        poster(d.name,[],{kind:'box',summary:'送至　'+d.room,sections:[
+          {title:'箱内物品 · '+items.length+' 项',checks:true,rows:items}
+        ]});return true
+      }
     }
   };
   // @include 23

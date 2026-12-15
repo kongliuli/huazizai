@@ -32,8 +32,8 @@
    entry.key=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')
    await transact('readwrite',store=>store.put(entry))
  }
- const keep=field('keep')
- keep.onclick=async()=>{
+ const keep=document.getElementById('keep')
+ if(keep)keep.onclick=async()=>{
   if(!field('save').hasAttribute('href'))return
   const version=revision,src=field('save').href,filename=field('save').download
 

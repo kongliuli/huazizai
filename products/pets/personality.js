@@ -42,7 +42,7 @@
  }
  function startPage(){
   return `<h1>它在异时空，是什么身份？</h1><p>回想最近一个月，选出它平时的样子。先答 12 题，遇到拿不准的维度再补问，最多 20 题。仅作趣味创作。</p>
-  <div class="pets">${['cat','dog'].map((s,i)=>`<button data-species="${s}" aria-pressed="${s===species}"><img src="media/${i?'corgi':'orange'}.png" onerror="this.hidden=true" alt="">${i?'狗狗':'猫咪'}</button>`).join('')}</div>
+  <div class="pets">${['cat','dog'].map((s,i)=>`<button data-species="${s}" aria-pressed="${s===species}"><img alt="">${i?'狗狗':'猫咪'}</button>`).join('')}</div>
   <label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button>
    <details class="look"><summary>先看 16 个身份与提示词</summary><p>选好猫或狗，再挑一个身份。可以在同一身份下切换猫狗，对照站位和动作。试阅不计入测评。</p><div class="roles">${petQuiz.roles.map(r=>`<button data-try="${r.code}"><small>${themeName(r.theme)} · ${r.place}</small><b>${r.role}</b><span>${r.name}</span></button>`).join('')}</div></details>`
  }
@@ -132,7 +132,7 @@
     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
     if(key==='ref'){reference=canvas;update()}
-    else{seq++;art=canvas;model.ai=false;paint();feedback()}
+    else{seq++;art=canvas;model.ai=false;model.artPrompt=model.brief;paint();feedback()}
     el('card').scrollIntoView({block:'center'})
    }catch{if(stamp===pending)el('note').textContent='无法读取，请选用 16 MB、4800 万像素以内的 JPG、PNG 或 WebP。已保留上次预览。'}
    finally{URL.revokeObjectURL(url)}
@@ -143,6 +143,7 @@
   el('revert').hidden=!art
   el('note').textContent=(art?(model.ai?'已显示 AI 成图。':'已显示导入成图。'):reference?'当前显示本机照片，尚未生成。':'选图只在本机预览。')+'可复制提示词到外部工具，完成后导入成图。'
   const enabled=reference?editAvailable:source
+  if(art&&model.artPrompt!==model.brief)el('note').textContent='提示词已修改，当前图片仍是修改前的版本。请重新生成或导入成图。'
   el('ai').hidden=!enabled;el('ai').textContent=reference?'发送参考图并生成':'用提示词生成插画'
   el('ai').disabled=!enabled||!model.brief.trim()
   el('status').textContent=enabled?(reference?'点击生成将发送缩放后的照片和提示词给已配置的图生图服务。':'点击生成将仅发送提示词给已配置的图像服务。'):'未连接'+(reference?'图生图':'文生图')+'服务。可下载当前预览。'
@@ -166,7 +167,7 @@
    try{
     const img=new Image();img.src=url;await img.decode()
     if(seq!==token||!el('card'))return
-    art=img;model.ai=true;paint();feedback()
+    art=img;model.ai=true;model.artPrompt=prompt;paint();feedback()
     el('card').scrollIntoView({block:'center'})
    }finally{URL.revokeObjectURL(url)}
   }catch{
@@ -179,6 +180,18 @@
  window.mountPersonality=()=>{
   if(!started){
    el('name').value=nickname
+   for(const b of document.querySelectorAll('[data-species]')){
+    const pet=b.dataset.species, img=b.querySelector('img')
+    const fallback=()=>{
+     const frame=document.createElement('canvas'),thumb=document.createElement('canvas')
+     drawPersonality(frame,{...buildModel(),species:pet,theme:pet==='cat'?'clockwork':'railtrip'})
+     thumb.width=420;thumb.height=345
+     thumb.getContext('2d').drawImage(frame,42,228,996,817,0,0,420,345)
+     img.onerror=null;img.src=thumb.toDataURL();img.style.borderRadius='16px'
+    }
+    if(window.petStandalone)fallback()
+    else{img.onerror=fallback;img.src='media/'+(pet==='cat'?'orange':'corgi')+'.png'}
+   }
    document.querySelectorAll('[data-species]').forEach(b=>b.onclick=()=>{
     species=b.dataset.species
     document.querySelectorAll('[data-species]').forEach(v=>v.setAttribute('aria-pressed',v===b))
@@ -260,7 +273,7 @@
   el('ai').onclick=generate
   wireEditor(update)
   feedback()
-  if(location.hostname==='127.0.0.1')fetch('api/personality').then(r=>r.json()).then(x=>{source=x.configured===true;editAvailable=x.edit===true;if(el('status'))feedback()}).catch(()=>{})
+  if(!window.petStandalone&&location.hostname==='127.0.0.1')fetch('api/personality').then(r=>r.json()).then(x=>{source=x.configured===true;editAvailable=x.edit===true;if(el('status'))feedback()}).catch(()=>{})
  }
  window.addEventListener('hashchange',()=>{seq++;pending++})
 })()

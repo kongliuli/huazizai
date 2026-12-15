@@ -27,12 +27,47 @@ with sync_playwright() as p:
   chooser.value.set_files(file('green'));t.wait_for_selector('.vacant',state='detached')
   def red(i):return t.locator('#contact-sheet canvas').nth(i).evaluate('e=>e.getContext("2d").getImageData(80,80,1,1).data[0]')
   assert red(0)>240
-  t.locator('#contact-sheet button').first.click();t.click('#next');t.click('#done')
+  def edit():t.locator('#contact-sheet button').first.click()
+  def pixels():return t.locator('#crop').evaluate('e=>e.toDataURL()')
+  edit()
+  original=pixels()
+  t.click('#grid-toggle')
+  assert pixels()==original
+  t.fill('#zoom','2.25')
+  assert t.inner_text('#zoom-val')=='2.25×'
+  t.press('#crop','ArrowRight')
+  t.click('#crop-undo');t.click('#crop-undo')
+  assert t.input_value('#zoom')=='1'
+  t.click('#crop-redo');assert t.input_value('#zoom')=='2.25'
+  t.click('#reset-crop')
+  assert t.is_disabled('#crop-redo')
+  t.click('#next');t.click('#crop-undo')
+  assert '第 1 张' in t.inner_text('#frameTitle')
+  t.click('#crop-redo');t.click('#done')
   assert red(1)>240 and red(0)<10
   t.set_input_files('#batch',file('yellow'));assert red(1)>240
+  edit()
+  assert t.is_disabled('#crop-undo')
+  blue=pixels()
+  t.set_input_files('#single',file('red'))
+  t.wait_for_selector('#crop-undo:enabled')
+  assert pixels()!=blue
+  t.click('#crop-undo');assert pixels()==blue
+  t.click('#crop-redo');t.click('#cancel')
+  assert red(0)<10
+  edit()
+  for w in [320,375,760,960,1366]:
+   t.set_viewport_size({'width':w,'height':812})
+   assert t.evaluate('document.querySelector("#edit").scrollWidth<=document.querySelector("#edit").clientWidth')
+   if w in [375,1366]:t.screenshot(path=str(Path(sys.argv[1])/f'crop-{w}.png'))
+  t.click('#done')
   t.click('#save')
   with t.expect_download() as dl:t.click('#download')
   assert Image.open(dl.value.path()).size==(1200,1600)
+  saved=dl.value.path().read_bytes()
+  t.click('#closeResult');edit();t.click('#grid-toggle');t.click('#done');t.click('#save')
+  with t.expect_download() as dl:t.click('#download')
+  assert saved==dl.value.path().read_bytes()
   assert not errors,errors
   print(src,'PASS')
  b.close()

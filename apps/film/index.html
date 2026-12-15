@@ -68,7 +68,8 @@
 <div class="line"><button id="undo" hidden>撤销移除</button><button id="toPDF" class="solid full">下载整本 PDF</button></div>
 <p class="note">只保留当前页面里的成品，最多六页。下载后再关闭网页。</p></dialog>
 <dialog id="edit" aria-labelledby="frameTitle"><div class="line"><h2 id="frameTitle">调整照片</h2><button id="cancel">取消</button></div>
-<canvas id="crop" aria-label="拖动照片调整构图"></canvas>
+<div class="crop-frame"><canvas id="crop" tabindex="0" aria-label="拖动照片调整构图，方向键微调，按住 Shift 加快"></canvas></div>
+<div class="crop-tools"><button type="button" id="grid-toggle" aria-pressed="false">九宫格</button><button type="button" id="crop-undo" disabled>撤销</button><button type="button" id="crop-redo" disabled>重做</button></div>
 <div class="zoom-row"><label class="zoom">缩放<input type="range" min="1" max="4" step="0.01" id="zoom"><output id="zoom-val" for="zoom">1.0×</output></label><button type="button" id="reset-crop">重置构图</button></div>
 <div class="move"><button id="prev">往前移</button><button id="next">往后移</button><button id="replace">换照片</button></div>
 <button class="solid full" id="done">完成调整</button></dialog>

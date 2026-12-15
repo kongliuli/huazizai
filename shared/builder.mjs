@@ -1,8 +1,14 @@
 // Pure build rules shared by the Node CLI and the standalone configurator.
 export function builder(root,read){
 const volumes=['year','food','book','pet'];
+const extras={
+ tongpin:['chapters.js'],quiz:['./questions.js','./game.js'],pair:[],
+ kline:['./workbench.js','./revisit.js','./collection.js'],
+ starwhisper:['./topics.js','./inquiry.js','./app.js','./letters.js']
+};
 const filmScripts=['scenes','stories','illustrations','editor','album','negative','books'];
 const allowed={
+  ...Object.entries(extras).reduce((rows,[id,scripts])=>({...rows,[id]:['../../support.js','../../shared/runtime.js',...scripts]}),{}),
   ...Object.fromEntries(volumes.map(id=>[id,['../../support.js','../../shared/runtime.js']])),
   film:['../../support.js',...filmScripts.map(name=>name+'.js')],
   tools:['../shared/runtime.js','catalog.js','app.js','a.js','b.js','c.js'],
@@ -30,12 +36,45 @@ function pickCode(name,source,selected){
   }
   return used?output:'';
 }
-function bundle(id,storage={},namespace,toolIds){
+function bundle(id,storage={},namespace,toolIds,companions=[]){
   const base=new URL(id==='tools'?'tools/':'apps/'+id+'/',root);
   const pending=new Set(allowed[id]);
   if(!pending.size)throw Error('未注册的产品');
   let html=read(new URL('index.html',base));
   const selected=id==='tools'?selectedTools(toolIds):null;
+  const extra=Object.hasOwn(extras,id);
+  if(extra){
+    const deferred=[];
+    html=html.replace(/<link [^>]*href="(?:\.\/)?([a-z]+\.css)"[^>]*>/g,(_,css)=>'<style>'+read(new URL(css,base))+'</style>')
+      .replace(/<script (?:defer )?src="((?:\.\/)?[a-z]+\.js)"(?: defer)?><\/script>/g,(tag,name)=>{
+        if(!tag.includes('defer'))return tag;
+        deferred.push(name);return '';
+      })
+      .replace(/<script type="module">([\s\S]*?)<\/script>/,(_,js)=>{
+        deferred.unshift(js);return '';
+      })
+      .replace('</body>',()=>deferred.map(s=>s.endsWith('.js')?'<script src="'+s+'"></script>':'<script type="module">'+s+'</script>').join('')+'</body>')
+      .replace('<script src="../../support.js"></script>','<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>');
+    if(id==='tongpin'){
+      html=html.replace(/<a href="\.\.\/(quiz|pair)\/">.*?<\/a>/g,(a,k)=>companions.includes(k)?a.replace('../'+k+'/',k+'.html'):'');
+    }
+    if(id==='pair'||id==='kline'){
+      const guard=id==='pair'?'disabled:!g||l,children:`确认恢复`':'disabled:!c,children:`确认恢复`';
+      if(!html.includes(guard))throw Error('备份恢复接口已变化');
+      html=html.replace(guard,guard.replace('disabled:',"disabled:deliveryStore.mode==='memory'||").replace('children:',"children:deliveryStore.mode==='memory'?'临时模式不支持重载恢复':"));
+    }
+    if(id==='starwhisper'){
+      const cards={};
+      for(const suit of ['major','cups','pentacles','swords','wands']){
+        for(let i=suit==='major'?0:1;i<=(suit==='major'?21:14);i++){
+          const key=suit+'-'+String(i).padStart(2,'0');
+          cards[key]='data:image/webp;base64,'+read(new URL('assets/cards/'+key+'.webp',base));
+        }
+      }
+      html=html.replace(/src="\.\/assets\/cards\/([a-z]+-\d+)\.webp"/g,(_,key)=>'src="'+cards[key]+'"')
+        .replace('<script src="./topics.js">',()=>'<script>const deliveryCards='+JSON.stringify(cards)+'</script><script src="./topics.js">');
+    }
+  }
   const config='globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\u003c')+';\n';
   if(volumes.includes(id)){
     const start='<script>const [title,kind,palette,brand,desc,data]=';
@@ -85,14 +124,45 @@ function mount(){
     const config=name.endsWith('/runtime.js')&&(namespace||Object.keys(storage).length)
       ? 'globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\\u003c')+';\n':'';
     const source=read(new URL(name,base));
-    const body=selected?pickCode(name,source,selected):source;
+    let body=selected?pickCode(name,source,selected):source;
+    if(id==='starwhisper'&&name==='./app.js'){
+      body=body.replace('`./assets/cards/${e}.webp`',' deliveryCards[e]')
+        .replace(/"\.\/assets\/cards\/"\+([a-z.]+)\+"\.webp"/g,'deliveryCards[$1]')
+        .replaceAll('location.protocol==="file:"','false');
+      if(body.includes('./assets/cards/'))throw Error('牌面引用未内联');
+    }
+    if(extra&&name.endsWith('/runtime.js')&&id!=='quiz'){
+      body+="\nconst deliveryStore=HZZ.storage('"+id+".records');";
+    }
     return body?'<script>'+config+body.replaceAll('</script','<\\/script')+'</script>':'';
   });
   if(pending.size || /<script[^>]+src=|<link[^>]+stylesheet/i.test(html))throw Error('单文件资源不完整');
+  if(id==='tongpin'||id==='quiz'){
+    const img=id==='quiz'?'./cups.jpg':'./media/4ff41fa4be7e5e09.jpg';
+    html=html.replaceAll(img,'data:image/jpeg;base64,'+read(new URL(img,base)));
+  }
+  if(extra&&id!=='quiz'){
+    html=html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g,(tag,attrs,js)=>{
+      if(js.includes('globalThis.HZZ = Object.freeze'))return tag;
+      return '<script'+attrs+'>'+js.replace(/\b(?:window\.)?localStorage\b/g,'deliveryStore')+'</script>';
+    });
+    if(id==='pair')html=html.replace("connect-src 'none'","connect-src data:");
+    html=html.replace('</body>',()=>`<script>if(deliveryStore.mode==='memory'){
+      const tip=document.createElement('button');tip.type='button';
+      tip.textContent='仅本页暂存，刷新后消失　×';
+      tip.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#253e39;color:white;border-radius:18px;border:0;padding:8px 16px;white-space:nowrap;font:13px system-ui';
+      tip.onclick=()=>tip.remove();document.body.append(tip)
+    }</script></body>`);
+  }
   return html;
 }
 
 const products={
+  tongpin:['同频','同屏轮流回答三道题','records'],
+  quiz:['同频默契','好友出题，轮流猜答案',''],
+  pair:['同频一下','面对面游玩或手动交换口令','records'],
+  kline:['人生 K 线','绘制时间曲线与年度回顾','records'],
+  starwhisper:['星语塔罗','从 78 张牌画中抽取创作灵感','records'],
   film:['胶卷档案袋','裁切照片、编辑底片和制作纪念册','negatives'],
   year:['年度总结','用八个回答留住这一年','records'],
   food:['吃货图鉴','收集百道风味，生成口味海报','records'],
@@ -121,7 +191,7 @@ function validate(c){
     if(id!=='tools'&&row.toolIds!==undefined)throw Error('非工具产品不接受工具编号');
     const choices=id==='tools'?selectedTools(row.toolIds):null;
     const keys=choices?[...(choices.length===1?[]:['pins','recent']),...choices.filter(t=>t.key).map(t=>t.id)]:products[id][2].split(' ');
-    fields(storage,keys.map(key=>id+'.'+key));
+    fields(storage,keys.filter(Boolean).map(key=>id+'.'+key));
     for(const mode of Object.values(storage))if(!['auto','memory','local'].includes(mode))throw Error('独立交付不支持此存储方式');
   }
 }
@@ -149,9 +219,11 @@ function assemble(config){
   const {brand,accent,namespace}=config;
   const files=new Map([['index.html',portal(config)]]);
   for(const {id,storage,toolIds} of config.products){
-    let html=bundle(id,storage,namespace,toolIds);
+    let html=bundle(id,storage,namespace,toolIds,config.products.map(p=>p.id));
     if(id==='tools'){
       html=html.replaceAll('化自在',brand).replace('</style>',`.top a{border-bottom:3px solid ${accent};overflow-wrap:anywhere}.top span{flex:none}@media(max-width:500px){.top span{display:none}}</style>`);
+    }else if(Object.hasOwn(extras,id)){
+      html=html.replace('<title>','<title>'+brand+' · ');
     }else if(volumes.includes(id)){
       html=html.replace('<span class="home-link">化自在</span>',`<span class="home-link" style="border-left:3px solid ${accent};padding-left:6px">${brand}</span>`)
         .replace(/<title>[^<]+<\/title>/,`<title>${brand} · ${products[id][0]}</title>`);

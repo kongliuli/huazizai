@@ -45,7 +45,7 @@ function draw(){
   for(const id of new Set([...order,...productIds,'tools'])){
     if(id==='tools'){
       if(tools.length)add(id,[...(tools.length>1?['pins','recent']:[]),...tools.filter(t=>t.key).map(t=>t.id)]);
-    }else if($(id).checked)add(id,api.products[id][2].split(' '));
+    }else if($(id).checked)add(id,api.products[id][2].split(' ').filter(Boolean));
   }
   if(!$('policies').children.length)$('policies').textContent='当前选择没有需要配置的记录。';
   const config={brand:$('brand').value,accent:$('accent').value,namespace:$('namespace').value,products:rows};

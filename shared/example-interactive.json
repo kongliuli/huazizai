@@ -1,0 +1,12 @@
+{
+  "brand": "晚风放映室",
+  "accent": "#64498a",
+  "namespace": "interactive-demo",
+  "products": [
+    {"id":"tongpin"},
+    {"id":"quiz"},
+    {"id":"pair"},
+    {"id":"kline"},
+    {"id":"starwhisper"}
+  ]
+}

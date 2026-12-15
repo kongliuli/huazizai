@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'">
+<title>化自在 · 交付配置中心</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{background:#f5f5ef;color:#233d35;font:15px/1.6 system-ui;margin:0}
+header,main{max-width:1210px;margin:auto;padding:24px 4%}header,.line,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #d6ded6;justify-content:space-between}strong{font-size:19px}small,p{color:#546b61}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:32px}aside{align-self:start;position:sticky;top:15px}
+section,aside{padding:22px;background:white;border-radius:16px;border:1px solid #dbe2dc}
+section+section{margin-top:16px}h2{font-size:18px;margin:0 0 16px}h2 span{color:#987042;font:italic 22px Georgia;margin-right:12px}
+button,select,input{font:inherit;border-radius:8px;padding:8px 11px;border:1px solid #bfcec3;background:white;color:inherit;max-width:100%}
+button,select,input[type=checkbox],input[type=color]{cursor:pointer}
+button:hover{background:#eff7f0}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ba7f39}
+input[type=color]{width:60px;padding:3px;height:42px}input[type=checkbox]{accent-color:#205841;width:17px;height:17px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.grid label{padding:7px;border-radius:7px;cursor:pointer;flex-wrap:nowrap}
+.grid label:has(:checked){background:#e4f2e9}
+.row{justify-content:space-between;margin:10px 0}
+#choices{max-height:330px;overflow:auto;margin-top:12px}
+#download{background:#174e3c;color:white;border:0;padding:13px 18px;flex:1}
+iframe{width:100%;height:clamp(250px,42vh,450px);border:0;background:#f6f5ef;border-radius:10px;pointer-events:auto}
+#status{color:#985020;overflow-wrap:anywhere}p{margin:9px 0}details{margin-top:16px}summary{cursor:pointer}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:16px}aside{position:static}}
+@media(max-width:490px){.grid{grid-template-columns:1fr}section,aside{padding:15px}}
+[hidden]{display:none!important}
+</style>
+<header><strong>化自在　/　交付配置中心</strong><div class="line"><select id="examples" aria-label="方案示例"></select><button id="import">读取配置</button><input id="file" type="file" accept=".json" hidden></div></header>
+<main><div>
+<section><h2><span>01</span>品牌与数据</h2>
+<label class="row">品牌名称<input id="brand" maxlength="16"></label>
+<label class="row">主题色<input type="color" id="accent"></label>
+<label class="row">存储标识<input id="namespace" maxlength="40" spellcheck="false"></label>
+<small>用小写字母、数字或短横线。不同客户使用不同标识，同一客户升级时保留原标识。</small></section>
+<section><h2><span>02</span>选择产品</h2>
+<div class="grid"><label><input id="photocard" type="checkbox">小卡工作室</label><label><input id="itabag" type="checkbox">电子痛包</label></div>
+<p id="total"></p>
+<div class="line"><input id="query" type="search" placeholder="搜索工具" aria-label="搜索工具"><button id="all">选中当前列表</button><button id="none">清空工具</button></div>
+<div class="grid" id="choices"></div></section>
+<section><h2><span>03</span>保存方式</h2>
+<p>自动优先使用本机，无法访问时只在本页保留。仅本机要求宿主允许存储。临时记录会在刷新或关闭后消失。</p>
+<div id="policies"></div></section></div>
+<aside><h2>交付首页预览</h2><small>可滚动查看，打开产品请先下载交付包。</small>
+<iframe title="交付首页静态预览" sandbox></iframe>
+<p id="summary"></p><div class="line"><button id="config">保存配置</button><button id="download">下载交付包 ↓</button></div>
+<p id="status" role="status"></p>
+<small>解压后打开 index.html。交付包只含所选应用与文件清单。配置中心包含全部源码，请留在内部。</small>
+<details><summary>核对已解压的文件</summary><p>选择交付目录里的全部文件，按当前配置逐一核对。</p><input type="file" multiple id="verify" aria-label="核对文件"></details>
+</aside></main>
+<!--build-->
+</html>

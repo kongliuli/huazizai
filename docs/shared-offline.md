@@ -206,3 +206,9 @@ node shared/delivery.mjs build shared/example-photo.json photo-demo
 ```
 
 构建时从目录选取名称、图标、搜索词、说明和存储键。a/b/c 中缩进两空格的 // @include 编号 标记控制其后到下一个标记前的代码，逗号分隔表示共用，all 表示组内公共段。保留公共框架和必要的组内辅助函数，不对文件做安全隔离承诺。新增工具时要标注注册段与专用模板、确认共享依赖范围，并执行 node tools/build.mjs 和 node --test shared/runtime.test.mjs。断网 Edge 已检查 30 个单款启动、两个完整版本和学习组合包，单独验证 21、23、24 的新增与刷新，以及清理范围。
+
+### 内部交付配置中心
+
+从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 4 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
+
+每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 5 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。

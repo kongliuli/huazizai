@@ -139,3 +139,22 @@ test('作品集保留旧键，拦截过期覆盖、损坏记录和重复编号',
  assert.throws(()=>book.save({name:'损坏'}));
  assert.equal(localStorage.getItem('book'),'{');
 });
+test('调色保持透明度，支持旧作品，拒绝未知参数',()=>{
+ const api=load();
+ const original=new Uint8ClampedArray([255,0,0,171]);
+ const data=original.slice();
+ api.tonePixels(data,undefined);
+ api.tonePixels(data,{preset:'warm',amount:0});
+ assert.deepEqual(data,original);
+ api.tonePixels(data,{preset:'ink',amount:100});
+ assert.deepEqual([...data],[54,54,54,171]);
+ for(const t of [null,{preset:'sepia',amount:0},{preset:'ink',amount:-1},{preset:'cool',amount:101}]){
+  assert.throws(()=>api.tonePixels(data,t));
+ }
+ for(const preset of ['warm','cool','soft']){
+  const pixels=new Uint8ClampedArray([128,128,128,10]);
+  api.tonePixels(pixels,{preset,amount:50});
+  assert.equal(pixels[3],10);
+  assert.notEqual(pixels[0],pixels[2]);
+ }
+});

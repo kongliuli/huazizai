@@ -224,7 +224,7 @@ const webOutput = (() => {
       var scale = Math.max((r * 2) / iw, (r * 2) / ih);
       var dw = iw * scale;
       var dh = ih * scale;
-      ctx.drawImage(badge.img, -dw / 2, -dh / 2, dw, dh);
+      ctx.drawImage(HZZ.toned(badge.img,badge.tone), -dw / 2, -dh / 2, dw, dh);
     } else {
       ctx.fillStyle = '#E3D9C9';
       ctx.fillRect(-r, -r, r * 2, r * 2);
@@ -1046,7 +1046,7 @@ function windowDiagram(c,p,bounds,forExport=false){
      const i=row*cols+col,b=state.badges[i%state.badges.length];
      const dx=x0+bw/2+(col-(cols-1)/2)*k*(d+g),dy=y0+bh/2+(row-(rows-1)/2)*k*(d+g);
      const r=d*k*.455;
-     if(i<n&&b)drawBadge(c,{img:b.img,x:dx,y:dy,r,rot:b.rot},false);
+     if(i<n&&b)drawBadge(c,{img:b.img,tone:b.tone,x:dx,y:dy,r,rot:b.rot},false);
      else{
       c.lineWidth=2;c.strokeStyle=i<n?'#cb978f':'#b38376';c.fillStyle=i<n?'#e8bdb7':'#efe3db';
       if(i>=n)c.setLineDash([4,4]);
@@ -1325,14 +1325,22 @@ function openTransfer(){
  transfer.scrollTop=0;
 }
 const layerPanel=$('layer-panel'),layerActions=Array.from($('layer-actions').children);
+const syncTone=HZZ.toneControl($('layer-tone'),tone=>{
+ const badge=state.badges[state.selected];
+ if(!badge)return;
+ checkpoint();badge.tone=tone;state.card=null;paintPreview();renderLayers();
+});
 function renderLayers(){
+ $('layer-tone').hidden=!state.badges[state.selected];
+ $('layer-tone').style.display=state.badges[state.selected]?'flex':'none';
+ syncTone(state.badges[state.selected]?.tone);
  const list=$('layer-list'),top=state.badges.length-1;
  list.replaceChildren();
  for(let i=top;i>=0;i--){
   const b=state.badges[i],btn=document.createElement('button');
   const pic=document.createElement('canvas');pic.width=pic.height=88;
   const ctx=pic.getContext('2d');ctx.translate(44,44);ctx.rotate(b.rot*Math.PI/180);
-  HZZ.drawImageFrame(ctx,b.img,-44,-44,88,88);
+  HZZ.drawImageFrame(ctx,HZZ.toned(b.img,b.tone),-44,-44,88,88);
   const meta=document.createElement('small');
   meta.textContent=Math.round(b.r/BASE_R*100)+'% · '+b.rot+'°';
   btn.append(pic,'第 '+(i+1)+' 层'+(i===top?' · 顶层':i===0?' · 底层':''),meta);
@@ -1376,7 +1384,7 @@ const validIndex=(v,list)=>Number.isInteger(v)&&v>=0&&v<list.length;
 const validBag=v=>v&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
  (v.design===-1||validIndex(v.design,prints))&&Array.isArray(v.badges)&&v.badges.length>=1&&v.badges.length<=MAX_BADGES&&
  v.badges.every(b=>b&&[b.x,b.y,b.r,b.rot].every(Number.isFinite)&&b.x>=0&&b.x<=CARD_W&&b.y>=0&&b.y<=CARD_H&&
- b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png));
+ b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&HZZ.validTone(b.tone)&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png));
 const codec=HZZ.projectFile('itabag',1,validBag,16*1024*1024);
 const bagStorage=HZZ.storage('itabag.designs');
 const library=HZZ.recordStore(bagStorage,'huazizai:bag:designs:v1',6,row=>typeof row.name==='string'&&row.name.length<=24&&validBag(row));
@@ -1412,11 +1420,11 @@ $('bag-keep').onclick=()=>{
   listBags();message.textContent='已保存到'+bagStorage.label+'。';
  }catch(e){message.textContent=problem(e)}
 };
-function badgeCopy({img,x,y,r,rot},limit=640){
+function badgeCopy({img,x,y,r,rot,tone},limit=640){
  const square=document.createElement('canvas');
  square.width=square.height=Math.min(limit,img.width,img.height);
  HZZ.drawImageFrame(square.getContext('2d'),img,0,0,square.width,square.height);
- return {x,y,r,rot,png:square.toDataURL('image/png')};
+ return {x,y,r,rot,tone,png:square.toDataURL('image/png')};
 }
 $('bag-export').onclick=async()=>{
  try{
@@ -1447,7 +1455,7 @@ $('bag-file').onchange=async event=>{
 async function reviewBag({bagIdx,clothIdx,design,badges},token){
  try{
   const layers=[];
-  for(const {x,y,r,rot,png} of badges){
+  for(const {x,y,r,rot,tone,png} of badges){
    const head=atob(png.slice(22,54));
    const dims=new DataView(Uint8Array.from(head,c=>c.charCodeAt(0)).buffer);
    const size=dims.getUint32(16);
@@ -1455,7 +1463,7 @@ async function reviewBag({bagIdx,clothIdx,design,badges},token){
    const img=new Image();img.src=png;await img.decode();
    if(token!==requestId)return;
    if(img.width!==size||img.height!==size)throw Error('徽章图片无效。');
-   layers.push({img,x,y,r,rot});
+   layers.push({img,x,y,r,rot,tone});
   }
   const ctx=$('bag-sample').getContext('2d');
   ctx.fillStyle=CLOTHS[clothIdx].fill;ctx.fillRect(0,0,312,242);

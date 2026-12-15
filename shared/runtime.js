@@ -178,5 +178,59 @@
    }
    return {read,save,remove,append};
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history,reorder,recordStore});
+  const palettes=Object.freeze({original:'原色',warm:'暖阳',cool:'青蓝',soft:'柔雾',ink:'黑白'});
+  const validTone=t=>t===undefined||!!t&&typeof t.preset==='string'&&Object.hasOwn(palettes,t.preset)&&
+    Number.isInteger(t.amount)&&t.amount>=0&&t.amount<=100;
+  function tonePixels(bytes,t){
+    if(!validTone(t))throw Error('调色参数无效');
+    if(!t?.amount||t.preset==='original')return;
+    const strength=t.amount/100;
+    for(let i=0;i<bytes.length;i+=4){
+      const r=bytes[i],g=bytes[i+1],b=bytes[i+2];
+      let R,G,B;
+      switch(t.preset){
+        case 'ink': R=G=B=.2126*r+.7152*g+.0722*b;break;
+        case 'warm': R=r*1.06+10;G=g*.99+4;B=b*.84;break;
+        case 'cool': R=r*.85;G=g*1.02+4;B=b*1.08+7;break;
+        case 'soft': R=r*.78+48;G=g*.78+44;B=b*.78+46;break;
+      }
+      bytes[i]+=strength*(R-r);bytes[i+1]+=strength*(G-g);bytes[i+2]+=strength*(B-b);
+    }
+  }
+  // Keep a bounded cache for immutable input images, never write into the source.
+  const previews=[];
+  function toned(pic,t){
+    if(!t?.amount||t.preset==='original')return pic;
+    const hit=previews.find(v=>v.pic===pic&&v.key===t.preset+t.amount);
+    if(hit)return hit.canvas;
+    const canvas=document.createElement('canvas');
+    const w=pic.naturalWidth||pic.width,h=pic.naturalHeight||pic.height;
+    const scale=Math.min(1,2200/Math.max(w,h));
+    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(pic,0,0,canvas.width,canvas.height);
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+    tonePixels(pixels.data,t);ctx.putImageData(pixels,0,0);
+    previews.push({pic,canvas,key:t.preset+t.amount});
+    while(previews.length>8||previews.reduce((n,v)=>n+v.canvas.width*v.canvas.height,0)>10000000)previews.shift();
+    return canvas;
+  }
+  function toneControl(host,apply){
+    const select=host.querySelector('select'),amount=host.querySelector('input'),label=host.querySelector('output');
+    for(const [key,name] of Object.entries(palettes))select.add(new Option(name,key));
+    function sync(t){
+      select.value=t?.preset??'original';amount.value=t?.amount??100;
+      amount.disabled=select.value==='original';
+      label.value=amount.disabled?'未调色':amount.value+'%';
+    }
+    function commit(){
+      const next={preset:select.value,amount:Number(amount.value)};
+      sync(next);apply(next);
+    }
+    select.onchange=amount.onchange=commit;
+    amount.oninput=()=>{label.value=amount.value+'%'};
+    sync();
+    return sync;
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history,reorder,recordStore,validTone,tonePixels,toned,toneControl});
 })();

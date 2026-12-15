@@ -253,7 +253,7 @@ function restartSlot(i){
  return {img:state.img,layout:(state.layoutIdx+i)%4,title:state.title,sub:state.sub,seal:'卡',...defaults()}
 }
 function fitImage(ctx,pic,x,y,w,h,q){
- HZZ.drawImageFrame(ctx,pic,x,y,w,h,q);
+ HZZ.drawImageFrame(ctx,HZZ.toned(pic,q.tone),x,y,w,h,q);
 }
 function stampCard(ctx,q,x,y,w,h,idx){
  const l=LAYOUTS[q.layout];
@@ -305,7 +305,11 @@ function syncCropReadout(){
  if(yEl)yEl.textContent=formatOffset(q.y);
  if(meta)meta.textContent='正在编辑第 0'+(which+1)+' / 04 枚';
 }
+const syncTone=HZZ.toneControl(field('series-tone'),tone=>{
+ slots[which].tone=tone;sheet();recordChange();
+});
 function reloadControls(){
+ syncTone(slots[which].tone);
  const q=slots[which];
  for(const id of ['title','sub','zoom','x','y'])field('series-'+id).value=q[id];
  field('series-mark').value=q.seal;field('series-frame').selectedIndex=q.layout;
@@ -493,7 +497,7 @@ synchronizeHidden();
 const filmImages=Array.from(document.querySelectorAll('#stage-0 img.art-source'));
 let selectedSaved=null;
 const validSet=s=>!!s&&typeof s.name==='string'&&s.name.length<=12&&['night','red','warm'].includes(s.paper)&&Array.isArray(s.frames)&&s.frames.length===4&&s.frames.every(q=>
- q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover);
+ q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&HZZ.validTone(q.tone)&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover);
 const cardBook=HZZ.recordStore(cardStorage,'huazizai:photocard:sets:v1',6,validSet);
 const archiveCodec=HZZ.projectFile('photocard-collection',1,rows=>Array.isArray(rows)&&rows.length>0&&rows.length<=6&&
  rows.every(v=>validSet(v)&&Number.isSafeInteger(v.time)&&v.time>=0&&v.time<=8640000000000000),16*1024*1024);
@@ -504,8 +508,8 @@ function resetArchive(){
  archiveReview.querySelector('p').textContent='';
 }
 function contentOf({name,paper,frames}){
- return {name,paper,frames:frames.map(({title,sub,seal,layout,zoom,x,y,mirror,picture})=>
-  ({title,sub,seal,layout,zoom,x,y,mirror,picture}))};
+ return {name,paper,frames:frames.map(({title,sub,seal,layout,zoom,x,y,mirror,tone,picture})=>
+  ({title,sub,seal,layout,zoom,x,y,mirror,tone,picture}))};
 }
 field('card-ledger').addEventListener('close',resetArchive);
 field('archive-save').onclick=async()=>{
@@ -590,11 +594,11 @@ projectInput.onchange=async()=>{
  try{
   const book=await projectCodec.decode(file);
   const frames=[];
-  for(const {title,sub,seal,layout,zoom,x,y,mirror,picture} of book.frames){
+  for(const {title,sub,seal,layout,zoom,x,y,mirror,tone,picture} of book.frames){
    const img=picture?await loadImageFrom(picture):null;
    if(token!==importId)return;
    if(img&&Math.max(img.naturalWidth,img.naturalHeight)>2200)throw Error('照片尺寸超出工程限制。');
-   frames.push({title,sub,seal,layout,zoom,x,y,mirror,img});
+   frames.push({title,sub,seal,layout,zoom,x,y,mirror,tone,img});
   }
   const cover=await loadImageFrom(book.cover);
   if(token!==importId)return;

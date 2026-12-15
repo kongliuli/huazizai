@@ -1922,7 +1922,20 @@ dialog.sheet-dialog::backdrop{
     transition:none!important;
   }
 }
-</style><script defer src="../../selection.js"></script></head>
+</style><script defer src="../../selection.js"></script><style>
+#stage-3 .dip-canvas-wrap{min-height:0;container-type:size}
+#stage-5 #showcase-canvas{max-width:none;max-height:none;flex:none}
+#fan-crop[hidden]{display:none}
+#dip-canvas{width:min(98cqw,85.36cqh,540px);height:auto;aspect-ratio:420/492;max-width:none;max-height:none;touch-action:none}
+#dip-tip-capsule{background:none;box-shadow:none;border:0;color:#38544a;letter-spacing:.12em;font:15px/1.6 var(--font-serif,serif);padding:6px 0}
+#fan-crop{position:absolute;right:14px;top:18px;z-index:12;color:#37564b;font-size:14px}
+#fan-crop summary{cursor:pointer;text-align:right;padding:6px}
+#fan-crop[open]{padding:10px;background:#fcf8ee;border:1px solid #cbbf9e;border-radius:14px;box-shadow:0 8px 26px #34291722}
+#fan-finder{display:block;margin:6px auto 12px;border:1px solid #b0955c}
+#fan-crop label{display:flex;align-items:center;gap:8px;padding:6px}
+#fan-crop input{accent-color:#36584a}
+#stage-3 .dip-methods-row{gap:clamp(4px,2vw,14px);padding-inline:6px}
+</style></head>
 <body>
   <div class="theater-root" id="app">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -2047,8 +2060,14 @@ dialog.sheet-dialog::backdrop{
         <span class="tiny-seal" aria-hidden="true">浸</span>
       </div>
 
-      <div class="tip-capsule" id="dip-tip-capsule">落扇要稳、入水要慢，纹样才细腻不乱</div>
+      <div class="tip-capsule" id="dip-tip-capsule">垂直入水，保留原纹</div>
 
+      <details id="fan-crop"><summary>取景</summary>
+      <canvas id="fan-finder" width="160" height="160"></canvas>
+      <label>放大<input name="zoom" type="range" min="1" max="2.5" step=".05" value="1"></label>
+      <label>左右<input name="x" type="range" min="-1" max="1" step=".02" value="0"></label>
+      <label>上下<input name="y" type="range" min="-1" max="1" step=".02" value="0"></label>
+      </details>
       <div class="dip-canvas-wrap">
         <canvas id="dip-canvas"></canvas>
       </div>
@@ -2304,7 +2323,7 @@ dialog.sheet-dialog::backdrop{
 <div id="folio-steps" role="group" aria-label="预览施漆步骤"></div>
 <div class="poem-box" id="folio-poem"></div>
 <label class="vol-check"><input type="checkbox" id="folio-labels">同时使用这份题款和印章</label>
-<p class="vol-hint">点任一步试看过程，按所选步数落漆。可继续手动推色、描金，或用「撤销」回到应用前的水纹。未勾选时保留现有题字。</p>
+<p class="vol-hint">每一步都能作为起点。撤销可找回原来的水纹。</p>
 <div class="vol-pick" id="folio-index" role="group" aria-label="八组漆色"></div>
 </div>
 <footer><button id="folio-edit">用这池水纹</button><button id="folio-apply" class="primary">取景入扇</button></footer>

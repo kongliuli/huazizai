@@ -22,7 +22,7 @@ const webOutput = (() => {
  function urlOf(source) {
    if(typeof source==='string'&&source.startsWith('data:image/png;base64,'))return source;
    if(source instanceof HTMLCanvasElement && source.width && source.height) return source.toDataURL('image/png');
-   throw Error('请先生成作品。');
+   throw Error('作品还未生成。');
  }
  function save(source, name) {
    const a=document.createElement('a');
@@ -112,23 +112,23 @@ const webOutput = (() => {
     const DIP_METHODS = {
       vertical: {
         label: '垂直',
-        tip: '落扇要稳、入水要慢，纹样才细腻不乱'
+        tip: '垂直入水，保留原纹'
       },
       diagonal: {
         label: '斜插',
-        tip: '斜角轻切入水，漆纹如烟云斜卷'
+        tip: '斜插，漆纹斜展'
       },
       rotate: {
         label: '旋转',
-        tip: '缓缓旋腕入水，花色自中心晕开'
+        tip: '漆纹随扇面回旋'
       },
       zigzag: {
         label: 'Z字',
-        tip: '左右轻摆入水，水波叠出灵动褶纹'
+        tip: '左右摆动，漆纹起伏'
       },
       free: {
         label: '自由',
-        tip: '按住素扇向下轻拖，亲手控制入水深浅'
+        tip: '向下拖动，左右转扇'
       }
     };
 
@@ -192,6 +192,7 @@ const webOutput = (() => {
       }
 
       clearWater() {
+        this.spin=this.flow=null;
         const bg = ((255 << 24) | (234 << 16) | (241 << 8) | 244) >>> 0; // #F4F1EA
         this.pixels.fill(bg);
         this.usedColors = [];
@@ -200,6 +201,7 @@ const webOutput = (() => {
       }
 
       dropPigment(cx, cy, radius, hexColor, deferRender = false) {
+        this.spin=this.flow=null;
         const [cr, cg, cb] = this.hexToRGB(hexColor);
         const r2 = radius * radius;
         const softEdge = Math.max(2.2, radius * 0.08);
@@ -250,9 +252,9 @@ const webOutput = (() => {
                 const w10 = fx * (1 - fy);
                 const w01 = (1 - fx) * fy;
                 const w11 = fx * fy;
-                const r = ((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11) | 0;
-                const g = (((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11) | 0;
-                const b = (((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11) | 0;
+                const r = Math.round(((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11));
+                const g = Math.round((((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11));
+                const b = Math.round((((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11));
                 if (d2 < outerR2) {
                   const blend = 1 - (Math.sqrt(d2) - radius) / softEdge;
                   const fr = Math.round(r + (cr - r) * blend * 0.35);
@@ -279,6 +281,7 @@ const webOutput = (() => {
       }
 
       swirlStroke(x0, y0, x1, y1, radiusFactor = 0.28, deferRender = false) {
+        this.spin=null;
         const len = Math.hypot(x1 - x0, y1 - y0);
         if (len < 0.8) return;
         const amount = Math.min(len * 0.62, this.size * 0.068);
@@ -288,7 +291,13 @@ const webOutput = (() => {
         const r2 = radius * radius;
         const invR2 = 1 / r2;
         const size = this.size;
-        const src = this.pixels;
+        // Advect source coordinates, not an already interpolated colour.
+        if (!this.flow) {
+          const xy=new Float32Array(size*size*2);
+          for(let i=0;i<size*size;i++){xy[i*2]=i%size;xy[i*2+1]=Math.floor(i/size)}
+          this.flow={xy,work:new Float32Array(xy.length),base:this.pixels.slice()};
+        }
+        const {xy,work,base:src}=this.flow;
         const dst = this.buffer;
 
         const minY = Math.max(0, Math.floor(y0 - radius));
@@ -296,7 +305,7 @@ const webOutput = (() => {
         const minX = Math.max(0, Math.floor(x0 - radius));
         const maxX = Math.min(size - 1, Math.ceil(x0 + radius));
 
-        dst.set(src);
+        dst.set(this.pixels);
         for (let y = minY; y <= maxY; y++) {
           const dy = y - y0;
           const dy2 = dy * dy;
@@ -309,10 +318,19 @@ const webOutput = (() => {
             const shift = amount * t * t;
             const sx = Math.max(0, Math.min(size - 1.001, x - ux * shift));
             const sy = Math.max(0, Math.min(size - 1.001, y - uy * shift));
-            const ix = sx | 0;
-            const iy = sy | 0;
-            const fx = sx - ix;
-            const fy = sy - iy;
+            const sampleIndex=row+x;
+            const ix0=Math.floor(sx),iy0=Math.floor(sy),pos=2*(iy0*size+ix0);
+            const tx=sx-ix0,ty=sy-iy0;
+            for(let axis=0;axis<2;axis++){
+              const a=pos+axis,b=a+size*2;
+              work[sampleIndex*2+axis]=(xy[a]*(1-tx)+xy[a+2]*tx)*(1-ty)
+                              +(xy[b]*(1-tx)+xy[b+2]*tx)*ty;
+            }
+            const u=Math.min(size-1.001,work[sampleIndex*2]),v=Math.min(size-1.001,work[sampleIndex*2+1]);
+            const ix = u | 0;
+            const iy = v | 0;
+            const fx = u - ix;
+            const fy = v - iy;
             const i00 = iy * size + ix;
             const p00 = src[i00];
             const p10 = src[i00 + 1];
@@ -322,10 +340,16 @@ const webOutput = (() => {
             const w10 = fx * (1 - fy);
             const w01 = (1 - fx) * fy;
             const w11 = fx * fy;
-            const r = ((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11) | 0;
-            const g = (((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11) | 0;
-            const b = (((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11) | 0;
+            const r = Math.round(((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11));
+            const g = Math.round((((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11));
+            const b = Math.round((((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11));
             dst[row + x] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+          }
+        }
+        for(let y=minY;y<=maxY;y++){
+          for(let x=minX;x<=maxX;x++){
+            if((x-x0)**2+(y-y0)**2>=r2)continue;
+            const i=2*(y*size+x);xy[i]=work[i];xy[i+1]=work[i+1];
           }
         }
         this.pixels.set(dst);
@@ -337,7 +361,12 @@ const webOutput = (() => {
         const size = this.size;
         const half = size * 0.5;
         const maxR = half * 0.94;
-        const src = this.pixels;
+        // Compose concentric rotations before resampling the untouched pigment.
+        this.flow=null;
+        if (!this.spin) this.spin={base:this.pixels.slice(),angle:0};
+        this.spin.angle+=angleStrength;
+        angleStrength=this.spin.angle;
+        const src = this.spin.base;
         const dst = this.buffer;
 
         for (let y = 0; y < size; y++) {
@@ -370,9 +399,9 @@ const webOutput = (() => {
             const w10 = fx * (1 - fy);
             const w01 = (1 - fx) * fy;
             const w11 = fx * fy;
-            const rC = ((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11) | 0;
-            const gC = (((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11) | 0;
-            const bC = (((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11) | 0;
+            const rC = Math.round(((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11));
+            const gC = Math.round((((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11));
+            const bC = Math.round((((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11));
             dst[idx] = ((255 << 24) | (bC << 16) | (gC << 8) | rC) >>> 0;
           }
         }
@@ -401,117 +430,6 @@ const webOutput = (() => {
         });
         this.swirlStroke(s * 0.22, s * 0.34, s * 0.78, s * 0.44, 0.32);
         this.swirlStroke(s * 0.76, s * 0.64, s * 0.24, s * 0.56, 0.30);
-      }
-
-
-
-      createDyedTexture(method = 'vertical', freeOffset = { x: 0, y: 0, tilt: 0 }, freePath = []) {
-        const size = this.size;
-        const out = document.createElement('canvas');
-        out.width = size;
-        out.height = size;
-        const octx = out.getContext('2d');
-        const img = octx.createImageData(size, size);
-        const dst = new Uint32Array(img.data.buffer);
-        const src = this.pixels;
-        const half = size * 0.5;
-
-        const hasPath = Array.isArray(freePath) && freePath.length >= 2;
-        function sampleFreeAt(v) {
-          if (!hasPath) return { x: freeOffset.x || 0, tilt: freeOffset.tilt || 0 };
-          let best = freePath[0];
-          let minD = Math.abs(best.p - v);
-          for (let i = 1; i < freePath.length; i++) {
-            const d = Math.abs(freePath[i].p - v);
-            if (d < minD) { minD = d; best = freePath[i]; }
-          }
-          return best;
-        }
-
-        for (let y = 0; y < size; y++) {
-
-          const v = y / (size - 1);
-          const ny = v * 2 - 1; // -1..1
-          const row = y * size;
-          const freePt = method === 'free' ? sampleFreeAt(v) : null;
-
-          for (let x = 0; x < size; x++) {
-            const nx = (x - half) / half; // -1..1 across fan width
-
-            const archFlow = (1 - nx * nx) * 0.24; // center of fan drags water film slightly faster
-            const fineShear =
-              Math.sin(nx * 6.5 + v * 3.8) * 0.042 +
-              Math.cos(nx * 12.0 - v * 5.2) * 0.018;
-
-            let u = nx * 0.78;
-            let w = (v - 0.5) * 0.92; // compressed sweep so floating film stretches into long flowing ribbons
-
-            if (method === 'vertical') {
-
-              u = nx * (0.72 + v * 0.14) + fineShear;
-              w = (v * 0.72 - 0.36) - archFlow * (0.45 + v * 0.65) + Math.sin(nx * 4.2) * 0.07;
-            } else if (method === 'diagonal') {
-
-              const diag = nx * 0.68 + (v - 0.5) * 0.68;
-              const perp = (v - 0.5) * 0.66 - nx * 0.38;
-              u = diag + Math.sin(perp * 5.5) * 0.065 + fineShear;
-              w = perp - archFlow * 0.45;
-            } else if (method === 'rotate') {
-
-              const spin = v * 2.15 + Math.sin(v * Math.PI) * 0.35;
-              const cosS = Math.cos(spin);
-              const sinS = Math.sin(spin);
-              const rx = nx * 0.74;
-              const ry = (v - 0.5) * 0.68;
-              u = rx * cosS - ry * sinS + fineShear * 0.8;
-              w = rx * sinS + ry * cosS - archFlow * 0.3;
-            } else if (method === 'zigzag') {
-
-              const sway = Math.sin(v * Math.PI * 3.4) * 0.32;
-              u = nx * 0.68 + sway + fineShear;
-              w = (v * 0.76 - 0.38) - archFlow * 0.5 + Math.cos(v * Math.PI * 3.4) * 0.07 * nx;
-            } else if (method === 'free') {
-
-              const hx = (freePt ? freePt.x : 0) * 0.42;
-              const ht = (freePt ? freePt.tilt : 0);
-              const cosT = Math.cos(ht * 1.4);
-              const sinT = Math.sin(ht * 1.4);
-              const rx = nx * 0.72 + hx;
-              const ry = (v * 0.74 - 0.37) - archFlow * 0.5;
-              u = rx * cosT - ry * sinT + fineShear;
-              w = rx * sinT + ry * cosT;
-            }
-
-            const rad = Math.hypot(u, w);
-            if (rad > 0.92) {
-              const clamp = 0.92 / rad;
-              u *= clamp;
-              w *= clamp;
-            }
-
-            const sx = Math.max(0, Math.min(size - 1.001, half + u * half));
-            const sy = Math.max(0, Math.min(size - 1.001, half + w * half));
-            const ix = sx | 0;
-            const iy = sy | 0;
-            const fx = sx - ix;
-            const fy = sy - iy;
-            const i00 = iy * size + ix;
-            const p00 = src[i00];
-            const p10 = src[i00 + 1];
-            const p01 = src[i00 + size];
-            const p11 = src[i00 + size + 1];
-            const w00 = (1 - fx) * (1 - fy);
-            const w10 = fx * (1 - fy);
-            const w01 = (1 - fx) * fy;
-            const w11 = fx * fy;
-            const rC = ((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11) | 0;
-            const gC = (((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11) | 0;
-            const bC = (((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11) | 0;
-            dst[row + x] = ((255 << 24) | (bC << 16) | (gC << 8) | rC) >>> 0;
-          }
-        }
-        octx.putImageData(img, 0, 0);
-        return out;
       }
 
       render() {
@@ -579,6 +497,8 @@ const webOutput = (() => {
       
 
       if (nextStep === 1) {
+        Object.assign(crop,{x:0,y:0,zoom:1});
+        for(const input of finder.parentElement.querySelectorAll('input'))input.value=crop[input.name];
         startRippleLoop();
       } else {
         stopRippleLoop();
@@ -589,9 +509,9 @@ const webOutput = (() => {
       } else {
         stopDipScene();
       }
-      if (nextStep === 4) {
-        runEmergeAnimation();
-      }
+
+
+
       if (nextStep === 5) {
         renderShowcaseFan();
       }
@@ -615,9 +535,9 @@ const webOutput = (() => {
     
     const basinCanvas = document.getElementById('basin-canvas');
     const rippleCanvas = document.getElementById('ripple-canvas');
-    const basinEngine = new LacquerBasinEngine(basinCanvas, 240);
-    rippleCanvas.width = 240;
-    rippleCanvas.height = 240;
+    const basinEngine = new LacquerBasinEngine(basinCanvas, 384);
+    rippleCanvas.width = basinEngine.size;
+    rippleCanvas.height = basinEngine.size;
     const rippleCtx = rippleCanvas.getContext('2d');
     const ripples = [];
     const fallingDrops = [];
@@ -646,7 +566,7 @@ const webOutput = (() => {
           color: hexColor,
           step: 0,
           totalSteps: 7,
-          stepRadius: Math.max(9, targetR / 2.25)
+          stepRadius: targetR / 2
         });
       };
 
@@ -679,7 +599,7 @@ const webOutput = (() => {
       ];
       drops.forEach(([ox, oy, rad, ci], idx) => {
         const tid = setTimeout(() => {
-          animatedDropInk(cx + ox * s, cy + oy * s, rad, colors[ci % colors.length], true);
+          animatedDropInk(cx + ox * s, cy + oy * s, rad*s/240, colors[ci % colors.length], true);
         }, idx * 145);
         seedQueueTimers.push(tid);
       });
@@ -716,8 +636,9 @@ const webOutput = (() => {
 
       for (let i = activeBlooms.length - 1; i >= 0; i--) {
         const b = activeBlooms[i];
-        const rPulse = b.stepRadius * (1 - b.step / (b.totalSteps * 1.45));
-        basinEngine.dropPigment(b.x, b.y, Math.max(5, rPulse), b.color, true);
+        const rPulse = b.stepRadius * Math.sqrt(1 - b.step / b.totalSteps);
+        basinEngine.dropPigment(b.x, b.y, rPulse, b.color, true);
+
         b.step++;
         if (b.step >= b.totalSteps) {
           activeBlooms.splice(i, 1);
@@ -731,10 +652,10 @@ const webOutput = (() => {
 
       if (pointerState && !pointerState.moved && pointerState.holding) {
         const holdElapsed = performance.now() - pointerState.downTime;
-        if (holdElapsed > 180 && (holdElapsed - pointerState.lastHoldPulse) > 95 && pointerState.holdPulses < 12) {
+        if (holdElapsed > 350 && (holdElapsed - pointerState.lastHoldPulse) > 95 && pointerState.holdPulses < 12) {
           pointerState.lastHoldPulse = holdElapsed;
           pointerState.holdPulses++;
-          basinEngine.dropPigment(pointerState.x, pointerState.y, 10 + pointerState.holdPulses * 0.55, state.activeColor, true);
+          basinEngine.dropPigment(pointerState.x, pointerState.y, accentRadius(pointerState.x,pointerState.y)*.58, state.activeColor, true);
           if (pointerState.holdPulses % 2 === 0) {
             spawnRipple(pointerState.x, pointerState.y, 46 + pointerState.holdPulses * 3);
           }
@@ -861,7 +782,7 @@ const webOutput = (() => {
       };
       basinHint.classList.add('is-hidden');
 
-      animatedDropInk(pt.x, pt.y, 20 + Math.random() * 8, state.activeColor, true);
+
       
     });
 
@@ -881,9 +802,27 @@ const webOutput = (() => {
       }
     });
 
+    function accentRadius(x,y) {
+      const n=basinEngine.size;
+      if(!basinEngine.dropCount)return n*.096;
+      // Sample local contrast, preserving narrow veins and template centres.
+      const sample=(u,v)=>basinEngine.pixels[Math.min(n-1,Math.max(0,Math.round(v)))*n+Math.min(n-1,Math.max(0,Math.round(u)))];
+      const base=sample(x,y);
+      let contrast=0;
+      for(let i=0;i<12;i++){
+        const p=sample(x+n*.055*Math.cos(i*Math.PI/6),y+n*.055*Math.sin(i*Math.PI/6));
+        for(const shift of [0,8,16])contrast=Math.max(contrast,Math.abs((base>>shift&255)-(p>>shift&255)));
+      }
+      const detailed=state.paletteIndex>=basicCount;
+      return n*(detailed?.038:.074)/(1+contrast/170);
+    }
+
     function finishBasinPointer(event) {
       if (!pointerState || pointerState.id !== event.pointerId) return;
-      pointerState.holding = false;
+      if(event.type==='pointerup'&&!pointerState.moved&&!pointerState.holdPulses){
+        const {x,y}=pointerState;
+        animatedDropInk(x,y,accentRadius(x,y),state.activeColor);
+      }
       pointerState = null;
     }
 
@@ -985,7 +924,7 @@ const webOutput = (() => {
 
     document.getElementById('btn-stir').addEventListener('click', () => {
       clearSeedQueue();
-      stirAnimFrames = 18;
+      stirAnimFrames += 18;
       spawnRipple(basinEngine.size * 0.5, basinEngine.size * 0.5, 98);
       
     });
@@ -1019,6 +958,16 @@ const webOutput = (() => {
     });
 
     document.getElementById('btn-to-step2').addEventListener('click', () => {
+      clearSeedQueue();
+      fallingDrops.splice(0).forEach(d=>d.onHit());
+      for(const b of activeBlooms.splice(0)){
+        let area=0;
+        for(let i=b.step;i<b.totalSteps;i++)area+=b.stepRadius**2*(1-i/b.totalSteps);
+        basinEngine.dropPigment(b.x,b.y,Math.sqrt(area),b.color,true);
+      }
+      if(stirAnimFrames)basinEngine.vortexStir(.095*stirAnimFrames,true);
+      stirAnimFrames=0;
+      basinEngine.flush();
       if (basinEngine.dropCount === 0) {
         basinEngine.seedPalette(PALETTES[state.paletteIndex].colors);
       }
@@ -1298,7 +1247,7 @@ const webOutput = (() => {
 
     const dipCanvas = document.getElementById('dip-canvas');
     const DIP_W = 420;
-    const DIP_H = 420;
+    const DIP_H = 492;
     const dipCtx = setupHiDpiCanvas(dipCanvas, DIP_W, DIP_H);
 
     let dipRaf = null;
@@ -1307,7 +1256,7 @@ const webOutput = (() => {
     let dipDragging = false;
     let dipDragStartY = 0;
     let dipDragStartX = 0;
-    let dipWavePhase = 0;
+    let dipLastTime = 0;
 
     function draw25DBasinBack(ctx, w, h, waterY, rx, ry) {
 
@@ -1317,7 +1266,7 @@ const webOutput = (() => {
       sh.addColorStop(1, 'rgba(35, 30, 24, 0)');
       ctx.fillStyle = sh;
       ctx.beginPath();
-      ctx.ellipse(w * 0.5, waterY + 66, rx * 1.05, 28, 0, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.5, waterY + ry + 36, rx * 1.05, 28, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -1330,8 +1279,8 @@ const webOutput = (() => {
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.ellipse(w * 0.5, waterY, rx + 10, ry + 8, 0, 0, Math.PI);
-      ctx.quadraticCurveTo(w * 0.5 - rx * 0.88, waterY + 72, w * 0.5, waterY + 76);
-      ctx.quadraticCurveTo(w * 0.5 + rx * 0.88, waterY + 72, w * 0.5 + rx + 10, waterY);
+      ctx.quadraticCurveTo(w * 0.5 - rx * 0.88, waterY + ry + 38, w * 0.5, waterY + ry + 36);
+      ctx.quadraticCurveTo(w * 0.5 + rx * 0.88, waterY + ry + 38, w * 0.5 + rx + 10, waterY);
       ctx.closePath();
       ctx.fill();
 
@@ -1366,7 +1315,7 @@ const webOutput = (() => {
       if (state.dipMethod === 'rotate' && state.step === 3) {
         ctx.rotate(filmPull * 0.5);
       }
-      ctx.globalAlpha = 0.92 - filmPull * 0.34;
+      ctx.globalAlpha *= 0.92 - filmPull * 0.34;
 
       ctx.drawImage(basinCanvas, -rx * 1.04, -ry * 1.04, rx * 2.08, ry * 2.08);
       ctx.restore();
@@ -1381,319 +1330,223 @@ const webOutput = (() => {
       ctx.restore();
     }
 
-    function draw25DWaterFrontOverlay(ctx, w, waterY, rx, ry, depth) {
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, waterY + 2, rx, ry, 0, 0, Math.PI);
-      const frontGrad = ctx.createLinearGradient(0, waterY + 2, 0, waterY + ry + 2);
-      frontGrad.addColorStop(0, 'rgba(246, 242, 234, 0)');
-      frontGrad.addColorStop(0.28, 'rgba(244, 240, 232, 0.20)');
-      frontGrad.addColorStop(1, 'rgba(238, 233, 222, 0.44)');
-      ctx.fillStyle = frontGrad;
-      ctx.fill();
-
-      if (depth > 0.12) {
-        const cx = w * 0.5 + state.freeOffset.x * 24;
-        const ripR = 26 + depth * 82 + Math.sin(dipWavePhase * 2) * 3.5;
-
-        const menW = Math.min(rx * 0.68, 34 + depth * 64);
-        const menGrad = ctx.createRadialGradient(cx, waterY + 5, 2, cx, waterY + 5, menW);
-        menGrad.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
-        menGrad.addColorStop(0.65, 'rgba(246, 242, 234, 0.25)');
-        menGrad.addColorStop(1, 'rgba(246, 242, 234, 0)');
-        ctx.fillStyle = menGrad;
-        ctx.beginPath();
-        ctx.ellipse(cx, waterY + 5, menW, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.58 - depth * 0.22})`;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.ellipse(cx, waterY + 3, Math.min(rx - 10, ripR), Math.min(ry - 5, ripR * 0.26), 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(cx, waterY + 3, Math.min(rx - 5, ripR * 1.26), Math.min(ry - 2, ripR * 0.32), 0, 0, Math.PI * 2);
-        ctx.stroke();
+    // A texel is written once, when its projected position crosses the water.
+    const lineY = 323;
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    function smooth(value){const t=clamp01(value);return t*t*(3-2*t)}
+    let plate, paint, texels, film, pose, elapsed, startDepth, dragId;
+    const tip = document.getElementById('dip-tip-capsule');
+    const play = document.getElementById('btn-start-dip');
+    const crop = {x:0,y:0,zoom:1};
+    const finder = document.getElementById('fan-finder');
+    function showCrop() {
+      const width = basinEngine.size / crop.zoom;
+      for(const input of finder.parentElement.querySelectorAll('input:not([name=zoom])'))input.disabled=crop.zoom===1;
+      const c = finder.getContext('2d');
+      c.drawImage(basinCanvas,(basinEngine.size/2-width/2)*(1+crop.x),(basinEngine.size/2-width/2)*(1+crop.y),width,width,0,0,160,160);
+      if(state.shape==='folding'){
+        const preview=document.createElement('canvas');
+        preview.width=preview.height=160;
+        preview.getContext('2d').drawImage(finder,0,0);
+        c.clearRect(0,0,160,160);
+        drawRealisticFan(c,{cx:80,cy:69,scale:.5,shape:'folding',textureCanvas:preview});
       }
-
-      ctx.strokeStyle = '#EFE9DD';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, waterY + 2, rx + 5, ry + 4, 0, 0.04, Math.PI - 0.04);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(180, 168, 150, 0.45)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, waterY + 2, rx + 10, ry + 8, 0, 0.02, Math.PI - 0.02);
-      ctx.stroke();
-      ctx.restore();
+      finder.style.borderRadius = state.shape==='round'?'50%':'8px';
+    }
+    function position(p) {
+      const fold = state.shape==='folding';
+      let x=0, angle=0;
+      switch(state.dipMethod) {
+        case 'diagonal': angle=-.36; x=(p-.5)*36; break;
+        case 'rotate': angle=1.05*Math.sin(p*Math.PI); break;
+        case 'zigzag': x=28*Math.sin(p*Math.PI*3.4); angle=.12*Math.cos(p*Math.PI*3.4); break;
+        case 'free': x=state.freeOffset.x*44; angle=state.freeOffset.tilt; break;
+      }
+      return {x:210+x,y:(fold?196:205)+(fold?182:173)*p,angle,scale:fold?.86:.82,
+        tilt:1-.49*smooth(p),offset:fold?0:20};
     }
 
-    let dipMaxReached = 0;
-    let freeDipPath = [];
-    let livePreviewTexture = null;
-    let blankFanSprite = null;
-    let dyedFanSprite = null;
-    let dipLastTime = 0;
-
-    function bakeFanSprite(shape, textureCanvas, isBlank) {
-      const c = document.createElement('canvas');
-      c.width = 360;
-      c.height = 360;
-      const cctx = c.getContext('2d');
-      drawRealisticFan(cctx, {
-        cx: 180,
-        cy: 180,
-        scale: 0.66,
-        shape,
-        textureCanvas,
-        isBlank,
-        inverted: true,
-        dyeFillRatio: 1
-      });
-      return c;
+    function resetTransfer() {
+      dipProgress=elapsed=0;
+      dipDragging=dipAutoPlaying=false;
+      state.freeOffset={x:0,y:0,tilt:0};
+      pose=position(0);
+      plate=document.createElement('canvas');
+      plate.width=plate.height=basinEngine.size;
+      paint=plate.getContext('2d').createImageData(plate.width,plate.height);
+      texels=new Uint32Array(paint.data.buffer);
+      film=basinEngine.pixels.slice();
+      finder.parentElement.open=false;
+      tip.textContent=DIP_METHODS[state.dipMethod].tip;
+      play.setAttribute('aria-label','开始入水');
+      play.title='开始入水';
+      document.getElementById('fan-crop').hidden=false;
+      showCrop();
     }
 
-    function drawCachedDipFan(ctx, { cx, cy, rotation, clipBottomY, dyeRatio, useDyedOnly = false }) {
-      ctx.save();
-      if (clipBottomY !== null) {
-        ctx.beginPath();
-        ctx.rect(-2000, -2000, 4000, clipBottomY + 2000);
-        ctx.clip();
-      }
-      ctx.translate(cx, cy);
-      if (rotation) ctx.rotate(rotation);
-      if (useDyedOnly && dyedFanSprite) {
-        ctx.drawImage(dyedFanSprite, -180, -180);
-      } else {
-        if (blankFanSprite) ctx.drawImage(blankFanSprite, -180, -180);
-        if (dyedFanSprite && dyeRatio > 0.01) {
-
-          ctx.save();
-          const bottomEdge = state.shape === 'folding' ? 115 : 135;
-          const totalH = state.shape === 'folding' ? 145 : 165;
-          const hClip = totalH * Math.min(1, dyeRatio);
-          ctx.beginPath();
-          ctx.rect(-180, bottomEdge - hClip, 360, hClip + 20);
-          ctx.clip();
-          ctx.drawImage(dyedFanSprite, -180, -180);
-          ctx.restore();
+    function contact(p,flush=true) {
+      pose=position(p);
+      const {x,y,angle,scale,tilt}=pose;
+      const n=plate.width, fold=state.shape==='folding';
+      const cos=Math.cos(angle), sin=Math.sin(angle);
+      const radius=fold?166:116;
+      const k=(n-1)/2, reach=k/crop.zoom;
+      const ox=k+(k-reach)*crop.x, oy=k+(k-reach)*crop.y;
+      for(let j=0;j<n;j++){
+        const v=j/(n-1), ly=(fold?68:116)-v*radius*(fold?1.42:2);
+        for(let i=0;i<n;i++){
+          const idx=j*n+i;
+          if(texels[idx]) continue;
+          const u=i/k-1, lx=-u*radius;
+          if(p<1 && y+(lx*sin+ly*cos)*scale*tilt<lineY) continue;
+          const a=u*cos+(2*v-1)*sin-(x-210)/120;
+          const b=(2*v-1)*cos-u*sin;
+          const r=Math.max(1,Math.hypot(a,b));
+          texels[idx]=film[Math.round(oy+b/r*reach)*n+Math.round(ox+a/r*reach)];
         }
       }
-      ctx.restore();
+      if(flush)plate.getContext('2d').putImageData(paint,0,0);
     }
 
-    function refreshLiveDipTexture() {
-      livePreviewTexture = basinEngine.createDyedTexture(state.dipMethod, state.freeOffset, freeDipPath);
-      blankFanSprite = bakeFanSprite(state.shape, null, true);
-      dyedFanSprite = bakeFanSprite(state.shape, livePreviewTexture, false);
+    // Fixed samples make skipping and playback independent of frame rate.
+    function advance(p){
+      const steps=64;
+      const goal=Math.floor(p*steps);
+      for(let i=Math.floor(dipProgress*steps)+1;i<=goal;i++)contact(i/steps,i===goal);
+      dipProgress=Math.max(dipProgress,goal/steps);
+    }
+    function drawScene(now,lift,turn) {
+      const c=dipCtx, q=dipProgress*(1-lift);
+      const x=pose.x+(210-pose.x)*lift, y=pose.y+(208-pose.y)*lift+turn*51;
+      const angle=pose.angle*(1-lift)+Math.PI*turn;
+      const tilt=pose.tilt+(1-pose.tilt)*lift;
+      c.clearRect(0,0,DIP_W,DIP_H);
+      c.save();
+      c.globalAlpha=1-turn;
+      draw25DBasinBack(c,DIP_W,DIP_H,lineY,181,72+q*24);
+      c.restore();
+      c.save();
+      c.translate(x,y);
+      c.scale(1,tilt);
+      c.rotate(angle);
+      drawRealisticFan(c,{cx:0,cy:-pose.offset*pose.scale,scale:pose.scale,
+        shape:state.shape,textureCanvas:plate,inverted:true});
+      c.restore();
+
+      // A translucent water layer leaves submerged lacquer legible.
+      if(q>0) {
+        c.save();
+        c.beginPath();c.ellipse(210,lineY,181,72+q*24,0,0,Math.PI);c.clip();
+        const g=c.createLinearGradient(0,lineY,0,lineY+105);
+        g.addColorStop(0,'rgba(232,251,245,.10)');
+        g.addColorStop(1,'rgba(63,117,112,.32)');
+        c.fillStyle=g;c.fillRect(0,lineY,420,110);
+        c.strokeStyle='rgba(255,255,245,.83)';
+        for(let i=0;i<3;i++){
+          const t=(now/1450+i/3)%1;
+          c.globalAlpha=(1-t)*smooth(q*6);
+          c.beginPath();c.ellipse(x,lineY,65+78*t,2+23*t,0,0,Math.PI);c.stroke();
+        }
+        c.restore();
+      }
+      if(lift>0 && turn<1){
+        for(let i=0;i<3;i++){
+          const t=clamp01((lift-.56-i*.09)*4.5);
+          if(!t||t===1)continue;
+          c.fillStyle='rgba(106,153,145,.68)';
+          c.beginPath();c.ellipse(x+(i-1)*26,lineY-34+68*t*t,2,4,0,0,7);c.fill();
+        }
+      }
     }
 
     function renderDipFrame(now) {
-      const dt = dipLastTime ? Math.min(0.05, (now - dipLastTime) / 1000) : 0.016;
-      dipLastTime = now;
-
-      const w = DIP_W;
-      const h = DIP_H;
-      const waterY = 296;
-      const rx = 162;
-      const ry = 42;
-      dipWavePhase += dt * 3.4;
-
-      dipCtx.clearRect(0, 0, w, h);
-      draw25DBasinBack(dipCtx, w, h, waterY, rx, ry);
-
-      const baseHoverY = state.shape === 'folding' ? 186 : 168;
-      const plungeDist = state.shape === 'folding' ? 154 : 148;
-      let fanX = w * 0.5;
-      let fanY = baseHoverY + dipProgress * plungeDist;
-      let rot = 0;
-
-      if (state.dipMethod === 'diagonal') {
-        rot = -0.42;
-        fanX += (dipProgress - 0.35) * 30;
-      } else if (state.dipMethod === 'rotate') {
-        rot = Math.sin(dipProgress * Math.PI) * 0.45;
-      } else if (state.dipMethod === 'zigzag') {
-        fanX += Math.sin(dipProgress * Math.PI * 3.4) * 32;
-        rot = Math.cos(dipProgress * Math.PI * 3.4) * 0.16;
-      } else if (state.dipMethod === 'free') {
-        fanX += state.freeOffset.x * 48;
-        rot = state.freeOffset.tilt;
-      } else {
-        if (!dipAutoPlaying && !dipDragging) {
-          fanY += Math.sin(dipWavePhase) * 3.5;
-        }
-      }
-
-      if (dipProgress > dipMaxReached) dipMaxReached = dipProgress;
-      const dyeRatio = Math.max(0, Math.min(1, (dipMaxReached - 0.18) / 0.72));
-
-      drawCachedDipFan(dipCtx, {
-        cx: fanX,
-        cy: fanY,
-        rotation: rot,
-        clipBottomY: waterY + 8,
-        dyeRatio
-      });
-
-      draw25DWaterFrontOverlay(dipCtx, w, waterY, rx, ry, dipProgress);
-
-      if (dipAutoPlaying) {
-        dipProgress += dt * 0.82; // silky ~1.2s time-based plunge regardless of refresh rate
-        if (dipProgress >= 1) {
-          dipProgress = 1;
-          dipMaxReached = 1;
-          dipAutoPlaying = false;
-          completeDipAndEmerge();
-          return;
-        }
-      }
-
-      dipRaf = requestAnimationFrame(renderDipFrame);
+      if(dipAutoPlaying) {
+        elapsed+=Math.min(.06,(now-dipLastTime)/1000);
+        const p=startDepth+(1-startDepth)*smooth(elapsed/(2.34*(1-startDepth)+.1));
+        advance(p);
+        const t=elapsed-(2.34*(1-startDepth)+.1);
+        const lift=smooth((t-.32)/1.48),turn=smooth((t-1.8)/.95);
+        tip.textContent=t>=1.8?'成扇':t>.32?'出水':p>.98?'浸染':p>.15?'漆色上扇':'入水';
+        drawScene(now,lift,turn);
+        if(turn===1){finishTransfer();return}
+      } else drawScene(now,0,0);
+      dipLastTime=now;
+      dipRaf=requestAnimationFrame(renderDipFrame);
     }
-
-    function startDipScene() {
-      dipProgress = 0;
-      dipMaxReached = 0;
-      dipAutoPlaying = false;
-      dipDragging = false;
-      dipLastTime = 0;
-      freeDipPath = [];
-      state.freeOffset = { x: 0, y: 0, tilt: 0 };
-      setupHiDpiCanvas(dipCanvas, DIP_W, DIP_H);
-      refreshLiveDipTexture();
-      if (dipRaf) cancelAnimationFrame(dipRaf);
-      dipRaf = requestAnimationFrame(renderDipFrame);
+    function startDipScene(){
+      stopDipScene();
+      resetTransfer();
+      dipRaf=requestAnimationFrame(renderDipFrame);
     }
-
-    function stopDipScene() {
-      if (dipRaf) {
-        cancelAnimationFrame(dipRaf);
-        dipRaf = null;
-      }
+    function stopDipScene(){cancelAnimationFrame(dipRaf);dipRaf=null}
+    function finishTransfer(){
+      dipAutoPlaying=false;
+      advance(1);
+      contact(1);
+      state.dyedTexture=plate;
+      setRawSurface(plate);
+      goToStep(5);
     }
-
-    function completeDipAndEmerge() {
-      state.dyedTexture = basinEngine.createDyedTexture(state.dipMethod, state.freeOffset, freeDipPath);
-      setRawSurface(state.dyedTexture);
-      dyedFanSprite = bakeFanSprite(state.shape, state.dyedTexture, false);
-      
-      goToStep(4);
+    function beginDip(){
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishTransfer();return}
+      startDepth=dipProgress;
+      elapsed=0;
+      dipLastTime=performance.now();
+      dipAutoPlaying=true;
+      document.getElementById('fan-crop').hidden=true;
+      play.setAttribute('aria-label','跳过动画');
+      play.title='跳过动画';
     }
-
-    document.querySelectorAll('#dip-methods-row .hairline-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.dipMethod = btn.dataset.method;
-        document.querySelectorAll('#dip-methods-row .hairline-btn').forEach(b => {
-          const active = b.dataset.method === state.dipMethod;
-          b.classList.toggle('is-selected', active);
-          b.setAttribute('aria-pressed', String(active));
+    document.querySelectorAll('#dip-methods-row .hairline-btn').forEach(btn=>{
+      btn.onclick=()=>{
+        state.dipMethod=btn.dataset.method;
+        document.querySelectorAll('[data-method]').forEach(b=>{
+          b.classList.toggle('is-selected',b===btn);
+          b.setAttribute('aria-pressed',String(b===btn));
         });
-        const tipEl = document.getElementById('dip-tip-capsule');
-        tipEl.classList.add('is-switching');
-        clearTimeout(tipEl._switchTimer);
-        tipEl._switchTimer = setTimeout(() => {
-          tipEl.textContent = DIP_METHODS[state.dipMethod].tip;
-          tipEl.classList.remove('is-switching');
-        }, 90);
-        dipProgress = 0;
-        dipMaxReached = 0;
-        freeDipPath = [];
-        dipAutoPlaying = false;
-        setupHiDpiCanvas(dipCanvas, DIP_W, DIP_H);
-      refreshLiveDipTexture();
-        
-      });
+        if(state.step===3)resetTransfer();
+      };
     });
-
-    dipCanvas.addEventListener('pointerdown', event => {
-      if (dipAutoPlaying) return;
-      dipCanvas.setPointerCapture(event.pointerId);
-      dipDragging = true;
-      dipDragStartY = event.clientY;
-      dipDragStartX = event.clientX;
-      freeDipPath = [{ p: 0, x: 0, tilt: 0 }];
-    });
-
-    dipCanvas.addEventListener('pointermove', event => {
-      if (!dipDragging) return;
-      const dy = event.clientY - dipDragStartY;
-      const dx = event.clientX - dipDragStartX;
-      dipProgress = Math.max(0, Math.min(1, dy / 145));
-      state.freeOffset.x = Math.max(-1, Math.min(1, dx / 90));
-      state.freeOffset.y = dipProgress;
-      state.freeOffset.tilt = state.freeOffset.x * 0.34;
-      freeDipPath.push({ p: dipProgress, x: state.freeOffset.x, tilt: state.freeOffset.tilt });
-
-
-    });
-
-    function endDipDrag() {
-      if (!dipDragging) return;
-      dipDragging = false;
-      if (dipProgress >= 0.58) {
-        dipAutoPlaying = true;
-      } else {
-        dipProgress = 0;
+    dipCanvas.onpointerdown=e=>{
+      if(dipAutoPlaying||dipDragging||!e.isPrimary)return;
+      if(state.dipMethod!=='free')document.querySelector('[data-method=free]').click();
+      dragId=e.pointerId;
+      dipCanvas.setPointerCapture(dragId);
+      dipDragging=true;
+      dipDragStartX=e.clientX;dipDragStartY=e.clientY;
+      document.getElementById('fan-crop').hidden=true;
+    };
+    dipCanvas.onpointermove=e=>{
+      if(!dipDragging||dragId!==e.pointerId)return;
+      const previous=dipProgress;
+      dipProgress=clamp01((e.clientY-dipDragStartY)/(dipCanvas.clientHeight*.37));
+      state.freeOffset.x=Math.max(-1,Math.min(1,(e.clientX-dipDragStartX)/90));
+      state.freeOffset.tilt=state.freeOffset.x*.34;
+      const goal=dipProgress;
+      const priorX=pose.x;
+      const finalX=state.freeOffset.x;
+      const count=Math.max(1,Math.ceil(Math.abs(goal-previous)*64));
+      for(let i=1;i<=count;i++){
+        const f=i/count;
+        state.freeOffset.x=(priorX-210)/44*(1-f)+finalX*f;
+        state.freeOffset.tilt=state.freeOffset.x*.34;
+        contact(previous+(goal-previous)*f,i===count);
       }
-    }
-    dipCanvas.addEventListener('pointerup', endDipDrag);
-    dipCanvas.addEventListener('pointercancel', endDipDrag);
-
-    document.getElementById('btn-back-step2').addEventListener('click', () => goToStep(2));
-    document.getElementById('btn-start-dip').addEventListener('click', () => {
-      if (!dipAutoPlaying) {
-        dipAutoPlaying = true;
-        
-      }
+    };
+    dipCanvas.onpointerup=e=>{
+      if(!dipDragging||dragId!==e.pointerId)return;
+      dipDragging=false;
+      if(dipProgress>=.58) beginDip();
+      else resetTransfer();
+    };
+    dipCanvas.onpointercancel=()=>{if(dipDragging)resetTransfer()};
+    document.getElementById('btn-back-step2').onclick=()=>goToStep(2);
+    play.onclick=()=>{if(dipAutoPlaying)finishTransfer();else if(!dipDragging)beginDip()};
+    document.querySelectorAll('#fan-crop input').forEach(el=>el.oninput=()=>{
+      crop[el.name]=Number(el.value);
+      showCrop();
     });
 
-    
-    function runEmergeAnimation() {
-      const canvas = document.getElementById('emerge-canvas');
-      const ctx = setupHiDpiCanvas(canvas, 400, 400);
-      const start = performance.now();
-      const duration = 1520;
-      const waterY = 292;
-
-      function tick(now) {
-        if (state.step !== 4) return;
-        const t = Math.min(1, (now - start) / duration);
-
-        const ease = 1 - Math.pow(1 - t, 3);
-        ctx.clearRect(0, 0, 400, 400);
-
-        draw25DBasinBack(ctx, 400, 400, waterY, 152, 38);
-
-        const startY = state.shape === 'folding' ? 336 : 316;
-        const endY = state.shape === 'folding' ? 182 : 166;
-        const fanY = startY - ease * (startY - endY);
-        drawCachedDipFan(ctx, {
-          cx: 200,
-          cy: fanY,
-          rotation: 0,
-          clipBottomY: waterY + 8,
-          dyeRatio: 1,
-          useDyedOnly: true
-        });
-
-        draw25DWaterFrontOverlay(ctx, 400, waterY, 152, 38, Math.max(0.18, 1 - ease));
-
-        if (t < 1) {
-          requestAnimationFrame(tick);
-        } else {
-          goToStep(5);
-        }
-      }
-      requestAnimationFrame(tick);
-    }
-
-    
     function renderShowcaseFan() {
       const canvas = document.getElementById('showcase-canvas');
       const ctx = setupHiDpiCanvas(canvas, 520, 520);
@@ -1701,8 +1554,8 @@ const webOutput = (() => {
 
       drawRealisticFan(ctx, {
         cx: 260,
-        cy: state.shape === 'folding' ? 270 : 258,
-        scale: 1.24,
+        cy: state.shape === 'folding' ? 270 : 210,
+        scale: state.shape === 'folding' ? 1.24 : 1.32,
         shape: state.shape,
         textureCanvas: state.dyedTexture,
         isBlank: false
@@ -2220,6 +2073,7 @@ byId('ink-apply').onclick=()=>{
 const undos=[],redos=[];
 function waterSnapshot(){return {title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
+ basinEngine.spin=basinEngine.flow=null;
  clearSeedQueue();fallingDrops.length=0;activeBlooms.length=0;stirAnimFrames=0;stirTrails.length=0;ripples.length=0;pointerState=null;
 }
 function setUndoButtons(){byId('water-undo').disabled=!undos.length;byId('water-redo').disabled=!redos.length}
@@ -2250,7 +2104,7 @@ function recordStore(key,capacity,valid){
  function save(data,old){
   const prior=read();
   if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
-  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
+  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，可在记录中腾出位置。');
   const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
   if(!valid(v))throw Error('当前内容无效，没有保存。');
   localStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
@@ -2345,8 +2199,8 @@ async function applyRecipe(row,shape){
  try{
   const pic=await loadImageFrom(row.surface);
   const z=basinEngine.size;
-  if(pic.width!==z||pic.height!==z)throw Error('水纹尺寸不匹配，当前水面未改动。');
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=z;const c=canvas.getContext('2d');c.drawImage(pic,0,0);
+  if(![240,z].includes(pic.width)||pic.height!==pic.width)throw Error('水纹尺寸不匹配，当前水面未改动。');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=z;const c=canvas.getContext('2d');c.drawImage(pic,0,0,z,z);
   const paint=new Uint32Array(c.getImageData(0,0,z,z).data.buffer);checkpoint();cancelWet();
   basinEngine.pixels.set(paint);basinEngine.usedColors=row.colors.slice();basinEngine.dropCount=row.drops;basinEngine.render();
   state.paletteIndex=row.palette;state.activeColor=row.active;state.title=PALETTES[row.palette].name;
@@ -2363,7 +2217,7 @@ byId('water-open').onclick=openRecipes;
 byId('water-book').querySelector('.close-studio').onclick=()=>recipeDialog.close();
 byId('water-save').onclick=()=>{
  try{
-  if(!basinEngine.dropCount)throw Error('请先在水面点一滴漆。');
+  if(!basinEngine.dropCount)throw Error('水面还是空的。');
   const name=byId('water-name').value.trim()||PALETTES[state.paletteIndex].name;
   const surface=basinCanvas.toDataURL('image/png');
   recipeBook.save({title:name,palette:state.paletteIndex,active:state.activeColor,surface,drops:basinEngine.dropCount,colors:basinEngine.usedColors.slice()});
@@ -2375,7 +2229,7 @@ byId('collect-fan').onclick=()=>{
 };
 
 byId('golden-water').onclick=()=>{
- if(!basinEngine.dropCount){showToast('先在水中点几滴颜色。');return}
+ if(!basinEngine.dropCount){showToast('有漆色后就能描金。');return}
  checkpoint();cancelWet();
  const field=basinEngine.pixels.slice(),n=basinEngine.size;
  const swatch=PALETTES[state.paletteIndex].colors.map(c=>basinEngine.hexToRGB(c)),leaf=basinEngine.hexToRGB('#d9b868');
@@ -2388,26 +2242,26 @@ byId('golden-water').onclick=()=>{
   const rgb=ink.map((value,i)=>Math.round(((p>>>(8*i))&255)*(1-w)+value*w));
   basinEngine.pixels[y*n+x]=basinEngine.packRGBA(rgb[0],rgb[1],rgb[2]);
  }
- basinEngine.render();basinHint.classList.add('is-hidden');showToast('已沿水纹描金。想保留这一池，请打开水纹谱。');
+ basinEngine.render();basinHint.classList.add('is-hidden');showToast('金线已入纹');
 };
 
 
 const basicCount=PALETTES.length;
 const folios=[
- ['月落潮生','沿着两列交错点蓝，拖出浪尖，最后以细线扫过月白。','275168 3f8c99 f5e4b6 0d344b','潮声到枕','月色过桥','潮','diagonal','folding','交错排滴','斜推浪尖','拢潮'],
- ['柿染晚秋','浓柿红铺底，赭色围成双环，顺时针轻搅，让果实浮出来。','9a3621 e97437 f9c563 334d35','霜浓柿熟','灯暖归家','秋','rotate','round','落柿红','添枝叶','轻转'],
- ['青花细雨','蓄一池瓷白，落大小青点。横向往返推开，看青花化成细雨。','f2ebd3 164c7a 92bbca 2b8296','烟雨入瓷','青山见白','青','zigzag','folding','铺瓷白','添青点','横梳'],
- ['金桂夜航','先以靛色打底，沿弧线点碎金。自下而上推三道，留下灯影。','172638 375572 d5a04b f8d17d','一舟碎月','满袖桂香','夜','vertical','round','靛蓝夜','散碎金','推灯影'],
- ['春涧桃雪','在浅绿水面点三丛桃花，留住花心，沿两侧慢慢拢起花瓣。','86ad9a eeb0af a4405c fff1ce','涧里桃花','枝头春雪','春','vertical','round','铺春涧','点桃花','拢花瓣'],
- ['山茶红笺','用墨绿大滴压住纸边，胭红从中间落下，以牙白勾出花蕊。','164237 a52a39 ea7560 f1cd91','红笺未寄','山茶先开','笺','rotate','round','压墨绿','开红花','勾花蕊'],
- ['风过麦田','铺开深浅两层麦黄，用整齐细滴做穗子，向右上推成风的方向。','897335 c99e43 f6d88b 3a655a','麦浪千叠','一径秋风','风','diagonal','folding','铺田垄','缀麦粒','顺风推'],
- ['松烟鹤影','把浓墨与灰白交替落在一条斜线上，左右梳开，最后添一点朱砂。','21292d 99a6a0 f0e7d2 b4412b','松烟入墨','鹤影横江','鹤','zigzag','folding','铺松烟','梳羽纹','落朱砂']
+ ['月落潮生','两重潮蓝，浪尖浮着月白。','275168 3f8c99 f5e4b6 0d344b','潮声到枕','月色过桥','潮','diagonal','folding','交错排滴','斜推浪尖','拢潮'],
+ ['柿染晚秋','柿红绕成双环，一抹深绿藏在果间。','9a3621 e97437 f9c563 334d35','霜浓柿熟','灯暖归家','秋','rotate','round','落柿红','添枝叶','轻转'],
+ ['青花细雨','瓷白底上，青花散成一场细雨。','f2ebd3 164c7a 92bbca 2b8296','烟雨入瓷','青山见白','青','zigzag','folding','铺瓷白','添青点','横梳'],
+ ['金桂夜航','靛蓝水面，一弯碎金拖着灯影。','172638 375572 d5a04b f8d17d','一舟碎月','满袖桂香','夜','vertical','round','靛蓝夜','散碎金','推灯影'],
+ ['春涧桃雪','浅绿的涧水里，三簇桃花半开。','86ad9a eeb0af a4405c fff1ce','涧里桃花','枝头春雪','春','vertical','round','铺春涧','点桃花','拢花瓣'],
+ ['山茶红笺','墨绿衬着胭红，花心一点牙白。','164237 a52a39 ea7560 f1cd91','红笺未寄','山茶先开','笺','rotate','round','压墨绿','开红花','勾花蕊'],
+ ['风过麦田','麦穗斜向一边，田垄里有风。','897335 c99e43 f6d88b 3a655a','麦浪千叠','一径秋风','风','diagonal','folding','铺田垄','缀麦粒','顺风推'],
+ ['松烟鹤影','松烟与灰白相间，羽尖一点朱砂。','21292d 99a6a0 f0e7d2 b4412b','松烟入墨','鹤影横江','鹤','zigzag','folding','铺松烟','梳羽纹','落朱砂']
 ].map(([name,poetic,swatches,a,b,seal,dip,shape,...steps],i)=>({id:'view-'+i,name,poetic,colors:swatches.split(' ').map(c=>'#'+c),couplet:[a,b],seal,dip,shape,steps}));
 PALETTES.push(...folios);
-const library=byId('lacquer-folio'),folioPreview=new LacquerBasinEngine(byId('folio-sample'),240);
+const library=byId('lacquer-folio'),folioPreview=new LacquerBasinEngine(byId('folio-sample'),basinEngine.size);
 let currentFolio=0,phase=2;
 function applyLayers(e,index,limit){
- const c=folios[index].colors,D=(x,y,r,i)=>e.dropPigment(x*2.4,y*2.4,r*2.4,c[i],true),pull=(x,y,a,b,r=.19)=>e.swirlStroke(x*2.4,y*2.4,a*2.4,b*2.4,r,true);
+ const c=folios[index].colors,D=(x,y,r,i)=>e.dropPigment(x*(e.size/100),y*(e.size/100),r*(e.size/100),c[i],true),pull=(x,y,a,b,r=.19)=>e.swirlStroke(x*(e.size/100),y*(e.size/100),a*(e.size/100),b*(e.size/100),r,true);
  const spin=angle=>e.vortexStir(angle,true);
  e.clearWater();D(50,50,72,0);
  const row=(y,start,step,count,r,col)=>{for(let j=0;j<count;j++)D(start+step*j,y+Math.sin(j*.87)*3,r,col)};
@@ -2481,8 +2335,8 @@ function acceptFolio(chooseShape){
  }
  renderPaletteControls();basinEngine.render();basinHint.classList.add('is-hidden');
  document.querySelector('[data-method="'+f.dip+'"]').click();byId('card-'+f.shape).click();
- library.close();spawnRipple(120,120,105);
- if(chooseShape)goToStep(2);else showToast('已铺好「'+f.name+'」的第 '+(phase+1)+' 步，继续推色试试。')
+ library.close();spawnRipple(basinEngine.size/2,basinEngine.size/2,105);
+ if(chooseShape)goToStep(2);else showToast('「'+f.name+'」 · 第 '+(phase+1)+' 步')
 }
 byId('open-folio').onclick=()=>openFolio(Math.max(0,state.paletteIndex-basicCount));
 byId('folio-edit').onclick=()=>acceptFolio(false);

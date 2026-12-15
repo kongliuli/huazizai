@@ -17,6 +17,11 @@
   adjust();
  };
  const l=close.querySelector('.see'),a=close.querySelector('.play'),img=close.querySelector('img');
+ const themes={
+  film:{entry:'?story=3',gallery:'rolls',label:'浏览八卷'},
+  photocard:{entry:'?edition=1',gallery:'themes',label:'浏览八套'},
+  itabag:{entry:'?edition=5',gallery:'themes',label:'浏览八组'}
+ };
  let newest=true;
  function switchSet(flag){
   newest=flag;
@@ -39,6 +44,11 @@
    l.href=fig.querySelector('a').getAttribute('href');l.textContent='看做法';
    byId('art-title').textContent=img.alt+'　·　'+(newest?fig.dataset.caption:'往期精选');
    a.href='./apps/'+k+'/'+(newest?'#selection':'');a.textContent=(newest?fig.dataset.cta:'打开产品')+' ↗';
+   const theme=themes[k];
+   if(theme){
+    l.href='./products/'+k+'/index.html#'+theme.gallery;l.textContent=theme.label;
+    if(newest)a.href='./apps/'+k+'/index.html'+theme.entry;
+   }
    close.showModal();
   };
  }

@@ -75,3 +75,25 @@
  .display h3{font-size:16px;letter-spacing:0}
 }
 @media(min-width:681px){.display{display:flex;flex-direction:column}.display>a{margin-top:auto}}
+#showroom .theme-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+#showroom .theme-shelf a{display:flex;align-items:center;gap:14px;min-width:0;background:#f0ece1;border-radius:10px;padding:12px 15px;color:#244739}
+#showroom .theme-shelf a:nth-child(2){background:#e6efeb}
+#showroom .theme-shelf a:nth-child(3){background:#f5eae3}
+.theme-shelf img{display:block;width:51px;height:68px;object-fit:cover;transform:rotate(-5deg);box-shadow:0 3px 7px #292c2228}
+.theme-shelf a:nth-child(2) img{transform:rotate(4deg)}
+.theme-shelf b,.theme-shelf small{display:block;line-height:1.6}
+.theme-shelf b{font-size:17px}
+.theme-shelf small{font-size:13px;color:#50645a}
+.theme-shelf a:after{content:'↗';margin-left:auto;font-size:19px}
+.theme-shelf a:is(:hover,:focus-visible){outline:2px solid #5a806d;outline-offset:2px}
+@media(max-width:900px){
+ #showroom .theme-shelf a{padding:12px 8px;gap:10px}
+ .theme-shelf img{width:39px;height:52px}
+ .theme-shelf small{font-size:12px}
+}
+@media(max-width:760px){
+ #showroom .theme-shelf{grid-template-columns:1fr;gap:7px;margin-top:16px}
+ #showroom .theme-shelf a{padding:9px 17px;gap:16px}
+ .theme-shelf img{width:36px;height:48px}
+ .theme-shelf b{font-size:16px}
+}

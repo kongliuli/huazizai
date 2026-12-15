@@ -244,6 +244,10 @@ function renderYearHistory(){
  const box=el('year-cards');box.replaceChildren()
  const years=Object.entries(state.years).filter(([,answers])=>answers.some(x=>x.trim())).sort(([a],[b])=>Number(b)-Number(a))
  if(!years.length){box.textContent='完成一年的回答后，这里会留下回看入口。';return}
+ if(years.length>1){
+  const compare=btn('跨年对照 · 同一题',()=>compareYears(years),true)
+  compare.id='compare-years';box.append(compare)
+ }else box.append('再写一个年份，就能对照两年的同一题。')
  years.forEach(([year,answers])=>{
   const card=document.createElement('div');card.className='year-card'
   const title=document.createElement('b');title.textContent=year+' 年'

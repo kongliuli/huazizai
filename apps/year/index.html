@@ -634,6 +634,10 @@ function renderYearHistory(){
  const box=el('year-cards');box.replaceChildren()
  const years=Object.entries(state.years).filter(([,answers])=>answers.some(x=>x.trim())).sort(([a],[b])=>Number(b)-Number(a))
  if(!years.length){box.textContent='完成一年的回答后，这里会留下回看入口。';return}
+ if(years.length>1){
+  const compare=btn('跨年对照 · 同一题',()=>compareYears(years),true)
+  compare.id='compare-years';box.append(compare)
+ }else box.append('再写一个年份，就能对照两年的同一题。')
  years.forEach(([year,answers])=>{
   const card=document.createElement('div');card.className='year-card'
   const title=document.createElement('b');title.textContent=year+' 年'
@@ -1364,6 +1368,96 @@ function chapterLandscape(g                         ,id       ,night        ){
   shape('M523 363L446 333V391L599 333V391Z',red)
  }
  g.restore()
+}
+
+function compareYears(years                    ){
+ const modal=document.createElement('dialog')
+ modal.id='year-pair'
+ modal.setAttribute('aria-label','跨年对照')
+ modal.innerHTML=`<div class="dlg-body">
+ <style>
+ #year-pair{width:min(94vw,820px);overflow:auto;max-height:94dvh}
+ #year-pair select{width:100%;min-width:0;font:16px system-ui;padding:9px;background:#fff9ee;color:#3d3124;border:1px solid #bfac96;border-radius:9px}
+ #year-pair .year-fields,#pair-text{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #pair-text article{border-radius:10px;padding:12px;color:#4e2d1e;background:#ffe8c5;overflow-wrap:anywhere}
+ #pair-text article+article{background:#202e47;color:#fff4db}
+ #pair-text p{margin:8px 0 0;white-space:pre-wrap;font:16px/1.6 var(--serif)}
+ #year-pair canvas{width:min(100%,33dvh);align-self:center}
+ #year-pair [hidden]{display:none}
+ @media(max-width:520px){#pair-text{grid-template-columns:1fr}}
+ </style>
+ <div class="row"><strong>同一题，两年的我</strong><button id="pair-close">返回</button></div>
+ <div class="year-fields"><select id="pair-a" aria-label="第一个年份"></select><select id="pair-b" aria-label="第二个年份"></select></div>
+ <select id="pair-question" aria-label="对照问题"></select>
+ <small id="pair-info" role="status"></small><div id="pair-text"></div>
+ <canvas width="1080" height="1440" aria-label="跨年对照卡预览" hidden></canvas>
+ <button class="primary" id="pair-save">预览对照卡</button></div>`
+ document.body.append(modal)
+ const a=el('pair-a'),b=el('pair-b'),question=el('pair-question'),save=el('pair-save')
+ const canvas=modal.querySelector('canvas') ,g=canvas.getContext('2d')
+ const answers=new Map(years)
+ for(const [year] of years)for(const input of [a,b])input.add(new Option(year+' 年',year))
+ a.value=years[1][0];b.value=years[0][0]
+ function pick(){
+  for(const input of [a,b])for(const opt of input.options)opt.disabled=opt.value===(input===a?b:a).value
+  const previous=question.selectedIndex
+  question.replaceChildren()
+  let count=0,first=-1
+  qs.forEach((q,i)=>{
+   const both=[a,b].every(input=>answers.get(input.value) [i]?.trim())
+   if(both){count++;if(first<0)first=i}
+   question.add(new Option((both?'✓ ':'')+q,String(i)))
+  })
+  question.selectedIndex=previous>=0&&question.options[previous].text.startsWith('✓')?previous:Math.max(0,first)
+  el('pair-info').textContent=count?'两年都写过 '+count+' 题 · 只导出当前题的两段回答。':'还没有共同回答的题目，可逐题回看。'
+  display()
+ }
+ function display(){
+  const i=question.selectedIndex
+  const pair=[a.value,b.value].sort().map(year=>({year,text:answers.get(year) [i]?.trim()||''}))
+  const list=el('pair-text');list.replaceChildren()
+  for(const item of pair){
+   const block=document.createElement('article'),label=document.createElement('strong'),text=document.createElement('p')
+   label.textContent=item.year+' 年';text.textContent=item.text||'这一年还没写'
+   block.append(label,text);list.append(block)
+  }
+  canvas.hidden=true;g.clearRect(0,0,1080,1440)
+  save.disabled=pair.some(item=>!item.text)
+  save.textContent=save.disabled?'两年都有回答后可出图':'预览对照卡'
+  save.onclick=()=>{
+   if(!canvas.hidden){
+    download(canvas.toDataURL(),pair[0].year+'-'+pair[1].year+'-'+chapterNames[i]+'.png')
+    return
+   }
+   for(const [j,item] of pair.entries()){
+    g.save()
+    if(j===1)g.translate(0,720)
+    const ink=j?'#fff1d3':'#39271d'
+    g.fillStyle=j?'#111d37':'#fff4dc';g.fillRect(0,0,1080,720)
+    g.save();g.beginPath();g.rect(74,62,540,297);g.clip()
+    g.translate(74,62);g.scale(.6,.6);g.translate(-90,-247);chapterLandscape(g,i,!!j);g.restore()
+    g.fillStyle=ink;g.font='bold 106px Georgia';g.textAlign='center';g.fillText(item.year,812,218)
+    g.font='bold 38px STSong,SimSun,serif'
+    g.fillText(chapterNames[i],812,299,340)
+    g.fillRect(76,394,928,2);g.font='32px STSong,SimSun,serif';g.fillText(qs[i],540,461,915)
+    g.textAlign='center';g.font='bold 42px STSong,SimSun,serif'
+    const chars=Array.from(item.text.replace(/\s+/g,' '))
+    const lines=Math.ceil(chars.length/20)
+    for(let row=0;row<lines;row++){
+     let take=Math.ceil(chars.length/(lines-row))
+     while(take<chars.length&&/[，。！？、；：”）]/.test(chars[take]))take++
+     g.fillText(chars.splice(0,take).join(''),540,590+(row-(lines-1)/2)*60,910)
+    }
+    g.restore()
+   }
+   canvas.hidden=false;save.textContent='保存对照卡 PNG'
+   save.scrollIntoView({block:'nearest'})
+  }
+ }
+ question.onchange=display;a.onchange=b.onchange=pick
+ el('pair-close').onclick=()=>modal.close()
+ modal.onclose=()=>modal.remove()
+ modal.showModal();pick()
 }
 
 function mountCoverStudio(){

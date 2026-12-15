@@ -1,0 +1,6 @@
+{
+ "brand":"日常核算",
+ "accent":"#245952",
+ "namespace":"shift-demo",
+ "products":[{"id":"tools","toolIds":[7,8,9,29]}]
+}

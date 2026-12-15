@@ -452,12 +452,14 @@
   });
   // @include 29
   register(29,root=>{
-    const [f]=form(root,num('p','剩余本金（元）',300000,'min="0.01" max="10000000000"')+num('rate','年利率（%）',3.5,'max="100"')+num('n','剩余期限（月）',180,'min="1" step="1" max="600"')+num('extra','立即提前还款（元）',50000),'比较情境',(d,out)=>{
-      const {p,n,extra}=d,r=d.rate/1200;
+    const [f]=form(root,num('p','剩余本金（元）',300000,'min="0.01" max="10000000000"')+num('rate','年利率（%）',3.5,'max="100"')+num('n','剩余期限（月）',180,'min="1" step="1" max="600"')+num('extra','立即提前还款（元）',50000,'step="0.01"')+num('charge','一次性费用（元，选填 0 表示无）',0,'step="0.01" max="10000000000"'),'比较情境',(d,out)=>{
+      const {p,n,extra,charge}=d,r=d.rate/1200;
       if(!Number.isInteger(n)||extra>p){out.textContent='请填写整数月，提前还款不能超过本金。';return}
+      if(!extra&&charge){out.textContent='未提前还款时，请把一次性费用设为 0。';return}
       const pay=b=>r===0?b/n:b*r/-Math.expm1(-n*Math.log1p(r));
       let originalInterest;
       function scenario(title,b,monthly){
+        const principal=b;
         let interest=0,last=0,months=0,annual=0;
         const breakdown=[];
         while(b>1e-8&&months<n){
@@ -467,12 +469,24 @@
             annual=0;
           }
         }
-        const delta=originalInterest===undefined?'':`<p>较原计划少付利息 ¥${fmt(Math.max(0,originalInterest-interest))} · 缩短 ${n-months} 期</p>`;
-        originalInterest??=interest;
-        return `<section><h3>${title}</h3>${delta}<p>剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p><p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p>${months?`<details><summary>按还款年度查看利息与剩余本金</summary><ol>${breakdown.join('')}</ol></details>`:''}</section>`;
+        const base=originalInterest===undefined
+        const saved=base?0:Math.max(0,originalInterest-interest)
+        const net=Math.round(saved*100)-Math.round(charge*100)
+        const delta=base?'':`<p>较原计划少付利息 ¥${fmt(saved)} · 缩短 ${n-months} 期</p>
+          <p>扣除一次性费用后${net<0?'多支出':net>0?'少支出':'支出不变'} ¥${fmt(Math.abs(net)/100)}</p>`
+        originalInterest??=interest
+        return `<section><h3>${title}</h3>${delta}<p>计息本金 ¥${fmt(principal)} · 剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p>
+          <p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p>
+          <p>从现在起总支出 ¥${fmt(p+interest+(base?0:charge))}（含本金、利息及适用费用）</p>
+          ${months?`<details><summary>按还款年度查看利息与剩余本金</summary><ol>${breakdown.join('')}</ol></details>`:''}</section>`;
       }
-      out.innerHTML=scenario('原计划',p,pay(p))+scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p));
-    },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期计算不做分位舍入，展示到分。未计违约金、重定价和日息差异。仅作情境比较，以银行账单为准。');f.requestSubmit();
+      const original=scenario('原计划',p,pay(p))
+      out.innerHTML=original+(extra===p?scenario('一次性还清',0,0):
+        scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p)))
+    },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期不取整，汇总后显示至分。仅计填入的一次性费用，不含重定价、日息与资金时间价值。仅供比较，以实际账单为准。');
+    f.elements.p.step='0.01'
+    f.oninput=()=>f.nextElementSibling.replaceChildren()
+    f.requestSubmit();
   });
   // @include 30
   register(30,root=>{

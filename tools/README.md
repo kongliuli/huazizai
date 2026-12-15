@@ -99,3 +99,7 @@
 ## 小店经营场景
 
 用 `node shared/delivery.mjs build shared/example-costs.json costs-demo` 打包 01、02、03、04、10、19、20。运行 `python tools/costs_test.py costs-demo/tools.html` 比较网页、完整离线和组合交付。烘焙备料可填第五列库存，只抵扣下一单整包采购，不改变本炉耗用成本。满减按一次优惠比较最多 30 件候选商品，重复单价代表多件。促销价使用按比例计佣、汇总后舍入模型，不包含平台另行收取的费用。运费按相同包裹逐件进位，承运系数、首续重及费率由使用者填写。
+
+## 排班、核薪、装修与还款
+
+运行 `node shared/delivery.mjs build shared/example-shift.json shift-demo` 和 `python tools/shift_test.py shift-demo/tools.html` 复测网页、单文件和组合包。轮班以自然日生成全天日历事件，未来重新导入时请核对日历客户端的重复事件处理。核薪按班次取整到分，跨夜余差记入次日。装修比价先按各自数量列总价，另列同项目同单位的对齐金额。还款比较按固定利率等额本息模拟，费用仅计用户填写的一次性金额，不含其他合同条款。日历文件结构已检查，未测试手机日历导入。

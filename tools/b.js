@@ -191,6 +191,12 @@
           const print=()=>res.pages||[{title,blocks:[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]}]
           documents.set(box.querySelector('.result'),print)
           buttons[1].onclick=printResult
+          if(res.download){
+            const file=document.createElement('button')
+            file.type='button';file.className='secondary';file.textContent=res.download.label
+            file.onclick=()=>res.download.run()
+            box.querySelector('.actions').append(file)
+          }
           if(!opts.private){
             if(!draft)save(key,v)
             else{
@@ -221,23 +227,49 @@
       edits.set(date(d),s)
     }
     if(!seq.length) throw Error('请填写循环班次')
+    if(iso(from+length*day).length!==10)throw Error('请缩短日期范围，结束日期超出日历支持范围。')
     let rest=0,streak=0,longest=0,first=0
+    const days=[],counts=new Map()
     const lines=Array.from({length},(_,i)=>{
       const d=from+i*day, s=edits.get(d)??seq[(((d-t)/day)%seq.length+seq.length)%seq.length]
+      days.push([d,s])
+      counts.set(s,(counts.get(s)||0)+1)
       if(s.startsWith('休')){
         rest++;streak++
         if(streak>longest){longest=streak;first=d-(streak-1)*day}
       } else streak=0
       return iso(d)+' 周'+'日一二三四五六'[new Date(d).getUTCDay()]+'  '+s+(edits.has(d)?'（调班）':'')
     })
-    return ['休息 '+rest+' 天，出勤 '+(length-rest)+' 天',...(rest?['区间内最长连休 '+longest+' 天 · '+iso(first)+' 至 '+iso(first+(longest-1)*day)]:[]),...lines]
+    const outside=[...edits.keys()].filter(d=>d<from||d>=from+length*day).length
+    const summary=['休息 '+rest+' 天，出勤 '+(length-rest)+' 天',
+      [...counts].map(([s,n])=>s+' '+n+' 天').join(' · '),
+      ...(outside?[outside+' 条调班在查看区间外，未计入本次排班。']:[]),
+      ...(rest?['区间内最长连休 '+longest+' 天 · '+iso(first)+' 至 '+iso(first+(longest-1)*day)]:[])]
+    return {lines:[...summary,...lines],download:{label:'下载日历文件 (.ics)',run(){
+      const compact=d=>iso(d).replaceAll('-','')
+      const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+      const fold=line=>{
+        let result='',used=0
+        for(const ch of line){
+          const size=new TextEncoder().encode(ch).length
+          if(used+size>75){result+='\r\n ';used=1}
+          result+=ch;used+=size
+        }
+        return result
+      }
+      const events=days.flatMap(([d,s])=>['BEGIN:VEVENT','UID:shift-'+compact(d)+'@local.invalid',
+        'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+compact(d),'DTEND;VALUE=DATE:'+compact(d+day),
+        'SUMMARY:'+s.replace(/[\\;,]/g,'\\$&')+(edits.has(d)?'（调班）':''),'TRANSP:TRANSPARENT','END:VEVENT'])
+      const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Offline Tools//Shift Calendar//ZH',...events,'END:VCALENDAR',''].map(fold).join('\r\n')
+      HZZ.download(new Blob([content],{type:'text/calendar;charset=utf-8'}),'轮班-'+iso(from)+'.ics')
+    }}}
   })
   // @include 8
   tool(8,'工时核对单','每行依次填写日期、上班时间、下班时间、休息分钟和时薪。下班早于上班算次日，休息从末段扣除；不同费率请分行。',[
     ['data','班次（空格分隔）',today+' 09:00 18:00 60 25\n'+today+' 22:00 02:00 0 30','area'],['paid','已收金额（元）','200']
   ],'核对工时',v=>{
     const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
-    let sum=0,minutes=0
+    let sum=0,minutes=0,raw=0
     const lines=[],ranges=[]
     for(const [d,a,b,rest,price] of rows(v.data,5)){
       const t=date(d),start=clock(a),end=clock(b),rate=cent(price)
@@ -245,9 +277,11 @@
       if(m<=0)throw Error('请核对 '+d+' 的起止时间与休息时长')
       const begin=t+start*60000
       ranges.push({begin,finish:begin+m*60000,d,a})
-      const first=Math.min(m,1440-start)
+      const first=Math.min(m,1440-start),shiftPay=Math.round(m*rate/60)
+      raw+=m*rate
+      if(!Number.isSafeInteger(raw))throw Error('累计金额过大，请拆分班次核对。')
       for(const [dt,duration] of [[t,first],[t+day,m-first]])if(duration){
-        const pay=Math.round(duration*rate/60)
+        const pay=dt===t?Math.round(duration*rate/60):shiftPay-Math.round(first*rate/60)
         sum+=pay;minutes+=duration
         lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
       }
@@ -256,8 +290,10 @@
     ranges.forEach(({begin,d,a},i)=>{
       if(i&&begin<ranges[i-1].finish)throw Error(d+' '+a+' 与上一班的计薪时段重叠，请核对班次')
     })
-    const paid=cent(v.paid)
-    return [ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum>=paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...lines]
+    if(!ranges.length)throw Error('请至少填写一个班次。')
+    const paid=cent(v.paid),combined=Math.round(raw/60)
+    return [ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum===paid?'已结清':sum>paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),
+      '按每班四舍五入到分，跨夜尾差计入次日。',...(combined===sum?[]:['若合并后再取整，应收 '+money(combined)+'，相差 '+money(Math.abs(combined-sum))]),...lines]
   })
   // @include 9
   tool(9,'装修报价对照','每行填项目、单位、数量、单价（元）。只比较同名同单位项，面积项统一按目标面积计算，其他项用甲方数量。',[
@@ -267,21 +303,33 @@
       const map=new Map()
       for(const [name,u,n,p] of rows(s,4)){
         if(map.has(name)) throw Error('重复项目请合并或改名：'+name)
-        map.set(name,{u:['㎡','平米','平方米','m2','m²'].includes(u)?'㎡':u,n:num(n,0.001),p:cent(p)})
+        const unit=u.normalize('NFKC').toLowerCase()
+        map.set(name,{u:['平米','平方米','m2'].includes(unit)?'㎡':unit==='米'?'m':u,n:num(n,0.001),p:cent(p)})
       }
       return map
     }
     const a=parse(v.a),b=parse(v.b),out=[]
+    function subtotal(n,p){
+      const units=Math.round(n*1000)
+      if(Math.abs(n*1000-units)>1e-6)throw Error('面积和数量最多填写三位小数。')
+      const rounded=Number((BigInt(units)*BigInt(p)+500n)/1000n)
+      if(!Number.isSafeInteger(rounded))throw Error('明细金额太大，请分批核对。')
+      return rounded
+    }
+    if(!a.size||!b.size)throw Error('请分别填写两份报价。')
+    const original=map=>[...map.values()].reduce((n,item)=>n+subtotal(item.n,item.p),0)
+    const quoteA=original(a),quoteB=original(b)
     let totalA=0,totalB=0,count=0
     for(const name of new Set([...a.keys(),...b.keys()])){
       const x=a.get(name),y=b.get(name)
       if(!x||!y){out.push(name+' · '+(!x?'甲':'乙')+'方缺项');continue}
       if(x.u!==y.u){out.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');continue}
-      const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=Math.round(n*x.p),pb=Math.round(n*y.p)
+      const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=subtotal(n,x.p),pb=subtotal(n,y.p)
       totalA+=pa;totalB+=pb;count++
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
-    return [count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
+    if(![quoteA,quoteB,totalA,totalB].every(Number.isSafeInteger))throw Error('合计金额太大，请分批核对。')
+    return ['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
       ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
       '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
   })

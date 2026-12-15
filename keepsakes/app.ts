@@ -420,10 +420,11 @@ if(B){
    const rm=btn('移除',()=>{
     const photo=state.storyPhotos.find(entry=>entry.note===x)
     state.storyPhotos=state.storyPhotos.filter(entry=>entry.note!==x)
+    const restoreProjects=detachStory(i)
     const removedDate=dates.splice(i,1)[0]||''
     lastRemovedNote={idx:i,text:x};state.notes.splice(i,1);renderNotes()
     notify('已移除这段故事。','撤销',()=>{
-     if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);dates.splice(lastRemovedNote.idx,0,removedDate);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
+     if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);restoreProjects();dates.splice(lastRemovedNote.idx,0,removedDate);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
     })
    })
    const edit=btn('编辑',()=>editFamilyStory(i,renderNotes))

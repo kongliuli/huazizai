@@ -8,6 +8,20 @@ function mountMemoir(){
  modal.style.cssText='width:min(94vw,880px);max-width:94vw;max-height:92vh;padding:18px;overflow:auto'
  modal.innerHTML=`<div class="row"><strong>家庭纪念册</strong><button id="edition-close">返回编辑</button></div>
  <p style="font-size:14px">每则故事可配一张照片。图片和题注自动保存在本机，备份包含压缩图。取消勾选后，本次纪念册会略过整则故事及配图。</p>
+ <details id="ed-project"><summary>我的编排工程 · 保存与继续</summary>
+ <style>
+ #ed-project{padding:12px;background:#e6efe8;border-radius:12px;color:#21493e}
+ #ed-project summary{cursor:pointer;font-weight:bold}
+ #ed-project input{width:100%;box-sizing:border-box;padding:10px;font:16px system-ui;border-radius:8px;border:1px solid #79978c}
+ #ed-project .row{flex-wrap:wrap;gap:6px;margin-top:8px}
+ #ed-project article{padding:10px 0;border-top:1px solid #b8cec0;overflow-wrap:anywhere}
+ #ed-project small{display:block;margin:8px 0}
+ </style>
+ <small>工程引用当前故事与配图。改写会同步，删除后不再收录。完整备份含工程，接力文件不含工程。打开会替换当前编排。</small>
+ <input id="project-name" aria-label="工程名称" placeholder="工程名称，如：外婆的夏天" maxlength="32">
+ <div class="row"><button id="project-save" class="primary">另存为新工程</button></div>
+ <small role="status" id="project-status"></small><div id="project-list"></div>
+ </details>
  <label style="display:block;margin:10px 0">编排方式
  <select id="edition-order" style="font:16px system-ui;max-width:100%;padding:8px;border-radius:8px">
  <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option><option value="time">按时间编排 · 含年表</option><option value="bio">人物小传 · 按讲述人</option></select></label>
@@ -37,7 +51,7 @@ function mountMemoir(){
  <label>书名<input maxlength="24" id="binding-title" placeholder="默认使用家庭名称"></label>
  <label>编者<input maxlength="16" id="binding-editor" placeholder="可选"></label></div>
  <label>封面寄语<input maxlength="60" id="binding-line" placeholder="写给一起生活过的人"></label>
- <small>封面文字将出现在导出文件中，仅在本页保留。默认使用内置封面图。</small></details>
+ <small>封面文字将出现在导出文件中，可随编排工程保存。默认使用内置封面图。</small></details>
  <details id="family-wall"><summary>家庭照片墙 · 选封面</summary>
  <p id="wall-tip" role="status"></p>
  <div id="wall-picks"></div>
@@ -59,9 +73,16 @@ function mountMemoir(){
  const busy=new Set<string>()
  function savePictures(next:typeof state.storyPhotos){
   try{
-   const raw=JSON.stringify({...state,storyPhotos:next})
+   const projects=projectData.projects?.map(p=>{
+    if(p.cover<0)return p
+    const note=state.notes[p.cover]
+    const src=state.storyPhotos.find(item=>item.note===note)?.src
+    return src&&next.some(item=>item.note===note&&item.src===src)?p:{...p,cover:-1}
+   })
+   const raw=JSON.stringify({...state,storyPhotos:next,projects})
    localStorage.setItem(kind+'-v1',raw)
    state.storyPhotos=next
+   if(projects){projectData.projects=projects;renderProjects()}
    return true
   }catch{return false}
  }
@@ -162,7 +183,68 @@ function mountMemoir(){
  }
  person.onchange=()=>switchProfile()
  intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);statusProfile();preview()}
+ const projectData=state as typeof state & {projects?:BookProject[]}
+ const projectMsg=el('project-status'),projectName=el('project-name')
+ function persistProjects(next:BookProject[]){
+  try{
+   const key=kind+'-v1'
+   if(localStorage.getItem(key)!==JSON.stringify(state)){projectMsg.textContent='本机记录有变化，请刷新后重试。';return}
+   const raw=JSON.stringify({...state,projects:next})
+   localStorage.setItem(key,raw)
+   if(localStorage.getItem(key)!==raw)throw Error()
+   projectData.projects=next
+   renderProjects()
+   projectMsg.textContent=(localStorage as any).mode==='memory'?'仅本页保存，请及时完整备份。':'工程列表已保存。'
+  }catch{projectMsg.textContent='保存失败，请检查可用空间。原工程保留。'}
+ }
+ function storeProject(old?:BookProject){
+  const name=old?.name||projectName.value.trim(),list=projectData.projects||[]
+  if(busy.size||!edition){projectMsg.textContent='请选中故事并等待配图处理完成。';return}
+  if(!name||list.some(p=>p!==old&&p.name===name)){projectMsg.textContent='请填写不重复的工程名称。';return}
+  const ids=Array.from(el('edition-list').children as HTMLCollectionOf<HTMLElement>).flatMap((row,i)=>!row.hidden&&row.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked?[i]:[])
+  const bio=isBio()
+  const item:BookProject={name,ids,mode:el('edition-order').value,style:el('binding-style').value,
+   speaker:bio?who():'',intro:bio?intro.value:'',message:bio?greeting.value:'',
+   title:bio?'':el('binding-title').value,editor:bio?'':el('binding-editor').value,line:bio?'':el('binding-line').value,
+   wall:wall.checked,cover:selectedCover?state.notes.indexOf(selectedCover.note):-1}
+  if(old&&!confirm('用当前选篇和装帧覆盖「'+old.name+'」？'))return
+  persistProjects(old?list.map(p=>p===old?item:p):[item,...list])
+ }
+ el('project-save').onclick=()=>storeProject()
+ function loadProject(p:BookProject){
+  if(busy.size){projectMsg.textContent='请等待照片处理完成。';return}
+  if(!confirm('打开「'+p.name+'」并替换当前编排？未保存的版式和选篇会丢失。'))return
+  projectName.value=p.name
+  el('edition-order').value=p.mode;el('binding-style').value=p.style
+  if(p.mode==='bio'){
+   person.selectedIndex=names.indexOf(p.speaker)
+   intro.value=p.intro;greeting.value=p.message
+   drafts.set(p.speaker,[p.intro,p.message]);statusProfile()
+  }else{
+   el('binding-title').value=p.title;el('binding-editor').value=p.editor;el('binding-line').value=p.line
+  }
+  Array.from(el('edition-list').querySelectorAll('input[type=checkbox]')).forEach((check:any,i)=>check.checked=p.ids.includes(i))
+  wall.checked=p.wall
+  selectedCover=state.storyPhotos.find(photo=>photo.note===state.notes[p.cover])
+  preview()
+  projectMsg.textContent='已打开「'+p.name+'」。请核对当前故事、配图和封面。'
+ }
+ function renderProjects(){
+  const box=el('project-list');box.replaceChildren()
+  for(const p of projectData.projects||[]){
+   const row=document.createElement('article'),title=document.createElement('strong'),actions=document.createElement('div')
+   const count=p.ids.filter(i=>p.mode!=='bio'||storyParts(state.notes[i]).speaker===p.speaker).length
+   title.textContent=p.name+' · '+count+' 则 · '+({bio:'人物小传',time:'时间轴',speaker:'按讲述人',original:'收录顺序'} as Record<string,string>)[p.mode]
+   actions.className='row'
+   const open=btn('打开',()=>loadProject(p));open.disabled=!count
+   actions.append(open,btn('覆盖',()=>storeProject(p)),btn('删除',()=>{
+    if(confirm('只删除「'+p.name+'」工程？原故事与照片会保留。'))persistProjects(projectData.projects!.filter(x=>x!==p))
+   }))
+   row.append(title,actions);box.append(row)
+  }
+ }
  function openEdition(){
+  projectMsg.textContent=projectName.value='';renderProjects()
   const previous=who()
   names=[...new Set(state.notes.map(note=>storyParts(note).speaker))]
   person.replaceChildren()
@@ -986,4 +1068,39 @@ function validateProfiles(value:any):FamilyProfile[]{
   names.add(name)
   return {name,intro,message}
  })
+}
+
+type BookProject={name:string,mode:string,style:string,ids:number[],speaker:string,intro:string,message:string,title:string,editor:string,line:string,wall:boolean,cover:number}
+function validateProjects(value:any,notes:string[]){
+ if(value===undefined)return []
+ if(!Array.isArray(value))throw Error()
+ const seen=new Set<string>()
+ return value.map((p:BookProject)=>{
+  for(const [k,n] of Object.entries({name:32,speaker:12,intro:180,message:60,title:24,editor:16,line:60})){
+   const v=p[k as keyof BookProject]
+   if(typeof v!=='string'||v.length>n)throw Error()
+  }
+  if(!p.name.trim()||seen.has(p.name)||!['original','speaker','time','bio'].includes(p.mode)||
+   !['letter','album','report'].includes(p.style)||typeof p.wall!=='boolean'||!Array.isArray(p.ids)||
+   p.ids.some(i=>!Number.isInteger(i)||i<0||i>=notes.length)||new Set(p.ids).size!==p.ids.length||
+   (p.cover!==-1&&!p.ids.includes(p.cover))||Object.keys(p).length!==12)throw Error()
+  seen.add(p.name);return p
+ })
+}
+function detachStory(index:number){
+ const projects:BookProject[]=(state as any).projects||[]
+ const previous=projects.map(p=>({p,selected:p.ids.includes(index),cover:p.cover===index}))
+ for(const p of projects){
+  p.ids=p.ids.filter(i=>i!==index).map(i=>i>index?i-1:i)
+  p.cover=p.cover===index?-1:p.cover>index?p.cover-1:p.cover
+ }
+ return ()=>{
+  for(const p of ((state as any).projects||[]) as BookProject[]){
+   const old=previous.find(v=>v.p===p)
+   p.ids=p.ids.map(i=>i>=index?i+1:i)
+   if(old?.selected)p.ids.push(index)
+   if(p.cover>=index)p.cover++
+   if(old?.cover)p.cover=index
+  }
+ }
 }

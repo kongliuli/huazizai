@@ -2119,6 +2119,65 @@ dialog.sheet-dialog::backdrop{
 #stage-1 .work-title,#objects .slip{user-select:none}
 #app:has(#stage-0.is-active) #stage-1 .work-title{top:calc(12px + var(--safe-top) + var(--host-top))}
 #app:has(#stage-0.is-active) #stage-1 #basin-well:after{box-shadow:0 0 6px #ffffdfcc,inset 0 0 4px #ffffdf99}
+</style><style>
+/* One work surface, with captions that double as touch targets. */
+#app:has(:is(#stage-2,#stage-3,#stage-5).is-active) #scenery{opacity:1}
+#app :is(#stage-2,#stage-3,#stage-5){background:transparent}
+#app #stage-1 #objects{--line:calc(9px + min(1dvh,8px));height:var(--tray)}
+#app #stage-1 #objects :is(#library-btn,#ink-btn,#btn-to-step2,#tool-btn){
+  top:auto;bottom:0;height:100%;transform:none;display:flex;align-items:center;justify-content:center;padding:0 0 35px;
+  box-shadow:none;background:none;border:0;filter:none
+}
+#app #stage-1 #objects .slip,#app #stage-1 #objects #btn-to-step2 .slip,
+#app #stage-1 #objects #library-btn .slip,#app #stage-1 #objects #ink-btn .slip,#app #stage-1 #objects #tool-btn .slip{
+  position:absolute;top:auto;bottom:var(--line);left:50%;transform:translateX(-50%);background:none;border:0;
+  writing-mode:horizontal-tb;letter-spacing:.08em;font:15px/1.2 var(--font-serif);white-space:nowrap;
+  color:#432c17;box-shadow:none;padding:0
+}
+#objects #library-btn{left:1%;width:18%}
+#objects #library-btn:before{content:"漆 譜";writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;
+  position:relative;inset:auto;width:62%;height:70%;font:13px/1 var(--font-serif);color:#f8e8bc;
+  transform:rotate(-9deg);border:1px solid #274c46;box-shadow:inset 0 0 0 2px #31534e,inset 0 0 0 3px #bc9c64,0 3px #f5dfb5,0 5px #8e643e,2px 8px 6px #3b2c2250;
+  background:repeating-linear-gradient(90deg,#294f4b 0 1px,#214843 1px 3px)}
+#objects #ink-btn{left:20%;width:17%}
+#app #objects #ink-btn i{position:relative;inset:auto;width:min(82%,7.5dvh)}
+#app #stage-1 #objects #btn-to-step2{left:73%;width:26%;padding-bottom:34px}
+#app #stage-1 #objects #btn-to-step2 canvas{transform:rotate(14deg);height:93%;filter:drop-shadow(3px 5px 4px #56341c45)}
+#app #stage-1 #objects #btn-to-step2 .slip{color:#fff6dc;background:#214f43;border-radius:22px;bottom:calc(var(--line) - 6px);padding:6px 11px;font-size:14px}
+#app #stage-1 #objects #tool-btn{width:36%;left:37%;height:39px;padding:0}
+#objects .utensil{top:6%;height:calc(94% - 43px);width:11%;transform:rotate(12deg)}
+#objects .utensil[aria-pressed=true]{transform:rotate(4deg) translateY(-4%)}
+#objects #tool-btn .slip:after{content:" ﹀"}
+#app:has(#stage-0.is-active) #stage-1 #objects .slip{visibility:hidden}
+#stage-1 .work-title{pointer-events:none}
+#stage-2 .reserve{position:absolute;top:calc(var(--host-top) + var(--safe-top) + 6dvh);width:min(55vw,30dvh,260px);aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#fffefa,#abb8aa);box-shadow:4px 12px 18px #50341a40,inset 1px 3px 3px #fff;transform:rotateX(18deg);display:grid;place-items:center}
+#reserved{border-radius:50%;width:90%;height:90%;outline:1px solid #b39864;outline-offset:4px}
+#stage-2 .shape-picker{position:absolute;top:calc(38dvh + var(--host-top));width:95%;flex-direction:row;gap:0;padding:0}
+#stage-2 .shape-card{flex:1;min-width:0;height:auto;padding:6px 0 12px;gap:8px;border:0;box-shadow:none;background:none;color:#715235;transform:none}
+#stage-2 .shape-card:after{display:none}
+.shape-card canvas{display:block;width:100%;max-height:32dvh;object-fit:contain;transform:rotate(-9deg);transition:transform .45s,filter .45s;filter:drop-shadow(2px 5px 3px #513c2d38)}
+#card-folding canvas{transform:rotate(9deg)}
+#stage-2 .shape-card.is-selected canvas{transform:translateY(-7px) rotate(0);filter:drop-shadow(5px 11px 7px #49321b54)}
+#stage-2 .shape-card span{padding:7px 15px;letter-spacing:.18em;border-radius:24px;font:16px var(--font-serif)}
+#stage-2 .shape-card.is-selected span{color:#fff6e1;background:#245345}
+#stage-3 .dip-methods-row{padding:0 4px 12px}
+#stage-3 .dip-methods-row .hairline-circle{background:#fdf9ecaa}
+#stage-3 .dip-methods-row .is-selected .hairline-circle{background:#204d40;color:#fff5d6}
+#app #stage-3 #dip-tip-capsule{font-size:14px;letter-spacing:.04em}
+#app #stage-3 #trial{background:#faf4dfaa;border:1px solid #af946055;border-radius:20px;padding:7px 12px;top:calc(var(--host-top) + var(--safe-top) + 62px)}
+#app #stage-5 .showcase-wrap{position:absolute;inset:calc(58px + var(--host-top) + var(--safe-top)) 0 calc(138px + var(--safe-bottom));padding:0;gap:4px;justify-content:center}
+#app #stage-5 #showcase-canvas{width:min(97vw,calc(100dvh - 311px - var(--host-top) - var(--safe-top) - var(--safe-bottom)),490px);height:auto;touch-action:none;cursor:ew-resize}
+#app #stage-5 .exhibit-placard{box-shadow:none;border:0;background:none;min-width:0;padding:3px 8px}
+#catch-light{background:none;border:0;color:#684b2b;font:14px var(--font-serif);letter-spacing:.17em;padding:8px 12px}
+#catch-light:before{content:'✧ ';color:#926328}
+#stage-5 #placard-title{display:none}
+#app #stage-5 .step5-actions .hairline-btn{gap:6px}
+#app #stage-1 #objects .utensil[aria-pressed=true]:before{bottom:-1px;width:5px;height:5px}
+#app #stage-5 .ink-launch{bottom:calc(89px + var(--safe-bottom));min-height:36px;padding:7px 20px}
+#stage-5 .step5-actions{gap:12px;left:47%;bottom:calc(12px + var(--safe-bottom))}
+#stage-5 .corner-brand{pointer-events:none}
+@media(max-width:360px){#app #stage-1 #objects #btn-to-step2 .slip{font-size:13px;padding-inline:8px}#stage-5 .step5-actions{gap:5px;left:45%}}
+@media(prefers-reduced-motion:reduce){.shape-card canvas{transition:none}}
 </style></head>
 <body>
   <div class="theater-root" id="app">
@@ -2191,7 +2250,7 @@ dialog.sheet-dialog::backdrop{
         <button id="library-btn"><span class="slip">漆谱</span></button>
         <button id="ink-btn" aria-label="漆料"><i></i><span class="slip">漆料</span></button>
         <button id="tool-btn" aria-label="全部工具"><span class="slip">工具</span></button>
-        <button id="btn-to-step2" aria-label="择扇"><canvas id="blank-prop" width="300" height="434"></canvas><span class="slip">择扇</span></button>
+        <button id="btn-to-step2" aria-label="择扇"><canvas id="blank-prop" width="300" height="434"></canvas><span class="slip">择扇 →</span></button>
       </div>
       <div class="step1-bottom-bar">
         <div class="pearl-row" id="pearl-row" role="group" aria-label="选择漆色"></div>
@@ -2209,25 +2268,13 @@ dialog.sheet-dialog::backdrop{
         <span class="tiny-seal" aria-hidden="true">形</span>
       </div>
 
+      <div class="reserve"><canvas id="reserved" width="384" height="384"></canvas></div>
       <div class="shape-picker">
-        <button type="button" class="shape-card" id="card-round" data-shape="round" aria-pressed="false">
-          <svg viewBox="0 0 80 80" aria-hidden="true">
-            <circle cx="40" cy="34" r="24"/>
-            <line x1="40" y1="58" x2="40" y2="74"/>
-            <path d="M36 58 Q40 61 44 58"/>
-          </svg>
-          <span>团扇</span>
+        <button id="card-round" class="shape-card" data-shape="round" aria-pressed="false">
+          <canvas width="400" height="440"></canvas><span>团扇</span>
         </button>
-        <button type="button" class="shape-card is-selected" id="card-folding" data-shape="folding" aria-pressed="true">
-          <svg viewBox="0 0 80 80" aria-hidden="true">
-            <path d="M40 64 L12 36 A38 38 0 0 1 68 36 Z"/>
-            <path d="M23 47 A23 23 0 0 1 57 47"/>
-            <line x1="40" y1="64" x2="40" y2="26"/>
-            <line x1="40" y1="64" x2="26" y2="30"/>
-            <line x1="40" y1="64" x2="54" y2="30"/>
-            <circle cx="40" cy="64" r="2.2" fill="currentColor"/>
-          </svg>
-          <span>折扇</span>
+        <button id="card-folding" class="shape-card is-selected" data-shape="folding" aria-pressed="true">
+          <canvas width="400" height="440"></canvas><span>折扇</span>
         </button>
       </div>
 
@@ -2313,14 +2360,15 @@ dialog.sheet-dialog::backdrop{
       </div>
 
       <div class="showcase-wrap">
-        <canvas id="showcase-canvas"></canvas>
+        <canvas id="showcase-canvas" aria-label="横向拖动迎光赏扇"></canvas>
+        <button id="catch-light">迎光赏扇</button>
         <div class="exhibit-placard" id="exhibit-placard" aria-live="polite">
           <div class="exhibit-placard-title" id="placard-title">空山新雨</div>
           <div class="exhibit-placard-meta" id="placard-meta"><span>折扇</span><i></i><span>空山新雨</span><i></i><span>垂直入水</span></div>
         </div>
       </div>
 
-      <button class="ink-launch hz-action">一纹三作 · 换个形状</button><div class="step5-actions">
+      <button class="ink-launch hz-action">一纹三作</button><div class="step5-actions">
         <button type="button" class="hairline-btn" id="btn-open-inscription" aria-label="题款">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L8.5 19.5 4 21l1.5-4.5Z"/><path d="M15 5l4 4"/></svg>

@@ -537,6 +537,8 @@ const webOutput = (() => {
       if (appRoot) {
         appRoot.dataset.navDir = nextStep < prevStep ? 'back' : 'forward';
       }
+      if(prevStep===5)stopViewing();
+      document.getElementById('toast-pill').classList.remove('is-visible');
       state.step = nextStep;
       for (let i = 0; i <= 6; i++) {
         const el = document.getElementById('stage-' + i);
@@ -552,6 +554,9 @@ const webOutput = (() => {
         stopRippleLoop();
       }
 
+      if(nextStep===2){
+        byId('reserved').getContext('2d').drawImage(basinCanvas,0,0);
+      }
       if (nextStep === 3) {
         startDipScene();
       } else {
@@ -563,6 +568,7 @@ const webOutput = (() => {
       if (nextStep === 5) {
         renderShowcaseFan();
       }
+      followObject(prevStep,nextStep);
       if (nextStep === 6) {
         buildAndShowPoster();
       }
@@ -1771,7 +1777,32 @@ const webOutput = (() => {
       showCrop();
     });
 
-    function renderShowcaseFan() {
+    // A separate light study keeps the mounted print and the stored surface unchanged.
+    let viewingFrame=0;
+    const study=document.createElement('canvas');
+    let originalView=null;
+    function restoreLight(){
+      stopViewing();
+      if(originalView)byId('showcase-canvas').getContext('2d').putImageData(originalView,0,0);
+      originalView=null;
+    }
+    function stopViewing(){
+      cancelAnimationFrame(viewingFrame);
+      viewingFrame=0;
+      byId('showcase-canvas').style.transform='';
+    }
+    function showLight(fraction){
+      const face=byId('showcase-canvas');
+      if(!originalView)originalView=face.getContext('2d').getImageData(0,0,face.width,face.height);
+      const n=plate.width;
+      if(study.width!==n)study.width=study.height=n;
+      const c=study.getContext('2d');
+      illuminate(lit,texels,finishMap,n,fraction*1.5-.1,.4);
+      c.putImageData(paint,0,0);
+      paintExhibit(state.dyedTexture===plate?study:framed(state.shape,study,displayCrop));
+      if(!motion.matches)face.style.transform='perspective(850px) rotateY('+((fraction-.5)*25)+'deg)';
+    }
+    function paintExhibit(texture) {
       const canvas = document.getElementById('showcase-canvas');
       const ctx = setupHiDpiCanvas(canvas, 520, 520);
       ctx.clearRect(0, 0, 520, 520);
@@ -1781,10 +1812,14 @@ const webOutput = (() => {
         cy: state.shape === 'folding' ? 270 : 210,
         scale: state.shape === 'folding' ? 1.24 : 1.32,
         shape: state.shape,
-        textureCanvas: state.dyedTexture,
+        textureCanvas: texture,
         isBlank: false
       });
-
+    }
+    function renderShowcaseFan(){
+      stopViewing();
+      originalView=null;
+      paintExhibit(state.dyedTexture);
       document.getElementById('step5-title').textContent = state.title || '水拓成扇';
       document.getElementById('step5-tiny-seal').textContent = (state.sealText || '印').slice(0, 1);
       const placardTitle = document.getElementById('placard-title');
@@ -2204,15 +2239,15 @@ const webOutput = (() => {
 const desk=document.querySelector('#ink-studio');
 const byId=id=>document.getElementById(id);
 const newFrame=()=>({x:0,y:0,zoom:100});
-let frames={},current='folding',baseTexture=null;
+let displayCrop,frames={},current='folding',baseTexture=null;
 function setRawSurface(texture){
   baseTexture=texture;frames={folding:newFrame(),round:newFrame(),mark:newFrame()};
 }
-function framed(kind){
-  const a=frames[kind],k=a.zoom/100;
+function framed(kind,source=baseTexture,a=frames[kind]){
+  const k=a.zoom/100;
   const buf=document.createElement('canvas');buf.width=baseTexture.width;buf.height=baseTexture.height;
   const w=buf.width,h=buf.height,fw=w/k,fh=h/k;
-  buf.getContext('2d').drawImage(baseTexture,(w-fw)*(a.x+100)/200,(h-fh)*(a.y+100)/200,fw,fh,0,0,w,h);
+  buf.getContext('2d').drawImage(source,(w-fw)*(a.x+100)/200,(h-fh)*(a.y+100)/200,fw,fh,0,0,w,h);
   return buf;
 }
 function drawMark(ctx,tex,x,y,s){
@@ -2287,7 +2322,7 @@ byId('ink-all').onclick=()=>{
 };
 byId('ink-apply').onclick=()=>{
  if(current!=='mark'){
-   state.shape=current;state.dyedTexture=framed(current);
+   state.shape=current;displayCrop={...frames[current]};state.dyedTexture=framed(current);
    byId('card-'+current).click();
    if(state.step===6)buildAndShowPoster();else renderShowcaseFan();
  }
@@ -2674,7 +2709,7 @@ function range(label,min,max,value,change){
 function updateBench(){
   restTools();
   byId('ink-btn').lastChild.textContent=finish?finishes[finish]:'漆料';
-  byId('tool-btn').lastChild.textContent=tool?toolNames[tool]:'工具';
+  byId('tool-btn').lastChild.textContent=toolNames[tool]+' · 工具';
   byId('ink-btn').title=finishes[finish]+' · '+dropModes[dropMode]+' · '+amount+'%';
   byId('tool-btn').title=toolNames[tool];
 }
@@ -2944,6 +2979,12 @@ function putBack(){
 }
 function mountWorkshop(){
   paintDesk();
+  for(const card of document.querySelectorAll('.shape-card')){
+    const shape=card.dataset.shape;
+    drawRealisticFan(card.querySelector('canvas').getContext('2d'),{
+      cx:200,cy:shape==='round'?184:205,scale:shape==='round'?1.31:1.26,shape,isBlank:true
+    });
+  }
   const blank=byId('blank-prop');
   drawRealisticFan(blank.getContext('2d'),{cx:150,cy:157,scale:1.21,shape:'round',isBlank:true});
   for(let i=0;i<3;i++){
@@ -2960,6 +3001,47 @@ function mountWorkshop(){
   applyLayers(basinEngine,0,2,PALETTES[0].colors);
   setAct('水拓漆扇');
 }
+function followObject(from,to){
+  if(motion.matches)return;
+  const current=byId('card-'+state.shape).querySelector('canvas');
+  const pair=from===1&&to===2?[basinWell,byId('reserved')]:
+    from===2&&to===1?[byId('reserved'),basinWell]:
+    from===2&&to===3?[current,dipCanvas]:
+    from===3&&to===5?[dipCanvas,byId('showcase-canvas')]:null;
+  if(!pair)return;
+  const [start,end]=pair.map(el=>el.getBoundingClientRect());
+  const dx=start.x+start.width/2-end.x-end.width/2;
+  const dy=start.y+start.height/2-end.y-end.height/2;
+  const scale=to===3 ? .65 : to===5 ? .8 : start.width/end.width;
+  if(!Number.isFinite(scale))return;
+  const target=to===2?byId('reserved').parentElement:to===1?basinWell.parentElement:pair[1];
+  target.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{}],
+    {duration:620,easing:'cubic-bezier(.21,.76,.22,1)'});
+}
+const exhibit=byId('showcase-canvas');
+function shiftLight(e){
+  const r=exhibit.getBoundingClientRect();
+  showLight(clamp01((e.clientX-r.left)/r.width));
+}
+exhibit.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  stopViewing();exhibit.setPointerCapture(e.pointerId);shiftLight(e);
+};
+exhibit.onpointermove=e=>{if(exhibit.hasPointerCapture(e.pointerId))shiftLight(e)};
+exhibit.onlostpointercapture=()=>{
+  if(state.step===5)restoreLight();
+};
+byId('catch-light').onclick=()=>{
+  stopViewing();
+  const start=performance.now();
+  function tick(now){
+    const progress=clamp01((now-start)/2100);
+    if(progress>=1){restoreLight();return}
+    if(!motion.matches||progress===0)showLight(motion.matches ? .51 : progress);
+    viewingFrame=requestAnimationFrame(tick);
+  }
+  tick(start);
+};
 mountWorkshop();
 
 mounted=true;

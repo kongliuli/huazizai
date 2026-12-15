@@ -78,5 +78,25 @@
       open(id,root){this.leave();dispose=handlers.get(id)(root)}
     });
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry});
+  // Position is the focal point within the available overflow, from -100 to 100.
+  function drawImageFrame(ctx,pic,left,top,width,height,options={}){
+    const {rotation=0,zoom=100,x=0,y=0,mirror=false,fit='crop'}=options;
+    if(![0,90,180,270].includes(rotation))throw Error('旋转角度无效');
+    const sw=pic.naturalWidth||pic.width,sh=pic.naturalHeight||pic.height;
+    if(![sw,sh,width,height,zoom].every(v=>Number.isFinite(v)&&v>0))throw Error('图片尺寸无效');
+    const horizontal=rotation%180===0;
+    const iw=horizontal?sw:sh,ih=horizontal?sh:sw;
+    const scale=fit==='pad'?Math.min(width/iw,height/ih):Math.max(width/iw,height/ih)*zoom/100;
+    const offset=(space,value)=>fit==='pad'?0:space*Math.max(-100,Math.min(100,value))/200;
+    ctx.save();
+    try{
+      ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+      ctx.translate(left+width/2,top+height/2);
+      if(mirror)ctx.scale(-1,1);
+      ctx.translate(offset(width-iw*scale,x),offset(height-ih*scale,y));
+      ctx.rotate(rotation*Math.PI/180);
+      ctx.drawImage(pic,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
+    }finally{ctx.restore()}
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame});
 })();

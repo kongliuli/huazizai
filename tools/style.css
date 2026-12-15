@@ -39,3 +39,12 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  #related a{flex:1 1 170px}
  .bar button{padding:8px 14px}
 }
+
+.photo-frame{border:1px solid #cbded4;border-radius:16px;margin:18px 0;background:#f6faf7;padding:16px}
+.photo-frame:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}
+.photo-frame legend{font-weight:700;padding:0 8px}
+.photo-frame canvas{max-width:100%;max-height:300px;margin:auto;box-shadow:0 2px 14px #16362b21}
+.photo-frame input[type=range]{display:block;padding:0;accent-color:#146352;cursor:pointer}
+.photo-frame output{float:right;font-variant-numeric:tabular-nums}
+.photo-frame small{color:#47685d}
+@media(max-width:640px){.photo-frame:not([hidden]){grid-template-columns:1fr}.photo-frame canvas{max-height:210px}.photo-frame button{padding:8px 12px}}

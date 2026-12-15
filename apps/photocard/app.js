@@ -91,8 +91,7 @@ const webOutput = (() => {
       const px = 110, py = l.id === 'cinema' ? 136 : 120, pw = W - 220, ph = l.id === 'cinema' ? 840 : (l.id === 'porcelain' ? 884 : 920);
       ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
       if (state.img) {
-        const sc = Math.max(pw / state.img.width, ph / state.img.height);
-        ctx.drawImage(state.img, px + (pw - state.img.width * sc) / 2, py + (ph - state.img.height * sc) / 2, state.img.width * sc, state.img.height * sc);
+        HZZ.drawImageFrame(ctx,state.img,px,py,pw,ph);
       } else {
         const grad = ctx.createLinearGradient(px, py, px + pw, py + ph);
         grad.addColorStop(0, '#D4C5A9'); grad.addColorStop(0.55, '#8DA798'); grad.addColorStop(1, '#36584D');
@@ -254,12 +253,7 @@ function restartSlot(i){
  return {img:state.img,layout:(state.layoutIdx+i)%4,title:state.title,sub:state.sub,seal:'卡',...defaults()}
 }
 function fitImage(ctx,pic,x,y,w,h,q){
- ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
- const scale=Math.max(w/pic.width,h/pic.height)*q.zoom/100;
- const a=pic.width*scale,b=pic.height*scale;
- ctx.translate(x,y);
- if(q.mirror){ctx.translate(w,0);ctx.scale(-1,1)}
- ctx.drawImage(pic,(w-a)*(q.x+100)/200,(h-b)*(q.y+100)/200,a,b);ctx.restore()
+ HZZ.drawImageFrame(ctx,pic,x,y,w,h,q);
 }
 function stampCard(ctx,q,x,y,w,h,idx){
  const l=LAYOUTS[q.layout];

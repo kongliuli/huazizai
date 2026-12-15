@@ -187,33 +187,81 @@
   const kb=n=>Math.ceil(n/1024*100)/100;
   register(26,root=>{
     let revision=0;
-    const [f,out]=form(root,inputPhoto+num('w','目标宽度（像素）',295,'min="1" step="1" max="4000"')+num('h','目标高度（像素）',413,'min="1" step="1" max="4000"')+num('size','上限（KB，1 KB = 1024 字节）',50,'min="0.01"')+pick('fit','构图方式',[['crop','居中裁剪'],['pad','等比留白']])+pick('bg','留白与透明区域底色',[['white','白色'],['#438edb','蓝色'],['#c8272b','红色']]),'生成预览',async(d,res)=>{
+    const [f,out]=form(root,inputPhoto+num('w','目标宽度（像素）',295,'min="1" step="1" max="4000"')+num('h','目标高度（像素）',413,'min="1" step="1" max="4000"')+num('size','上限（KB，1 KB = 1024 字节）',50,'min="0.01"')+pick('fit','构图方式',[['crop','调整裁剪'],['pad','等比留白']])+pick('bg','留白与透明区域底色',[['white','白色'],['#438edb','蓝色'],['#c8272b','红色']]),'生成预览',async(d,res)=>{
       const rev=++revision;
       if(!Number.isInteger(d.w)||!Number.isInteger(d.h)){res.textContent='像素须为正整数';return}
       res.textContent='正在本机处理…';
       try{
-        const img=await decode(d.photo), c=document.createElement('canvas');
-        if(rev!==revision)return;
+        const img=source, c=document.createElement('canvas');
+        if(!img){res.textContent='请等待图片读取完成，若读取失败请重新选择。';return}
         c.width=d.w;c.height=d.h;
-        const ctx=c.getContext('2d'), scale=(d.fit==='crop'?Math.max:Math.min)(d.w/img.naturalWidth,d.h/img.naturalHeight);
-        const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
-        ctx.fillStyle=d.bg;ctx.fillRect(0,0,d.w,d.h);ctx.drawImage(img,(d.w-w)/2,(d.h-h)/2,w,h);
+        paint(c,img);
         const limit=Math.floor(d.size*1024);
-        let best=await jpg(c,0.01),lo=.01,hi=1;
-        for(let i=0;i<9&&best.size<=limit;i++){
-          if(rev!==revision)return;
-          const mid=(lo+hi)/2,test=await jpg(c,mid);
-          if(test.size<=limit){best=test;lo=mid}else hi=mid;
+        let best=await jpg(c,1);
+        if(best.size>limit&&rev===revision){
+          let lo=1,hi=100;
+          best=await jpg(c,.01);
+          while(hi-lo>1&&best.size<=limit){
+            if(rev!==revision)return;
+            const mid=Math.floor((lo+hi)/2),test=await jpg(c,mid/100);
+            if(test.size<=limit){best=test;lo=mid}else hi=mid;
+          }
         }
         if(rev!==revision)return;
         const ok=best.size<=limit;
         res.innerHTML=`<h3>${ok?'已达标':'未达标，请调大上限或减少像素'}</h3><p>原图 ${img.naturalWidth} × ${img.naturalHeight} 像素 · ${kb(d.photo.size)} KB</p><p>JPEG · ${d.w} × ${d.h} 像素 · ${best.size} 字节（${kb(best.size)} KB）</p><img alt="处理结果" style="display:block;max-width:100%;max-height:360px;margin:1em auto">${ok?btn('download','下载 JPEG'):''}`;
         const preview=res.querySelector('img'),url=URL.createObjectURL(best);
         preview.onload=preview.onerror=()=>URL.revokeObjectURL(url);preview.src=url;
-        hook(res,()=>{const link=document.createElement('a');link.href=URL.createObjectURL(best);link.download='报名照-'+d.w+'x'+d.h+'.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)});
+        hook(res,()=>{try{HZZ.download(best,'报名照-'+d.w+'x'+d.h+'.jpg')}catch(e){res.querySelector('h3').textContent=e.message}});
       }catch(e){if(rev===revision)res.textContent=e.message}
     },'保留原图，另存为 JPEG。底色只作用于留白和透明区域，不替换已有背景。仅验证文件上限与像素，请自行核对背景及构图。');
-    f.oninput=()=>{revision++;out.replaceChildren()};
+    const editor=document.createElement('fieldset');
+    editor.className='photo-frame';
+    editor.hidden=true;
+    editor.innerHTML=`<legend>调整取景</legend><canvas aria-label="取景预览"></canvas><div>
+      <div class="actions">${btn('turn','右转 90°')}${btn('reset','重置取景')}</div>
+      <p data-angle></p>
+      <div data-crop>${[['zoom','放大',100,250,100],['x','左右',-100,100,0],['y','上下',-100,100,0]].map(([key,label,min,max,value])=>
+        `<label>${label} <output></output><input type="range" name="${key}" min="${min}" max="${max}" value="${value}"></label>`).join('')}</div>
+      <small>这是构图预览。点击「生成预览」后核对实际文件大小。</small></div>`;
+    f.querySelector('.grid').after(editor);
+    let source,rotation=0,loading=0;
+    const fields=f.elements,preview=editor.querySelector('canvas');
+    function paint(canvas,img){
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle=fields.bg.value;ctx.fillRect(0,0,canvas.width,canvas.height);
+      HZZ.drawImageFrame(ctx,img,0,0,canvas.width,canvas.height,{
+        fit:fields.fit.value,rotation,zoom:+fields.zoom.value,x:+fields.x.value,y:+fields.y.value
+      });
+    }
+    function reset(){
+      rotation=0;
+      for(const input of editor.querySelectorAll('input'))input.value=input.defaultValue;
+    }
+    f.oninput=()=>{
+      revision++;out.replaceChildren();
+      if(!source)return;
+      const w=fields.w.valueAsNumber,h=fields.h.valueAsNumber;
+      if(!fields.w.validity.valid||!fields.h.validity.valid){editor.hidden=true;return}
+      editor.hidden=false;
+      const factor=480/Math.max(w,h);
+      preview.width=Math.max(1,Math.round(w*factor));preview.height=Math.max(1,Math.round(h*factor));
+      editor.querySelector('[data-angle]').textContent=rotation+'° · '+w+' × '+h+' 像素';
+      editor.querySelector('[data-crop]').hidden=fields.fit.value==='pad';
+      for(const input of editor.querySelectorAll('input'))input.previousElementSibling.value=input.value+(input.name==='zoom'?'%':'');
+      paint(preview,source);
+    };
+    fields.photo.onchange=async()=>{
+      const request=++loading;
+      source=null;editor.hidden=true;reset();f.oninput();
+      if(!fields.photo.files.length)return;
+      try{
+        out.textContent='正在读取图片…';
+        const img=await decode(fields.photo.files[0]);
+        if(request===loading){source=img;f.oninput()}
+      }catch(e){if(request===loading)out.textContent=e.message}
+    };
+    hook(editor,op=>{if(op==='turn')rotation=(rotation+90)%360;else reset();f.oninput()});
     const quick=document.createElement('div');quick.className='actions';
     quick.innerHTML=[[295,413],[413,579],[480,640],[600,600]].map(([w,h])=>btn('size:'+w+':'+h,w+' × '+h)).join('');
     hook(quick,(_,w,h)=>{
@@ -222,6 +270,7 @@
       width.value=w;height.value=h;f.oninput();
     });
     f.querySelector('.grid').after(quick);
+    return ()=>{loading++;revision++;source=null};
   });
   register(27,root=>{
     let pages=[],removed=null;

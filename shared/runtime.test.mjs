@@ -59,3 +59,13 @@ test('两类单文件不依赖外部脚本，标准工具箱与源码一致',()=
     if(id==='tools')assert.equal(html,readFileSync(new URL('../tools/化自在工具箱.html',import.meta.url),'utf8').replaceAll('\r\n','\n'));
   }
 });
+test('取景框在旋转后按显示方向计算偏移，留白不受缩放影响',()=>{
+  const calls=[];
+  const ctx=new Proxy({}, {get:(_,name)=>(...args)=>calls.push([name,...args])});
+  const image={width:600,height:200};
+  load().drawImageFrame(ctx,image,0,0,200,200,{rotation:90,y:100});
+  assert.equal(calls.filter(x=>x[0]==='translate')[1][2],-200);
+  assert.equal(calls.at(-1)[0],'restore');
+  load().drawImageFrame(ctx,image,0,0,300,300,{fit:'pad',zoom:250});
+  assert.deepEqual(calls.at(-2).slice(-4),[-150,-50,300,100]);
+});

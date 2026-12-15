@@ -13,10 +13,10 @@ with sync_playwright() as pw:
  t.locator('#editor section button').first.click()
  code=t.input_value('#myMenu')
  t.click('#meals summary')
- t.select_option('#meal-dish','牛肉锅贴')
+ t.select_option('#meal-dish','重庆小面')
  t.fill('#meal-date','2026-12-14')
  t.fill('#meal-place','老街口')
- t.fill('#meal-note','底特别脆，配一碗咸豆浆。')
+ t.fill('#meal-note','第一口就冒了汗，还是想把汤喝完。')
  t.set_input_files('#meal-file',root/'exhibit/food-small.jpg')
  t.click('#meal-add')
  assert '老街口' in t.inner_text('#meal-list'),errors
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
  t.locator('#backup-info').filter(has_text='无法读取').wait_for()
  assert t.is_hidden('#backup-apply')
  t.on('dialog',lambda d:d.accept())
- t.locator('#meal-list button').last.click()
+ t.locator('#meal-list button').nth(1).click()
  assert t.inner_text('#meal-list')==''
  t.set_input_files('#backup-load',{'name':'menu.json','mimeType':'application/json','buffer':raw})
  with t.expect_navigation():t.click('#backup-apply')
@@ -51,5 +51,26 @@ with sync_playwright() as pw:
   t.locator('#meals').evaluate('e=>e.scrollIntoView()')
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if len(sys.argv)>2:t.screenshot(path=str(Path(sys.argv[2])/f'meals{w}.png'))
+ t.get_by_text('制作单餐卡',exact=True).click()
+ checks=t.locator('#meal-card input')
+ assert checks.count()==4 and not t.locator('#meal-card input:checked').count()
+ blank=t.eval_on_selector('#meal-card canvas','c=>c.toDataURL()')
+ for i in range(4):checks.nth(i).check()
+ t.locator('#meal-png:enabled').wait_for()
+ for w in [1366,320]:
+  t.set_viewport_size({'width':w,'height':810})
+  assert t.eval_on_selector('#meal-card','e=>e.scrollWidth<=e.clientWidth')
+  if len(sys.argv)>2:t.screenshot(path=str(Path(sys.argv[2])/f'card{w}.png'))
+ import base64
+ for mode in ['full','plain']:
+  if mode=='plain':
+   for i in range(4):checks.nth(i).uncheck()
+  preview=t.eval_on_selector('#meal-card canvas','c=>c.toDataURL()')
+  assert (preview==blank)==(mode=='plain')
+  with t.expect_download() as card:t.click('#meal-png')
+  assert card.value.path().read_bytes()==base64.b64decode(preview.split(',')[1])
+  if len(sys.argv)>2:card.value.save_as(Path(sys.argv[2])/(mode+'.png'))
+ t.click('#meal-close')
+ assert t.input_value('#myMenu')==code
  assert not errors,errors
  print('MEALS PASS')

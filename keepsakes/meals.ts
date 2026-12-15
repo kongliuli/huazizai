@@ -22,7 +22,7 @@ function mountMeals(){
  #meals .row{clear:both;flex-wrap:wrap;margin-top:10px}
  #meals small{color:#775443}
  </style>
- <p>同一道菜可以记多次。手账独立保存，不改变百道菜单，也不进入分享码或海报。明文备份会包含照片、地点和评价。</p>
+ <p>同一道菜可以记多次。手账独立保存，不改变百道菜单，不进入菜单分享码和口味海报。制作单餐卡时，可自行选择展示内容。明文备份会包含照片、地点和评价。</p>
  <div class="fields"><label>吃了什么<select id="meal-dish"></select></label><label>哪一天<input type="date" id="meal-date"></label></div>
  <label>店名或地点 · 可选<input id="meal-place" maxlength="32" placeholder="放学路上的小店"></label>
  <label>记一句 · 可选<textarea rows="2" maxlength="100" id="meal-note" placeholder="老板记得我爱吃焦一点的锅贴。"></textarea></label>
@@ -118,9 +118,97 @@ function mountMeals(){
      msg.textContent='已删除这条手账。'
     }
    }))
+   actions.append(btn('制作单餐卡',()=>showMealCard(m),true))
    card.append(name,document.createElement('br'),info,text,actions);list.append(card)
   })
  }
  reset();render()
 }
 mountMeals()
+
+function showMealCard(m:MealEntry){
+ const box=document.createElement('dialog')
+ box.id='meal-card'
+ box.setAttribute('aria-label','单餐纪念卡')
+ box.innerHTML=`<div class="dlg-body">
+ <style>
+ #meal-card{width:min(94vw,480px);max-height:94dvh;overflow:auto}
+ #meal-card canvas{width:min(100%,41dvh);height:auto;align-self:center;box-shadow:0 5px 16px #421e1226}
+ #meal-card fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+ #meal-card legend{font-size:14px;margin-bottom:6px}
+ #meal-card label{display:flex;gap:4px;align-items:center;font-size:14px;min-height:38px}
+ #meal-card input{width:18px;height:18px;accent-color:#a13f26;margin:0}
+ #meal-card label:has(:disabled){opacity:.45}
+ </style>
+ <canvas width="1080" height="1440" aria-label="单餐卡预览"></canvas>
+ <fieldset><legend>勾选想放进图片的内容</legend></fieldset>
+ <div class="row"><button class="primary" id="meal-png">保存 PNG</button><button id="meal-close">返回手账</button></div>
+ <small role="status"></small></div>`
+ document.body.append(box)
+ const fields=box.querySelector('fieldset')!,canvas=box.querySelector('canvas')!,g=canvas.getContext('2d')!
+ const save=el('meal-png'),status=box.querySelector('small')!
+ const chosen=new Set<string>()
+ let revision=0
+ for(const [key,title] of Object.entries({photo:'照片',date:'日期',place:'地点',note:'评价'})){
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox';input.value=key;input.disabled=!m[key as keyof MealEntry]
+  input.onchange=()=>{if(input.checked)chosen.add(key);else chosen.delete(key);paint()}
+  label.append(input,title);fields.append(label)
+ }
+ async function paint(){
+  const turn=++revision
+  save.disabled=true
+  status.textContent=''
+  const paper='#fff5df',red='#a6381e',ink='#4b2119'
+  const rect=(x:number,y:number,w:number,h:number,c:string)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+  const circle=(x:number,y:number,r:number,c:string)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  function text(t:string,x:number,y:number,size:number,color=ink,width=900){
+   g.fillStyle=color;g.textAlign='center';g.font='bold '+size+'px "STSong","SimSun",serif';g.fillText(t,x,y,width)
+  }
+  rect(0,0,1080,1440,paper)
+  for(let x=0;x<1080;x+=60){rect(x,0,30,30,red);rect(x+30,30,30,30,red);rect(x,1380,30,30,red);rect(x+30,1410,30,30,red)}
+  text('一 餐 一 记',204,142,44,red)
+  text(chosen.has('date')?m.date.replaceAll('-',' . '):'食 味 收 藏',845,140,34,red)
+  rect(72,175,936,3,red)
+  circle(540,515,303,'#ebcda2');circle(540,503,303,'#fffdf4');circle(540,503,281,red);circle(540,503,274,paper)
+  if(chosen.has('photo')){
+   const photo=new Image();photo.src=m.photo
+   try{await photo.decode()}catch{
+    if(turn===revision)status.textContent='照片读取失败，请取消照片后重试。'
+    return
+   }
+   if(turn!==revision||!box.open)return
+   const side=Math.min(photo.width,photo.height)
+   g.save();g.beginPath();g.arc(540,503,264,0,Math.PI*2);g.clip()
+   g.drawImage(photo,(photo.width-side)/2,(photo.height-side)/2,side,side,276,239,528,528);g.restore()
+  }else{
+   circle(540,503,245,'#306758');circle(540,503,224,'#f7b846')
+   for(let i=0;i<10;i++){
+    g.save();g.translate(540,503);g.rotate(Math.PI*i/5)
+    circle(0,-188,13,red);circle(0,-157,7,paper);g.restore()
+   }
+   text('食',540,585,230,ink)
+  }
+  for(const x of [131,948]){
+   circle(x,496,14,red);rect(x-2,318,4,142,red);rect(x-2,532,4,142,red)
+  }
+  text(m.dish,540,922,84)
+  const place=chosen.has('place')?m.place:''
+  if(place)text(place,540,995,36,red)
+  const note=chosen.has('note')?m.note.trim().replace(/\s+/g,' '):''
+  if(note){
+   const chars=Array.from(note),size=chars.length>80?32:chars.length>46?36:42
+   let line='',lines:string[]=[]
+   g.font='bold '+size+'px "STSong","SimSun",serif'
+   for(const ch of chars){if(g.measureText(line+ch).width>860){lines.push(line);line=''}line+=ch}
+   lines.push(line)
+   lines.forEach((str,i)=>text(str,540,(place?1138:1100)+(i-(lines.length-1)/2)*51,size))
+  }else text('一口好味，值得记住。',540,place?1140:1095,43,red)
+  rect(72,1285,936,3,red);text('化 自 在　·　吃 货 图 鉴',540,1345,30,red)
+  save.disabled=false
+ }
+ save.onclick=()=>download(canvas.toDataURL(),'一餐一记-'+m.dish+'.png')
+ el('meal-close').onclick=()=>box.close()
+ box.onclose=()=>{revision++;box.remove()}
+ box.showModal();paint()
+}

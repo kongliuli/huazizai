@@ -128,7 +128,7 @@ const webOutput = (() => {
       },
       free: {
         label: '手拓',
-        tip: '下浸上提 · 松手留白'
+        tip: '手拓'
       }
     };
 
@@ -165,7 +165,11 @@ const webOutput = (() => {
     let mounted=false;
     const finishes = ['素漆','金漆','银漆','珠光'];
     let finish=0, dropMode=0, drift=null, tool=0, amount=100, brushWidth=100, power=100;
-    let preference=-1, depth=1, speedFactor=1;
+    let depth=1;
+    function dipStops(){
+      // Fractions of travel, calibrated separately for circular and pleated paper.
+      return state.shape==='folding'?[.58,.67,1]:[.49,.6875,1];
+    }
     const toolNames=['漆棒','漆针','木梳','旋漆','弹漆','描金','生花'];
     const dropModes=['顺纹','自由','点染'];
     function illuminate(out,base,material,n,light=.42,wet=0){
@@ -177,11 +181,14 @@ const webOutput = (() => {
         const d=x+.34*y-light;
         const grain=((Math.imul(i^i>>>9,1597334677)>>>24)/255-.5);
         const shine=(1/(1+60*d*d))*(.35+grain*.33);
-        const l=Math.min(.85,wet*.47*shine+(m?shine+.13+grain*.15:0));
+        // Broad silk sheen under a narrow, grain-sensitive metallic reflection.
+        const streak=1/(1+420*d*d);
+        const flash=wet*streak*(m ? .78+grain*.48 : .13);
+        const l=Math.min(.97,flash+wet*.58*shine+(m?shine+.13+grain*.15:0));
         const r=m===2?217:m===3?224+28*Math.sin(y*9+light*6):255;
         const g=m===1?204:235,b=m===1?92:255;
-        out[i]=0xff000000|Math.round((p&255)*(1-l)+r*l)|
-          Math.round((p>>>8&255)*(1-l)+g*l)<<8|Math.round((p>>>16&255)*(1-l)+b*l)<<16;
+        const tone=(v,tint)=>Math.round(v*(1-l)+(tint+(255-tint)*flash)*l);
+        out[i]=(p&0xff000000)|tone(p&255,r)|tone(p>>>8&255,g)<<8|tone(p>>>16&255,b)<<16;
       }
     }
 
@@ -531,24 +538,26 @@ const webOutput = (() => {
     }
 
     function goToStep(nextStep) {
-      document.querySelectorAll('.stage').forEach(el=>el.inert=el.id!=='stage-'+nextStep);
+      document.getElementById('stage-'+nextStep).inert=false;
       const prevStep = state.step;
       const appRoot = document.getElementById('app');
       if (appRoot) {
         appRoot.dataset.navDir = nextStep < prevStep ? 'back' : 'forward';
       }
-      if(prevStep===5)stopViewing();
+      if(prevStep===5)restoreLight();
+      if(nextStep!==3)document.getElementById('hand-guide').hidden=true;
       document.getElementById('toast-pill').classList.remove('is-visible');
       state.step = nextStep;
       for (let i = 0; i <= 6; i++) {
         const el = document.getElementById('stage-' + i);
-        if (el) el.classList.toggle('is-active', i === nextStep);
+        if (el){
+          el.inert=i!==nextStep;
+          el.classList.toggle('is-active', i === nextStep);
+        }
       }
       
 
       if (nextStep === 1) {
-        Object.assign(crop,{x:0,y:0,zoom:1});
-        for(const input of finder.parentElement.querySelectorAll('input'))input.value=crop[input.name];
         startRippleLoop();
       } else {
         stopRippleLoop();
@@ -619,8 +628,8 @@ const webOutput = (() => {
           xx+=gx*gx;xy+=gx*gy;yy+=gy*gy;
         }
       }
-      const angle=xx+yy>100?.5*Math.atan2(2*xy,xx-yy)+Math.PI/2:
-        (state.paletteIndex===basicCount+3?-.64:.22*Math.sin(y*.08));
+      const angle=xx+yy>100 ? .5*Math.atan2(2*xy,xx-yy)+Math.PI/2:
+        (pattern===3?-.64:.22*Math.sin(y*.08));
       return {angle,stretch:dropMode===0&&basinEngine.dropCount?(xx+yy>100?2.55:1.46):1,finish};
     }
 
@@ -969,7 +978,7 @@ const webOutput = (() => {
         for(const shift of [0,8,16])contrast=Math.max(contrast,Math.abs((base>>shift&255)-(p>>shift&255)));
       }
       if(dropMode===1)return n*.066;
-      const detailed=state.paletteIndex>=basicCount;
+      const detailed=state.paletteIndex>=basicCount||pattern!==0;
       return n*(detailed?.038:.074)/(1+contrast/170);
     }
 
@@ -987,18 +996,6 @@ const webOutput = (() => {
     basinWell.addEventListener('pointerup', finishBasinPointer);
     basinWell.addEventListener('pointercancel', finishBasinPointer);
     basinWell.addEventListener('lostpointercapture',finishBasinPointer);
-
-    function buildBegoniaSvgContent(colors) {
-      return `
-        <g transform="translate(20,20)">
-          <circle cx="0" cy="-9" r="9.2" fill="${colors[0]}" opacity="0.92"/>
-          <circle cx="9" cy="0" r="9.2" fill="${colors[1]}" opacity="0.92"/>
-          <circle cx="0" cy="9" r="9.2" fill="${colors[2]}" opacity="0.92"/>
-          <circle cx="-9" cy="0" r="9.2" fill="${colors[3]}" opacity="0.92"/>
-          <circle cx="0" cy="0" r="3.4" fill="#F6F2EA"/>
-        </g>
-      `;
-    }
 
     function syncActivePearl() {
       const pearlRow = document.getElementById('pearl-row');
@@ -1035,46 +1032,12 @@ const webOutput = (() => {
           syncActivePearl();
         });
         pearlRow.appendChild(btn);
-        hold(btn,()=>{state.activeColor=hex;syncActivePearl();restTools();byId('ink-btn').click();body.querySelector('details').open=true});
+        hold(btn,()=>{state.activeColor=hex;syncActivePearl();restTools();byId('ink-btn').click()});
       });
-      document.getElementById('begonia-mini-svg').innerHTML = buildBegoniaSvgContent(palette.colors);
+
       document.getElementById('active-palette-label').textContent = palette.name;
       if(mounted)restTools();
     }
-
-    function renderBegoniaDialog() {
-      const grid = document.getElementById('begonia-grid');
-      grid.innerHTML = '';
-      PALETTES.slice(0,basicCount).forEach((p, idx) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'begonia-card' + (idx === state.paletteIndex ? ' is-selected' : '');
-        card.innerHTML = `
-          <svg viewBox="0 0 40 40" aria-hidden="true">${buildBegoniaSvgContent(p.colors)}</svg>
-          <span class="begonia-name">${p.name}</span>
-          <span class="begonia-poetic">${p.poetic}</span>
-        `;
-        card.addEventListener('click', () => {
-          checkpoint();cancelWet();
-          state.paletteIndex = idx;
-          state.activeColor = p.colors[0];
-          state.title = p.name;
-          state.line1 = p.couplet[0];
-          state.line2 = p.couplet[1];
-          if(!basinEngine.dropCount)animatedSeedPalette(p.colors);
-          renderPaletteControls();
-          renderBegoniaDialog();
-          document.getElementById('palette-dialog').close();
-          
-        });
-        grid.appendChild(card);
-      });
-    }
-
-    document.getElementById('btn-open-palette').addEventListener('click', () => {
-      renderBegoniaDialog();
-      webOutput.open(document.getElementById('palette-dialog'));
-    });
 
     document.getElementById('btn-clear').addEventListener('click', () => {
       basinEngine.clearWater();
@@ -1321,16 +1284,7 @@ const webOutput = (() => {
         ctx.roundRect(-4.5, centerY + r - 12, 9, 98, 4.5);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(169, 59, 47, 0.72)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, centerY + r + 82);
-        ctx.quadraticCurveTo(8, centerY + r + 104, 5, centerY + r + 126);
-        ctx.stroke();
-        ctx.fillStyle = '#A93B2F';
-        ctx.beginPath();
-        ctx.arc(0, centerY + r + 85, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+        silkKnot(ctx,0,centerY+r+80,.88);
         ctx.restore();
 
         ctx.save();
@@ -1501,6 +1455,19 @@ const webOutput = (() => {
     const waterCtx=remaining.getContext('2d');
     let waterImage,waterBits,finishMap,lit,manual=false,stained=false,dragDepth=0;
     let lastLight=0,retreat=0,dragSide=0;
+    // Stable fibres in paper coordinates, shared by the trial and full transfer.
+    function noise(x,seed=0){
+      const hash=i=>{
+        let v=Math.imul(i+seed,0x45d9f3b);
+        v=Math.imul(v^(v>>>16),0x45d9f3b);
+        return ((v^(v>>>16))>>>0)/2147483648-1;
+      };
+      const i=Math.floor(x),t=x-i;
+      return hash(i)+(hash(i+1)-hash(i))*t*t*(3-2*t);
+    }
+    const edgeProfile=Float32Array.from({length:basinEngine.size},(_,i)=>
+      3.1*noise(i/47,7)+1.5*noise(i/14,2)+.72*noise(i/4,59)+.37*noise(i,37));
+
     // Keep the source pool intact. Only the dipping scene loses pigment.
     function lightPlate(light,wet){
       illuminate(lit,texels,finishMap,plate.width,light,wet);
@@ -1508,22 +1475,6 @@ const webOutput = (() => {
     }
     const tip = document.getElementById('dip-tip-capsule');
     const play = document.getElementById('btn-start-dip');
-    const crop = {x:0,y:0,zoom:1};
-    const finder = document.getElementById('fan-finder');
-    function showCrop() {
-      const width = basinEngine.size / crop.zoom;
-      for(const input of finder.parentElement.querySelectorAll('input:not([name=zoom])'))input.disabled=crop.zoom===1;
-      const c = finder.getContext('2d');
-      c.drawImage(basinCanvas,(basinEngine.size/2-width/2)*(1+crop.x),(basinEngine.size/2-width/2)*(1+crop.y),width,width,0,0,160,160);
-      if(state.shape==='folding'){
-        const preview=document.createElement('canvas');
-        preview.width=preview.height=160;
-        preview.getContext('2d').drawImage(finder,0,0);
-        c.clearRect(0,0,160,160);
-        drawRealisticFan(c,{cx:80,cy:69,scale:.5,shape:'folding',textureCanvas:preview});
-      }
-      finder.style.borderRadius = state.shape==='round'?'50%':'8px';
-    }
     function position(p,method=state.dipMethod) {
       const fold = state.shape==='folding';
       let x=0, angle=0;
@@ -1539,9 +1490,13 @@ const webOutput = (() => {
 
     function resetTransfer() {
       // The shorter folding fan has not reached the water at 40% travel.
-      if(state.shape==='folding')depth=Math.max(.55,depth);
+      if(depth!==1)depth=dipStops()[depth<.63?0:1];
+      const hand=state.dipMethod==='free';
+      byId('hand-guide').hidden=!hand;
+      play.hidden=hand;
       dipProgress=elapsed=0;
       dipDragging=dipAutoPlaying=false;
+      byId("dip-methods-row").inert=false;
       state.freeOffset={x:0,y:0,tilt:0};
       pose=position(0);
       plate=document.createElement('canvas');
@@ -1558,13 +1513,10 @@ const webOutput = (() => {
       finishMap=new Uint8Array(lit.length);
       film=basinEngine.pixels.slice();
       document.getElementById('trial').hidden=false;
-      finder.parentElement.open=false;
       tip.textContent=DIP_METHODS[state.dipMethod].tip;
       play.setAttribute('aria-label','开始入水');
       play.title='开始入水';play.textContent='入水 ↓';
-      if(depth!==1&&state.dipMethod!=='free')tip.textContent+=' · '+Math.round(depth*100)+'%';
-      document.getElementById('fan-crop').hidden=false;
-      showCrop();
+      if(depth!==1&&state.dipMethod!=='free')tip.textContent=depth<.63?'浅染':'半扇';
     }
 
     function contact(p,flush=true,preview=null) {
@@ -1575,28 +1527,32 @@ const webOutput = (() => {
       const n=preview?.size??plate.width, fold=state.shape==='folding';
       const cos=Math.cos(angle), sin=Math.sin(angle);
       const radius=fold?166:116;
-      const k=(n-1)/2,sourceHalf=(plate.width-1)/2,reach=sourceHalf/crop.zoom;
-      const ox=sourceHalf+(sourceHalf-reach)*crop.x, oy=sourceHalf+(sourceHalf-reach)*crop.y;
+      const k=(n-1)/2,reach=(plate.width-1)/2;
+      const ox=reach,oy=reach;
       for(let j=0;j<n;j++){
         const v=j/(n-1), ly=(fold?68:116)-v*radius*(fold?1.42:2);
         for(let i=0;i<n;i++){
           const idx=j*n+i;
-          if(target[idx]) continue;
+          if((target[idx]>>>24)===255)continue;
           const u=i/k-1, lx=-u*radius;
           const distance=y+(lx*sin+ly*cos)*scale*tilt-lineY;
-          const px=i*plate.width/n;
-          const meniscus=1.6*Math.sin(px*.063+x*.03)+.8*Math.sin(px*.19);
-          if(p<1 && distance<meniscus)continue;
+          const px=Math.round(i*(plate.width-1)/(n-1));
+          const edge=distance-edgeProfile[px];
+          if(p<1&&edge<-1.28)continue;
           const a=u*cos+(2*v-1)*sin-(x-210)/120;
           const b=(2*v-1)*cos-u*sin;
           const r=Math.max(1,Math.hypot(a,b));
           const source=Math.round(oy+b/r*reach)*plate.width+Math.round(ox+a/r*reach);
-          if(preview){target[idx]=basinEngine.imageU32[source];continue}
-          texels[idx]=film[source];
-          finishMap[idx]=basinEngine.material[source];
+          const old=target[idx]>>>24;
+          const coverage=p>=1?255:Math.round(255*smooth((edge+1.28)/2.2));
+          if(coverage<=old)continue;
+          const pigment=old?target[idx]:(preview?basinEngine.imageU32[source]:film[source]);
+          target[idx]=(coverage<<24)|(pigment&0xffffff);
+          if(preview)continue;
+          if(!old)finishMap[idx]=basinEngine.material[source];
           const radial=lx*lx+(ly+98)**2;
           const inside=fold?radial>=74**2&&radial<=166**2&&ly+98>=.55*Math.abs(lx):u*u+(2*v-1)**2<=1;
-          if(inside){
+          if(inside&&coverage>96){
             stained=true;
             waterBits[source]=0;
             // Cover gaps between neighbouring samples during oblique transfer.
@@ -1685,7 +1641,7 @@ const webOutput = (() => {
     function renderDipFrame(now) {
       if(dipAutoPlaying) {
         elapsed+=Math.min(.06,(now-dipLastTime)/1000);
-        const duration=manual?0:(2.34*(depth-startDepth)+.1)/speedFactor;
+        const duration=manual?0:1.92*(depth-startDepth)+.1;
         if(!manual)advance(startDepth+(depth-startDepth)*smooth(elapsed/duration));
         const t=elapsed-duration;
         const lift=smooth((t-.26)/1.34),turn=smooth((t-1.6)/.96);
@@ -1712,14 +1668,15 @@ const webOutput = (() => {
       goToStep(5);
     }
     function beginDip(){
+      if(state.dipMethod==='free'&&!stained)return;
       manual=stained&&state.dipMethod==='free';
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishTransfer();return}
       startDepth=dipProgress;
       elapsed=0;
       dipLastTime=performance.now();
       dipAutoPlaying=true;
+      byId("dip-methods-row").inert=true;
       document.getElementById('trial').hidden=true;
-      document.getElementById('fan-crop').hidden=true;
       play.setAttribute('aria-label','跳过动画');
       play.title='跳过动画';play.textContent='跳过';
     }
@@ -1736,13 +1693,13 @@ const webOutput = (() => {
     dipCanvas.onpointerdown=e=>{
       if(dipAutoPlaying||dipDragging||!e.isPrimary||e.button!==0)return;
       if(state.dipMethod!=='free')document.querySelector('[data-method=free]').click();
+      byId('hand-guide').hidden=true;
       dragId=e.pointerId;
       dipCanvas.setPointerCapture(dragId);
       dipDragging=true;
       dragDepth=dipProgress;dragSide=state.freeOffset.x;
       dipDragStartX=e.clientX;dipDragStartY=e.clientY;
       document.getElementById('trial').hidden=true;
-      document.getElementById('fan-crop').hidden=true;
     };
     dipCanvas.onpointermove=e=>{
       if(!dipDragging||dragId!==e.pointerId)return;
@@ -1766,17 +1723,13 @@ const webOutput = (() => {
       dipDragging=false;
       if(!stained){resetTransfer();return}
       tip.textContent='再拖动补染 · 右下角收扇';
+      play.hidden=false;
       play.title='收扇';play.textContent='收扇 ↑';
       play.setAttribute('aria-label','收扇');
     };
     dipCanvas.onpointercancel=dipCanvas.onpointerup;
     document.getElementById('btn-back-step2').onclick=()=>goToStep(2);
     play.onclick=()=>{if(dipAutoPlaying)finishTransfer();else if(!dipDragging)beginDip()};
-    document.querySelectorAll('#fan-crop input').forEach(el=>el.oninput=()=>{
-      crop[el.name]=Number(el.value);
-      showCrop();
-    });
-
     // A separate light study keeps the mounted print and the stored surface unchanged.
     let viewingFrame=0;
     const study=document.createElement('canvas');
@@ -1790,6 +1743,7 @@ const webOutput = (() => {
       cancelAnimationFrame(viewingFrame);
       viewingFrame=0;
       byId('showcase-canvas').style.transform='';
+      byId('showcase-canvas').style.filter='';
     }
     function showLight(fraction){
       const face=byId('showcase-canvas');
@@ -1797,10 +1751,13 @@ const webOutput = (() => {
       const n=plate.width;
       if(study.width!==n)study.width=study.height=n;
       const c=study.getContext('2d');
-      illuminate(lit,texels,finishMap,n,fraction*1.5-.1,.4);
+      illuminate(lit,texels,finishMap,n,fraction*1.65-.16,1);
       c.putImageData(paint,0,0);
       paintExhibit(state.dyedTexture===plate?study:framed(state.shape,study,displayCrop));
-      if(!motion.matches)face.style.transform='perspective(850px) rotateY('+((fraction-.5)*25)+'deg)';
+      if(!motion.matches){
+        face.style.transform='perspective(820px) rotateY('+((fraction-.5)*34)+'deg) rotateX(3deg)';
+        face.style.filter='drop-shadow('+((.5-fraction)*28)+'px 16px 15px #432b1e45)';
+      }
     }
     function paintExhibit(texture) {
       const canvas = document.getElementById('showcase-canvas');
@@ -1821,7 +1778,9 @@ const webOutput = (() => {
       originalView=null;
       paintExhibit(state.dyedTexture);
       document.getElementById('step5-title').textContent = state.title || '水拓成扇';
-      document.getElementById('step5-tiny-seal').textContent = (state.sealText || '印').slice(0, 1);
+      const seal=byId('step5-tiny-seal');
+      seal.textContent=state.sealText||'印';
+      seal.classList.toggle('double',seal.textContent.length>2);
       const placardTitle = document.getElementById('placard-title');
       const placardMeta = document.getElementById('placard-meta');
       if (placardTitle && placardMeta) {
@@ -1872,7 +1831,7 @@ const webOutput = (() => {
       ctx.fillStyle = mode === 'yin' ? paper : red;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const fontFamily = '"ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "Songti SC", serif';
+      const fontFamily = scriptFace;
 
       if (chars.length === 1) {
         ctx.font = `700 ${Math.round(size * 0.62)}px ${fontFamily}`;
@@ -1986,6 +1945,7 @@ const webOutput = (() => {
         });
         chipBox.appendChild(b);
       });
+      byId('inscription-dialog').querySelector('h3').textContent=state.shape==='round'?'团扇题款':'折扇题款';
       webOutput.open(document.getElementById('inscription-dialog'));
     });
 
@@ -2016,6 +1976,65 @@ const webOutput = (() => {
       return y + chars.length * lineHeight;
     }
 
+    const scriptFace='"STKaiti","KaiTi","Kaiti SC","FangSong","STSong","Songti SC","SimSun","Noto Serif CJK SC",serif';
+    function silkKnot(c,x,y,scale){
+      c.save();c.translate(x,y);c.scale(scale,scale);
+      c.lineCap='round';
+      const reds=['#722525','#993733','#bf4a32','#d08250','#9c3525'];
+      for(let j=0;j<2;j++){
+        c.strokeStyle=reds[j];c.lineWidth=1.35;c.beginPath();c.moveTo(-3+j*5,0);
+        c.bezierCurveTo(-6+j*8,6,5+j*4,8,4,14);c.stroke();
+      }
+      c.translate(4,14);
+      for(let i=0;i<4;i++){
+        c.rotate(Math.PI/2);c.beginPath();c.moveTo(-1,0);
+        c.bezierCurveTo(-6,-6,6,-6,1,0);
+        c.strokeStyle=reds[i];c.lineWidth=1.5;c.stroke();
+      }
+      c.fillStyle='#bf8c42';c.beginPath();c.arc(0,0,1.9,0,Math.PI*2);c.fill();
+      for(let j=0;j<29;j++){
+        const t=j/28-.5;
+        c.strokeStyle=reds[j%5];c.lineWidth=.56;c.beginPath();c.moveTo(t*2,4);
+        c.bezierCurveTo(t*6-1,11,t*9+1,19,5+t*12,26+noise(j*3,37)*2.8);c.stroke();
+      }
+      c.fillStyle='#b58a42';c.fillRect(-2.4,5,4.6,1.6);c.restore();
+    }
+
+    // Seeded paper pulp, with a soft layered wash instead of geometric scenery.
+    let mountPaper;
+    function paperGround(c,w,h){
+      if(mountPaper){c.drawImage(mountPaper,0,0,w,h);return}
+      const sheet=document.createElement('canvas');sheet.width=1080;sheet.height=1440;
+      const t=sheet.getContext('2d'),img=t.createImageData(sheet.width,sheet.height);
+      let seed=854;
+      const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      const heights=Array.from({length:9},(_,k)=>Float32Array.from({length:1080},(_,x)=>
+        870+k*52+120*noise(x/510,k*31)+44*noise(x/115,k*33)+14*noise(x/36,k*57)+5*noise(x/9,k*17)));
+      for(let y=0;y<1440;y++){
+        for(let x=0;x<1080;x++){
+          const i=4*(y*1080+x);
+          let wash=0;
+          for(let k=0;k<9;k++){
+            const delta=y-heights[k][x];
+            wash+=smooth((delta+18)/42)*Math.max(0,1-Math.abs(delta)/245);
+          }
+          const tone=wash*(.4+.6*smooth((x-290)/740))*4.4;
+          const pulp=(random()+random()-1)*12+2*noise((x+y*.32)/99,7);
+          img.data[i]=247+pulp-tone*1.55;
+          img.data[i+1]=241+pulp-tone;
+          img.data[i+2]=223+pulp-tone*.63;
+          img.data[i+3]=255;
+        }
+      }
+      t.putImageData(img,0,0);
+      for(let i=0;i<32000;i++){
+        const x=random()*1080,y=random()*1440;
+        t.beginPath();t.moveTo(x,y);t.quadraticCurveTo(x+random()*4,y-2,x+random()*11-3,y+random()*9-4);
+        t.strokeStyle=i%4?'#907c5316':'#ffffff60';t.lineWidth=.3+random()*.56;t.stroke();
+      }
+      mountPaper=sheet;c.drawImage(sheet,0,0,w,h);
+    }
+
     function generateMountedPosterCanvas() {
       const W = 1080;
       const H = 1440;
@@ -2025,71 +2044,11 @@ const webOutput = (() => {
       const ctx = canvas.getContext('2d');
 
       const palette = PALETTES[state.paletteIndex];
-      const mainHue = basinEngine.usedColors[0] || palette.colors[0];
-      const secondHue = basinEngine.usedColors[1] || palette.colors[1];
-
-      ctx.fillStyle = '#F2ECE0';
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.save();
-      for (let i = 0; i < 650; i++) {
-        const px = ((i * 197 + 41) % W);
-        const py = ((i * 313 + 89) % H);
-        const pw = 6 + (i % 18);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 114, 92, 0.032)' : 'rgba(255, 252, 245, 0.05)';
-        ctx.fillRect(px, py, pw, 1.5);
-      }
-      ctx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = 0.16;
-      const wash1 = ctx.createRadialGradient(W * 0.42, H * 0.56, 60, W * 0.46, H * 0.54, 520);
-      wash1.addColorStop(0, mainHue);
-      wash1.addColorStop(0.65, secondHue);
-      wash1.addColorStop(1, 'rgba(242, 236, 224, 0)');
-      ctx.fillStyle = wash1;
-      ctx.beginPath();
-      ctx.ellipse(W * 0.46, H * 0.55, 490, 310, -0.26, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.globalAlpha = 0.12;
-      const wash2 = ctx.createRadialGradient(W * 0.76, H * 0.24, 20, W * 0.76, H * 0.24, 280);
-      wash2.addColorStop(0, secondHue);
-      wash2.addColorStop(1, 'rgba(242, 236, 224, 0)');
-      ctx.fillStyle = wash2;
-      ctx.beginPath();
-      ctx.arc(W * 0.76, H * 0.24, 280, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = 0.06;
-      ctx.strokeStyle = '#23201D';
-      ctx.fillStyle = '#23201D';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(960, 48);
-      ctx.quadraticCurveTo(905, 190, 868, 360);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(860, 148, 56, 11, -0.32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(836, 212, 48, 9, -0.52, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.strokeStyle = '#B8AF9F';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(36, 36, W - 72, H - 72);
-      ctx.strokeStyle = '#CFC8BC';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(48, 48, W - 96, H - 96);
-      ctx.restore();
-
+      paperGround(ctx,W,H);
+      ctx.strokeStyle='#95744283';ctx.lineWidth=1.3;ctx.strokeRect(43,43,W-86,H-86);
+      ctx.strokeStyle='#9e824347';ctx.lineWidth=3;ctx.strokeRect(57,57,W-114,H-114);
       const fanScale = state.shape === 'folding' ? 2.26 : 2.38;
-      const fanCy = state.shape === 'folding' ? H * 0.61 : H * 0.59;
+      const fanCy = state.shape === 'folding' ? H * 0.59 : H * 0.55;
       drawRealisticFan(ctx, {
         cx: W * 0.50,
         cy: fanCy,
@@ -2099,8 +2058,8 @@ const webOutput = (() => {
         isBlank: false
       });
 
-      const calliFont = '"ZCOOL XiaoWei", "LXGW WenKai", "Kaiti SC", "STKaiti", "Songti SC", serif';
-      const serifFont = '"Noto Serif SC", "Songti SC", "STSong", serif';
+      const calliFont = scriptFace;
+      const serifFont = scriptFace;
 
       const titleX = W - 142;
       const titleY = 112;
@@ -2166,7 +2125,7 @@ const webOutput = (() => {
     function buildCommentCopy() {
       const paletteName = PALETTES[state.paletteIndex].name;
       const shapeName = state.shape === 'folding' ? '折扇' : '团扇';
-      return `我用「水拓漆扇」染了一把「${paletteName}」${shapeName}，题款「${state.title}」✨ 落色于水，浮光入扇，附成品图～`;
+      return `《${state.title}》 · ${shapeName}\n${paletteName===state.title?'落色于水':paletteName}，浮光入扇。`;
     }
 
     document.getElementById('btn-save-work').addEventListener('click', async () => {
@@ -2252,15 +2211,19 @@ function framed(kind,source=baseTexture,a=frames[kind]){
 }
 function drawMark(ctx,tex,x,y,s){
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-  ctx.save();ctx.fillStyle='#fff5dc';ctx.shadowColor='#14261e51';ctx.shadowBlur=15;ctx.shadowOffsetY=8;
-  ctx.fillRect(-44,-121,88,242);ctx.restore();
-  ctx.drawImage(tex,tex.width*.315,0,tex.width*.37,tex.height,-41,-118,82,236);
-  ctx.strokeStyle='#dbbd74';ctx.lineWidth=1.4;ctx.strokeRect(-38,-115,76,230);
-  ctx.fillStyle='#f1eadd';ctx.fillRect(-18,-87,36,123);
-  ctx.font='bold 20px "KaiTi",serif';ctx.fillStyle='#133e33';ctx.textAlign='center';
-  [...(state.title||'浮光')].slice(0,5).forEach((v,i)=>ctx.fillText(v,0,-63+i*21));
-  ctx.fillStyle='#af382d';ctx.beginPath();ctx.arc(0,-103,5,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#a05331';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-106);ctx.quadraticCurveTo(-15,-138,12,-143);ctx.stroke();
+  ctx.save();ctx.fillStyle='#eadab7';ctx.shadowColor='#24200947';ctx.shadowBlur=10;ctx.shadowOffsetY=4;
+  ctx.beginPath();ctx.roundRect(-43,-120,86,240,4);ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.roundRect(-42,-119,84,238,3);ctx.clip();
+  ctx.drawImage(tex,tex.width*.315,0,tex.width*.37,tex.height,-42,-119,84,238);
+  ctx.translate(-15,-94);ctx.rotate(.011);
+  ctx.fillStyle='#f8efd7ed';ctx.fillRect(0,0,30,128);
+  ctx.strokeStyle='#9771359a';ctx.lineWidth=.5;ctx.strokeRect(2,2,26,124);
+  ctx.font='18px '+scriptFace;ctx.textAlign='center';ctx.fillStyle='#1e4038';
+  [...(state.title||'浮光')].slice(0,6).forEach((v,i)=>ctx.fillText(v,15,21+i*19));
+  ctx.restore();
+  ctx.save();ctx.translate(0,-107);ctx.rotate(2.58);
+  ctx.fillStyle='#d4ac6a';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
+  silkKnot(ctx,0,0,.93);ctx.restore();
   drawSealOnContext(ctx,-12,77,24,state.sealText,state.sealMode);ctx.restore();
 }
 function inkItem(c,k,x,y,s){
@@ -2283,21 +2246,20 @@ function displayInk(){
 }
 function createFolio(single){
   const sheet=document.createElement('canvas');sheet.width=1440;sheet.height=1920;
-  const c=sheet.getContext('2d');const grd=c.createLinearGradient(0,0,1200,1900);grd.addColorStop(0,'#f7f1e2');grd.addColorStop(.7,'#e4e6d8');grd.addColorStop(1,'#f5ecdb');
-  c.fillStyle=grd;c.fillRect(0,0,1440,1920);
-  for(let j=0;j<2800;j++){c.fillStyle=j%2?'#a28e6511':'#fffdf925';c.fillRect((j*251.43)%1440,(j*746.16)%1920,1+j%24,2)}
+  const c=sheet.getContext('2d');
+  paperGround(c,1440,1920);
   c.strokeStyle='#a89770';c.lineWidth=2;c.strokeRect(47,47,1346,1826);c.strokeRect(58,58,1324,1804);
-  c.fillStyle='#204236';c.font='bold 116px "KaiTi","STKaiti",serif';c.fillText(state.title||'水色留痕',126,248,965);
+  c.fillStyle='#204236';c.font='bold 116px '+scriptFace;c.fillText(state.title||'水色留痕',126,248,965);
   drawSealOnContext(c,1196,150,104,state.sealText,state.sealMode);
-  c.fillStyle='#776441';c.font='39px "SimSun",serif';c.fillText(single?'水拓漆扇　 /　 '+({folding:'折扇',round:'团扇',mark:'书签'})[current]:'水拓漆扇　 /　 一纹三作',129,330);
+  c.fillStyle='#776441';c.font='39px ' + scriptFace;c.fillText(single?'水拓漆扇　 /　 '+({folding:'折扇',round:'团扇',mark:'书签'})[current]:'水拓漆扇　 /　 一纹三作',129,330);
   c.beginPath();c.moveTo(129,388);c.lineTo(1311,388);c.stroke();
   if(single)inkItem(c,current,720,current==='round'?890:1030,current==='mark'?4.25:current==='round'?3.31:3.96);
   else{
-   inkItem(c,'folding',640,730,3.09);
+   inkItem(c,'folding',592,730,2.92);
    inkItem(c,'round',544,1297,1.90);
-   c.save();c.translate(1091,1218);c.rotate(.128);inkItem(c,'mark',0,0,3.12);c.restore()
+   c.save();c.translate(1114,1265);c.rotate(.078);inkItem(c,'mark',0,0,2.92);c.restore()
   }
-  const palette=PALETTES[state.paletteIndex];c.font='33px "SimSun",serif';c.fillStyle='#705a36';c.fillText(palette.name+'　·　'+(state.line1||'落色于水')+'　'+(state.line2||'浮光入扇'),125,1788,955);
+  const palette=PALETTES[state.paletteIndex];c.font='33px ' + scriptFace;c.fillStyle='#705a36';c.fillText(palette.name+'　·　'+(state.line1||'落色于水')+'　'+(state.line2||'浮光入扇'),125,1788,955);
   palette.colors.forEach((color,j)=>{c.fillStyle=color;c.beginPath();c.arc(1140+j*41,1776,17,0,Math.PI*2);c.fill()});
   return sheet;
 }
@@ -2329,7 +2291,7 @@ byId('ink-apply').onclick=()=>{
  desk.close();
 };
 const undos=[],redos=[];
-function waterSnapshot(){return {variation,material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function waterSnapshot(){return {pattern,variation,material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
  if(pointerState)putBack();
  drift=null;
@@ -2344,7 +2306,7 @@ function checkpoint(){
 function returnWater(from,to){
  if(!from.length)return;
  settlePool();cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);basinEngine.material.set(item.material);
- variation=item.variation;state.paletteIndex=item.palette;state.activeColor=item.active;
+ pattern=item.pattern;variation=item.variation;state.paletteIndex=item.palette;state.activeColor=item.active;
   state.title=item.title;state.line1=item.line1;state.line2=item.line2;state.sealText=item.seal;
   document.querySelector('[data-method="'+item.method+'"]').click();byId('card-'+item.shape).click();renderPaletteControls();basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
 }
@@ -2421,7 +2383,7 @@ function renderRecipes(){
    const item=element('article',''),header=element('div','','list-line'),pic=new Image(),meta=element('div',''),acts=element('div','','list-actions');
    pic.src=row.surface;pic.alt='水纹缩略图';meta.append(element('b',row.title),element('small',PALETTES[row.palette].name+' · '+when(row.time)));
    header.append(pic,meta);item.append(header,acts);
-   acts.append(control('接着点漆',()=>applyRecipe(row,false),'resume-water'),control('换把扇形',()=>applyRecipe(row,true),'new-shape'));
+   acts.append(control('接着点漆',()=>applyRecipe(row,false),'resume-water'),control('用这池择扇',()=>applyRecipe(row,true),'new-shape'));
    deliberateDelete(acts,()=>{try{recipeBook.remove(row);renderRecipes();recipeInfo.textContent='已删除本机留样。'}catch(e){recipeInfo.textContent=problem(e)}});
    list.append(item)
   })
@@ -2446,6 +2408,8 @@ async function applyRecipe(row,shape){
   const paint=new Uint32Array(c.getImageData(0,0,z,z).data.buffer);checkpoint();cancelWet();
   basinEngine.material.set(material);
   basinEngine.pixels.set(paint);basinEngine.usedColors=row.colors.slice();basinEngine.dropCount=row.drops;basinEngine.render();
+  pattern=Number.isInteger(row.pattern)&&folios[row.pattern]?row.pattern:Math.max(0,row.palette-basicCount);
+  variation=Number.isSafeInteger(row.variation)&&row.variation>=0?row.variation:0;
   state.paletteIndex=row.palette;state.activeColor=row.active;state.title=PALETTES[row.palette].name;
   [state.line1,state.line2]=PALETTES[row.palette].couplet;renderPaletteControls();basinHint.classList.add('is-hidden');
   recipeDialog.close();if(shape)goToStep(2);else showToast('水面已恢复，可以继续点漆。')
@@ -2475,8 +2439,8 @@ byId('water-save').onclick=()=>{
   for(let i=0;i<n*n;i++)bits[n*n+i]=0xff000000|basinEngine.material[i];
   ctx.putImageData(data,0,0);
   const layers=store.toDataURL();
-  recipeBook.save({title:name,palette:state.paletteIndex,active:state.activeColor,surface,layers,drops:basinEngine.dropCount,colors:basinEngine.usedColors.slice()});
-  byId('water-preview').src=surface;renderRecipes();recipeInfo.textContent='已留在这台设备。下次打开「水纹谱」可继续。';
+  recipeBook.save({title:name,pattern,variation,palette:state.paletteIndex,active:state.activeColor,surface,layers,drops:basinEngine.dropCount,colors:basinEngine.usedColors.slice()});
+  byId('water-preview').src=surface;renderRecipes();recipeInfo.textContent='已留在这台设备。可从「我的水纹」接着点漆。';
  }catch(e){recipeInfo.textContent=problem(e)}
 };
 byId('collect-fan').onclick=()=>{
@@ -2525,7 +2489,7 @@ const folios=[
 PALETTES.push(...folios);
 const library=byId('lacquer-folio'),folioPreview=new LacquerBasinEngine(byId('folio-sample'),basinEngine.size);
 let currentFolio=0,phase=2;
-let variation=0;
+let variation=0,pattern=0;
 function applyLayers(e,index,limit,palette=folios[index].colors){
   // Four compositions: open space, full field, streaming bands and clustered motifs.
   const n=e.size,mode=variation%4;
@@ -2539,6 +2503,11 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const a=i/n-.5+sx,b=j/n-.5+sy;
     let x=(a*cs-b*sn)*zoom,y=(b*cs+a*sn)*zoom;
+    // Fold a narrow band of coordinates back across the local flow, like a comb.
+    const fold=x*.68+y*.73+.066*sin(x*8+seed)+.025*sin(16*y+seed);
+    const curl=.017*sin(85*fold+3*sin(13*x+seed))+.005*sin(193*fold);
+    x+=curl*.76;
+    y-=curl*.49;
     const warp=sin(8*y+seed+sin(7*x))*.034+sin(18*x-16*y+seed)*.012;
     const wave=y+warp+.067*sin(x*6+seed)+.014*sin(x*21+seed+sin(y*12));
     x+=.052*sin(7*wave+seed)+.009*sin(20*wave+8*x);
@@ -2599,6 +2568,21 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
       if(limit===2&&Math.hypot(x-.19,y+.19)<.038)col=3;
     }
     if(mode===0&&wave<-.28&&index!==7&&index!==0)col=m=0;
+    if(limit===2){
+      // Thin neighbouring ribbons use the same palette as the main masses.
+      const slope=[.04,-.34,.12,.58,-.22,.32,.25,-.28][index];
+      const strand=index===2?x+.23*y+fine:wave+slope*x+fine;
+      const thread=strand*17+sin(13*strand+seed)+.14*sin(14*x+seed);
+      const width=abs(thread-Math.round(thread));
+      const taper=sin(9*x+seed+sin(22*strand))*.5+.5;
+      if(!m&&width<.052*taper){
+        const accent=[2,2,1,3,3,3,2,2][index];
+        col=col===accent?1:accent;
+        if(index===3||index===5)m=1;
+        if(index===7)m=2;
+      }
+      if(!m&&width>.092&&width<.115&&taper>.48)col=col===1?0:1;
+    }
     e.pixels[k]=colors[col];e.material[k]=m;
   }
   e.dropCount=1;e.usedColors=palette.slice();
@@ -2610,19 +2594,24 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
       e.swirlStroke(x,y,x+n*.12*cos(tilt),y+n*.12*sin(tilt),.16,true);
     }
     if([1,4,5].includes(index))e.vortexStir(index===5?1.52:.69,true);
+    // Several fine pulls, driven by the existing inverse coordinate map.
+    for(let j=0;j<10;j++){
+      const x=n*(.14+.72*(j%5)/4),y=n*(.24+.5*(j%2)+.13*noise(j,19+variation));
+      const a=angle+seed*.3+j*.56;
+      e.swirlStroke(x,y,x+n*.09*cos(a),y+n*.09*sin(a),.11,true);
+    }
   }
   e.render();
 }
 byId('new-pool').onclick=()=>{
   checkpoint();cancelWet();changeVariation();
-  const idx=state.paletteIndex-basicCount;
-  applyLayers(basinEngine,idx>=0?idx:0,2,PALETTES[state.paletteIndex].colors);
+  applyLayers(basinEngine,pattern,2,PALETTES[state.paletteIndex].colors);
   basinHint.classList.add('is-hidden');
   spawnRipple(basinEngine.size/2,basinEngine.size/2,145);
 };
 byId('next-view').onclick=()=>{changeVariation();renderFolio()};
 function changeVariation(){
-  variation=preference<0?variation+1:4*(Math.floor(variation/4)+1)+preference;
+  variation++;
 }
 function renderFolio(){
  const f=folios[currentFolio];
@@ -2639,6 +2628,8 @@ function renderFolio(){
  applyLayers(folioPreview,currentFolio,phase)
 }
 function openFolio(i=Math.max(0,state.paletteIndex-basicCount)){
+ byId('palette-details').open=false;
+ [...colorsPanel.children].forEach((button,j)=>button.setAttribute('aria-pressed',String(state.paletteIndex===j)));
  currentFolio=i;phase=2;byId('folio-labels').checked=false;renderFolio();webOutput.open(library);library.scrollTop=0
 }
 folios.forEach((f,i)=>{
@@ -2653,7 +2644,7 @@ function acceptFolio(chooseShape){
  const f=folios[currentFolio];
  checkpoint();cancelWet();
  basinEngine.material.set(folioPreview.material);basinEngine.pixels.set(folioPreview.pixels);basinEngine.dropCount=folioPreview.dropCount;basinEngine.usedColors=folioPreview.usedColors.slice();
- state.paletteIndex=basicCount+currentFolio;state.activeColor=f.colors[2];
+ pattern=currentFolio;state.paletteIndex=basicCount+currentFolio;state.activeColor=f.colors[2];
  if(wasDefault)state.title=f.name;
  if(byId('folio-labels').checked){
    state.title=f.name;[state.line1,state.line2]=f.couplet;state.sealText=f.seal;
@@ -2694,23 +2685,11 @@ function choices(names,selected,apply,cols=names.length){
   body.append(group);
   return [...group.children];
 }
-function range(label,min,max,value,change){
-  const row=element('label',label),slider=element('input',''),valueText=element('output',value+'%');
-  slider.type='range';slider.min=min;slider.max=max;slider.value=value;
-  slider.setAttribute('aria-label',label);
-  slider.oninput=()=>{valueText.textContent=slider.value+'%';change(+slider.value)};
-  row.append(slider,valueText);
-  if(['滴量','粗细','力度'].includes(label)){
-    let detail=body.querySelector('details');
-    if(!detail){detail=element('details','');detail.append(element('summary','细调'));body.append(detail)}
-    detail.append(row);
-  }else body.append(row);
-}
 function updateBench(){
   restTools();
   byId('ink-btn').lastChild.textContent=finish?finishes[finish]:'漆料';
   byId('tool-btn').lastChild.textContent=toolNames[tool]+' · 工具';
-  byId('ink-btn').title=finishes[finish]+' · '+dropModes[dropMode]+' · '+amount+'%';
+  byId('ink-btn').title=finishes[finish]+' · '+dropModes[dropMode];
   byId('tool-btn').title=toolNames[tool];
 }
 byId('ink-btn').onclick=()=>{
@@ -2722,14 +2701,14 @@ byId('ink-btn').onclick=()=>{
     orb.style.background='radial-gradient(circle at 30% 23%,#fff9,transparent 30%),linear-gradient(128deg,transparent 16%,'+light[i]+' 42%,transparent 72%),'+state.activeColor;
     btn.prepend(orb);
   });
-  range('滴量',35,170,amount,v=>{amount=v;updateBench()});
+  choices(['小滴','中滴','大滴'],[60,100,145].indexOf(amount),i=>{amount=[60,100,145][i];updateBench()});
   const desc=element('p','');
   const select=i=>{
     dropMode=i;desc.textContent=['沿原有漆纹铺展','圆润铺开，推开邻色','小滴落色，留住细纹'][i];
     updateBench();
   };
   choices(dropModes,dropMode,select);select(dropMode);body.append(desc);
-  body.append(control('回到点漆',()=>{tool=0;updateBench();drawer.close()}));
+
 };
 const paths=[
   'M6 26L22 4Q25 1 28 5L11 28Z',
@@ -2747,21 +2726,13 @@ byId('tool-btn').onclick=()=>{
     tool=i;updateBench();
     info.textContent=['轻点落漆，拖动推色','细划勾花，轻点落漆','五齿平梳，轻点落漆','轻点卷起漆纹，拖动连续回旋','轻点散落漆星，划过留下一串碎点','沿途点金，贴近色纹时勾边','点按开花，拖动确定花瓣朝向'][tool];
   }
-  choices(toolNames,tool,i=>{pick(i);drawer.close()},4).forEach((b,i)=>{
+  choices(toolNames,tool,pick,4).forEach((b,i)=>{
     b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+paths[i]+'"/></svg>');
   });
   pick(tool);body.append(info);
-  range('粗细',55,165,brushWidth,v=>brushWidth=v);
-  range('力度',45,155,power,v=>power=v);
+  choices(['细','中','粗'],[65,100,140].indexOf(brushWidth),i=>{brushWidth=[65,100,140][i];power=[78,100,125][i]});
   choices(['整池旋漆','整池描金'],null,i=>launch(i?'golden-water':'btn-stir'));
 };
-function preferences(){
-  panel('构图');
-  choices(['随缘','疏','满','流','聚'],preference+1,i=>preference=i-1);
-  body.append(element('p','保留配色 · 疏留白，满铺色，流随势，聚成簇'));
-  choices(['换一池','留存水纹'],null,i=>launch(i?'water-open':'new-pool'));
-}
-byId('pool-style').onclick=preferences;
 function historyView(){
   settlePool();
   panel('水纹回望');
@@ -2789,13 +2760,17 @@ function hold(id,action){
   el.addEventListener('click',e=>{if(fired&&e.detail){e.stopImmediatePropagation();fired=false}},true);
   el.oncontextmenu=e=>e.preventDefault();
 }
-hold('water-undo',historyView);hold('new-pool',preferences);
+hold('water-undo',historyView);
 byId('extra').onclick=()=>{
   panel('更多');
-  const buttons=choices(['水纹回望','留存水纹','我的扇匣','新起一池'],null,i=>{
+  const buttons=choices(['水纹回望','留存水纹','我的扇匣','清空水面'],null,i=>{
     if(i===0)historyView();else launch(['','water-open','btn-fanbox','btn-clear'][i]);
   },2);
   buttons[3].classList.add('danger');
+  if(location.pathname.includes('/apps/fan/')){
+    const back=element('a','回到化自在作品集','back-to-works');
+    back.href='../../#works';body.append(back);
+  }
 };
 byId('quiet').onclick=()=>{
   const on=byId('stage-1').classList.toggle('quiet');
@@ -2805,19 +2780,24 @@ byId('quiet').onclick=()=>{
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&state.step===1&&byId('stage-1').classList.contains('quiet'))byId('quiet').click()
 });
-const books=[library,byId('palette-dialog'),recipeDialog];
-const openBook=i=>byId(['open-folio','btn-open-palette','water-open'][i]).click();
-books.forEach((book,index)=>{
-  const tabs=element('nav','','folio-links');
-  ['八景','配色','留存'].forEach((label,i)=>{
-    const btn=control(label,()=>{if(index!==i){book.close();openBook(i)}});
-    btn.setAttribute('aria-current',String(index===i));tabs.append(btn);
+byId('library-btn').onclick=()=>byId('open-folio').click();
+const colorsPanel=byId('palette-grid');
+PALETTES.slice(0,basicCount).forEach((palette,index)=>{
+  const button=control(palette.name,()=>{
+    checkpoint();cancelWet();
+    const keepTitle=state.title!==PALETTES[state.paletteIndex].name;
+    state.paletteIndex=index;state.activeColor=palette.colors[0];
+    if(!keepTitle)state.title=palette.name;
+    renderPaletteControls();library.close();
   });
-  const target=book.querySelector('.inner')||byId('begonia-grid').parentElement;
-  target.prepend(tabs);
+  const chips=element('span','','chips');
+  for(const color of palette.colors){
+    const ink=element('i','');ink.style.background=color;chips.append(ink);
+  }
+  button.prepend(chips);colorsPanel.append(button);
 });
-byId('library-btn').onclick=()=>openBook(0);
-for(const [id,label] of [['btn-to-step3','取景'],['btn-to-step6','装裱']]){
+byId('folio-stored').onclick=()=>{library.close();openRecipes()};
+for(const [id,label] of [['btn-to-step3','拓纹'],['btn-to-step6','装裱']]){
   byId(id).textContent=label+' →';byId(id).setAttribute('aria-label',label);
 }
 byId('trial').onclick=()=>{
@@ -2828,7 +2808,7 @@ byId('trial').onclick=()=>{
     document.querySelector('[data-method='+methods[i]+']').click();
     drawer.close();
   },2);
-  const size=112;
+  const size=192;
   const views=items.map(b=>{
     const canvas=element('canvas','');canvas.width=canvas.height=154;b.prepend(canvas);return canvas;
   });
@@ -2844,9 +2824,10 @@ byId('trial').onclick=()=>{
       drawRealisticFan(ctx,{cx:77,cy:state.shape==='round'?68:70,scale:.45,shape:state.shape,textureCanvas:texture});
     });
   }
-  range('浸入深度',state.shape==='folding'?55:40,100,Math.round(depth*100),v=>{depth=v/100;resetTransfer();preview()});
-  range('入水速度',55,160,Math.round(speedFactor*100),v=>speedFactor=v/100);
-  body.append(element('p','选一幅试染图切换技法 · 手拓时深浅由手势决定'));
+  const stops=dipStops();
+  choices(['浅染','半扇','满染'],stops.indexOf(depth),i=>{
+    depth=stops[i];resetTransfer();preview();
+  });
   preview();
 };
 // Static paper, elm grain and distant washes share the light from the upper left.
@@ -2994,7 +2975,7 @@ function mountWorkshop(){
     b.style.left=(38+i*10.6)+'%';
     const surface=element('canvas','');surface.width=152;surface.height=356;b.append(surface);
     byId('objects').append(b);rack.push(b);
-    hold(b.id,()=>{tool=i;updateBench();byId('tool-btn').click();body.querySelector('details').open=true});
+    hold(b.id,()=>{tool=i;updateBench();byId('tool-btn').click()});
   }
   byId('pearl-row').addEventListener('click',restTools);
 

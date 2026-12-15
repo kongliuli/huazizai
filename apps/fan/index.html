@@ -1,7 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script src="../../support.js"></script>
+<link rel="icon" href="data:,">
+<script>
+  // The same page is also opened standalone from a folder or an app-only server.
+  if (/\/apps\/fan\//i.test(location.pathname)) {
+    for (const name of ['support','selection']) {
+      const script=document.createElement('script');
+      script.src='../../'+name+'.js';
+      script.async=false;
+      document.head.append(script);
+    }
+  }
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>水拓漆扇 · 浮光入扇</title>
@@ -317,15 +328,6 @@
       align-items: center;
     }
 
-    #intro-canvas {
-      position: absolute;
-      top: 0; right: 0; bottom: 0; left: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      pointer-events: none;
-    }
-
     .intro-brand {
       position: absolute;
       left: 34px;
@@ -531,34 +533,6 @@
 
     .pearl-dot.is-active::after {
       border-color: var(--ink-primary);
-    }
-
-    .begonia-entry-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 40px;
-      padding: 0 12px 0 8px;
-      border-radius: 999px;
-      border: 1px solid var(--line-hairline);
-      background: rgba(246, 242, 234, 0.85);
-      color: var(--ink-primary);
-      font-family: var(--font-serif);
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      transition: border-color 0.2s ease, transform 0.18s ease;
-      white-space: nowrap;
-    }
-
-    .begonia-entry-btn:active {
-      transform: scale(0.95);
-    }
-
-    .begonia-mini {
-      width: 22px;
-      height: 22px;
-      flex-shrink: 0;
     }
 
     
@@ -851,50 +825,6 @@
     }
 
     
-    .begonia-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-    }
-
-    .begonia-card {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      padding: 16px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--line-hairline);
-      background: rgba(242, 236, 224, 0.52);
-      cursor: pointer;
-      transition: all 0.22s ease;
-    }
-
-    .begonia-card.is-selected {
-      border-color: var(--ink-primary);
-      background: rgba(242, 236, 224, 0.96);
-      box-shadow: 0 8px 20px rgba(35, 32, 29, 0.08);
-    }
-
-    .begonia-card svg {
-      width: 68px;
-      height: 68px;
-    }
-
-    .begonia-name {
-      font-family: var(--font-calligraphy);
-      font-size: 16px;
-      letter-spacing: 0.18em;
-      color: var(--ink-primary);
-    }
-
-    .begonia-poetic {
-      font-size: 11px;
-      color: var(--ink-muted);
-      letter-spacing: 0.08em;
-    }
-
-    
     .subpage-overlay {
       position: absolute;
       top: 0; right: 0; bottom: 0; left: 0;
@@ -1170,7 +1100,7 @@
  .web-status{display:block;min-height:20px;color:#695a4b;font-size:13px;text-align:center;line-height:1.6;margin-top:6px}
  dialog:not([open]){display:none}
  #stage-0:focus-visible{outline:3px solid #8d3928;outline-offset:-8px}
- </style><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><style>
+ </style><meta name="referrer" content="no-referrer"><style>
 dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:auto;padding:0;max-width:min(93vw,560px);width:93vw;max-height:92vh;max-height:92dvh;border-radius:19px;overflow:auto;overscroll-behavior:contain;font:15px/1.55 -apple-system,'Microsoft YaHei',sans-serif;box-shadow:0 30px 85px #1014134f;-webkit-user-select:auto;user-select:auto}
 .studio::backdrop{background:#121713b0;backdrop-filter:blur(5px)}
 .studio .studio-head{display:flex;justify-content:space-between;align-items:center;position:sticky;z-index:6;background:#f8f4eb;top:0;border-bottom:1px solid #dad2c3;padding:12px 19px}
@@ -1220,11 +1150,6 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 </style><style>:root{--fine-body:"Microsoft YaHei","PingFang SC",sans-serif;--fine-serif:"STSong","Songti SC","SimSun",serif}
 .stage:not(.is-active),.stage:not(.is-active) *{pointer-events:none!important}
 #stage-0{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:0;overflow:hidden;padding:calc(12px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));text-align:center}
-#stage-0 .cover-title{font:600 clamp(36px,min(11vw,6.5vh),58px)/1.22 var(--fine-serif);letter-spacing:.07em;margin:0}
-.cover-desc{font:14px/1.7 var(--fine-body);margin:13px auto 0}
-.cover-cta{font:600 15px/1.4 var(--fine-body);letter-spacing:.12em;display:flex;align-items:center;justify-content:center;gap:26px;margin:25px auto 0;padding:14px 32px;border-radius:35px;min-width:210px}
-.cover-cta i{font:24px/1 Georgia;letter-spacing:0}
-.cover-kicker{font:14px/1.35 Georgia,serif;letter-spacing:.25em}
 .art-source{display:none!important}
 .book-link{font-family:var(--fine-body);font-size:14px;min-height:40px;cursor:pointer;background:none;color:inherit;border:0}
 .studio .remove-record{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -1240,7 +1165,7 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 .studio .list-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .studio article{padding:14px 0;border-bottom:1px dashed #b9ac93}
 .studio .rule{margin:13px 0;border:0;border-top:1px solid #a793674d}
-@media(max-height:670px){.cover-cta{margin-top:15px;padding:10px 24px}.cover-desc{margin-top:7px}.cover-kicker{font-size:12px}}
+@media(max-height:670px){}
 @media(max-height:490px){#stage-0{overflow-y:auto;justify-content:flex-start;padding-block:12px}.stage.is-active{overflow-y:auto}.studio footer{position:static}}
 @media(prefers-reduced-motion:reduce){#stage-0 *,#stage-0,.emerge-label{animation:none!important;transition:none!important}}
 
@@ -1249,22 +1174,14 @@ body{background:#e5dfcf}
 #stage-0:before,#stage-0:after{content:"";position:absolute;pointer-events:none}
 #stage-0:before{inset:13px;border:1px solid #ae9d6d6e;outline:1px solid #b4a7784d;outline-offset:-5px}
 #stage-0:after{inset:0;background:repeating-linear-gradient(72deg,#886c4512 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.4}
-.fan-open .cover-kicker{color:#8d6736;font-size:12px}
-#stage-0 .cover-title{font-family:"STKaiti","KaiTi",var(--fine-serif);font-size:clamp(41px,13vw,63px);display:flex;align-items:center;line-height:1.3;gap:5px;margin:19px auto 0;letter-spacing:.08em;justify-content:center}
-.cover-title span{font:600 16px/25px "KaiTi",serif;width:25px;height:25px;border-radius:3px;color:#fdf3ce;background:#a64028;transform:rotate(6deg);letter-spacing:0}
-.fan-open .cover-desc{letter-spacing:.13em;color:#685638}
 .ink-hero{position:relative;width:min(110%,57vh);aspect-ratio:960/830;margin:16px auto 10px;flex:none}
-#stage-0 #intro-canvas{position:absolute;width:100%;height:100%;animation:floatFan 8s ease-in-out infinite}
 @keyframes floatFan{0%,100%{transform:translateY(0) rotate(-2deg)}55%{transform:translateY(-4px) rotate(1deg)}}
 .fan-legend{display:flex;align-items:center;gap:8px;color:#775427;font:14px var(--fine-serif);letter-spacing:.15em}
 .fan-legend i{width:16px;height:16px;border-radius:100%;background:#17473f;border:1px solid #4e503047;box-shadow:inset 0 2px 5px #ffffff3d}
 .fan-legend i+i{background:#2e7e72}.fan-legend i+i+i{background:#90ab99}.fan-legend i+i+i+i{background:#c99845}
-#stage-0 .cover-cta{color:#fff2d5;background:#164e43;box-shadow:0 8px 16px #073b3527}
 #stage-1 .step1-bottom-bar{bottom:calc(16px + var(--safe-bottom));left:13px;right:70px;gap:7px;align-items:center;justify-content:center}
 #stage-1 .pearl-row{padding:6px 7px;gap:clamp(6px,2vw,11px)}
 #stage-1 .pearl-row button{width:clamp(23px,6vw,28px);height:clamp(23px,6vw,28px)}
-#stage-1 .begonia-entry-btn{padding:5px 6px;gap:3px;flex-shrink:0}
-#stage-1 .begonia-entry-btn svg{width:25px;height:25px}
 #stage-1 .next-fab{right:13px;bottom:calc(13px + var(--safe-bottom));background:#17493e}
 #stage-1 .water-tools button{min-width:44px;min-height:44px}
 #stage-1 .top-right-tools{right:16px;top:calc(16px + var(--safe-top));gap:7px}
@@ -1272,9 +1189,7 @@ body{background:#e5dfcf}
 #stage-1 .hairline-circle{width:44px;height:44px}
 #stage-1 .porcelain-basin{width:min(75vw,50vh,362px);height:min(75vw,50vh,362px);box-shadow:inset 7px 9px 17px #ffffffbf,inset -9px -10px 20px #86754940,0 19px 28px #46351b38}
 #stage-1 .basin-stage-wrap{padding-bottom:126px}
-#stage-1 .basin-gesture-hint{font-size:13px;letter-spacing:.09em;margin-top:19px;color:#685937}
-.mix-actions{position:absolute;bottom:calc(82px + var(--safe-bottom));left:0;right:0;display:flex;gap:11px;align-items:center;justify-content:center;z-index:10}
-.mix-actions button,#stage-6 #collect-fan{border:1px solid #b8a57f;border-radius:24px;color:#15493e;background:#fffbf0;padding:9px 16px;font-size:14px;min-height:40px}
+#stage-1 .basin-gesture-hint{font-size:13px;letter-spacing:.09em;margin-top:19px;color:#685937}#stage-6 #collect-fan{border:1px solid #b8a57f;border-radius:24px;color:#15493e;background:#fffbf0;padding:9px 16px;font-size:14px;min-height:40px}
 #stage-6 .poster-buttons{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:center}
 #stage-6 .poster-buttons .ink-launch{font-size:13px;padding:10px 12px}
 #stage-6 .poster-frame-wrap{flex:1}
@@ -1282,9 +1197,9 @@ body{background:#e5dfcf}
 .recipe-detail{display:flex;align-items:center;gap:15px;margin:6px 0 14px}
 .recipe-detail img,#recipe-list .list-line img{height:72px;width:72px;border-radius:50%;border:4px solid #fffaf0;box-shadow:0 2px 9px #66513029}
 .recipe-detail>label{flex:1;min-width:0}
-@media(max-width:359px){#stage-1 .pearl-row{padding:5px;gap:5px}#stage-1 .begonia-mini{display:none}#stage-1 .begonia-entry-btn{font-size:11px}#stage-6 .poster-buttons button{font-size:12px!important;padding-inline:9px!important}}
-@media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:108px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .mix-actions{bottom:calc(71px + var(--safe-bottom))}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{min-width:44px;width:auto;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
-.hairline-btn:focus-visible,.back-fab:focus-visible,.next-fab:focus-visible,.pearl-dot:focus-visible,.begonia-entry-btn:focus-visible,.shape-card:focus-visible,.dialog-close:focus-visible,.seal-mode-pill:focus-visible,.seal-primary-btn:focus-visible,.poetic-chip:focus-visible,.ghost-link-btn:focus-visible,.begonia-card:focus-visible,.mix-actions button:focus-visible,#stage-6 #collect-fan:focus-visible,#stage-1 .water-tools button:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
+@media(max-width:359px){#stage-1 .pearl-row{padding:5px;gap:5px}#stage-6 .poster-buttons button{font-size:12px!important;padding-inline:9px!important}}
+@media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:108px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{min-width:44px;width:auto;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
+.hairline-btn:focus-visible,.back-fab:focus-visible,.next-fab:focus-visible,.pearl-dot:focus-visible,.shape-card:focus-visible,.dialog-close:focus-visible,.seal-mode-pill:focus-visible,.seal-primary-btn:focus-visible,.poetic-chip:focus-visible,.ghost-link-btn:focus-visible,#stage-6 #collect-fan:focus-visible,#stage-1 .water-tools button:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
 </style><style>.studio .vol-label{font:600 12px/1.4 Georgia,"Microsoft YaHei",sans-serif;color:#92603d;letter-spacing:.15em;display:block;margin-bottom:4px}
 .studio .vol-head{margin-bottom:14px}
 .studio .vol-head h3{font:600 25px/1.3 var(--fine-serif);letter-spacing:.025em;color:#203e35}
@@ -1308,9 +1223,6 @@ body{background:#e5dfcf}
 .studio .vol-preview canvas{width:100%;border-radius:100%;box-shadow:0 0 0 4px #fdf8e8,0 0 0 5px #bb9c68}
 .studio .vol-preview strong{display:block;font:600 22px/1.3 var(--fine-serif)}
 .studio .vol-preview p{line-height:1.6;margin-block:6px 0}
-#stage-1 .mix-actions #open-folio{background:#1c5148;color:#fffae7;border-color:#1c5148}
-#stage-1 .mix-actions{gap:7px}
-#stage-1 .mix-actions button{padding-inline:13px}
 #lacquer-folio #folio-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:13px 0 7px}
 #lacquer-folio #folio-steps button{font:13px var(--fine-body);border-radius:7px;padding:8px 2px}
 #lacquer-folio .poem-box{border-left:3px solid #b08445;padding:5px 0 5px 11px;color:#784e33;font:600 16px/1.5 var(--fine-serif)}
@@ -1346,40 +1258,10 @@ body{background:#e5dfcf}
   border:1px solid rgba(255,246,232,.35);
   box-shadow:0 2px 5px rgba(163,53,40,.24),inset 0 0 0 1px rgba(255,246,232,.22);
 }
-.fan-open .cover-kicker{
-  color:#704E26;
-  font-size:12px;
-  font-weight:600;
-  letter-spacing:.28em;
-}
-#stage-0 .cover-title{
-  font-weight:600;
-  letter-spacing:.12em;
-  color:#153B34;
-}
-.fan-open .cover-desc{
-  color:#524632;
-  letter-spacing:.16em;
-  line-height:1.78;
-}
 .fan-legend{
   color:#604522;
   font-weight:500;
   letter-spacing:.18em;
-}
-#stage-0 .cover-cta{
-  color:#FBF3E0;
-  background:linear-gradient(180deg,#1A574B 0%,#123F36 100%);
-  border:1px solid rgba(212,176,108,.48);
-  box-shadow:0 10px 22px rgba(15,54,46,.22),inset 0 1px 0 rgba(255,248,230,.22);
-  transition:transform .24s var(--ease-craft),box-shadow .24s var(--ease-craft),filter .24s ease;
-}
-#stage-0 .cover-cta:hover{
-  transform:translateY(-1.5px);
-  box-shadow:0 14px 26px rgba(15,54,46,.26),inset 0 1px 0 rgba(255,248,230,.28);
-}
-#stage-0 .cover-cta:active{
-  transform:translateY(0) scale(.97);
 }
 #stage-1 .basin-gesture-hint{
   display:inline-flex;
@@ -1466,18 +1348,6 @@ body{background:#e5dfcf}
   opacity:1;
   transform:scale(1.06);
 }
-.begonia-entry-btn{
-  border-radius:4px;
-  border:1px solid rgba(184,145,73,.45);
-  background:rgba(250,246,238,.92);
-  color:var(--ink-primary);
-  box-shadow:0 2px 8px rgba(35,32,29,.06);
-  transition:transform .2s var(--ease-craft),border-color .2s ease,background-color .2s ease;
-}
-.begonia-entry-btn:hover{
-  border-color:var(--lacquer-green);
-  background:#FFFDF7;
-}
 #stage-1 .water-tools{
   gap:6px;
 }
@@ -1559,8 +1429,7 @@ body{background:#e5dfcf}
 }
 .next-fab:active{
   transform:scale(.93);
-}
-.mix-actions button,#stage-6 #collect-fan{
+}#stage-6 #collect-fan{
   border-radius:4px;
   border:1px solid rgba(176,152,108,.68);
   background:rgba(252,248,240,.94);
@@ -1570,20 +1439,12 @@ body{background:#e5dfcf}
   min-height:44px;
   box-shadow:0 2px 8px rgba(35,32,29,.06);
   transition:transform .2s var(--ease-craft),border-color .2s ease,background-color .2s ease,box-shadow .2s ease;
-}
-.mix-actions button:hover,#stage-6 #collect-fan:hover{
+}#stage-6 #collect-fan:hover{
   border-color:var(--lacquer-green);
   background:#FFFDF8;
   transform:translateY(-1px);
-}
-.mix-actions button:active,#stage-6 #collect-fan:active{
+}#stage-6 #collect-fan:active{
   transform:scale(.96);
-}
-#stage-1 .mix-actions #open-folio{
-  background:linear-gradient(180deg,#1B564A 0%,#144138 100%);
-  color:#FAF3E3;
-  border-color:rgba(212,176,108,.5);
-  box-shadow:0 4px 12px rgba(15,54,46,.2);
 }
 .hz-action{
   border-radius:4px;
@@ -1771,22 +1632,6 @@ dialog.sheet-dialog::backdrop{
   background:#F7F2E8;
   border-top:1px solid rgba(176,154,118,.48);
 }
-.begonia-card{
-  border-radius:4px;
-  border-color:#CBC0A9;
-  background:rgba(252,248,240,.75);
-}
-.begonia-card:hover{
-  border-color:var(--lacquer-green);
-}
-.begonia-card.is-selected{
-  border-color:var(--lacquer-green);
-  background:#FBF4E2;
-  box-shadow:inset 0 0 0 1px var(--lacquer-green),0 8px 18px rgba(22,72,62,.09);
-}
-.begonia-poetic{
-  color:var(--ink-muted);
-}
 
 /* 印章落款覆盖页宣纸金石感 */
 .subpage-overlay{
@@ -1917,23 +1762,16 @@ dialog.sheet-dialog::backdrop{
   .exhibit-placard{padding:7px 14px}
 }
 @media(prefers-reduced-motion:reduce){
-  .stage,.pearl-dot,.pearl-dot::after,.hairline-btn,.hairline-circle,.back-fab,.next-fab,.shape-card,.subpage-overlay,.tip-capsule,.mix-actions button,.hz-action,.seal-primary-btn,.studio,.studio *{
+  .stage,.pearl-dot,.pearl-dot::after,.hairline-btn,.hairline-circle,.back-fab,.next-fab,.shape-card,.subpage-overlay,.tip-capsule,.hz-action,.seal-primary-btn,.studio,.studio *{
     animation:none!important;
     transition:none!important;
   }
 }
-</style><script defer src="../../selection.js"></script><style>
+</style><style>
 #stage-3 .dip-canvas-wrap{min-height:0;container-type:size}
 #stage-5 #showcase-canvas{max-width:none;max-height:none;flex:none}
-#fan-crop[hidden]{display:none}
 #dip-canvas{width:min(98cqw,85.36cqh,540px);height:auto;aspect-ratio:420/492;max-width:none;max-height:none;touch-action:none}
 #dip-tip-capsule{background:none;box-shadow:none;border:0;color:#38544a;letter-spacing:.12em;font:15px/1.6 var(--font-serif,serif);padding:6px 0}
-#fan-crop{position:absolute;right:14px;top:18px;z-index:12;color:#37564b;font-size:14px}
-#fan-crop summary{cursor:pointer;text-align:right;padding:6px}
-#fan-crop[open]{padding:10px;background:#fcf8ee;border:1px solid #cbbf9e;border-radius:14px;box-shadow:0 8px 26px #34291722}
-#fan-finder{display:block;margin:6px auto 12px;border:1px solid #b0955c}
-#fan-crop label{display:flex;align-items:center;gap:8px;padding:6px}
-#fan-crop input{accent-color:#36584a}
 #stage-3 .dip-methods-row{gap:clamp(4px,2vw,14px);padding-inline:6px}
 </style><style>
 #stage-1 .basin-stage-wrap{padding:calc(126px + var(--safe-top)) 0 calc(173px + var(--safe-bottom));min-height:0}
@@ -1948,35 +1786,27 @@ dialog.sheet-dialog::backdrop{
 #stage-1 .corner-brand .vertical-title{font-size:18px;letter-spacing:.16em}
 #stage-1 .corner-brand{top:calc(16px + var(--safe-top) + var(--host-top))}
 #stage-1 .basin-gesture-hint.is-hidden{display:none}
-#stage-1 .basin-gesture-hint{position:absolute;bottom:calc(182px + var(--safe-bottom))}
-.pigment-tools{position:absolute;bottom:calc(136px + var(--safe-bottom));display:flex;justify-content:center;align-items:center;left:0;right:0;z-index:9}
-.pigment-tools button,#next-view{font:14px var(--fine-body,serif);letter-spacing:.12em;color:#35554d;padding:9px 15px;background:transparent;border:0;cursor:pointer}
-.pigment-tools button+button{border-left:1px solid #ad935955}
+#stage-1 .basin-gesture-hint{position:absolute;bottom:calc(182px + var(--safe-bottom))}#next-view{font:14px var(--fine-body,serif);letter-spacing:.12em;color:#35554d;padding:9px 15px;background:transparent;border:0;cursor:pointer}
 #next-view{display:block;margin:0 auto;color:#855026}
-#stage-1 .mix-actions{bottom:calc(85px + var(--safe-bottom))}
-#stage-1 .mix-actions button{padding-inline:clamp(6px,3vw,14px)}
 #stage-1 .basin-gesture-hint{margin-top:12px}
 @media(max-height:700px){#stage-1 .porcelain-basin{width:min(83vw,47dvh);height:min(83vw,47dvh)}}
 </style><style>
 #stage-1{--foot:calc(186px + var(--safe-bottom));--top:calc(96px + var(--safe-top) + var(--host-top,0px));--bowl:min(91vw,520px,calc(100dvh - var(--top) - var(--foot) - 12px))}
 #stage-1 .top-right-tools{gap:3px;align-items:center;flex-direction:row}
-#stage-1 .top-right-tools>.hairline-btn,#stage-1 .begonia-entry-btn,#stage-1 #basin-hint{display:none}
+#stage-1 .top-right-tools>.hairline-btn,#stage-1 #basin-hint{display:none}
 #stage-1 .water-tools{display:flex;flex-direction:row;gap:0}
 #stage-1 .top-right-tools button:not(.hairline-btn){width:41px;height:43px;background:none;border:none;box-shadow:none;font:22px/1 serif;color:#244f43;padding:0}
 #stage-1 .top-right-tools #extra{letter-spacing:2px;font-weight:bold}
 #stage-1 .basin-stage-wrap{position:absolute;inset:var(--top) 0 var(--foot);padding:0;display:grid;place-items:center;height:auto}
 #stage-1 .porcelain-basin{width:var(--bowl);height:var(--bowl);max-width:none;max-height:none}
-.pool-line,#bench,#stage-1 .step1-bottom-bar{position:absolute;display:flex;align-items:center;justify-content:center;left:0;right:0;width:auto;transform:none;z-index:8}
+.pool-line,#stage-1 .step1-bottom-bar{position:absolute;display:flex;align-items:center;justify-content:center;left:0;right:0;width:auto;transform:none;z-index:8}
 .pool-line{bottom:calc(133px + var(--safe-bottom));gap:16px}
-.pool-line button,#bench button,#trial{border:0;background:none;font:15px/1.4 var(--font-serif);letter-spacing:.09em;color:#214f44;padding:10px 6px}
-#pool-style{display:flex;gap:8px;align-items:center}
+.pool-line button,#trial{border:0;background:none;font:15px/1.4 var(--font-serif);letter-spacing:.09em;color:#214f44;padding:10px 6px}
+#open-folio{display:flex;gap:8px;align-items:center}
 #new-pool{color:#815f2b;border-left:1px solid #b7955966;padding-left:17px}
 #stage-1 .step1-bottom-bar{bottom:calc(77px + var(--safe-bottom));padding:0;height:51px;background:none}
 #stage-1 #pearl-row{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);padding:8px 16px;border:0;background:none;box-shadow:none}
 #stage-1 .pearl-dot{width:34px;height:34px}
-#bench{bottom:calc(10px + var(--safe-bottom));right:calc(50% - min(47vw,260px) + 100px);left:calc(50% - min(47vw,260px));justify-content:space-evenly;border-top:1px solid #aa90513b}
-#bench button{display:grid;justify-items:center;gap:4px;min-width:56px;padding:8px 4px;font-size:14px}
-#bench svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 #app .stage .next-fab{background:#214f43;color:#fff9ed;width:88px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font:16px var(--font-serif);letter-spacing:.1em;gap:5px;bottom:calc(18px + var(--safe-bottom));right:calc(50% - min(46vw,250px))}
 #app .next-fab svg{width:17px;height:17px}
 #stage-1.quiet{--foot:calc(90px + var(--safe-bottom));--top:68px;--bowl:min(97vw,670px,calc(100dvh - var(--top) - var(--foot)))}
@@ -1987,10 +1817,10 @@ dialog.sheet-dialog::backdrop{
 #workbench section{padding:0 20px calc(23px + var(--safe-bottom))}
 #workbench header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#faf6ed;padding:13px 0;z-index:2;border-bottom:1px solid #ad8d4c42;margin-bottom:12px}
 #workbench strong{font:20px var(--font-serif);letter-spacing:.13em}
-#workbench button,.folio-links button{color:#224d42;font:15px var(--font-serif);padding:10px 6px;border:1px solid #a29c7f66;background:#fffdf73d;border-radius:12px;min-height:43px}
+#workbench button{color:#224d42;font:15px var(--font-serif);padding:10px 6px;border:1px solid #a29c7f66;background:#fffdf73d;border-radius:12px;min-height:43px}
 #workbench #bench-close{border:0;color:#845f2f;padding-inline:12px}
-#workbench .choices,.folio-links{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px;margin:10px 0}
-#workbench [aria-pressed=true],.folio-links button[aria-current=true]{background:#e1ebe2;border-color:#447468;color:#153f35}
+#workbench .choices{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px;margin:10px 0}
+#workbench [aria-pressed=true]{background:#e1ebe2;border-color:#447468;color:#153f35}
 #workbench small,#workbench p{color:#71654e;font:13px/1.65 var(--font-serif);display:block;margin:6px 0}
 #workbench .choices svg{display:block;margin:0 auto 7px;width:32px;height:32px;stroke:currentColor;stroke-width:1.4;fill:none;stroke-linecap:round}
 #workbench .choices i{display:block;margin:0 auto 9px;width:39px;height:39px;border-radius:50%;box-shadow:inset -3px -4px 7px #26180048,0 0 0 2px #fff,0 0 0 3px #b7975a70}
@@ -2000,8 +1830,7 @@ dialog.sheet-dialog::backdrop{
 #workbench .danger{color:#983d2c}
 #workbench button:disabled{opacity:.45}
 #trial{position:absolute;right:13px;top:60px;z-index:10;font-size:14px}
-#trial[hidden],#stage-3:has(#fan-crop[open]) #trial{display:none}
-.folio-links{margin:8px 16px}
+#trial[hidden],[hidden]#hand-guide{display:none}
 #stage-3 .dip-methods-row{margin-bottom:calc(82px + var(--safe-bottom))}
 @media(max-width:370px){#workbench button{font-size:13px}#stage-1 .corner-brand .vertical-title{font-size:15px}}
 </style><style>
@@ -2011,7 +1840,7 @@ dialog.sheet-dialog::backdrop{
 #stage-1 #pearl-row .pearl-dot{width:32px!important;height:32px!important;min-width:32px;flex:none;touch-action:manipulation}
 #stage-1 #pearl-row .pearl-dot:before{content:"";position:absolute;inset:-5px;border-radius:50%}
 #stage-1 .pool-line #active-palette-label{font:16px var(--font-serif);letter-spacing:.13em}
-#stage-1 .pool-line #pool-style{font-size:12px}
+#stage-1 .pool-line #open-folio{font-size:12px}
 #workbench.preview-mode canvas{width:min(118px,16dvh);border-radius:0}
 #workbench.preview-mode .choices button{padding:3px 6px}
 #workbench.preview-mode label{margin:11px 0}
@@ -2020,7 +1849,6 @@ dialog.sheet-dialog::backdrop{
 #workbench label output{min-width:44px;text-align:right}
 #stage-1 .top-right-tools #quiet,#stage-1 .water-tools button,#new-pool{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
 #stage-1 .step1-bottom-bar{border:0;box-shadow:none}
-#stage-1 #bench{border:0}
 #app #stage-3 #btn-start-dip{font-size:15px}
 @media(max-height:590px){#stage-1{--top:72px}#stage-1 .corner-brand .tiny-seal{display:none}#stage-1 .corner-brand .vertical-title{writing-mode:horizontal-tb}}
 </style><style>
@@ -2060,7 +1888,7 @@ dialog.sheet-dialog::backdrop{
 #app #basin-well:after{border:1px solid #fff8d981}
 #stage-1 .pool-line{bottom:calc(var(--tray) + var(--safe-bottom) + 65px);gap:9px}
 #stage-1 .pool-line button{font:14px var(--font-serif);letter-spacing:.13em;color:#594327}
-#stage-1 #pool-style #active-palette-label{font-size:15px;color:#23463b}
+#stage-1 #open-folio #active-palette-label{font-size:15px;color:#23463b}
 #stage-1 .step1-bottom-bar{bottom:calc(var(--tray) + var(--safe-bottom));height:62px}
 #app #stage-1 #pearl-row{gap:clamp(7px,3vw,19px);padding:0}
 #app #stage-1 #pearl-row .pearl-dot{position:relative;--dish:clamp(46px,13vw,62px);width:var(--dish)!important;height:var(--dish)!important;border:0;border-radius:50%;background:linear-gradient(145deg,#fffef7 14%,#d7d9c9 68%,#94a197);box-shadow:inset 1px 2px 3px #fff,1px 3px 2px #412c1e55,4px 7px 8px #563a1e42;transform:translateY(3px);transition:transform .4s}
@@ -2092,7 +1920,7 @@ dialog.sheet-dialog::backdrop{
 #app #stage-1.quiet{--top:48px;--foot:calc(118px + var(--safe-bottom));--bowl:min(98vw,500px,calc(100dvh - var(--top) - var(--foot) - 12px))}
 #stage-1.quiet :is(#objects,.work-title){display:none}
 #app #stage-1.quiet .step1-bottom-bar{bottom:calc(33px + var(--safe-bottom))}
-#stage-1 #pool-style,#stage-1 #new-pool{min-height:43px}
+#stage-1 #open-folio,#stage-1 #new-pool{min-height:43px}
 #app #stage-1.working .top-right-tools{opacity:.28}
 @media(max-height:620px){#app #stage-1{--top:64px;--tray:102px}#objects #ink-btn i{width:42px;left:calc(50% - 21px)}#objects #ink-btn .slip{bottom:-12px}}
 @media(prefers-reduced-motion:reduce){#app #stage-1,#stage-1 *,#scenery:after{animation:none!important;transition:none!important}}
@@ -2178,6 +2006,60 @@ dialog.sheet-dialog::backdrop{
 #stage-5 .corner-brand{pointer-events:none}
 @media(max-width:360px){#app #stage-1 #objects #btn-to-step2 .slip{font-size:13px;padding-inline:8px}#stage-5 .step5-actions{gap:5px;left:45%}}
 @media(prefers-reduced-motion:reduce){.shape-card canvas{transition:none}}
+</style><style>
+/* Shared finishes for the remaining controls. */
+:root{--font-serif:"STKaiti","KaiTi","Kaiti SC","Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;--fine-serif:var(--font-serif)}
+#app{overflow:clip}
+#app .stage:not(.is-active){visibility:hidden;transition:none}
+#app:has(#stage-0.is-active) #stage-1{visibility:visible}
+#app #stage-6{transition:opacity .36s ease;transform:none}
+#app #stage-5 #step5-tiny-seal{height:auto;min-height:24px;width:26px;padding:4px 3px;line-height:1.1;display:block;letter-spacing:0;text-align:center;writing-mode:vertical-rl}
+#app #stage-5 #step5-tiny-seal.double{width:36px;height:36px;line-height:14px;font-size:13px}
+#app #stage-3 .dip-canvas-wrap{position:relative}
+#app #stage-3 #btn-start-dip[hidden],#hand-guide[hidden]{display:none}
+#hand-guide{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);pointer-events:none;font:14px var(--font-serif);letter-spacing:.07em;color:#245444;background:#fff8e9eb;padding:7px 14px;border-radius:18px;white-space:nowrap}
+#hand-guide:before{content:"↓ ";color:#a77936}
+#app #stage-3 #trial{top:calc(14px + var(--host-top) + var(--safe-top))}
+#app #stage-3 #dip-tip-capsule{max-width:56%;line-height:1.6}
+#app #stage-3 .dip-methods-row{margin-bottom:calc(68px + var(--safe-bottom))}
+#workbench .back-to-works{display:block;text-align:center;color:#365d51;font:15px var(--font-serif);padding:12px}
+#workbench button,#workbench strong,.studio button,.studio summary,.sheet-dialog button{font-family:var(--font-serif);-webkit-appearance:none;appearance:none;cursor:pointer}
+#workbench.preview-mode .choices:last-of-type{margin-bottom:2px}
+#workbench #bench-content .choices{margin-block:12px}
+#workbench section{background:linear-gradient(120deg,#f6eedc55,transparent),#faf6ed}
+#lacquer-folio .inner{padding-bottom:14px}
+#palette-details summary{padding:12px 0;line-height:1.7;color:#4d634e}
+#lacquer-folio #folio-stored{width:100%;margin:6px 0;padding:9px}
+#lacquer-folio .vol-pick button{font:14px var(--font-serif);text-align:center}
+#lacquer-folio #palette-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#palette-grid button{padding:10px 4px}
+.fanbox-item button,.sheet-dialog .fanbox-list button,#fanbox-list button,.studio .actions button,.studio footer button,#share-dialog .ghost-link-btn{
+  border:1px solid #a3895959;border-radius:18px;background:#faf4e4;color:#32564a;padding:8px 12px;font:14px/1.4 var(--font-serif);min-height:38px;
+}
+.fanbox-item .dangerous{color:#923a2b}
+.fanbox-item .remove-record{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding-block:6px}
+.fanbox-item .remove-record button{font-size:13px;min-height:34px;padding:6px 11px}
+#piece-frame summary{color:#705c35;padding:10px 0}
+#ink-studio #ink-current{width:100%;color:#2a5246}
+#ink-studio #ink-reset{padding:8px 15px;color:#75452b}
+#lacquer-folio #folio-index{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#lacquer-folio #folio-index button{padding:8px 0;font-size:14px}
+#lacquer-folio #folio-index b{font-size:14px;font-weight:normal}
+#lacquer-folio #folio-index small{display:none}
+
+#lacquer-folio .inner{padding-top:10px}
+#lacquer-folio #next-view{padding:8px 18px}
+#lacquer-folio #palette-details{margin-top:8px}
+#app #stage-1 .top-right-tools{align-items:center}
+#app #stage-1 .top-right-tools button[disabled]{opacity:.3}
+#workbench .choices button{min-height:44px}
+#app #stage-5 .ink-launch{font-family:var(--font-serif)}
+#app .toast-pill{max-width:80%;white-space:normal;pointer-events:none}
+@media(max-width:359px){#lacquer-folio #folio-index{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.studio footer button.primary,.studio .actions button.primary{background:#214f43;color:#fff9e8}
+#app #stage-5 .corner-brand{max-height:55%;pointer-events:none}
+#stage-5 .vertical-title{word-break:keep-all}
+@media(max-width:520px){html,body,#app{width:100%;max-width:100%;overflow-x:clip}#app{box-shadow:none}}
 </style></head>
 <body>
   <div class="theater-root" id="app">
@@ -2242,21 +2124,18 @@ dialog.sheet-dialog::backdrop{
       </div>
 
       <div class="pool-line">
-        <button id="pool-style" aria-label="构图偏好"><span id="active-palette-label"></span> ﹀</button>
+        <button id="open-folio" aria-label="打开漆谱"><span id="active-palette-label"></span> ﹀</button>
         <button id="new-pool">⟳ 换一池</button>
       </div>
-      <div hidden><button id="open-folio">八景漆谱</button><button id="golden-water">描金</button><button id="water-open">水纹谱</button></div>
+      <div hidden><button id="golden-water">描金</button><button id="water-open">我的水纹</button></div>
       <div id="objects" role="group" aria-label="案上器物">
-        <button id="library-btn"><span class="slip">漆谱</span></button>
+        <button id="library-btn" aria-label="漆谱"><span class="slip">漆谱</span></button>
         <button id="ink-btn" aria-label="漆料"><i></i><span class="slip">漆料</span></button>
         <button id="tool-btn" aria-label="全部工具"><span class="slip">工具</span></button>
         <button id="btn-to-step2" aria-label="择扇"><canvas id="blank-prop" width="300" height="434"></canvas><span class="slip">择扇 →</span></button>
       </div>
       <div class="step1-bottom-bar">
         <div class="pearl-row" id="pearl-row" role="group" aria-label="选择漆色"></div>
-        <button type="button" class="begonia-entry-btn" id="btn-open-palette" aria-label="打开四叶海棠配色">
-          <svg class="begonia-mini" id="begonia-mini-svg" viewBox="0 0 40 40" aria-hidden="true"></svg>
-        </button>
       </div>
 
     </section>
@@ -2281,7 +2160,7 @@ dialog.sheet-dialog::backdrop{
       <button type="button" class="back-fab" id="btn-back-step1" aria-label="返回滴漆">
         <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>
       </button>
-      <button type="button" class="next-fab" id="btn-to-step3" aria-label="下一步：入水方式">
+      <button type="button" class="next-fab" id="btn-to-step3" aria-label="拓纹">
         <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
       </button>
     </section>
@@ -2295,14 +2174,9 @@ dialog.sheet-dialog::backdrop{
 
       <div class="tip-capsule" id="dip-tip-capsule">垂直入水，保留原纹</div>
 
-      <details id="fan-crop"><summary>取景</summary>
-      <canvas id="fan-finder" width="160" height="160"></canvas>
-      <label>放大<input name="zoom" type="range" min="1" max="2.5" step=".05" value="1"></label>
-      <label>左右<input name="x" type="range" min="-1" max="1" step=".02" value="0"></label>
-      <label>上下<input name="y" type="range" min="-1" max="1" step=".02" value="0"></label>
-      </details>
       <button id="trial">试染</button><div class="dip-canvas-wrap">
-        <canvas id="dip-canvas"></canvas>
+        <canvas id="dip-canvas" aria-label="手拓时按住扇面下拉入水"></canvas>
+        <div id="hand-guide" hidden>按住扇面下拉入水 · 松手留白</div>
       </div>
 
       <div class="dip-methods-row" id="dip-methods-row" role="group" aria-label="入水技法">
@@ -2397,7 +2271,7 @@ dialog.sheet-dialog::backdrop{
         <img id="poster-preview-img" class="poster-preview-img" alt="水拓漆扇 3:4 装裱成品卡" />
       </div>
 
-      <div class="poster-buttons"><button class="ink-launch hz-action">书签与团扇</button><button id="collect-fan">收入本机扇匣</button></div><div class="step6-actions">
+      <div class="poster-buttons"><button class="ink-launch hz-action">一纹三作</button><button id="collect-fan">收入本机扇匣</button></div><div class="step6-actions">
         <button type="button" class="hairline-btn" id="btn-save-work" aria-label="下载作品">
           <span class="hairline-circle">
             <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
@@ -2446,27 +2320,14 @@ dialog.sheet-dialog::backdrop{
         </div>
       </div>
 
-      <button type="button" class="seal-primary-btn" id="btn-confirm-seal">下一步</button>
+      <button type="button" class="seal-primary-btn" id="btn-confirm-seal">钤印</button>
     </div>
-
-    
-    <dialog class="sheet-dialog" id="palette-dialog">
-      <div class="dialog-inner">
-        <div class="dialog-header">
-          <h3 class="dialog-title">四叶海棠 · 选色</h3>
-          <button type="button" class="dialog-close" data-close-dialog="palette-dialog" aria-label="关闭">
-            <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-        <div class="begonia-grid" id="begonia-grid"></div>
-      </div>
-    </dialog>
 
     
     <dialog class="sheet-dialog" id="inscription-dialog">
       <div class="dialog-inner">
         <div class="dialog-header">
-          <h3 class="dialog-title">折扇题款</h3>
+          <h3 class="dialog-title">扇面题款</h3>
           <button type="button" class="dialog-close" data-close-dialog="inscription-dialog" aria-label="关闭">
             <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -2523,7 +2384,7 @@ dialog.sheet-dialog::backdrop{
     <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
   </div>
 
-<dialog class="studio" id="water-book" aria-label="水纹谱"><header class="studio-head"><h2>水纹谱</h2><button class="close-studio" aria-label="关闭水纹谱">×</button></header>
+<dialog class="studio" id="water-book" aria-label="留存水纹"><header class="studio-head"><h2>我的水纹</h2><button class="close-studio" aria-label="关闭我的水纹">×</button></header>
   <div class="inner"><div class="recipe-detail"><img id="water-preview" alt="当前水面"><label>给这池水纹起名<input id="water-name" maxlength="18"></label></div>
   <button class="primary" id="water-save">留存当前水面</button>
   <p>保存此刻的漆纹、配色和名称，最多 8 份。只留在本机，不保存题款或成品图。</p>
@@ -2531,36 +2392,38 @@ dialog.sheet-dialog::backdrop{
   <dialog class="studio" id="ink-studio" aria-label="一纹三作">
 <header class="studio-head"><h2>一纹三作</h2><button type="button" class="close-studio" aria-label="关闭一纹三作">×</button></header>
 <div class="inner">
-<p>同一池漆色，落在三种轮廓里。点选一件，单独调整取景。</p>
+<p>同一池漆色，落在三种轮廓里。各自取景，原纹保留。</p>
 <div class="ink-shapes" role="group" aria-label="选择取景作品">
 <button data-ink="folding"><canvas width="270" height="263"></canvas>折扇</button>
 <button data-ink="round"><canvas width="270" height="263"></canvas>团扇</button>
 <button data-ink="mark"><canvas width="270" height="263"></canvas>书签</button>
 </div>
 <canvas class="ink-focus" width="660" height="530" aria-label="当前作品大图"></canvas>
-<div class="crop-rows">
+<details id="piece-frame"><summary>调整取景</summary><div class="crop-rows">
 <label>取景大小<input type="range" id="ink-scale" min="100" max="210" step="5" value="100"></label>
 <label>左右<input type="range" id="ink-x" min="-100" max="100" value="0"></label>
 <label>上下<input type="range" id="ink-y" min="-100" max="100" value="0"></label>
 </div>
-<div class="actions"><button id="ink-reset">重置取景</button><button id="ink-current">下载这件</button></div>
-<div class="note">取景只调整当前这件，不改变原来的水纹。想移动图案时，请先放大。题款和印章沿用扇面的设置。</div>
+<button id="ink-reset">重置取景</button></details><div class="actions"><button id="ink-current">下载这件</button></div>
+<div class="note">放大后可移动图案。题款和印章沿用扇面。</div>
 </div>
 <footer><button id="ink-apply">用这把扇</button><button id="ink-all" class="primary">保存三件合页</button></footer>
 </dialog>
 
-  <dialog id="lacquer-folio" class="studio" aria-label="八景漆谱">
-<header class="studio-head"><h2>八景漆谱</h2><button type="button" class="close-studio" aria-label="关闭八景漆谱">×</button></header>
+  <dialog id="lacquer-folio" class="studio" aria-label="漆谱">
+<header class="studio-head"><h2>漆谱</h2><button type="button" class="close-studio" aria-label="关闭漆谱">×</button></header>
 <div class="inner">
 <div class="vol-preview"><canvas id="folio-sample" width="240" height="240" aria-label="水纹步骤预览"></canvas><div>
 <span id="folio-edition" class="vol-label"></span><strong id="folio-name"></strong><p id="folio-tip"></p></div></div>
 <button id="next-view" type="button">换一池</button><div id="folio-steps" role="group" aria-label="预览施漆步骤"></div>
 <div class="poem-box" id="folio-poem"></div>
 <label class="vol-check"><input type="checkbox" id="folio-labels">同时使用这份题款和印章</label>
-<p class="vol-hint">每一步都能作为起点。撤销可找回原来的水纹。</p>
+
 <div class="vol-pick" id="folio-index" role="group" aria-label="八组漆色"></div>
+<details id="palette-details"><summary>只换漆碟 · 保留水纹</summary><div id="palette-grid" class="vol-pick"></div></details>
+<button id="folio-stored">我的水纹</button>
 </div>
-<footer><button id="folio-edit">用这池水纹</button><button id="folio-apply" class="primary">取景入扇</button></footer>
+<footer><button id="folio-edit">用这池水纹</button><button id="folio-apply" class="primary">用这池择扇</button></footer>
 </dialog>
 
 <dialog id="workbench" aria-labelledby="bench-title">

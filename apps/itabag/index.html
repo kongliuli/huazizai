@@ -440,7 +440,15 @@ body #stage-0{padding-top:5px}
 :is(.ribbon-picker,.charm-picker) canvas{width:53px;max-width:100%;height:auto}
 :is(.ribbon-picker,.charm-picker) button[aria-pressed=true],#layer-panel :is(.ribbon-picker,.charm-picker) button[aria-pressed=true]{background:#fae8e4;border-color:#87364e;box-shadow:inset 0 0 0 1px #87364e}
 :is(.ribbon-picker,.charm-picker) button:disabled{opacity:.48}
-</style><style>#mini-charm{position:absolute;width:20px;top:4px;pointer-events:none;z-index:3}.charm-picker canvas{width:43px}</style></head>
+</style><style>#mini-charm{position:absolute;width:20px;top:4px;pointer-events:none;z-index:3}.charm-picker canvas{width:43px}</style><style>
+#stage-4 .card-frame{padding-bottom:234px}
+#backdrops{display:flex;gap:6px}
+#backdrops button{border:1px solid #b6a398;border-radius:10px;flex:1;background:#fffaf2;color:#3b3131;font:600 13px system-ui;padding:9px 1px;min-height:42px}
+#backdrops button:before{content:"";display:inline-block;vertical-align:middle;width:12px;height:12px;margin-right:4px;background:#eee3d3;border-radius:50%;border:1px solid #c4ab91}
+#backdrops button:nth-child(2):before{background:linear-gradient(#fda680 50%,#479291 50%)}
+#backdrops button:nth-child(3):before{background:linear-gradient(#181943,#7977bd)}
+#backdrops button[aria-pressed=true]{color:#fff;background:#623249}
+</style></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -533,6 +541,9 @@ body #stage-0{padding-top:5px}
       <div class="card-frame"><img id="card-img" alt="3:4 电子痛包成品卡" /></div>
       <div class="dock">
         <div class="export-group">
+          <div id="backdrops" role="group" aria-label="展示场景">
+            <button aria-pressed="true">原纸</button><button aria-pressed="false">落日海岸</button><button aria-pressed="false">星夜展台</button>
+          </div>
           <div class="btn-row">
             <button type="button" class="ghost-btn" id="btn-save">下载成品卡</button>
             <button type="button" class="primary-btn" id="btn-share">分享成品卡</button>

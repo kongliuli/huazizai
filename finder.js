@@ -14,13 +14,26 @@
   title,category,description,href:'./apps/'+id+'/',type:1,
   image:'./exhibit/'+(['pair','quiz'].includes(id)?'tongpin':id)+'-small.'+(['book','pet','food','year'].includes(id)?'jpg':'webp'),
   aliases:({
-   food:'美食手账 美食日记 美食收藏 想再吃 店铺搜索 口味分析 口味码 菜单码 双人菜单 两个人的口味 一餐一记 单餐卡 照片墙 早餐 早市烟火 夜宵 深夜食堂 地方小吃 童年零食 风味勋章',
-   year:'年度回顾 年终总结 年度手记 年刊 年度关键词 跨年对比 两年的我 写给明年的自己 给未来的信 信笺 批量回忆卡',
+   food:'美食手账 美食日记 美食收藏 想再吃 店铺搜索 口味分析 口味码 菜单码 双人菜单 两个人的口味 一餐一记 单餐卡 照片墙 早餐 早市烟火 夜宵 深夜食堂 地方小吃 主题收藏册 童年零食 风味勋章',
+   year:'年度回顾 年终总结 年度手记 电子年刊 年度关键词 跨年对比 两年的我 写给明年的自己 给未来的信 信笺 批量回忆卡',
    book:'家书 家庭故事卡 家庭照片墙 老照片 家庭纪念册 家庭时间轴 家庭年表 口述史 大字访谈 父母 外婆 爷爷 人物档案 家庭接力 家庭相册 家族史',
    itabag:'吧唧 徽章 痛布 蝴蝶结 挂件 试搭 自动排版 容量 补购预算 星夜展台 落日海岸',
    fan:'水拓 漆扇 非遗',film:'相册 胶片 照片 摄影 底片 四格照片 胶卷纪念册 胶卷相机',shijing:'历史 人物 性格 测试',wardrobe:'天气 色彩 衣橱',stars:'塔罗 牌',photocard:'照片 打印 套卡 小卡工作室 四格小卡 单张小卡',kline:'人生K线 经历 复盘'})[id]||''
  }))
  const entries=[...works,...toolCatalog.map(t=>({...t,type:2,category:'工具',href:'./tools/index.html#'+t.id}))]
+ const destinations=[
+  ['book','bio','人物小传','人物小传 人物档案'],
+  ['book','interview','大字访谈','大字访谈 访谈 口述史'],
+  ['book','timeline','家庭年表','家庭年表 家庭时间轴'],
+  ['book','gallery','家庭照片墙','家庭照片墙 家庭影集'],
+  ['food','month','美食月报','美食月报 月报'],
+  ['food','again','想再吃','想再吃 店铺搜索'],
+  ['food','journal','美食手账','美食手账 美食日记 记一餐'],
+  ['food','books','主题收藏册','主题收藏册'],
+  ...['童年零食','地方小吃','早市烟火','深夜食堂'].map((name,i)=>['food','books-'+i,name,name]),
+  ['year','letter','写给明年的自己','未来信 写给明年的自己 给未来的信 信笺'],
+  ['year','annual','电子年刊','电子年刊 年刊 年度回忆卡 批量回忆卡']
+ ]
  const suggestions=document.createElement('div')
  suggestions.className='find-suggestions'
  suggestions.setAttribute('aria-label','快捷搜索')
@@ -46,7 +59,10 @@
   modal.querySelector('p').textContent=found.length?'共 '+found.length+' 项':'没有匹配项，请缩短关键词或切换分类。'
   for(const row of found){
    const link=document.createElement('a'),span=document.createElement('span'),name=document.createElement('strong'),desc=document.createElement('small')
-   link.href=row.href;name.textContent=row.title;desc.textContent=row.description
+   const target=destinations.find(([id,,,terms])=>row.href==='./apps/'+id+'/'&&terms.split(' ').includes(words.join('')))
+   link.href=row.href+(target&&location.protocol==='file:'?'index.html':'')+(target?'#go-'+target[1]:'')
+   name.textContent=row.title
+   desc.textContent=target?'直达 · '+target[2]:row.description
    if(row.image){
     const img=new Image();img.alt='';img.src=row.image;img.loading='lazy';link.append(img)
    }else{

@@ -427,7 +427,12 @@ body #stage-0{padding-top:5px}
   #stage-0 .cover-cta,#stage-0 .cover-cta i,#stage-0 .showbag,#stage-1 #open-club,#stage-1 .mini-bag,#stage-1 .mini-handle,#stage-1 .mini-window,#stage-1 .mini-plate,.choice-card,.swatch,.head-back,.back-fab,.primary-btn,.ghost-btn,.seal-primary-btn,.stepper button,#stage-4 #card-img,#back-original,.studio button{transition:none!important;animation:none!important}
   #stage-4.is-active #card-img,#stage-4 #card-img{opacity:1!important;transform:none!important}
 }
-</style><script defer src="../../selection.js"></script></head>
+</style><script defer src="../../selection.js"></script><style>
+#cloth-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#cloth-row .choice-card{margin:0;padding:7px 4px;font-size:13px;letter-spacing:0}
+#cloth-row .swatch{height:49px;margin-bottom:6px}
+#cloth-row .is-selected{outline:2px solid #87364e;outline-offset:1px}
+</style></head>
 <body>
   <div class="theater-root">
     <div class="paper-grain" aria-hidden="true"></div>

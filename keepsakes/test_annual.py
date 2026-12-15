@@ -37,6 +37,17 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   with p.expect_download() as card:p.click('#chapter-save')
   assert card.value.path().read_bytes()==base64.b64decode(p.eval_on_selector('#chapter-card canvas','c=>c.toDataURL()').split(',')[1])
   if out and '--sample' in sys.argv:card.value.save_as(out/(style+'.png'))
+ import zipfile
+ expected={}
+ for value in p.locator('#chapter-id option').evaluate_all('opts=>opts.map(o=>o.value)'):
+  p.select_option('#chapter-id',value)
+  assert p.input_value('#chapter-pic')==('1' if value=='1' else '')
+  expected[f'chapter-{int(value)+1:02}.png']=base64.b64decode(p.eval_on_selector('#chapter-card canvas','c=>c.toDataURL()').split(',')[1])
+ with p.expect_download() as batch:p.click('#chapter-pack')
+ with zipfile.ZipFile(batch.value.path()) as z:
+  assert z.namelist()==list(expected) and not z.testzip()
+  for key,value in expected.items():assert z.read(key)==value,key
+ if out and '--sample' in sys.argv:batch.value.save_as(out/'年度手记-六章示例.zip')
  p.click('#chapter-back')
  styles=[]
  for style in ['paper','night']:

@@ -214,3 +214,13 @@ test('多工具交付拒绝错误编号、未选存储和单款收藏配置',()=
  const html=compile(cfg).get('tools.html');
  assert.deepEqual([...html.matchAll(/^  (?:register|tool|records)\((\d+),/gm)].map(m=>Number(m[1])),[5,14,25]);
 });
+test('互动交付仅连接所选分支，78 幅牌画随包加载',()=>{
+  const cfg=JSON.parse(readFileSync(new URL('./example-interactive.json',import.meta.url),'utf8'));
+  const files=compile(cfg),home=files.get('tongpin.html');
+  for(const id of ['quiz','pair']){
+    assert.ok(home.includes('href="'+id+'.html"'));
+    assert.ok(!bundle('tongpin').includes('href="'+id+'.html"'));
+  }
+  assert.equal((files.get('starwhisper.html').match(/"[^"]+":"data:image\/webp;base64,/g)||[]).length,78);
+  assert.ok(!files.get('pair.html').includes('window.deliveryStore'));
+});

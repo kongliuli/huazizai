@@ -21,7 +21,7 @@ function mountBackup(){
  function current(){
   if(Y)return {year:state.year,years:state.years,letters:(state as any).letters||{}}
   if(P)return {activePet:state.activePet,pets:state.pets}
-  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos,storyDates:storyDates(),profiles:(state as any).profiles||[]}
+  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos,storyDates:storyDates(),profiles:(state as any).profiles||[],projects:(state as any).projects||[]}
   return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
  }
  function pack(){
@@ -76,7 +76,7 @@ function mountBackup(){
    return {note,src,caption}
   })
   if(!validStoryDates(data.storyDates,notes))throw Error()
-  return {items,name,notes,storyPhotos:pictures,profiles:validateProfiles(data.profiles),storyDates:data.storyDates??notes.map(()=> '')}
+  return {items,name,notes,storyPhotos:pictures,profiles:validateProfiles(data.profiles),projects:validateProjects(data.projects,notes),storyDates:data.storyDates??notes.map(()=> '')}
  }
  function summary(d:any){
   if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x:string)=>x.trim()).length+' 题'+(d.letters?.[y]?' · 含私人信笺':'')).join('、')

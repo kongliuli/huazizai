@@ -46,7 +46,9 @@ iframe{width:100%;height:clamp(250px,42vh,450px);border:0;background:#f6f5ef;bor
 <aside><h2>交付首页预览</h2><small>可滚动查看，打开产品请先下载交付包。</small>
 <iframe title="交付首页静态预览" sandbox></iframe>
 <p id="summary"></p><div class="line"><button id="config">保存配置</button><button id="download">下载交付包 ↓</button></div>
-<p id="status" role="status"></p>
+<p><button id="receipt">下载供应商核验页</button></p>
+<small>保持交付配置不变，另存核验页。请通过可信渠道单独交给接收方，放在解压目录之外。</small>
+<p id="status"  role="status"></p>
 <small>解压后打开 index.html。交付包只含所选应用与文件清单。配置中心包含全部源码，请留在内部。</small>
 <details><summary>核对已解压的文件</summary><p>选择交付目录里的全部文件，按当前配置逐一核对。</p><input type="file" multiple id="verify" aria-label="核对文件"></details>
 </aside></main>

@@ -115,3 +115,7 @@
 ## 出行与活动复审
 
 运行 `node shared/delivery.mjs build shared/example-events.json events-demo` 和 `python tools/events_test.py events-demo/tools.html`。覆盖双打轮转和锁轮退赛、宴席整组重排、行李克级转移建议、领先两分和写入失败、透明图转 JPEG 与无法达标提示、多图排序旋转和 PDF 页数。婚宴在首轮未排完时最多对 60 组尝试 30000 次搜索，达到上限不代表无解。行李按单件重量提供同类转移示例，不更改原清单。JPEG 质量值为编码器请求值，仍须核对实际成品和报名方要求。
+
+## 成品图片
+
+报价图突出合计和各行小计，分账图单独列出转账方案和成员余额。错题工具勾选答案后可以单独下载答案图，练习图保持无答案。运行 `python tools/poster_test.py` 验证两种版本的 PNG 可读性、文字边界、报价隐私和答案隔离。

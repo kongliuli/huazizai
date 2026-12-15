@@ -187,7 +187,21 @@
           box.innerHTML='<div class="result"><strong>'+esc(title)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9">'+esc(lines.join('\n'))+'</div>'+
             tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
           const buttons=box.querySelectorAll('button')
-          buttons[0].onclick=()=>poster(title,[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)])
+          if(id===14&&v.answers){
+            buttons[0].textContent='下载练习图'
+            const answers=document.createElement('button')
+            answers.className='secondary';answers.textContent='单独下载答案图'
+            answers.onclick=()=>poster('错题答案对照',res.pages.at(-1).blocks,{kind:'study'})
+            buttons[0].after(answers)
+          }
+          buttons[0].onclick=()=>{
+            const rows=[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]
+            const exercises=res.pages?.filter(p=>p.title!=='答案对照')
+            poster(title,rows,{kind:[14,15,16].includes(id)?'study':'note',sections:exercises?.map(p=>({
+              title:p.title===title?'姓名　_______________　　 日期　_______________':p.title,
+              rows:p.blocks.map(b=>Array.isArray(b)?b.join('\n').trimEnd():b)
+            }))||[{rows}]})
+          }
           const print=()=>res.pages||[{title,blocks:[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]}]
           documents.set(box.querySelector('.result'),print)
           buttons[1].onclick=printResult

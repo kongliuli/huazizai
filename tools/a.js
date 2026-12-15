@@ -104,7 +104,13 @@
       print.type='button';print.textContent='打印客户报价 / PDF';print.onclick=printQuote
       download.after(print)
       quote={title:v('title'),blocks:[...list.slice(0,items.length),list.slice(items.length)]}
-      download.onclick = () => poster(v('title'),list)
+      download.onclick = () => poster(v('title'),list,{kind:'quote',summary:'报价合计　'+cash(total),sections:[
+        {title:'交付明细',numbered:true,rows:list.slice(0,items.length).map(line=>{
+          const split=line.lastIndexOf(' = ')
+          return {left:line.slice(0,split),right:line.slice(split+3)}
+        })},
+        {title:'费用与交付约定',rows:list.slice(items.length).filter((_,i)=>i!==2)}
+      ]})
       keep.onclick = () => {
         if(JSON.stringify(read('quotes-v1',[]))!==JSON.stringify(history)){
           ui.err.textContent='报价版本已在另一页面更新。请先保留当前输入，再重新打开。';return
@@ -290,7 +296,11 @@
       if(!transfers.length) transfers.push('已结清')
       const summary='支出 '+cash(paid)+' · 退款 '+cash(refunds)+' · 净支出 '+cash(paid-refunds)
       out.innerHTML='<p>'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
-      out.querySelector('button').onclick=()=>poster('旅行分账', [summary,...transfers,...balances])
+      out.querySelector('button').onclick=()=>poster('旅行分账',[summary,...transfers,...balances],{kind:'split',summary:'净支出　'+cash(paid-refunds),sections:[
+        {rows:['共 '+names.length+' 人 · 支出 '+cash(paid)+' · 退款 '+cash(refunds)]},
+        {title:'建议转账',numbered:true,rows:transfers},
+        {title:'成员收支',rows:balances}
+      ]})
       out.insertAdjacentHTML('beforeend','<h3>逐人核对</h3>'+details.map((d,i)=>
         '<details><summary>'+esc(d)+'</summary>'+statements[i].map(row=>'<p>'+esc(row)+'</p>').join('')+
         '<button class="secondary no-print" data-member="'+i+'">保存个人对账图</button></details>').join(''))

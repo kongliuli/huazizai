@@ -44,24 +44,94 @@ function showScope(active){
  el.hidden=!temporary.length;
  el.textContent=temporary.length?temporary.join('、')+'仅在本页保留，刷新或关闭后消失。':'';
 }
-function poster(title,lines){
- const c=document.createElement('canvas'),ctx=c.getContext('2d'),rows=[];
- ctx.font='36px "Microsoft YaHei",sans-serif';
- for(const s of [lines].flat().join('\n').split('\n')){
-   let t='';
-   for(const ch of s){if(ctx.measureText(t+ch).width>920){rows.push(t);t=''}t+=ch;if(rows.length>245)return alert('图片过长，请分段导出。')}
-   rows.push(t);if(rows.length>245)return alert('图片过长，请分段导出。')
+function poster(title,lines,options={}){
+ const {kind='note',summary='',sections=[{rows:lines}]}=options
+ const themes={
+  quote:['#183651','#c98c46','#eef3f8','服务报价','ESTIMATE'],
+  split:['#174c42','#be633e','#eaf3ed','费用结算','SETTLEMENT'],
+  study:['#3d3d69','#996a42','#f1eff8','学习手帖','STUDY'],
+  note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
- c.width=1080;c.height=280+rows.length*58;
- ctx.fillStyle='#f4faf6';ctx.fillRect(0,0,c.width,c.height);
- ctx.fillStyle='#12463f';ctx.fillRect(0,0,c.width,155);
- ctx.fillStyle='#fff';ctx.font='bold 50px "Microsoft YaHei",sans-serif';ctx.fillText(String(title),72,98,930);
- ctx.fillStyle='#193c33';ctx.font='36px "Microsoft YaHei",sans-serif';
- rows.forEach((r,i)=>ctx.fillText(r,76,232+i*58));
- c.toBlob(blob=>{
-  try{if(!blob)throw Error();HZZ.download(blob,title+'.png')}
-  catch{alert('图片导出失败，请检查设备是否允许下载。')}
- })
+ const [ink,accent,tint,label,en]=themes[kind]
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ const font=(size,bold=false)=>(bold?'bold ':'')+size+'px "Microsoft YaHei",sans-serif'
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null
+ function wrap(text,width,size,bold=false){
+  ctx.font=font(size,bold)
+  const output=[]
+  for(const para of String(text).split(/\r?\n/)){
+   let line=''
+   for(const part of segmenter?segmenter.segment(para):para){
+    const ch=part.segment??part
+    if(line&&ctx.measureText(line+ch).width>width){
+     output.push(line);line=''
+     if(output.length>240)throw Error('内容过长，请分段导出。')
+    }
+    line+=ch
+   }
+   output.push(line)
+  }
+  return output
+ }
+ const draw=[]
+ let y=0
+ function rect(x,top,w,h,color){
+  draw.push(()=>{ctx.fillStyle=color;ctx.fillRect(x,top,w,h)})
+ }
+ function text(value,x,top,size,color=ink,bold=false,align='left'){
+  draw.push(()=>{
+   ctx.textAlign=align;ctx.fillStyle=color;ctx.font=font(size,bold)
+   ctx.fillText(value,x,top)
+  })
+ }
+ try{
+  const headings=wrap(title,920,56,true)
+  y=154+headings.length*78
+  rect(0,0,1080,y,ink)
+  rect(72,57,10,32,'#f5bf74')
+  text(label,100,55,28,'#ffffff',true)
+  text(en,1008,57,26,'#ffffff',false,'right')
+  headings.forEach((line,i)=>text(line,72,124+78*i,56,'#ffffff',true))
+  if(summary){
+   const values=wrap(summary,880,45,true)
+   rect(0,y,1080,76+values.length*62,tint)
+   rect(72,y+38,6,values.length*62-8,accent)
+   values.forEach((line,i)=>text(line,102,y+38+i*62,45,ink,true))
+   y+=76+values.length*62
+  }
+  for(const section of sections){
+   if(!section.rows.length)continue
+   y+=40
+   if(section.title){
+    text(section.title,72,y,31,accent,true)
+    y+=60
+   }
+   for(const [i,entry] of section.rows.entries()){
+    if(y>14500)throw Error('图片过长，请分段导出。')
+    const pair=typeof entry==='object'
+    const right=pair?entry.right:''
+    const body=pair?entry.left:entry
+    ctx.font=font(34,true)
+    const reserved=right?Math.ceil(ctx.measureText(right).width)+40:0
+    const left=section.numbered?154:72
+    const rows=wrap(body,1000-left-reserved,34)
+    if(section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
+    rows.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
+    if(right)text(right,1008,y+14,34,ink,true,'right')
+    y+=rows.length*52+32
+    rect(72,y,936,2,'#dbe3df')
+    y+=4
+   }
+  }
+  if(y>14500)throw Error('图片过长，请分段导出。')
+  canvas.width=1080;canvas.height=y+72
+  ctx.textBaseline='top';ctx.fillStyle='#fffefa';ctx.fillRect(0,0,1080,canvas.height)
+  draw.forEach(fn=>fn())
+  canvas.toBlob(blob=>{
+   try{if(!blob)throw Error();HZZ.download(blob,Array.from(title).slice(0,55).join('')+'.png')}
+   catch{alert('图片导出失败，请检查设备是否允许下载。')}
+  })
+ }catch(e){alert(e.message)}
 }
 const groups=[
  ['生意与账目',[1,2,3,4,8,9,10,19,29],'#dcf3d9','#23654c'],

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>交付文件核验 · 化自在</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2e9;color:#173f37;font:16px/1.65 system-ui,sans-serif}
+main{max-width:680px;margin:6vh auto;padding:0 18px}header{border-top:4px solid;padding-top:14px;display:flex;justify-content:space-between;font-size:13px;letter-spacing:1px;gap:12px}
+h1{font:600 32px serif;margin:24px 0 8px}p{margin:8px 0 18px}small,footer{font-size:14px;color:#526960}
+section{background:#fffefa;border-radius:14px;padding:20px;border:1px solid #d5dace}
+button{font:inherit;background:#155444;color:white;border:0;border-radius:8px;padding:12px 16px;cursor:pointer}
+ul{padding:0;margin:12px 0 0}li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #dce3db;padding:10px 0;font-size:14px}
+span,strong{overflow-wrap:anywhere}li b{flex:none}.bad{color:#a13617}#state{font-weight:bold;margin:18px 0 0}footer{padding-top:18px}
+</style>
+<main><header>化自在 · 离线交付<strong id="name"></strong></header>
+<h1>核对交付文件</h1>
+<p>解压交付包，选择目录内的全部文件，包括 manifest.json。核验页请放在目录外。</p>
+<section><button id="pick">选择文件并核验</button><input id="files" multiple type="file" hidden>
+<div role="status" id="state"></div><ul id="rows"></ul></section>
+<footer>文件仅在本机读取，不上传。核验依据为本页内的 SHA-256 摘要，请先确认核验页来自可信渠道。内容一致不代表已验证发送者身份。</footer></main>
+<script>
+'use strict';
+const inventory=/*inventory*/null;
+const el=id=>document.getElementById(id);
+if(!inventory){
+ el('pick').hidden=true;
+ el('state').textContent='这是空白模板，请使用交付方生成的核验页。';
+}else{
+el('name').textContent=inventory.name;
+function row(file,result,bad=false){
+ const li=document.createElement('li'),name=document.createElement('span'),label=document.createElement('b');
+ name.textContent=file;label.textContent=result;
+ if(bad)li.className='bad';
+ li.append(name,label);el('rows').append(li);
+}
+el('state').textContent='待核验 · 共 '+inventory.entries.length+' 个文件';
+for(const [file,size] of inventory.entries)row(file,Math.ceil(size/1024)+' KB');
+el('pick').onclick=()=>el('files').click();
+el('files').onchange=async e=>{
+ const files=[...e.target.files];e.target.value='';
+ if(!files.length)return;
+ el('pick').disabled=true;el('rows').replaceChildren();
+ let bad=0;
+ try{
+  if(!crypto.subtle)throw Error();
+  const expected=new Set(inventory.entries.map(([file])=>file));
+  for(const [file,size,hash] of inventory.entries){
+   el('state').textContent='正在核验 '+file;
+   const found=files.filter(f=>f.name===file);
+   let result='';
+   if(!found.length)result='缺少文件';
+   else if(found.length>1)result='重复选择';
+   else if(found[0].size!==size)result='大小不同';
+   else{
+    const bytes=await crypto.subtle.digest('SHA-256',await found[0].arrayBuffer());
+    if(Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')!==hash)result='内容不同';
+   }
+   if(result)bad++;
+   row(file,result||'一致',!!result);
+  }
+  for(const f of files)if(!expected.has(f.name)){bad++;row(f.name,'清单外文件',true)}
+  el('state').textContent=bad?'发现 '+bad+' 项异常，请核对后重试':'核验通过 · '+files.length+' 个文件全部一致';
+ }catch{el('state').textContent='无法完成核验，请使用新版浏览器并确认文件可读。'}
+ finally{el('pick').disabled=false;el('pick').textContent='重新选择文件'}
+};
+}
+</script></html>

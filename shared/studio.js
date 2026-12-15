@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const api=builder(new URL('https://local.invalid/'),url=>assets[url.pathname.slice(1)]);
 const encoder=new TextEncoder();
-const buttons=[$('config'),$('download'),$('verify')];
+const buttons=[$('config'),$('download'),$('receipt'),$('verify')];
 const statusText=message=>{$('status').textContent=message};
 let current,policy={},order=[],revision=0;
 const controls=api.catalog.map(t=>{
@@ -128,6 +128,19 @@ async function run(check){
     }
   }catch(err){if(token===revision)statusText(err.message)}
 }
+$('receipt').onclick=async()=>{
+  const token=++revision,config=current;
+  statusText('正在生成离线核验页…');
+  try{
+    const files=await build(config),entries=[];
+    for(const [file,data] of files)entries.push([file,data.length,await digest(data)]);
+    if(token!==revision)return;
+    const payload=JSON.stringify({name:config.namespace,entries}).replaceAll('<','\\u003c');
+    const page=receiptTemplate.replace('/*inventory*/null',()=>payload);
+    save(new Blob([page],{type:'text/html;charset=utf-8'}),config.namespace+'-核验.html');
+    statusText('已请求下载核验页，包含 '+entries.length+' 项文件摘要。');
+  }catch(err){if(token===revision)statusText(err.message)}
+};
 $('download').onclick=()=>run();
 $('verify').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length)run(files)};
 apply(examples[0]);

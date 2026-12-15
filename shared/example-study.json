@@ -1,0 +1,8 @@
+{
+  "brand": "松间自习室",
+  "accent": "#375748",
+  "namespace": "study-demo",
+  "products": [
+    {"id":"tools","toolIds":[5,14,25],"storage":{"tools.recent":"memory","tools.25":"memory"}}
+  ]
+}

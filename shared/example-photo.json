@@ -1,0 +1,8 @@
+{
+  "brand": "青禾报名照",
+  "accent": "#185d67",
+  "namespace": "photo-demo",
+  "products": [
+    {"id":"tools","toolIds":[26]}
+  ]
+}

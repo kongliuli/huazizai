@@ -191,3 +191,26 @@ test('只产出所选文件，篡改和多余文件均不能通过复核',()=>{
  writeFileSync(join(dir,'extra.txt'),'extra');
  assert.throws(()=>verify(dir,cfg));
 });
+import {catalog} from './pack.mjs';
+test('单款交付保留稳定编号，排除其他注册入口、模板及记录键',()=>{
+ assert.equal(catalog.length,30);
+ for(const t of catalog){
+  const html=bundle('tools',{},'test',[t.id]);
+  const entries=[...html.matchAll(/^  (?:register|tool|records)\((\d+),/gm)].map(m=>Number(m[1]));
+  assert.deepEqual(entries,[t.id]);
+  const included=JSON.parse(html.match(/const toolCatalog=(\[.*\]);/)[1]);
+  assert.deepEqual(included,[t]);
+  for(const [id,phrase] of [[21,'搜索箱号'],[23,'备足两周'],[24,'全部食材'],[18,'两天轻装出差']])
+   assert.equal(html.includes(phrase),id===t.id);
+  if(t.id!==2)assert.ok(!html.includes('quotes-v1'));
+ }
+});
+test('多工具交付拒绝错误编号、未选存储和单款收藏配置',()=>{
+ const cfg=JSON.parse(readFileSync(new URL('./example-study.json',import.meta.url),'utf8'));
+ const run=(toolIds,storage={})=>compile({...cfg,products:[{id:'tools',toolIds,storage}]});
+ for(const ids of [[],[1,1],[31],['1'],[null]])assert.throws(()=>run(ids));
+ assert.throws(()=>run([5,14],{'tools.25':'memory'}));
+ assert.throws(()=>run([26],{'tools.pins':'memory'}));
+ const html=compile(cfg).get('tools.html');
+ assert.deepEqual([...html.matchAll(/^  (?:register|tool|records)\((\d+),/gm)].map(m=>Number(m[1])),[5,14,25]);
+});

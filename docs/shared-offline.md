@@ -193,4 +193,16 @@ node shared/delivery.mjs build shared/example-studio.json studio-demo
 node shared/delivery.mjs verify shared/example-studio.json studio-demo
 ```
 
-目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、tools（完整工具箱）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。
+目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、tools（默认完整工具箱，可用 toolIds 裁剪）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。
+
+### 工具按需交付
+
+在 tools 产品配置里设置 `"toolIds":[5,14,25]` 即交付背书、错题、考试计时。参照 shared/example-study.json 和 shared/example-photo.json。编号沿用 tools/catalog.js，保持原先编号和目录顺序。省略该字段交付全部 30 款，不接受重复、空列表、字符串或无效编号。单款直接显示工具，无收藏和最近历史。组合包只允许所选工具的记录键和公共收藏、最近历史。不同组合应使用独立 namespace，避免共享收藏列表。
+
+```powershell
+node shared/delivery.mjs build shared/example-study.json study-demo
+node shared/delivery.mjs verify shared/example-study.json study-demo
+node shared/delivery.mjs build shared/example-photo.json photo-demo
+```
+
+构建时从目录选取名称、图标、搜索词、说明和存储键。a/b/c 中缩进两空格的 // @include 编号 标记控制其后到下一个标记前的代码，逗号分隔表示共用，all 表示组内公共段。保留公共框架和必要的组内辅助函数，不对文件做安全隔离承诺。新增工具时要标注注册段与专用模板、确认共享依赖范围，并执行 node tools/build.mjs 和 node --test shared/runtime.test.mjs。断网 Edge 已检查 30 个单款启动、两个完整版本和学习组合包，单独验证 21、23、24 的新增与刷新，以及清理范围。

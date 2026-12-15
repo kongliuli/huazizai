@@ -14,6 +14,7 @@
     f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)); for(const el of f.elements){if(el.type==='number')d[el.name]=el.valueAsNumber; if(el.type==='text'){d[el.name]=el.value.trim();if(el.required&&!d[el.name]){el.focus();return}}}action(d,out,f)};
     return [f,out];
   }
+  // @include 19
   register(19,root=>{
     const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49)+num('target','每单目标利润（元）',5)+num('orders','预计订单数',100,'min="1" max="10000000" step="1"')+num('budget','整场推广费（元）',0),'重算底价',(d,out)=>{
       const cost=d.cost+d.pack+d.ship+d.refund-d.subsidy,rate=d.fee/100, fixed=d.base==='fixed';
@@ -31,6 +32,7 @@
     },'单笔目标不含整场推广费。保本价向上取到分。未包含其他税费或平台特殊结算规则。');
     const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};f.elements.base.onchange=change;change();f.requestSubmit();
   });
+  // @include 20
   register(20,root=>{
     const [f]=form(root,num('x','长（厘米）',40,'min="0.01"')+num('y','宽（厘米）',30,'min="0.01"')+num('z','高（厘米）',20,'min="0.01"')+num('kg','实际重量（千克）',2)+num('divisor','承运商系数（立方厘米/千克）',6000,'min="0.01"')+pick('step','计费重进位',[['1','向上取整千克'],['0.5','向上取半千克'],['0.1','向上取百克'],['0','不进位']])+num('count','相同包裹数量',1,'min="1" max="100000" step="1"')+num('firstKg','每件首重（千克）',1,'min="0.01"')+num('firstFee','首重费（元）',10)+num('nextKg','续重单位（千克）',1,'min="0.01"')+num('nextFee','每单位续重费（元）',3),'估算计费重',(d,out)=>{
       const volume=d.x*d.y*d.z/d.divisor, weight=Math.max(volume,d.kg), s=+d.step;
@@ -43,16 +45,53 @@
         <p>每件 ¥${fmt(freight)} = 首重 ¥${fmt(d.firstFee)} + ${extraUnits} 个续重单位 × ¥${fmt(d.nextFee)}</p></section>体积重 ${+volume.toFixed(6)} 千克 · 实重 ${d.kg} 千克<p>按两者较大值计算，${s?'向上进位至 '+s+' 千克':'不进位（显示至六位小数）'}。</p>`;
     },'系数与价格均为示例。每件按计费重扣除首重，续重不足一个单位按一个计，不含附加费。');f.requestSubmit();
   });
+  // @include 21,23,24
+  const listPolicies={};
+  // @include 21
+  const stages=['待搬运','已送达','已拆箱'];
+  listPolicies[21]={
+    placeholder:'搜索箱号、房间、物品',
+    options:()=>stages,category:d=>stages[d.stage||0],
+    before(d,editing){if(editing)d.stage=editing.stage||0},
+    header:(items,rows,category)=>stages.map(s=>s+' '+items.filter(d=>category(d)===s).length+' 箱').join(' · '),
+    detail:(d,category)=>'<p>'+category(d)+'</p>',
+    tag:i=>btn('tag:'+i,'下载公开标签'),
+    action:(d,i)=>btn('stage:'+i,'改为'+stages[((d.stage||0)+1)%3]),
+    handle(op,d,replace){
+      if(op==='stage'){replace({...d,stage:((d.stage||0)+1)%3});return true}
+      if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return true}
+    }
+  };
+  // @include 23
+  listPolicies[23]={
+    placeholder:'搜索物品、单位、补货日期',
+    options:()=>['已经到期','未来 7 天内','暂无近期需求'],
+    category:(d,options)=>options[!d.due||d.due>day(7)?2:d.due<=day()?0:1],
+    before(d,editing){
+      if(d.weekly>0&&d.stock/d.weekly<=10000){
+        const unchanged=editing&&editing.stock===d.stock&&editing.weekly===d.weekly&&editing.unit===d.unit;
+        d.due=unchanged&&editing.due?editing.due:day(Math.floor(7*d.stock/d.weekly));
+      }
+    },
+    sort:(a,b)=>(a.d.due||'9999-12-31').localeCompare(b.d.due||'9999-12-31')||a.d.unit.localeCompare(b.d.unit,'zh'),
+    header:items=>'7 天内需补货（含到期） '+items.filter(d=>d.due&&d.due<=day(7)).length+' 项',
+    detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>'
+  };
+  // @include 24
+  listPolicies[24]={
+    placeholder:'搜索食材、日期、备注',all:'全部食材',
+    options:items=>[...new Set(items.map(d=>d.name))],category:d=>d.name,
+    sort:(a,b)=>b.d.date.localeCompare(a.d.date),
+    header:(items,rows)=>rows.length?'共 '+new Set(rows.map(({d})=>d.name)).size+' 种食材 · '+rows.length+' 次记录 · 最早 '+esc(rows.at(-1).d.date)+' · 最近 '+esc(rows[0].d.date):''
+  };
+  // @include 21,23,24
   function records(id,fields,render,note){
+    const policy=listPolicies[id];
     register(id,root=>{
       const key='hz'+id;
       let items=read(key,[]),editing=null;
       const [f,out]=form(root,fields,'添加记录',d=>{
-        if(id===23&&d.weekly>0&&d.stock/d.weekly<=10000){
-          const unchanged=editing&&editing.stock===d.stock&&editing.weekly===d.weekly&&editing.unit===d.unit;
-          d.due=unchanged&&editing.due?editing.due:day(Math.floor(7*d.stock/d.weekly));
-        }
-        if(id===21&&editing)d.stage=editing.stage||0;
+        policy.before?.(d,editing);
         const next=editing?items.map(row=>row===editing?d:row):[d,...items];
         if(!save(key,next))return;
         items=next;
@@ -64,10 +103,10 @@
       cancel.onclick=finish;submit.after(cancel);
       const find=document.createElement('input');
       find.type='search';find.className='no-print';
-      find.placeholder={21:'搜索箱号、房间、物品',23:'搜索物品、单位、补货日期',24:'搜索食材、日期、备注'}[id];
+      find.placeholder=policy.placeholder;
       find.setAttribute('aria-label',find.placeholder);
       out.before(find);find.oninput=draw;
-      const stages=['待搬运','已送达','已拆箱'];
+
       const filter=document.createElement('select');
       filter.className='no-print';
       filter.setAttribute('aria-label','筛选记录');
@@ -81,30 +120,22 @@
       }
       function draw(){
         const query=find.value.trim().toLowerCase();
-        const options=id===21?stages:id===23?['已经到期','未来 7 天内','暂无近期需求']:[...new Set(items.map(d=>d.name))];
+        const options=policy.options(items);
         const prev=filter.value;
-        filter.replaceChildren(new Option(id===24?'全部食材':'全部状态',''),...options.map(o=>new Option(o,o)));
+        filter.replaceChildren(new Option(policy.all||'全部状态',''),...options.map(o=>new Option(o,o)));
         if(options.includes(prev))filter.value=prev;
-        function category(d){
-          if(id===21)return stages[d.stage||0];
-          if(id===24)return d.name;
-          return options[!d.due||d.due>day(7)?2:d.due<=day()?0:1];
-        }
+        const category=d=>policy.category(d,options);
         const rows=items.map((d,i)=>({d,i})).filter(({d})=>(!filter.value||category(d)===filter.value)&&Object.values(d).join(' ').toLowerCase().includes(query));
-        if(id===23)rows.sort((a,b)=>(a.d.due||'9999-12-31').localeCompare(b.d.due||'9999-12-31')||a.d.unit.localeCompare(b.d.unit,'zh'));
-        if(id===24)rows.sort((a,b)=>b.d.date.localeCompare(a.d.date));
-        const header=id===21?stages.map(s=>s+' '+items.filter(d=>category(d)===s).length+' 箱').join(' · '):
-          id===23?'7 天内需补货（含到期） '+items.filter(d=>d.due&&d.due<=day(7)).length+' 项':
-          rows.length?'共 '+new Set(rows.map(({d})=>d.name)).size+' 种食材 · '+rows.length+' 次记录 · 最早 '+esc(rows.at(-1).d.date)+' · 最近 '+esc(rows[0].d.date):'';
+        if(policy.sort)rows.sort(policy.sort);
+        const header=policy.header(items,rows,category);
         out.innerHTML='<p>'+header+'</p>'+(rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}
-          ${id===21?'<p>'+category(d)+'</p>':id===23?'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>':''}<div class="actions no-print">${id===21?btn('tag:'+i,'下载公开标签'):''}${editing?(editing===d?'正在编辑':''):(id===21?btn('stage:'+i,'改为'+stages[((d.stage||0)+1)%3]):'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。'));
+          ${policy.detail?.(d,category)||''}<div class="actions no-print">${policy.tag?.(i)||''}${editing?(editing===d?'正在编辑':''):(policy.action?.(d,i)||'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。'));
         hook(out,(op,i)=>{
           const d=items[i];
-          if(op==='stage'){
-            const next=items.map(row=>row===d?{...d,stage:((d.stage||0)+1)%3}:row);
-            if(save(key,next)){items=next;draw()}return;
-          }
-          if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return}
+          if(policy.handle?.(op,d,value=>{
+            const next=items.map(row=>row===d?value:row);
+            if(save(key,next)){items=next;draw()}
+          }))return;
           if(op==='edit'){
             draft=new FormData(f);editing=d;
             for(const el of f.elements)if(el.name)el.value=d[el.name]??'';
@@ -118,7 +149,9 @@
       }draw();
     });
   }
+  // @include 21
   records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p><p class="no-print muted">私密记录　${esc(d.private)}</p>`,'同名箱号保留独立记录，贵重物品请只填私密栏。');
+  // @include 22
   register(22,root=>{
     let game=read('hz22',null);
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"')+pick('lead','获胜条件',[[1,'达到目标分'],[2,'达到目标分且领先两分']]),'开始新比赛',d=>{
@@ -136,8 +169,11 @@
       hook(out,op=>{if(op==='undo')redo.push(moves.pop());else if(op==='redo')moves.push(redo.pop());else{moves.push(+op);redo.length=0}draw()});save('hz22',game);
     }draw();
   });
+  // @include 23
   records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按预计补货日期排列，修改库存、单位或用量时从当天重新推算，可用天数向下取整。');
+  // @include 24
   records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>做法或搭配<input name="method" placeholder="如蒸熟、和米饭一起"></label><label>家长备注<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.method||'')} ${esc(d.notes)}</p>`,'仅用于记录，不作过敏判断或喂养建议。');
+  // @include 25
   register(25,root=>{
     let state=read('hz25',null);
     const [f,out]=form(root,['阅读','作答','检查'].map((s,i)=>num('m'+i,s+'（分钟）',[5,45,10][i],'min="0.01" max="1440"')).join(''),'开始计时',d=>{
@@ -175,6 +211,7 @@
       if(total.textContent!==summary)total.textContent=summary;
     }draw();const timer=setInterval(draw,300);return ()=>clearInterval(timer);
   });
+  // @include 26,27
   const inputPhoto='<label>本机图片<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>';
   const decode=async file=>{
     if(file.size>20*1024*1024||!/^image\/(?:jpeg|png|webp)$/.test(file.type))throw Error('请选择不超过 20 MB 的 JPEG、PNG 或 WebP。');
@@ -183,8 +220,10 @@
     catch{throw Error('无法解码或图片超过 4000 万像素。请缩小尺寸后重试。')}
     finally{URL.revokeObjectURL(url)}
   };
+  // @include 26
   const jpg=(canvas,q)=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?.type==='image/jpeg'?resolve(blob):reject(Error('当前浏览器无法编码 JPEG。')),'image/jpeg',q));
   const kb=n=>Math.ceil(n/1024*100)/100;
+  // @include 26
   register(26,root=>{
     let revision=0;
     const [f,out]=form(root,inputPhoto+num('w','目标宽度（像素）',295,'min="1" step="1" max="4000"')+num('h','目标高度（像素）',413,'min="1" step="1" max="4000"')+num('size','上限（KB，1 KB = 1024 字节）',50,'min="0.01"')+pick('fit','构图方式',[['crop','调整裁剪'],['pad','等比留白']])+pick('bg','留白与透明区域底色',[['white','白色'],['#438edb','蓝色'],['#c8272b','红色']]),'生成预览',async(d,res)=>{
@@ -272,6 +311,7 @@
     f.querySelector('.grid').after(quick);
     return ()=>{loading++;revision++;source=null};
   });
+  // @include 27
   register(27,root=>{
     let pages=[],removed=null;
     root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('sort','按文件名排序')+btn('reverse','反转页序')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
@@ -322,6 +362,7 @@
       files.disabled=false;files.value='';status.textContent=skipped?'跳过 '+skipped+' 张，格式、单张 20 MB、页数或总预览 2400 万像素超限。':'';draw();
     };
   });
+  // @include 28
   register(28,root=>{
     const [f,out]=form(root,'<label style="grid-column:1/-1">会议原文<textarea name="text" rows="6" required placeholder="张三负责提交预算，截止周五&#10;更新排期，负责人：小林，明天前"></textarea></label>','提取待确认条目',d=>{
       const rows=d.text.split(/[\n。；;]+/).map(t=>t.trim()).filter(Boolean).map(t=>{
@@ -355,6 +396,7 @@
     }
     draw(read('hz28',[]));
   });
+  // @include 29
   register(29,root=>{
     const [f]=form(root,num('p','剩余本金（元）',300000,'min="0.01" max="10000000000"')+num('rate','年利率（%）',3.5,'max="100"')+num('n','剩余期限（月）',180,'min="1" step="1" max="600"')+num('extra','立即提前还款（元）',50000),'比较情境',(d,out)=>{
       const {p,n,extra}=d,r=d.rate/1200;
@@ -378,6 +420,7 @@
       out.innerHTML=scenario('原计划',p,pay(p))+scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p));
     },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期计算不做分位舍入，展示到分。未计违约金、重定价和日息差异。仅作情境比较，以银行账单为准。');f.requestSubmit();
   });
+  // @include 30
   register(30,root=>{
     let data=read('hz30',{entries:{},target:'',cup:''});
     const [f,out]=form(root,field('date','记录日期',day(),'date','max="'+day()+'"')+num('target','本人计划（毫升）',data.entries[day()]?.target??data.target,'min="1" max="1000000"')+num('cup','本杯容量（毫升）',data.cup,'min="1" max="1000000"'),'记一杯',d=>{
@@ -408,4 +451,5 @@
       });
     }draw();
   });
+  // @include all
 })();

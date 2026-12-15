@@ -32,6 +32,7 @@
       return cols
     })
   }
+  // @include 1
   register(1, root => {
     mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}${field('profit','目标净利润（元）',0)}${field('hours','出摊时长（小时）',4,'decimal')}</div><button>计算回本量</button>`, (v, out) => {
       const f = cents(v('fixed')), p = cents(v('price')), m = p - cents(v('cost')), q = +v('qty')
@@ -61,6 +62,7 @@
     })
   })
 
+  // @include 2
   register(2, root => {
     const history = read('quotes-v1', [])
     const ui = mount(root, `${field('title','客户报价抬头','设计服务报价单','text')}
@@ -127,6 +129,7 @@
     ui.run()
   })
 
+  // @include 3
   register(3, root => {
     mount(root, `<label>每行填写食材，采购量，采购价（元），本炉用量<textarea name="items" required rows="4">面粉，1kg，12，250g</textarea></label>
       <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。质量与体积请先自行换算。</p>
@@ -175,6 +178,7 @@
     })
   })
 
+  // @include 4
   register(4, root => {
     const init = read('group-v1', {names:['甲','乙','丙'],bills:[
       {who:0,participants:[0,1,2],value:12000},
@@ -278,6 +282,7 @@
     setup()
   })
 
+  // @include 5
   register(5,root=>{
     root.innerHTML=`<div class="no-print"><label>粘贴自己的文字<textarea rows="4" maxlength="4000">春风又绿江南岸，明月何时照我还</textarea></label>
       <p class="muted">逐字点选要遮盖的部分，连续选中可组成词组。再次点选可取消。</p>
@@ -345,6 +350,7 @@
     build()
   })
 
+  // @include 6
   register(6,root=>{
     let schedule=[], totals=[], size=0, courts=0, rounds=0, departures=new Map()
     let roster=[],startTime=null,duration=0,gap=0
@@ -421,4 +427,5 @@
     },false)
     ui.run()
   })
+  // @include all
 })()

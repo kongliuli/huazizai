@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync,readdirSync,lstatSync} from 'node:f
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {bundle} from './pack.mjs';
+import {bundle,selectedTools} from './pack.mjs';
 
 const products={
   tools:['随身工具箱','分账、排班、文件整理等 30 款工具','pins recent 2 4 7 8 9 10 11 13 18 21 22 23 24 25 28 30'],
@@ -21,11 +21,14 @@ function validate(c){
   if(!Array.isArray(c.products)||!c.products.length)throw Error('产品清单为空');
   const seen=new Set();
   for(const row of c.products){
-    fields(row,['id','storage']);
+    fields(row,['id','storage','toolIds']);
     const {id,storage={}}=row;
     if(typeof id!=='string'||!Object.hasOwn(products,id)||seen.has(id))throw Error('产品未知或重复');
     seen.add(id);
-    fields(storage,products[id][2].split(' ').map(key=>id+'.'+key));
+    if(id!=='tools'&&row.toolIds!==undefined)throw Error('非工具产品不接受工具编号');
+    const choices=id==='tools'?selectedTools(row.toolIds):null;
+    const keys=choices?[...(choices.length===1?[]:['pins','recent']),...choices.filter(t=>t.key).map(t=>t.id)]:products[id][2].split(' ');
+    fields(storage,keys.map(key=>id+'.'+key));
     for(const mode of Object.values(storage))if(!['auto','memory','local'].includes(mode))throw Error('独立交付不支持此存储方式');
   }
 }
@@ -40,15 +43,20 @@ small{letter-spacing:.15em}a{border-block-start:1px solid #c7cfc6;padding:24px 8
 a:hover,a:focus-visible{background:white}b{font-size:21px}span,footer{display:block;color:#57695c;font-size:14px}
 i{font:italic 21px Georgia;color:${accent}}footer{margin-top:35px}header{border-left:6px solid ${accent};padding-left:16px}
 </style><header><small>离线应用 · ${rows.length} 项</small><h1>${brand}</h1></header><main>
-${rows.map(({id},i)=>`<a href="./${id}.html"><i>0${i+1}</i><div><b>${products[id][0]}</b><span>${products[id][1]}</span></div><b>↗</b></a>`).join('\n')}
+  ${rows.map(({id,toolIds},i)=>{
+    const tools=toolIds&&selectedTools(toolIds);
+    const title=tools?.length===1?tools[0].title:products[id][0];
+    const desc=!tools?products[id][1]:tools.length===1?tools[0].description:tools.map(t=>t.title).join('、');
+    return `<a href="./${id}.html"><i>0${i+1}</i><div><b>${title}</b><span>${desc}</span></div><b>↗</b></a>`;
+  }).join('\n')}
 </main><footer>打开后可断网使用。通过浏览器返回键回到这里。临时记录在刷新或关闭后消失。</footer></html>`;
 }
 export function compile(config){
   validate(config);
   const {brand,accent,namespace}=config;
   const files=new Map([['index.html',portal(config)]]);
-  for(const {id,storage} of config.products){
-    let html=bundle(id,storage,namespace);
+  for(const {id,storage,toolIds} of config.products){
+    let html=bundle(id,storage,namespace,toolIds);
     if(id==='tools'){
       html=html.replaceAll('化自在',brand).replace('</style>',`.top a{border-bottom:3px solid ${accent};overflow-wrap:anywhere}.top span{flex:none}@media(max-width:500px){.top span{display:none}}</style>`);
     }else{

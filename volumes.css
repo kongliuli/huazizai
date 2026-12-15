@@ -22,3 +22,9 @@
 
 @media(min-width:701px){#showroom.all #exhibits:has(>article:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1150px){#showroom.all #exhibits:has(>article:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+#finder .find-suggestions:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin:10px 22px 0}
+#finder .find-suggestions button{padding:6px 10px;min-height:34px;border:1px solid #9e805d66;background:#f5ead7;color:#6b4221;border-radius:18px;font:14px system-ui}
+#finder .find-suggestions button:hover{background:#e8d6b6}
+
+@media(max-width:520px){#finder .find-suggestions:not(:empty){margin-inline:14px}}

@@ -83,6 +83,31 @@ function grid(k,n){
   for(let i=0;i<n;i++)list.push({x:pad+(i%cols)*(w+gap),y:top+Math.floor(i/cols)*(h+vgap),w,h});
   return list;
 }
+// A keyed strip keeps keyboard focus and avoids repainting whenever captions change.
+function syncStrip(){
+  const strip=$('contact-sheet');
+  strip.dataset.count=count;
+  while(strip.children.length>count)strip.lastChild.remove();
+  for(let i=0;i<count;i++){
+    const photo=photos[i];
+    let tile=strip.children[i];
+    if(!tile){
+      tile=document.createElement('button');
+      tile.type='button';
+      tile.innerHTML='<canvas width="152" height="152" aria-hidden="true"></canvas><span>'+String(i+1).padStart(2,'0')+'</span>';
+      tile.onclick=()=>openEdit(i);
+      strip.append(tile);
+    }
+    tile.disabled=busy;
+    if(tile.photo===photo&&tile.tone===tone&&tile.crop===[photo?.x,photo?.y,photo?.scale].join())continue;
+    tile.photo=photo;tile.tone=tone;tile.crop=[photo?.x,photo?.y,photo?.scale].join();
+    tile.classList.toggle('vacant',!photo);
+    tile.setAttribute('aria-label',(photo?'编辑':'补选')+'第 '+(i+1)+' 张');
+    const ctx=tile.firstChild.getContext('2d');
+    ctx.clearRect(0,0,152,152);
+    if(photo)drawImage(ctx,photo,0,0,152,152,tone);
+  }
+}
 function missing(){return slots.reduce((n,_,i)=>n+!photos[i],0)}
 function refresh(){
   slots=grid(layout,count);
@@ -227,6 +252,7 @@ function draw(){
     label(String(count).padStart(2,'0')+'  /  '+tones[tone][0],W-x,y,340,ink,23,mono,500,'right');
    }
   }
+  syncStrip();
   $('status').textContent=inDemo?'原创样片':need?'还差 '+need+' 张':'已选 '+count+' 张';
   $('pick').lastElementChild.textContent=inDemo?'换成我的照片':need?'补选照片':'重新选图';
 }
@@ -251,7 +277,7 @@ function lock(b){
   busy=b;
   for(const el of document.querySelectorAll('#layouts button,#filters button'))el.disabled=b;
   for(const id of ['pick','save','replace','done','prev','next','cancel','reset-crop'])$(id).disabled=b;
-  for(const el of document.querySelectorAll('#counts button,#targets button'))el.disabled=b;
+  for(const el of document.querySelectorAll('#counts button,#targets button,#contact-sheet button'))el.disabled=b;
   if($('edit').open&&!b)preview();
 }
 $('pick').onclick=()=>$('batch').click();
@@ -260,6 +286,7 @@ $('batch').onchange=async(e)=>{
   if(!files.length||busy)return;
   const add=!inDemo&&missing()>0;
   const indices=slots.map((_,i)=>i).filter(i=>!add||!photos[i]);
+  if(!add&&!inDemo&&!confirm('将替换当前页的照片和裁切设置。已保存的底片不受影响。继续吗？'))return;
   lock(true);$('notice').textContent='正在读取本机照片…';
   try{
     const ready=[];

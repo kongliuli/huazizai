@@ -407,6 +407,10 @@ function poster(title,lines,options={}){
   pantry:['#334630','#765022','#f3efdb','家庭补货','SHOPPING LIST'],
   stall:['#512b23','#984629','#fbe7d3','经营测算','MARKET DAY'],
   interview:['#383452','#6c4d80','#eeeaf5','面试练习','STAR'],
+  shifts:['#173953','#216045','#def2e7','轮班日历','SHIFTS'],
+  pay:['#21394b','#2d635e','#e1f1ef','工时核对','TIMESHEET'],
+  luggage:['#19384c','#146859','#e7f1ef','行李限重','PACKING'],
+  water:['#164756','#126d86','#e1f4fa','饮水记录','WEEKLY'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -478,6 +482,27 @@ function poster(title,lines,options={}){
    values.forEach((line,i)=>text(line,102,y+38+i*62,45,ink,true))
    y+=76+values.length*62
   }
+  if(options.calendar){
+   for(const month of options.calendar){
+    const height=180+Math.ceil((month.offset+month.days.length)/7)*135
+    if(y+height>2520){finish();header()}
+    y+=42
+    text(month.name,72,y,40,ink,true)
+    text('绿色 · 休息　金边 · 调班',1008,y+6,28,accent,false,'right')
+    y+=76
+    for(let i=0;i<7;i++)text('一二三四五六日'[i],138+i*134,y,29,ink,true,'center')
+    y+=52
+    month.days.forEach(({date,name,edited},i)=>{
+     const pos=month.offset+i,x=72+pos%7*134,top=y+Math.floor(pos/7)*135
+     const rest=name.startsWith('休')
+     rect(x,top,127,127,rest?tint:'#eef1f4')
+     if(edited)rect(x,top,127,7,'#c27a22')
+     text(date,x+63,top+17,34,rest?accent:ink,true,'center')
+     text(name,x+63,top+71,28,rest?accent:ink,false,'center')
+    })
+    y+=height-170
+   }
+  }
   for(const section of sections){
    if(!section.rows.length)continue
    let fresh=true
@@ -508,11 +533,11 @@ function poster(title,lines,options={}){
      }
      if(!offset&&section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
      group.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
-     if(!offset&&right&&!wide)text(right,1008,y+14,34,ink,true,'right')
+     if(!offset&&right&&!wide)text(right,1008,y+14,34,entry.warn?'#a73a23':ink,true,'right')
      y+=group.length*52+32
      if(pair&&entry.bar!==undefined&&offset===0){
        rect(72,y,936,10,tint)
-       rect(72,y,936*Math.max(0,Math.min(1,entry.bar)),10,accent)
+       rect(72,y,936*Math.max(0,Math.min(1,entry.bar)),10,entry.warn?'#a73a23':accent)
        y+=24
      }
      rect(72,y,936,2,'#dbe3df')
@@ -1498,7 +1523,18 @@ $id('clearData').onclick=()=>{
       [...counts].map(([s,n])=>s+' '+n+' 天').join(' · '),
       ...(outside?[outside+' 条调班在查看区间外，未计入本次排班。']:[]),
       ...(rest?['区间内最长连休 '+longest+' 天 · '+iso(first)+' 至 '+iso(first+(longest-1)*day)]:[])]
-    return {lines:[...summary,...lines],download:{label:'下载日历文件 (.ics)',run(){
+    function artwork(){
+      const months=new Map(),legend=new Map()
+      for(const [d,s] of days){
+        const name=iso(d).slice(0,7)
+        if(!months.has(name))months.set(name,{name,days:[],offset:(new Date(d).getUTCDay()+6)%7})
+        if(Array.from(s).length>3&&!legend.has(s))legend.set(s,'#'+(legend.size+1))
+        months.get(name).days.push({date:iso(d).slice(8),name:legend.get(s)||s,edited:edits.has(d)})
+      }
+      return {kind:'shifts',title:'我的轮班表',summary:summary[0],calendar:[...months.values()],
+        sections:[{title:'班次说明',rows:[...legend].map(([name,key])=>key+'　'+name)},{title:'区间统计',rows:summary.slice(1)}]}
+    }
+    return {lines:[...summary,...lines],artwork,download:{label:'下载日历文件 (.ics)',run(){
       const compact=d=>iso(d).replaceAll('-','')
       const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
       const fold=line=>{
@@ -1522,7 +1558,7 @@ $id('clearData').onclick=()=>{
   ],'核对工时',v=>{
     const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
     let sum=0,minutes=0,raw=0
-    const lines=[],ranges=[]
+    const lines=[],ranges=[],details=[]
     for(const [d,a,b,rest,price] of rows(v.data,5)){
       const t=date(d),start=clock(a),end=clock(b),rate=cent(price)
       const m=(end-start+1440)%1440-int(rest,0,1439)
@@ -1536,6 +1572,7 @@ $id('clearData').onclick=()=>{
         const pay=dt===t?Math.round(duration*rate/60):shiftPay-Math.round(first*rate/60)
         sum+=pay;minutes+=duration
         lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
+        details.push({left:iso(dt)+(dt===t?'':'（跨夜）')+'\n'+duration+' 分钟 · 时薪 '+money(rate),right:money(pay)})
       }
     }
     ranges.sort((a,b)=>a.begin-b.begin)
@@ -1544,8 +1581,12 @@ $id('clearData').onclick=()=>{
     })
     if(!ranges.length)throw Error('请至少填写一个班次。')
     const paid=cent(v.paid),combined=Math.round(raw/60)
-    return [ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum===paid?'已结清':sum>paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),
-      '按每班四舍五入到分，跨夜尾差计入次日。',...(combined===sum?[]:['若合并后再取整，应收 '+money(combined)+'，相差 '+money(Math.abs(combined-sum))]),...lines]
+    const notes=['按每班四舍五入到分，跨夜尾差计入次日。',...(combined===sum?[]:['若合并后再取整，应收 '+money(combined)+'，相差 '+money(Math.abs(combined-sum))])]
+    const linesOut=[ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum===paid?'已结清':sum>paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...notes,...lines]
+    return {lines:linesOut,artwork:()=>({kind:'pay',title:'工时核对单',summary:linesOut[2],sections:[
+      {title:linesOut[0],rows:[{left:'应收',right:money(sum)},{left:'实收',right:money(paid)}]},
+      {title:'分日明细',rows:details},{title:'计算口径',rows:notes}
+    ]})}
   })
   tool(9,'装修报价对照','每行填项目、单位、数量、单价（元）。只比较同名同单位项，面积项统一按目标面积计算，其他项用甲方数量。',[
     ['area','统一面积（㎡）','80'],['a','甲方报价','地板 ㎡ 80 150\n门 扇 3 1000\n灯 盏 5 100','area'],['b','乙方报价','地板 ㎡ 76 160\n门 套 3 900\n窗 扇 4 300','area']
@@ -1902,10 +1943,18 @@ $id('clearData').onclick=()=>{
     }
     const remain=plan.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'仍超 '+(g-limits[k])/1000+' kg']:[]))
     if(excess.length)items.unshift('同类行李试分配（仅按重量，请核对物品是否能交由同行人携带）',...moves,...(remain.length?remain:['按本方案调整后均在限额内']),'原始清单')
-    return [n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
+    const lines=[n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'
     })),...items]
+    return {lines,artwork:()=>({kind:'luggage',title:'行李限重清单',summary:lines[0]+' · '+(excess.length?excess.length+' 项超重':'均在限额内'),sections:[
+      ...people.map((p,i)=>({title:(i+1)+' 号旅客',rows:p.map((g,k)=>({
+        left:['托运','随身'][k]+'　'+g/1000+' / '+limits[k]/1000+' kg',
+        right:(g>limits[k]?'超重 ':'剩余 ')+Math.abs(g-limits[k])/1000+' kg',
+        warn:g>limits[k],bar:limits[k]?g/limits[k]:g?1:0
+      }))})),
+      {title:'核对与分配',rows:items}
+    ]})}
   })
 })()
 </script><script>/* 化自在 19–30 · 本机离线工具 */
@@ -2533,13 +2582,22 @@ $id('clearData').onclick=()=>{
         const current=new Date(date+'T00:00:00Z');current.setUTCDate(current.getUTCDate()+i-6);
         const key=current.toISOString().split('T')[0],entry=data.entries[key];
         const volume=sum(entry?.cups||[]);
-        return {key,volume,logged:!!entry?.cups.length,met:!!entry&&volume>=entry.target};
+        return {key,volume,target:entry?.target,logged:!!entry?.cups.length,met:!!entry&&volume>=entry.target};
       });
       out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>
         <section><h3>截至所选日期的 7 天</h3>
         <p>记录 ${days.filter(d=>d.logged).length} 天 · 达成个人计划 ${days.filter(d=>d.met).length} 天</p>
         <ul>${days.map(d=>`<li>${esc(d.key)} · ${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</li>`).join('')}</ul></section>`;
+      out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('weekly','下载七日记录'));
       hook(out,op=>{
+        if(op==='weekly'){
+          const logged=days.filter(d=>d.logged)
+          poster('七日饮水记录',[],{kind:'water',summary:'已记录 '+logged.length+' 天 · 达成计划 '+logged.filter(d=>d.met).length+' 天',
+            sections:[{title:'记录量 / 当日个人计划（毫升）',rows:days.map(d=>({
+              left:d.key,right:d.logged?d.volume+' / '+d.target+(d.met?' ✓':''):'未记录',bar:d.logged?d.volume/d.target:0
+            }))},{rows:['按每天填写的个人计划计算，未记录不代表没有饮水。']}]})
+          return
+        }
         if(op==='undo'){
           const entries={...data.entries};
           if(cups.length===1)delete entries[date];else entries[date]={...row,cups:cups.slice(0,-1)};

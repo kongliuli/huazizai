@@ -643,13 +643,22 @@
         const current=new Date(date+'T00:00:00Z');current.setUTCDate(current.getUTCDate()+i-6);
         const key=current.toISOString().split('T')[0],entry=data.entries[key];
         const volume=sum(entry?.cups||[]);
-        return {key,volume,logged:!!entry?.cups.length,met:!!entry&&volume>=entry.target};
+        return {key,volume,target:entry?.target,logged:!!entry?.cups.length,met:!!entry&&volume>=entry.target};
       });
       out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>
         <section><h3>截至所选日期的 7 天</h3>
         <p>记录 ${days.filter(d=>d.logged).length} 天 · 达成个人计划 ${days.filter(d=>d.met).length} 天</p>
         <ul>${days.map(d=>`<li>${esc(d.key)} · ${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</li>`).join('')}</ul></section>`;
+      out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('weekly','下载七日记录'));
       hook(out,op=>{
+        if(op==='weekly'){
+          const logged=days.filter(d=>d.logged)
+          poster('七日饮水记录',[],{kind:'water',summary:'已记录 '+logged.length+' 天 · 达成计划 '+logged.filter(d=>d.met).length+' 天',
+            sections:[{title:'记录量 / 当日个人计划（毫升）',rows:days.map(d=>({
+              left:d.key,right:d.logged?d.volume+' / '+d.target+(d.met?' ✓':''):'未记录',bar:d.logged?d.volume/d.target:0
+            }))},{rows:['按每天填写的个人计划计算，未记录不代表没有饮水。']}]})
+          return
+        }
         if(op==='undo'){
           const entries={...data.entries};
           if(cups.length===1)delete entries[date];else entries[date]={...row,cups:cups.slice(0,-1)};

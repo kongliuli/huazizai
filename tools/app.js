@@ -61,6 +61,10 @@ function poster(title,lines,options={}){
   pantry:['#334630','#765022','#f3efdb','家庭补货','SHOPPING LIST'],
   stall:['#512b23','#984629','#fbe7d3','经营测算','MARKET DAY'],
   interview:['#383452','#6c4d80','#eeeaf5','面试练习','STAR'],
+  shifts:['#173953','#216045','#def2e7','轮班日历','SHIFTS'],
+  pay:['#21394b','#2d635e','#e1f1ef','工时核对','TIMESHEET'],
+  luggage:['#19384c','#146859','#e7f1ef','行李限重','PACKING'],
+  water:['#164756','#126d86','#e1f4fa','饮水记录','WEEKLY'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -132,6 +136,27 @@ function poster(title,lines,options={}){
    values.forEach((line,i)=>text(line,102,y+38+i*62,45,ink,true))
    y+=76+values.length*62
   }
+  if(options.calendar){
+   for(const month of options.calendar){
+    const height=180+Math.ceil((month.offset+month.days.length)/7)*135
+    if(y+height>2520){finish();header()}
+    y+=42
+    text(month.name,72,y,40,ink,true)
+    text('绿色 · 休息　金边 · 调班',1008,y+6,28,accent,false,'right')
+    y+=76
+    for(let i=0;i<7;i++)text('一二三四五六日'[i],138+i*134,y,29,ink,true,'center')
+    y+=52
+    month.days.forEach(({date,name,edited},i)=>{
+     const pos=month.offset+i,x=72+pos%7*134,top=y+Math.floor(pos/7)*135
+     const rest=name.startsWith('休')
+     rect(x,top,127,127,rest?tint:'#eef1f4')
+     if(edited)rect(x,top,127,7,'#c27a22')
+     text(date,x+63,top+17,34,rest?accent:ink,true,'center')
+     text(name,x+63,top+71,28,rest?accent:ink,false,'center')
+    })
+    y+=height-170
+   }
+  }
   for(const section of sections){
    if(!section.rows.length)continue
    let fresh=true
@@ -162,11 +187,11 @@ function poster(title,lines,options={}){
      }
      if(!offset&&section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
      group.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
-     if(!offset&&right&&!wide)text(right,1008,y+14,34,ink,true,'right')
+     if(!offset&&right&&!wide)text(right,1008,y+14,34,entry.warn?'#a73a23':ink,true,'right')
      y+=group.length*52+32
      if(pair&&entry.bar!==undefined&&offset===0){
        rect(72,y,936,10,tint)
-       rect(72,y,936*Math.max(0,Math.min(1,entry.bar)),10,accent)
+       rect(72,y,936*Math.max(0,Math.min(1,entry.bar)),10,entry.warn?'#a73a23':accent)
        y+=24
      }
      rect(72,y,936,2,'#dbe3df')

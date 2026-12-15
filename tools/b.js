@@ -263,7 +263,18 @@
       [...counts].map(([s,n])=>s+' '+n+' 天').join(' · '),
       ...(outside?[outside+' 条调班在查看区间外，未计入本次排班。']:[]),
       ...(rest?['区间内最长连休 '+longest+' 天 · '+iso(first)+' 至 '+iso(first+(longest-1)*day)]:[])]
-    return {lines:[...summary,...lines],download:{label:'下载日历文件 (.ics)',run(){
+    function artwork(){
+      const months=new Map(),legend=new Map()
+      for(const [d,s] of days){
+        const name=iso(d).slice(0,7)
+        if(!months.has(name))months.set(name,{name,days:[],offset:(new Date(d).getUTCDay()+6)%7})
+        if(Array.from(s).length>3&&!legend.has(s))legend.set(s,'#'+(legend.size+1))
+        months.get(name).days.push({date:iso(d).slice(8),name:legend.get(s)||s,edited:edits.has(d)})
+      }
+      return {kind:'shifts',title:'我的轮班表',summary:summary[0],calendar:[...months.values()],
+        sections:[{title:'班次说明',rows:[...legend].map(([name,key])=>key+'　'+name)},{title:'区间统计',rows:summary.slice(1)}]}
+    }
+    return {lines:[...summary,...lines],artwork,download:{label:'下载日历文件 (.ics)',run(){
       const compact=d=>iso(d).replaceAll('-','')
       const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
       const fold=line=>{
@@ -288,7 +299,7 @@
   ],'核对工时',v=>{
     const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
     let sum=0,minutes=0,raw=0
-    const lines=[],ranges=[]
+    const lines=[],ranges=[],details=[]
     for(const [d,a,b,rest,price] of rows(v.data,5)){
       const t=date(d),start=clock(a),end=clock(b),rate=cent(price)
       const m=(end-start+1440)%1440-int(rest,0,1439)
@@ -302,6 +313,7 @@
         const pay=dt===t?Math.round(duration*rate/60):shiftPay-Math.round(first*rate/60)
         sum+=pay;minutes+=duration
         lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
+        details.push({left:iso(dt)+(dt===t?'':'（跨夜）')+'\n'+duration+' 分钟 · 时薪 '+money(rate),right:money(pay)})
       }
     }
     ranges.sort((a,b)=>a.begin-b.begin)
@@ -310,8 +322,12 @@
     })
     if(!ranges.length)throw Error('请至少填写一个班次。')
     const paid=cent(v.paid),combined=Math.round(raw/60)
-    return [ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum===paid?'已结清':sum>paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),
-      '按每班四舍五入到分，跨夜尾差计入次日。',...(combined===sum?[]:['若合并后再取整，应收 '+money(combined)+'，相差 '+money(Math.abs(combined-sum))]),...lines]
+    const notes=['按每班四舍五入到分，跨夜尾差计入次日。',...(combined===sum?[]:['若合并后再取整，应收 '+money(combined)+'，相差 '+money(Math.abs(combined-sum))])]
+    const linesOut=[ranges.length+' 班 · '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟','共 '+minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum===paid?'已结清':sum>paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...notes,...lines]
+    return {lines:linesOut,artwork:()=>({kind:'pay',title:'工时核对单',summary:linesOut[2],sections:[
+      {title:linesOut[0],rows:[{left:'应收',right:money(sum)},{left:'实收',right:money(paid)}]},
+      {title:'分日明细',rows:details},{title:'计算口径',rows:notes}
+    ]})}
   })
   // @include 9
   tool(9,'装修报价对照','每行填项目、单位、数量、单价（元）。只比较同名同单位项，面积项统一按目标面积计算，其他项用甲方数量。',[
@@ -679,10 +695,18 @@
     }
     const remain=plan.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'仍超 '+(g-limits[k])/1000+' kg']:[]))
     if(excess.length)items.unshift('同类行李试分配（仅按重量，请核对物品是否能交由同行人携带）',...moves,...(remain.length?remain:['按本方案调整后均在限额内']),'原始清单')
-    return [n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
+    const lines=[n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'
     })),...items]
+    return {lines,artwork:()=>({kind:'luggage',title:'行李限重清单',summary:lines[0]+' · '+(excess.length?excess.length+' 项超重':'均在限额内'),sections:[
+      ...people.map((p,i)=>({title:(i+1)+' 号旅客',rows:p.map((g,k)=>({
+        left:['托运','随身'][k]+'　'+g/1000+' / '+limits[k]/1000+' kg',
+        right:(g>limits[k]?'超重 ':'剩余 ')+Math.abs(g-limits[k])/1000+' kg',
+        warn:g>limits[k],bar:limits[k]?g/limits[k]:g?1:0
+      }))})),
+      {title:'核对与分配',rows:items}
+    ]})}
   })
   // @include all
 })()

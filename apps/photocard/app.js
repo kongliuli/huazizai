@@ -386,7 +386,43 @@ field('save-set').onclick=()=>{
   setTimeout(()=>delete saveSetBtn.dataset.busy,320);
  }
 };
-serial.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{which=Number(b.dataset.id);reloadControls();pulseSurface(field('series-preview'))});
+// History belongs to an editing session. Stored records and image pixels are never mutated.
+let edits=HZZ.history(24),group=null,baseline;
+function editSnapshot(){
+ return {slots:slots.map(q=>({...q})),title:field('series').value,paper:field('stock').value,which};
+}
+function syncHistory(){
+ field('card-undo').disabled=!edits.canUndo;
+ field('card-redo').disabled=!edits.canRedo;
+ baseline=editSnapshot();
+}
+function recordChange(input=null){
+ const now=editSnapshot();
+ if(now.title===baseline.title&&now.paper===baseline.paper&&now.slots.every((q,i)=>
+  Object.keys(q).every(k=>q[k]===baseline.slots[i][k])))return;
+ if(!input||input!==group)edits.record(baseline);
+ group=input;syncHistory();
+}
+function travel(direction){
+ const next=edits[direction](editSnapshot());
+ if(!next)return;
+ group=null;readToken++;which=next.which;slots=next.slots;
+ field('series').value=next.title;field('stock').value=next.paper;
+ field('consent-series').checked=false;keepNote.textContent='';
+ reloadControls();syncHistory();
+}
+field('card-undo').onclick=()=>travel('undo');
+field('card-redo').onclick=()=>travel('redo');
+serial.addEventListener('focusout',()=>{group=null});
+serial.addEventListener('change',e=>{if(e.target.type==='range')group=null});
+serial.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.matches('input:not([type=range]),textarea,select'))return;
+ const key=e.key.toLowerCase();
+ if(key!=='z'&&key!=='y')return;
+ e.preventDefault();travel(key==='y'||e.shiftKey?'redo':'undo');
+});
+serial.addEventListener('close',()=>{readToken++;group=null});
+serial.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{which=Number(b.dataset.id);group=null;syncHistory();reloadControls();pulseSurface(field('series-preview'))});
 serial.querySelector('.close-studio').onclick=()=>serial.close();
 field('series').oninput=sheet;field('stock').oninput=()=>{sheet();pulseSurface(field('series-preview'))};
 for(const k of ['title','sub','zoom','x','y'])field('series-'+k).oninput=e=>{slots[which][k]=['title','sub'].includes(k)?e.target.value:Number(e.target.value);if(!['title','sub'].includes(k))syncCropReadout();sheet()};
@@ -404,11 +440,19 @@ field('series-photo').onchange=async e=>{
  try{const image=new Image();image.src=url;await image.decode();if(seq!==readToken)return;
  const temp=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(image.width,image.height));
  temp.width=Math.max(1,Math.round(image.width*scale));temp.height=Math.max(1,Math.round(image.height*scale));
- temp.getContext('2d').drawImage(image,0,0,temp.width,temp.height);target.img=temp;Object.assign(target,defaults());reloadControls()}
+ temp.getContext('2d').drawImage(image,0,0,temp.width,temp.height);target.img=temp;Object.assign(target,defaults());reloadControls();recordChange()}
  catch{field('series-error').textContent='这张照片暂时无法读取，原小卡保留。'}finally{URL.revokeObjectURL(url)}
 };
 
 /* Only runs on deliberate save, never during a visit or share. */
+for(const id of ['series','stock','series-title','series-sub','series-mark','series-zoom','series-x','series-y']){
+ const input=field(id);
+ input.addEventListener('input',()=>recordChange(id==='stock'?null:input));
+}
+field('series-frame').addEventListener('change',()=>recordChange());
+for(const id of ['fill','mirror','reset','use','next']){
+ field('series-'+id).addEventListener('click',()=>recordChange());
+}
 const cardStorage=HZZ.storage('photocard.sets');
 if(cardStorage.mode!=='local'){
  const temporary=cardStorage.mode==='memory';
@@ -434,7 +478,15 @@ function recordStore(key,capacity,valid){
   if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('收藏内容已更新，请重开后再试。');
   cardStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
  }
- return {read,save,remove};
+ function append(rows,expected){
+  const current=read();
+  if(JSON.stringify(current)!==expected)throw Error('收藏已变化，请重新选择备份核对。');
+  const merged=[...rows,...current];
+  if(merged.length>capacity||!rows.every(valid)||new Set(merged.map(v=>v.id)).size!==merged.length)
+   throw Error('不能合并，请检查剩余容量和记录。');
+  cardStorage.setItem(key,JSON.stringify(merged));
+ }
+ return {read,save,remove,append};
 }
 const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'收藏存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
 const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -472,6 +524,68 @@ let selectedSaved=null;
 const validSet=s=>!!s&&typeof s.name==='string'&&s.name.length<=12&&['night','red','warm'].includes(s.paper)&&Array.isArray(s.frames)&&s.frames.length===4&&s.frames.every(q=>
  q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover);
 const cardBook=recordStore('huazizai:photocard:sets:v1',6,validSet);
+const archiveCodec=HZZ.projectFile('photocard-collection',1,rows=>Array.isArray(rows)&&rows.length>0&&rows.length<=6&&
+ rows.every(v=>validSet(v)&&Number.isSafeInteger(v.time)&&v.time>=0&&v.time<=8640000000000000),16*1024*1024);
+const archiveReview=field('archive-review'),archiveStatus=field('collection-status');
+let archiveRequest=0,mergePlan;
+function resetArchive(){
+ archiveRequest++;mergePlan=null;archiveReview.hidden=true;
+ archiveReview.querySelector('p').textContent='';
+}
+function contentOf({name,paper,frames}){
+ return {name,paper,frames:frames.map(({title,sub,seal,layout,zoom,x,y,mirror,picture})=>
+  ({title,sub,seal,layout,zoom,x,y,mirror,picture}))};
+}
+field('card-ledger').addEventListener('close',resetArchive);
+field('archive-save').onclick=async()=>{
+ try{
+  const rows=cardBook.read();
+  if(!rows.length)throw Error('暂无收藏可备份。');
+  const snapshot=rows.map(v=>({...contentOf(v),cover:v.cover,time:v.time}));
+  HZZ.download(await archiveCodec.encode(snapshot),'小卡集-'+Date.now()+'.json');
+  archiveStatus.textContent='已请求下载 '+rows.length+' 套收藏。请检查下载目录。';
+ }catch(e){archiveStatus.textContent=problem(e)}
+};
+field('archive-open').onclick=()=>{
+ resetArchive();archiveStatus.textContent='';
+ const input=field('archive-file');input.value='';input.click();
+};
+field('archive-cancel').onclick=()=>{resetArchive();archiveStatus.textContent='已取消，原收藏不变。'};
+field('archive-file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ resetArchive();const token=archiveRequest;
+ archiveStatus.textContent='正在校验备份…';
+ try{
+  const incoming=await archiveCodec.decode(file);
+  if(token!==archiveRequest)return;
+  const prior=cardBook.read(),seen=new Set(prior.map(v=>JSON.stringify(contentOf(v))));
+  const rows=[];
+  for(const item of incoming){
+   const content=contentOf(item),signature=JSON.stringify(content);
+   if(seen.has(signature))continue;
+   seen.add(signature);
+   for(const src of [item.cover,...content.frames.map(q=>q.picture)].filter(Boolean)){
+    const img=await loadImageFrom(src);
+    if(token!==archiveRequest)return;
+    if(Math.max(img.naturalWidth,img.naturalHeight)>850)throw Error('照片超出收藏规格。');
+   }
+   rows.push({...content,time:item.time,cover:item.cover,id:Date.now()+'-'+Math.random().toString(36).slice(2)});
+  }
+  if(!rows.length)throw Error('备份中的内容都已收藏，无需合并。');
+  if(rows.length+prior.length>6)throw Error('还可收藏 '+(6-prior.length)+' 套，备份有 '+rows.length+' 套新内容。未写入任何记录。');
+  mergePlan={rows,expected:JSON.stringify(prior)};
+  archiveReview.querySelector('p').textContent='将新增 '+rows.length+' 套至'+cardStorage.label+'，跳过重复 '+(incoming.length-rows.length)+' 套。'+rows.map(v=>'《'+v.name+'》').join('、');
+  archiveStatus.textContent='';archiveReview.hidden=false;
+ }catch(e){if(token===archiveRequest)archiveStatus.textContent=problem(e)}
+};
+field('archive-merge').onclick=()=>{
+ if(!mergePlan)return;
+ try{
+  const {rows,expected}=mergePlan;
+  cardBook.append(rows,expected);viewCollection();
+  archiveStatus.textContent='已合并 '+rows.length+' 套。'+(cardStorage.mode==='memory'?'仅本页保留，刷新前请备份。':'');
+ }catch(e){archiveStatus.textContent=problem(e)}
+};
 const projectCodec=HZZ.projectFile('photocard',1,validSet,24*1024*1024);
 const projectInput=field('project-file'),review=field('project-preview');
 let pendingProject,importId=0;
@@ -550,6 +664,7 @@ function rememberSeries(update){
  }catch(e){keepNote.textContent=problem(e)}
 }
 function showSerial(){
+ group=null;syncHistory();
  if(!serial.open)webOutput.open(serial);field('switch-set').hidden=!activeBefore;
  field('consent-series').checked=false;keepNote.textContent='';field('update-set').hidden=!selectedSaved;reloadControls();serial.scrollTop=0
 }
@@ -557,13 +672,14 @@ async function useSeries(book,duplicate){
  try{
   const incoming=await Promise.all(book.frames.map(async({picture,...f})=>({...f,img:picture?await loadImageFrom(picture):null})));
   if(!collections.open)return;
-  activeBefore=snapshotProject();activeSet=-1;selectedSaved=duplicate?null:book;readToken++;slots=incoming;which=0;
+  activeBefore=snapshotProject();edits=HZZ.history(24);activeSet=-1;selectedSaved=duplicate?null:book;readToken++;slots=incoming;which=0;
   field('stock').value=book.paper;field('series').value=duplicate?book.name.slice(0,9)+'·续作':book.name;
   collections.close();showSerial();
   if(duplicate)keepNote.textContent='续作会另存一组，原系列不受影响。'
  }catch(e){field('collection-status').textContent=problem(e)}
 }
 function viewCollection(){
+ resetArchive();
  const list=field('card-items'),status=field('collection-status');if(!collections.open)webOutput.open(collections);
  list.replaceChildren();status.textContent='';
  try{
@@ -582,7 +698,8 @@ async function introSet(){
  try{
   await Promise.all(filmImages.map(n=>n.decode()));
   const words=['海风','雪线','午后','远山'];
-  activeBefore=snapshotProject();activeSet=-1;slots=await Promise.all(filmImages.map(async(img,i)=>({...restartSlot(i),img:await loadImageFrom(img.src),title:words[i],sub:'风景来信　/　0'+(i+1),layout:i,seal:'山海回信'[i]})));
+  const incoming=await Promise.all(filmImages.map(async(img,i)=>({...restartSlot(i),img:await loadImageFrom(img.src),title:words[i],sub:'风景来信　/　0'+(i+1),layout:i,seal:'山海回信'[i]})));
+  activeBefore=snapshotProject();edits=HZZ.history(24);activeSet=-1;readToken++;slots=incoming;
   selectedSaved=null;which=0;field('series').value='山海回信';field('stock').value='night';showSerial()
  }catch{toast('样片未能打开，请再试一次。')}
 }
@@ -620,11 +737,12 @@ prints.forEach((f,i)=>{
 });
 function snapshotProject(){
  if(!slots)return null;
- return {index:activeSet,slots:slots.map(x=>({...x})),paper:field('stock').value,title:field('series').value,which,selectedSaved}
+ return {index:activeSet,...editSnapshot(),selectedSaved,edits}
 }
 function restoreProject(project){
  if(!project)return;
- activeSet=project.index;slots=project.slots;which=project.which;
+ activeSet=project.index;slots=project.slots.map(q=>({...q}));which=project.which;
+ edits=project.edits||HZZ.history(24);
  selectedSaved=project.selectedSaved;field('series').value=project.title;field('stock').value=project.paper;readToken++;
  showSerial();field('switch-set').hidden=!activeBefore;
 }
@@ -645,6 +763,7 @@ function startEdition(justText){
  const series=storageTray.get(setId);
  setsDialog.close();
  if(series&&!justText){restoreProject(series);return}
+ edits=HZZ.history(24);
  slots=[0,1,2,3].map(i=>({...((justText&&original)?original.slots[i]:restartSlot(i)),
   ...(justText?{}:{layout:f.layout[i],img:drawEdition(setId,i,1050,false)}),
   title:f.titles[i],sub:f.sub[i],seal:f.mark[i]

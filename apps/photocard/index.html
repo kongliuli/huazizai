@@ -168,6 +168,10 @@ dialog.studio{color:#253b33;background:#f8f4eb;border:1px solid #bcb098;margin:a
 #serial-desk .series-head{display:flex;justify-content:space-between;align-items:center;margin:2px auto 13px;gap:8px}
 #serial-desk .series-head button,#card-ledger .primary{background:#203f4b;color:#fff1ce;border:0}
 #serial-desk .series-head button#keep-series{flex:1}
+#serial-desk .edit-history{display:flex;gap:4px;margin-left:auto}
+#serial-desk .edit-history button{padding:6px 9px;background:#e6eee9;color:#164655;border:none;font-size:14px;min-height:36px;white-space:nowrap;border-radius:12px}
+#serial-desk .edit-history button:disabled{opacity:.48}
+@media(max-width:380px){#serial-desk .studio-head{gap:5px;padding-inline:10px}#serial-desk .studio-head h2{font-size:17px}}
 #stage-2 .poster-preview-img{max-height:calc(100vh - 222px - var(--safe-top) - var(--safe-bottom));object-fit:contain}
 #stage-2 .bottom-actions{gap:clamp(12px,5vw,28px)}
 .cover-card{width:75px;height:100px;border-radius:3px;box-shadow:0 4px 12px #1b363529}
@@ -724,7 +728,7 @@ dialog.studio{
     <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
   </div>
 <dialog class="studio" id="serial-desk" aria-label="小卡套印">
-<header class="studio-head"><h2>四格套印</h2><button class="close-studio" aria-label="关闭四格套印">×</button></header>
+<header class="studio-head"><h2>四格套印</h2><div class="edit-history"><button id="card-undo" disabled>撤销</button><button id="card-redo" disabled>重做</button></div><button class="close-studio" aria-label="关闭四格套印">×</button></header>
 <div class="inner">
 <section class="desk-section" aria-label="合页设置">
 <div class="desk-sec-head"><span class="desk-sec-title">合页与底纸</span><span class="desk-sec-meta">4 枚 · 63 × 88 mm</span></div>
@@ -766,6 +770,12 @@ dialog.studio{
  <header class="studio-head"><h2>我的小卡集</h2><button class="close-studio" aria-label="关闭小卡集">×</button></header>
  <button class="primary" id="project-import">打开工程文件</button>
  <div class="inner"><p>最多保留 6 组。收藏时只存本机压缩副本和题字。清除浏览器存储会失去收藏，请另存成品。</p>
+ <details class="note"><summary>备份与合并收藏</summary>
+ <p>备份包含所有已收藏的压缩照片和题字，未加密。恢复时会跳过相同内容，同名的不同作品单独保留。</p>
+ <div class="list-actions"><button id="archive-save">备份全部</button><button id="archive-open">选择备份</button></div>
+ <input type="file" hidden id="archive-file" accept=".json">
+ <div id="archive-review" hidden><p></p><div class="list-actions"><button class="primary" id="archive-merge">确认合并</button><button id="archive-cancel">取消</button></div></div>
+ </details>
  <p role="status" id="collection-status"></p><div id="card-items" class="card-stack"></div></div></dialog>
  <dialog class="studio" id="card-themes" aria-label="插画套卡馆">
 <header class="studio-head"><h2>插画套卡馆</h2><button class="close-studio" aria-label="关闭插画套卡馆">×</button></header>

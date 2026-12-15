@@ -46,6 +46,66 @@ with sync_playwright() as p:
   if name=='夜市':t.locator('#neg-store').filter(has_text='更新草稿').wait_for()
   print(name,'offline ok',errors,flush=True)
   shelf()
+ t.click('#archives summary');t.click('#pick-works')
+ t.wait_for_selector('#archive-rows label:nth-child(3)')
+ with t.expect_download() as d:t.click('#apply-archive')
+ backup=d.value.path()
+ ctx=b.new_context(viewport={'width':375,'height':812})
+ t=ctx.new_page();t.set_default_timeout(6500)
+ t.on('pageerror',lambda e:errors.append(str(e)))
+ shelf()
+ for k in ['photocard','itabag','film']:
+  t.click('#app-'+k+' .take');t.wait_for_selector('#app-'+k+' .remove',timeout=24000)
+ ctx.set_offline(True)
+ t.click('#archives summary')
+ def upload(file):
+  with t.expect_file_chooser() as chooser:t.click('#open-archive')
+  chooser.value.set_files(file)
+ upload(backup)
+ t.wait_for_selector('#archive-rows label:nth-child(3)')
+ t.locator('#archive-rows input').last.uncheck()
+ t.click('#apply-archive')
+ t.locator('#work-count').filter(has_text='2 / 2').wait_for()
+ upload(backup)
+ t.locator('#archive-status').filter(has_text='可新增 1 件').wait_for()
+ t.click('#apply-archive')
+ t.locator('#work-count').filter(has_text='3 / 3').wait_for()
+ upload(backup)
+ t.locator('#archive-status').filter(has_text='重复 3 件').wait_for()
+ import json
+ data=json.loads(backup.read_text('utf8'))
+ data['body']['items'][0]['work']['name']='修改'
+ upload(dict(name='bad.json',mimeType='application/json',buffer=json.dumps(data).encode()))
+ t.locator('#archive-status').filter(has_text='损坏').wait_for()
+ for name in ['春游','山风','夜市']:
+  t.locator('#work-list a').filter(has_text=name).click()
+  if name=='春游':t.click('#bag-confirm');t.wait_for_selector('#stage-3.is-active')
+  if name=='山风':t.wait_for_selector('#serial-desk[open]');assert t.input_value('#series')==name
+  if name=='夜市':t.locator('#neg-store').filter(has_text='更新草稿').wait_for()
+  print(name,'migrated offline ok',errors,flush=True)
+  shelf()
+ t.click('#archives summary')
+ t.evaluate("""()=>{
+  const key='huazizai:photocard:sets:v1',row=JSON.parse(localStorage.getItem(key))[0]
+  row.frames[0].title='不同的题字'
+  localStorage.setItem(key,JSON.stringify([row]))
+ }""")
+ upload(backup)
+ t.locator('#archive-status').filter(has_text='可新增 1 件').wait_for()
+ t.click('#apply-archive')
+ t.locator('#work-count').filter(has_text='4 / 4').wait_for()
+ assert t.locator('#work-list b').filter(has_text='山风').count()==2
+ t.evaluate("""()=>{
+  const key='huazizai:photocard:sets:v1',row=JSON.parse(localStorage.getItem(key))[1]
+  localStorage.setItem(key,JSON.stringify(Array.from({length:6},(_,i)=>({...row,id:'old-'+i}))))
+  localStorage.removeItem('huazizai:bag:designs:v1')
+ }""")
+ upload(backup)
+ t.locator('#archive-status').filter(has_text='可新增 2 件').wait_for()
+ t.click('#apply-archive')
+ t.locator('#archive-status').filter(has_text='超过 6 件容量').wait_for()
+ assert '痛包新增 1 件' in t.inner_text('#archive-status')
+ assert t.evaluate("JSON.parse(localStorage.getItem('huazizai:photocard:sets:v1')).every(w=>w.id.startsWith('old-'))")
  t.evaluate("localStorage.setItem('huazizai:photocard:sets:v1','{')")
  t.click('.work-filter button')
  t.locator('#work-count').filter(has_text='2 / 2').wait_for()

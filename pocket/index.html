@@ -13,6 +13,7 @@
 <script defer src="./collection.js"></script>
 <script defer src="./shelf.js"></script>
 <script defer src="./works.js"></script>
+<script defer src="./archive.js"></script>
 </head>
 <body>
 <header><a href="../" class="brand"><img src="../icon.svg" width="34" height="34" alt="">化自在</a><a href="../" class="back">返回首页 ↗</a></header>
@@ -36,6 +37,17 @@
 </div>
 <p role="status" id="work-count"></p>
 <div id="work-list"></div>
+<details id="archives">
+<summary>备份与迁移</summary>
+<p>可选择小卡、痛包和胶卷底片。文件含照片和文字，未加密，请妥善保管。最多 64 MB。</p>
+<div class="work-filter"><button id="pick-works">选择作品</button><button id="open-archive">读取备份</button></div>
+<input type="file" id="archive-input" accept=".json" hidden>
+<p id="archive-status" role="status"></p>
+<div id="archive-plan" hidden>
+<div id="archive-rows"></div>
+<div class="work-filter"><button id="apply-archive"></button><button id="cancel-archive">取消</button></div>
+</div>
+</details>
 </details>
 <div class="tools"><p id="availability" role="status"></p><button id="install" type="button">如何放到桌面？</button></div>
 <p class="intro" id="storage-note">首次下载需联网，除所选作品外，会一起保存入口和封面缩略图。大小为估算。影片、天气服务和平台搜索仍需联网。资料只放在你的浏览器，清理网站数据或设备释放空间可能导致离线资源和个人记录丢失，请另存重要成品。</p>

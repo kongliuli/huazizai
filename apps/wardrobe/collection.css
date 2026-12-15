@@ -415,3 +415,7 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
 @media(max-width:500px){.week-fields{grid-template-columns:1fr}.week-art svg{max-height:20dvh}}
 .capsule-week .week-days button{min-width:0;width:100%;padding:4px 0;letter-spacing:0}.capsule-week .week-days{gap:3px}
 @media(max-width:390px){dialog.capsule-week .week-days{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}dialog.capsule-week .week-days button{min-width:0!important;min-height:36px}}
+.edition-wardrobe-shortcuts .closet-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+.edition-wardrobe-shortcuts .closet-links button{min-width:0;min-height:44px;padding:6px 1px;font:600 14px system-ui;letter-spacing:0;border:1px solid #af9676;border-radius:10px;background:#fcf5e6;color:#5a412b}
+.edition-wardrobe-shortcuts .closet-links button:first-child{background:#21483d;color:#fff4dd;border-color:#21483d}
+.edition-wardrobe-shortcuts .closet-links button:hover{box-shadow:inset 0 0 0 2px #c59960}

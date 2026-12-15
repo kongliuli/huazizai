@@ -20,7 +20,7 @@ window.FanHost = (() => {
           const result = await sdk.writeTempFile({ data: png });
           if (result && typeof result.filePath === 'string' && result.filePath.trim() &&
               !/^(data:|file:|https?:|[a-z]:[\\/]|\/)/i.test(result.filePath.trim())) filePath = result.filePath.trim();
-        } catch (error) { /* 1.1.0 相册支持直接传入 PNG。 */ }
+        } catch (error) { /* 无句柄时仅提示手动选图。 */ }
       }
       if (text !== undefined) {
         if (!filePath || typeof sdk.interactionOpenApi !== 'function')
@@ -39,16 +39,7 @@ window.FanHost = (() => {
           throw Error('未打开评论区，请返回保存作品后手动选图。');
         return '已请求打开带图评论，请在编辑器中确认。';
       }
-      if (typeof sdk.saveImageToPhotosAlbum !== 'function') throw Error('当前客户端不支持保存到相册，请升级小红书。');
-      try {
-        const result = await sdk.saveImageToPhotosAlbum({filePath: filePath || png});
-        if (result === false || (result && (result.success === false || /fail|cancel|denied/i.test(result.errMsg || ''))))
-          throw Error();
-      } catch (error) {
-        throw Error('未能保存，请检查相册权限后重试。作品仍在。');
-      }
-      return '已保存至相册';
     } finally { busy = false; }
   }
-  return { hosted, sdk, save: canvas => output(canvas), share: (canvas, text) => output(canvas, text) };
+  return { hosted, sdk, share: (canvas, text) => output(canvas, text) };
 })();

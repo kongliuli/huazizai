@@ -1,12 +1,12 @@
-# 水拓漆扇 2.0.0 小红书候选包
+# 水拓漆扇 2.0.0 小红书送审版
 
-2026-12-15 · 原工具 6afb11919ad3610015aa3bf2 · 原名水拓漆扇。用户确认 1.1 已审核通过。本次无平台上传、送审或发布。
+2026-12-15 · 原工具 6afb11919ad3610015aa3bf2 · 原名水拓漆扇。原包因相册调用位置未通过平台预检。修订版在真实点击回调中直接请求保存，禁止脚本触发。四组模拟复测通过后已上传送审，回查 2.0.0 审核中，线上 1.1.0。
 
 ## 来源与构建
 
 化自在仓库 codex/xhs-fan-2.0 分支，基于 eba3c4b。apps/fan 保持网页版本不变。xhs/fan 的 game.js 与 index.html 从用户指定的水拓漆扇-8c00d0b 独立副本移植，保留新版纸纹、取景、手拓和留样。远端没有核实到该冻结提交。容器接口与旧存档按 1.1.0 的 07-lacquer-fan 交付包对照实现。mini_tool.json 沿用旧版 false，需在真实设备核查运行负荷。
 
-在本目录使用 PowerShell 7 和 Node 运行以下命令。只将生成的 07-lacquer-fan-2.0.0.zip 用作上传候选。版本在原工具后台填写，不新建 AppID。
+在本目录使用 PowerShell 7 和 Node 运行以下命令。送审归档文件名为 07-lacquer-fan-2.0.0-review.zip。已提交，无需重复送审。
 
     ./build.ps1 -Destination ./dist
 
@@ -14,7 +14,7 @@
 
 ## 验收
 
-本次交付 ZIP 的 SHA-256 为 E4555E39A59E885C3E444B8383C98B31A1C7496FAAAAD3D7622716D7C5158F3F。重新压缩的时间戳可能改变包摘要。四次离线 Edge 测试从该 ZIP 解压后的入口启动。需要 playwright-core 与 Edge，命令中的入口可换为已解压的 index.html。
+本次交付 ZIP 的 SHA-256 为 74D34E37852AB74CB0DA706C4FA52374BACAA3B476C9F091C9C4C941F55C4689。重新压缩的时间戳可能改变包摘要。四次离线 Edge 测试从该 ZIP 解压后的入口启动。需要 playwright-core 与 Edge，命令中的入口可换为已解压的 index.html。
 
     node smoke.cjs ./dist/07-lacquer-fan-2.0.0/index.html ./dist/baseline --host --baseline
     node smoke.cjs ./dist/07-lacquer-fan-2.0.0/index.html ./dist/reopen --host

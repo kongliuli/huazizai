@@ -110,7 +110,7 @@ async function main() {
         await tap('#stage-6 .ink-launch');
         await tap('#ink-all');
         await page.waitForFunction(()=>window.mock.saves.length===1);
-        const sheet=await page.evaluate(()=>window.mock.files[window.mock.saves.pop()]);
+        const sheet=await page.evaluate(()=>window.mock.saves.pop());
         const data=Buffer.from(sheet.split(',')[1],'base64');
         assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[1440,1920]);
         fs.writeFileSync(path.join(output,'folio.png'),data);
@@ -122,6 +122,8 @@ async function main() {
         const rows = await page.evaluate(()=>JSON.parse(window.mock.records.lacquer_fan_box_v2));
         assert.equal(rows[0].shape,compact?'folding':'round');
         assert.equal(rows[1].title,'旧扇');
+        await page.evaluate(()=>document.querySelector('#btn-save-work').click());
+        assert.equal(await page.evaluate(()=>window.mock.saves.length),0);
         await page.evaluate(()=>{
           const sdk=window.xhs.miniTool,save=sdk.saveImageToPhotosAlbum;
           sdk.saveImageToPhotosAlbum=()=>{sdk.saveImageToPhotosAlbum=save;throw Error('permission denied')};
@@ -143,7 +145,7 @@ async function main() {
         const info = await page.evaluate(() => {
           const {comments,files,saves}=window.mock;
           const {action,content,media_bean}=comments[0].payload;
-          return {action,content,saved:files[saves[0]],shared:files[media_bean[0].cover_image_url]};
+          return {action,content,saved:saves[0],shared:files[media_bean[0].cover_image_url]};
         });
         assert.equal(info.action,'post_comment');
         assert.match(info.content,compact?/春雨.*折扇/:/团扇/);

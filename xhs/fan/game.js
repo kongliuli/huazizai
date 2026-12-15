@@ -18,7 +18,7 @@
     }
 
 const outputPanel = (() => {
- const {save,share}=FanHost;
+ const {share}=FanHost;
  function open(dialog){
    if(!dialog.dataset.bound){
     dialog.dataset.bound='1';
@@ -27,7 +27,7 @@ const outputPanel = (() => {
    }
    document.body.classList.add('dialog-open');dialog.showModal()
  }
- return {save,share,open};
+ return {share,open};
 })();
 
 
@@ -2101,16 +2101,31 @@ const outputPanel = (() => {
       return `《${state.title}》 · ${shapeName}\n${paletteName===state.title?'落色于水':paletteName}，浮光入扇。`;
     }
 
-    document.getElementById('btn-save-work').addEventListener('click', async () => {
-      if (!state.posterCanvas) return;
-
-      try {
-        const msg = await outputPanel.save(state.posterCanvas);
-        showToast(msg);
-      } catch (err) {
-        showToast(err && err.message ? err.message : '保存未完成，请重试');
-      }
-    });
+    // Keep the album call inside a trusted click, before any asynchronous work.
+    let saving = false;
+    for (const id of ['btn-save-work', 'ink-current', 'ink-all']) {
+      document.getElementById(id).addEventListener('click', async (event) => {
+        if (!event.isTrusted || saving) return;
+        const sdk = FanHost.sdk;
+        if (!sdk || typeof sdk.saveImageToPhotosAlbum !== 'function') {
+          showToast('请在支持相册保存的小红书客户端打开。');
+          return;
+        }
+        saving = true;
+        try {
+          const canvas = id === 'btn-save-work' ? state.posterCanvas : createFolio(id === 'ink-current');
+          if (!canvas) return showToast('作品还未生成。');
+          const filePath = canvas.toDataURL('image/png');
+          if (!filePath.startsWith('data:image/png;base64,')) return showToast('生成图片失败，请重试。');
+          const result = await sdk.saveImageToPhotosAlbum({filePath});
+          if (result === false || (result && (result.success === false || /fail|cancel|denied/i.test(result.errMsg || ''))))
+            throw Error();
+          showToast('已保存至相册');
+        } catch (error) {
+          showToast('未能保存，请检查相册权限后重试。作品仍在。');
+        } finally { saving = false; }
+      });
+    }
 
     document.getElementById('btn-share-work').addEventListener('click', () => {
       const text = buildCommentCopy();
@@ -2239,14 +2254,6 @@ desk.querySelectorAll('input').forEach(q=>q.oninput=()=>{
  const f=frames[current];f.zoom=Number(byId('ink-scale').value);f.x=Number(byId('ink-x').value);f.y=Number(byId('ink-y').value);displayInk();
 });
 byId('ink-reset').onclick=()=>{frames[current]=newFrame();displayInk()};
-byId('ink-current').onclick=async()=>{
- try{showToast(await outputPanel.save(createFolio(true),'水拓漆扇-'+({folding:'折扇',round:'团扇',mark:'书签'})[current]+'.png'))}
- catch(e){showToast(e&&e.message?e.message:'保存未完成，请重试')}
-};
-byId('ink-all').onclick=async()=>{
- try{showToast(await outputPanel.save(createFolio(false),'一纹三作-'+state.title+'.png'))}
- catch(e){showToast(e&&e.message?e.message:'保存未完成，请重试')}
-};
 byId('ink-apply').onclick=()=>{
  if(current!=='mark'){
    state.shape=current;displayCrop={...frames[current]};state.dyedTexture=framed(current);

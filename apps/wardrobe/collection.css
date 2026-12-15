@@ -386,3 +386,9 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
 .mix-grid b,.mix-grid span{display:block;margin:4px 5px}
 .mix-board button[data-print]{color:#24463d;background:transparent}
 .mix-board .mix-live{font:13px/1.5 system-ui;overflow-wrap:anywhere}
+.fit-studio button.free-open{background:#843f2a;border:0;color:white;border-radius:10px;min-height:44px;margin:10px 0;font:600 14px system-ui}
+.free-art svg{display:block;width:100%;max-height:32dvh;margin:0 auto 12px}
+.free-items label{display:grid;align-items:center;grid-template-columns:34px minmax(0,1fr) 82px;gap:6px;margin:9px 0}
+.free-items select{font:15px system-ui;color:#23423a;background:#fffdf8;border:1px solid #c7bca7;border-radius:8px;min-width:0;padding:9px 4px;min-height:44px}
+.free-items span{font:12px monospace;line-height:21px;padding-left:5px}
+.free-studio button[data-print]{width:100%;border-radius:10px;background:#843f2a;color:white;padding:12px 4px;font:600 15px system-ui;margin-bottom:8px}

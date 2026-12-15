@@ -77,6 +77,8 @@ const artBox=(data,key)=>{
  <path d="M67 43L91 124M307 44L282 124M7 ${low-26}l50 16M317 ${low-10}l50-15M75 ${end-13}Q185 ${end+2} 297 ${end-13}" fill="none"/>
  ${blouse||cardigan||down?`<path d="M132 23L186 ${down?67:144}L241 23Z" fill="#fff7e7"/><path d="M186 ${down?68:143}V${end}" fill="none"/>${Array.from({length:long?5:3},(_,i)=>`<circle cx="201" cy="${163+i*42}" r="4" fill="#f0dcaa"/>`).join('')}`:`<path d="M130 23q54 65 114 0Z" fill="#ede4d4"/><path d="M129 28q57 75 116 0" fill="none"/>`}
  ${blouse?`<path fill="${main}" d="M132 16L186 145 110 90 132 72 104 56ZM242 16L186 145 261 90 240 72 269 56Z"/><path d="M92 202l65 5M217 207l65-5" stroke-width="6"/>`:''}
+ ${cardigan?`<path d="M120 28L174 151V${end-10}M252 28L198 151V${end-10}" stroke-width="8" fill="none" stroke="#fff0dc"/><path d="M103 196h53v49q-26 15-53 0ZM218 196h53v49q-26 15-53 0Z" fill="url(#silk${key})"/>`:''}
+ ${short?`<path d="M225 106h43v39l-21 12-22-12ZM225 115h43" fill="url(#silk${key})"/>`:''}
  ${down?`<path d="M123 27Q184-18 248 27L223 71Q187 56 150 71Z" fill="${main}"/>${[98,144,190,236].map(y=>`<path d="M87 ${y}Q188 ${y+16} 282 ${y}" fill="none"/>`).join('')}`:''}
  ${top==='knit'||cardigan?Array.from({length:19},(_,i)=>`<path d="M${95+i*10} 148v138" opacity=".27"/>`).join(''):''}
  </g>
@@ -90,10 +92,25 @@ const artBox=(data,key)=>{
  <path d="M34 14H199L203 39H30Z" fill="${second}"/><circle cx="115" cy="25" r="4" fill="#ebdbbb"/>
  </g>
  <g transform="translate(690 268) rotate(-9 80 90)">
+ ${bag.includes('公文')?`
+ <path d="M51 79V51Q51 40 63 40H117Q129 40 129 51V79" fill="none" stroke="${detail}" stroke-opacity="1" stroke-width="13"/>
+ <rect x="0" y="70" width="178" height="119" rx="10" fill="${detail}"/>
+ <path d="M6 82H172V125H6Z" fill="url(#silk${key})"/>
+ <rect x="8" y="78" width="162" height="102" rx="6" fill="none" stroke="#fff7df" stroke-dasharray="4 4"/>
+ <path d="M35 70h18v70H35ZM125 70h18v70h-18Z" fill="#0002"/>
+ <path d="M35 119h18v13H35ZM125 119h18v13h-18Z" fill="#f4d99e"/>`:
+ /方包|斜挎|腰包/.test(bag)?`
+ <path d="M18 113C-4 -25 179 -25 161 113" fill="none" stroke="${detail}" stroke-width="9" stroke-opacity="1"/>
+ <rect x="6" y="96" width="169" height="99" rx="${bag.includes('腰包')?41:17}" fill="${detail}"/>
+ <path d="M10 108L89 153L171 108" fill="url(#silk${key})"/>
+ <circle cx="89" cy="151" r="11" fill="#f3d18d"/>
+ <path d="M19 168Q90 200 161 168" fill="none" stroke="#fff6e0" stroke-dasharray="4 4"/>`:`
  <path d="M37 95Q40-27 129 56Q143 78 139 120" stroke="${detail}" stroke-opacity="1" fill="none" stroke-width="14"/>
  <path d="M16 84H156L180 193Q95 213 1 195Z" fill="${detail}"/>
  <path d="M16 84H156L163 128Q86 144 9 127Z" fill="url(#silk${key})"/>
+ <path d="M22 91H151L156 122Q86 135 16 122ZM13 142L8 188Q82 201 173 187L167 142" fill="none" stroke="#fff2ce" stroke-dasharray="4 5" stroke-opacity=".72"/>
  <rect x="81" y="116" width="22" height="23" rx="4" fill="#e8cc89"/>
+`}
  </g></g>
  <path d="M50 465h240" stroke="#8c785a" stroke-width="2"/><circle cx="52" cy="465" r="5" fill="${main}"/><circle cx="72" cy="465" r="5" fill="${second}"/><circle cx="92" cy="465" r="5" fill="${detail}"/>
  </svg>`
@@ -116,7 +133,7 @@ function paint(d,idx){
  d.innerHTML=`<header><h2>四季衣橱 · 16 套</h2><button data-fit-close>关闭</button></header>
  <div class="season-inner"><nav aria-label="选季节">${seasons.map((s,i)=>`<button data-season="${i}" aria-pressed="${tab===i}">${s}</button>`).join('')}</nav>
  <div class="look-scenes">${scenes.map((s,i)=>`<button data-scene="${i}" aria-pressed="${slot===i}">${s}</button>`).join('')}</div>
- <button type="button" class="mix-open">一衣四穿 · 固定这件上衣试搭 ↗</button>
+ <div class="mix-controls"><button type="button" class="mix-open">一衣四穿 ↗</button><button type="button" class="free-open">自由换装 ↗</button></div>
  <div class="paper-look">${artBox(data,'inside')}<small>${seasons[tab]} · ${scenes[slot]}　/　${String(idx+1).padStart(2,'0')}</small></div>
  <section class="season-sub"><h2>${title}</h2><p>${brief}</p></section>
  <div class="swatch-line">${[main,second,detail].map((hex,k)=>`<div><i style="background:${hex}"></i><strong>${[top,bottom,bag][k]}</strong><small>${hex}</small></div>`).join('')}</div>
@@ -139,6 +156,85 @@ function add(){
    d.addEventListener('close',()=>{pendingConfirm=false;$('[data-fit-enter]')?.focus({preventScroll:true})});
    parent.append(d);
  }
+}
+function bindTry(parent,panel,apply,status,getLook,confirmed,setConfirmed){
+ apply.onclick=()=>{
+  const undo=all('.ws-info button').find(el=>el.textContent.trim()==='撤销试搭');
+  if(undo&&!undo.disabled&&!confirmed()){setConfirmed(true);apply.textContent='确认替换试搭';return}
+  const bridge=$('[data-hz-apply]',parent),old=bridge.dataset.colors;
+  const wanted=getLook().slice(4,7).map(s=>s.toUpperCase());
+  bridge.dataset.colors=wanted.join(',');
+  try{bridge.click()}finally{bridge.dataset.colors=old}
+  requestAnimationFrame(()=>{
+   const now=all('.ws-info .ws-tones button').map(t=>t.getAttribute('aria-label')?.match(/#[\da-f]{6}/i)?.[0]?.toUpperCase());
+   if(now.join()===wanted.join()){panel.close();parent.close();$('.ws-tones')?.scrollIntoView({block:'center'})}
+   else status.textContent='试搭没有完成，请重新选择。';
+  });
+ };
+}
+function openFree(parent){
+ const panel=document.createElement('dialog');
+ panel.className='edition mix-board free-studio';
+ panel.setAttribute('aria-label','自由换装');
+ panel.innerHTML=`<header><h2>自由换装</h2><button data-end>返回</button></header>
+ <div class="mix-inner"><div class="free-art"></div>
+ <div class="free-items"></div>
+ <div class="mix-controls"><button data-reset>恢复初始搭配</button><button data-try>试穿这三色</button></div>
+ <button data-print>保存我的穿搭卡</button><p class="mix-live" role="status"></p></div>`;
+ document.body.append(panel);
+ let current,confirming=false,version=0;
+ const apply=$('[data-try]',panel),status=$('.mix-live',panel),print=$('[data-print]',panel);
+ const selects=['上衣','下装','包袋'].map((title,i)=>{
+  const label=document.createElement('label'),select=document.createElement('select'),swatch=document.createElement('span');
+  label.append(title,select,swatch);select.dataset.item=i;
+  for(let j=0;j<4;j++){
+   const group=document.createElement('optgroup');group.label=seasons[j]+'季';
+   looks.slice(j*4,j*4+4).forEach((row,n)=>group.append(new Option(row[i+1],String(j*4+n))));
+   select.append(group);
+  }
+  select.value=String(selected);select.onchange=render;
+  $('.free-items',panel).append(label);
+  return select
+ });
+ function render(){
+  version++;confirming=false;apply.textContent='试穿这三色';
+  const [top,bottom,bag]=selects.map(s=>looks[Number(s.value)]);
+  current=top.slice();current[2]=bottom[2];current[5]=bottom[5];current[12]=bottom[12];current[3]=bag[3];current[6]=bag[6];
+  $('.free-art',panel).innerHTML=artBox(current,'free');
+  selects.forEach((s,i)=>{
+   const chip=s.nextElementSibling,hex=current[4+i];
+   chip.textContent=hex;chip.style.borderLeft='16px solid '+hex;
+  });
+  status.textContent='自由组合只用于试色，跨季搭配请结合实际气温。';
+ }
+ $('[data-end]',panel).onclick=()=>panel.close();
+ panel.onclose=()=>panel.remove();
+ $('[data-reset]',panel).onclick=()=>{selects.forEach(s=>s.value=String(selected));render()};
+ bindTry(parent,panel,apply,status,()=>current,()=>confirming,v=>confirming=v);
+ print.onclick=async()=>{
+  print.disabled=true;
+  const row=current,stamp=version;
+  try{
+   const img=await image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artBox(row,'freePrint').replace('viewBox=', 'width="1800" height="1040" viewBox=')));
+   if(!panel.open||stamp!==version)return;
+   const {g,box,line,text,c,circle}=art(),ink='#1b4038';
+   box(0,0,1080,1440,'#faf6ec');box(0,0,1080,18,ink);
+   text('今 日 穿 搭 签',64,100,38,ink,font,600);
+   text('MY  LOOK   /   01',1016,100,32,ink,font,400,'right');
+   line(64,160,1016,160,ink);
+   text(row[1],64,256,76,ink,font,600);
+   g.drawImage(img,64,338,952,550);
+   ['上衣','下装','包袋'].forEach((name,i)=>{
+    const y=973+108*i;
+    circle(98,y,29,row[4+i]);text(name,165,y,30,'#806448');
+    text(row[i+1],320,y,41,ink,font,600);
+    text(row[4+i],1016,y,32,ink,font,400,'right');
+   });
+   line(64,1284,1016,1284,ink);text('化 自 在    /    自 由 衣 橱',64,1355,31,ink);
+   preview(c,'我的穿搭-'+row[1],'仅包含所选服装示意与色号。');
+  }catch{status.textContent='生成失败，请重试。'}finally{print.disabled=false}
+ };
+ render();panel.showModal();
 }
 function openMix(parent){
  const base=selected,season=Math.floor(base/4),top=looks[base];
@@ -171,19 +267,7 @@ function openMix(parent){
  Array.from(panel.querySelectorAll('[data-mix]')).forEach((b,i)=>b.onclick=()=>choose(i));
  $('[data-end]',panel).onclick=()=>panel.close();
  panel.onclose=()=>panel.remove();
- apply.onclick=()=>{
-  const undo=all('.ws-info button').find(el=>el.textContent.trim()==='撤销试搭');
-  if(undo&&!undo.disabled&&!confirming){confirming=true;apply.textContent='确认替换试搭';return}
-  const bridge=$('[data-hz-apply]',parent),old=bridge.dataset.colors;
-  const wanted=set[active].slice(4,7).map(s=>s.toUpperCase());
-  bridge.dataset.colors=wanted.join(',');
-  try{bridge.click()}finally{bridge.dataset.colors=old}
-  requestAnimationFrame(()=>{
-   const now=all('.ws-info .ws-tones button').map(t=>t.getAttribute('aria-label')?.match(/#[\da-f]{6}/i)?.[0]?.toUpperCase());
-   if(now.join()===wanted.join()){panel.close();parent.close();$('.ws-tones')?.scrollIntoView({block:'center'})}
-   else status.textContent='试搭没有完成，请重新选择。';
-  });
- };
+ bindTry(parent,panel,apply,status,()=>set[active],()=>confirming,v=>confirming=v);
  const print=$('[data-print]',panel);
  print.onclick=async()=>{
   print.disabled=true;
@@ -239,7 +323,7 @@ document.addEventListener('click',e=>{
  if(!d)return;
  if(b.hasAttribute('data-fit-enter')){paint(d,selected);return}
  if(!d.contains(b))return;
- if(b.classList.contains('mix-open'))openMix(d);
+ if(b.classList.contains('free-open'))openFree(d);else if(b.classList.contains('mix-open'))openMix(d);
  if(b.hasAttribute('data-fit-close'))d.close();
  if(b.dataset.season!=null)paint(d,Number(b.dataset.season)*4+selected%4);
  if(b.dataset.scene!=null)paint(d,Math.floor(selected/4)*4+Number(b.dataset.scene));

@@ -123,3 +123,25 @@ p,.actions{margin:12px 0}
 .c.poster.scene2:after{transform:rotate(-6deg);inset:68% -10% 12%;box-shadow:0 10px #0da6aa66,0 22px #00375777,0 35px #86ffe844}
 .d.poster em{height:fit-content;max-height:none;line-height:1.25}
 .b .copy p{overflow-wrap:anywhere}
+.gifts{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.gifts .on,#save{background:#183e36;color:#fff;font-weight:bold;padding:12px 22px;border-radius:9px}
+.a .gifts .on,.a #save{background:#cc301d;border:2px solid #191e38;box-shadow:3px 3px #191e38}
+.b .gifts .on,.b #save{background:#87352e;border-radius:40px}
+.c .gifts .on,.c #save{background:#adf4ff;color:#090e1a;border-radius:2px}
+#print{width:min(820px,94%);max-height:92dvh}
+#print[open]{display:grid;grid-template-columns:55% 1fr;align-items:center;gap:24px}
+canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
+#print h2{margin-top:0}
+#print input{font:inherit;padding:8px;width:100%;border:1px solid #9988;border-radius:6px}
+#print label{display:block;margin:16px 0}
+.file{cursor:pointer;text-decoration:underline;text-underline-offset:5px}
+.file input{position:absolute;opacity:0;max-width:1px}
+.file:focus-within{outline:2px solid}
+#print button{font-size:14px;padding:8px 12px}
+#save{display:inline-block;margin-right:10px}
+#save:not([href]){opacity:.45;pointer-events:none}
+#status{font-size:13px}
+@media(max-width:680px){
+#print[open]{display:block;padding:14px}canvas{width:auto;max-width:100%;max-height:44dvh;margin:auto}
+#print h2{display:none}#print input{width:70%}#print label{margin:10px 0}#print .file{display:inline-block;margin-right:14px}
+}

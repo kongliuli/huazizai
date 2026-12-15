@@ -22,3 +22,10 @@ foreach($key in $files.Keys){
   if((Get-FileHash $dst).Hash -ne (Get-FileHash $src).Hash){throw "Existing file differs: $key"}
  }else{Copy-Item -LiteralPath $src -Destination $dst}
 }
+# Offline canvas exports need same-origin data URLs on file://.
+$bundle=Join-Path $target 'local.js'
+$images=@{}
+foreach($key in $files.Keys){
+ $images[$key]='data:image/png;base64,'+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $target ($key+'.png'))))
+}
+[IO.File]::WriteAllText($bundle,'window.petArt='+($images | ConvertTo-Json -Compress),[Text.Encoding]::ASCII)

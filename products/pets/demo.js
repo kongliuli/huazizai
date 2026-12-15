@@ -57,7 +57,9 @@ function render(){
  return
  }
  const [meta,title,desc,actions]=[achievement,bond,galaxy,story][i]()
- const copy=`<div class="copy"><small>${meta}</small><h2>${title}</h2><p>${desc}</p><div class="actions">${actions}</div><button class="offer" onclick="offer(${i})">预览　${offers[i][0]}　↗</button></div>`
+ const ready=[earned.size>0,answers.length===3,true,true][i]
+ const gift=ready?btn(["制作荣誉卡","收藏这封信","制作电影海报","收藏这一页"][i],"makePrint("+i+")",true):""
+ const copy=`<div class="copy"><small>${meta}</small><h2>${title}</h2><p>${desc}</p><div class="actions">${actions}</div><div class="gifts">${gift}<button class="offer" onclick="offer(${i})">预览　${offers[i][0]}　↗</button></div></div>`
  $('section').innerHTML=`<div class="stage"><h1>${names[i]}</h1>${poster(i)}${copy}</div>`
 }
 onhashchange=()=>{render();scrollTo(0,0)}

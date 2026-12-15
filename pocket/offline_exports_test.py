@@ -19,6 +19,52 @@ def test_offline_exports(root=None):
    row='#app-'+app
    t.click(row+' .take')
    t.wait_for_selector(row+' .remove')
+   if app=='film':
+    assert t.evaluate("""async()=>{
+     const meta=await caches.open('hzz-pouch-shell-1');
+     const key=await (await meta.match(new URL('ready-film',location.href))).text();
+     return (await caches.open(key)).delete(new URL('../shared/archive.js',location.href));
+    }""")
+    t.reload()
+    repair=t.locator(row+' .take')
+    repair.wait_for()
+    assert repair.inner_text()=='修复离线包'
+    c.set_offline(True)
+    t.wait_for_function("document.querySelector('#app-film .take')?.disabled")
+    assert not t.locator(row+' a[href]').count()
+    c.set_offline(False)
+    repair.click()
+    t.wait_for_selector(row+' .take',state='detached',timeout=120000)
+    assert '已离线保存' in t.inner_text(row+' small')
+   if app=='photocard':
+    c.set_offline(True)
+    t.click(row+' .verify')
+    t.wait_for_function("document.querySelector('#app-photocard .verify')?.textContent.includes('已校验')")
+    t.evaluate("""async()=>{
+     const meta=await caches.open('hzz-pouch-shell-1');
+     const key=await (await meta.match(new URL('ready-photocard',location.href))).text();
+     await (await caches.open(key)).put(new URL('../shared/archive.js',location.href),new Response('broken'));
+    }""")
+    t.click(row+' .verify')
+    t.wait_for_selector(row+' .take')
+    assert '1 个文件异常' in t.inner_text(row+' small')
+    t.reload()
+    t.wait_for_selector(row+' .take')
+    assert t.is_disabled(row+' .take')
+    c.set_offline(False)
+    t.click(row+' .take')
+    t.wait_for_selector(row+' .take',state='detached',timeout=120000)
+   if app=='itabag':
+    t.evaluate("""async()=>{
+     const meta=await caches.open('hzz-pouch-shell-1');
+     const url=new URL('ready-itabag',location.href);
+     await meta.put(url,new Response(await (await meta.match(url)).text()));
+    }""")
+    c.set_offline(True)
+    t.click(row+' .verify')
+    t.wait_for_selector(row+' .take')
+    assert t.inner_text(row+' .take')=='重新下载'
+    assert t.locator(row+' .actions a[href]').count()==1
    c.new_cdp_session(t).send("Network.clearBrowserCache");t.close();c.set_offline(True);t=c.new_page()
    t.goto(root+'pocket/');t.click(row+' .actions a');t.wait_for_load_state()
    print(app,t.url,flush=True)

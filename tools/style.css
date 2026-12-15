@@ -48,3 +48,13 @@ nav button[aria-pressed=true]:hover{background:#194e44}
 .photo-frame output{float:right;font-variant-numeric:tabular-nums}
 .photo-frame small{color:#47685d}
 @media(max-width:640px){.photo-frame:not([hidden]){grid-template-columns:1fr}.photo-frame canvas{max-height:210px}.photo-frame button{padding:8px 12px}}
+.paper-only{display:none}
+@media print{
+ #detail:has(.has-paper) .detail-heading{display:none!important}
+ #tool.has-paper>:not(.paper-only){display:none!important}
+ #tool.has-paper{margin:0;border:0}
+ #tool.has-paper .paper-only{display:block;color:#202724;font:11pt/1.75 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+ .paper-only section+section{break-before:page}
+ .paper-only section h1{font-size:19pt;line-height:1.4;break-after:avoid;border-bottom:1.5pt solid #21493e;padding-bottom:4mm;margin:0 0 6mm}
+ .paper-only section>div{white-space:pre-wrap;break-inside:avoid;padding:2mm 0;border-bottom:.5pt solid #ddd;orphans:2;widows:2}
+}

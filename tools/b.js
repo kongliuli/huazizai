@@ -119,6 +119,8 @@
       const form=root.querySelector('form'), box=root.querySelector('section')
       const at=k=>form.elements.namedItem(k)
       const values=()=>Object.fromEntries(fields.map(([k])=>[k,at(k).type==='checkbox'?at(k).checked:at(k).value.trim()]))
+      const documents=new WeakMap()
+      const printResult=printable(root,()=>documents.get(box.querySelector('.result'))?.()||[])
       const invalidate=()=>box.replaceChildren()
       form.oninput=invalidate
       if(opts.setup) opts.setup(form,at,invalidate)
@@ -186,7 +188,9 @@
             tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
           const buttons=box.querySelectorAll('button')
           buttons[0].onclick=()=>poster(title,[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)])
-          buttons[1].onclick=()=>window.print()
+          const print=()=>res.pages||[{title,blocks:[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]}]
+          documents.set(box.querySelector('.result'),print)
+          buttons[1].onclick=printResult
           if(!opts.private){
             if(!draft)save(key,v)
             else{
@@ -364,7 +368,10 @@
     const indices=v.pick?[...new Set(list(v.pick).map(x=>int(x,1,entries.length)-1))]:entries.map((_,i)=>i)
     if(!indices.length)throw Error('请选择有效题号')
     const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
-    return [...indices.flatMap(i=>[(i+1)+'. '+entries[i][0],...blanks,'']),...(v.answers?['答案对照',...indices.map(i=>(i+1)+'. '+entries[i][1])]:[])]
+    const blocks=indices.map(i=>[(i+1)+'. '+entries[i][0],...blanks,''])
+    const answers=indices.map(i=>(i+1)+'. '+entries[i][1])
+    return {lines:[...blocks.flat(),...(v.answers?['答案对照',...answers]:[])],
+      pages:[{title:'错题重练纸',blocks},...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
   },{private:true})
   // @include 15
   tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[

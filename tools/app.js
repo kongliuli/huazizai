@@ -74,7 +74,35 @@ function icon(i){
  const [,,bg,fg]=groups.find(g=>g[1].includes(i));
  return `<svg class="icon" aria-hidden="true" style="background:${bg};color:${fg}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[i-1]}"/></svg>`;
 }
+// Print only the document built from public result fields, including browser Ctrl+P.
+function printable(root,readPages){
+ const paper=document.createElement('article');
+ paper.className='paper-only';root.append(paper);
+ root.classList.add('has-paper');
+ function prepare(){
+  paper.replaceChildren();
+  const pages=readPages();
+  if(!pages.length){
+   paper.textContent='还没有可打印的结果，请先生成并核对内容。';return false;
+  }
+  for(const {title,blocks} of pages){
+   const section=document.createElement('section'),heading=document.createElement('h1');
+   heading.textContent=title;section.append(heading);
+   for(const lines of blocks){
+    const block=document.createElement('div');
+    block.textContent=Array.isArray(lines)?lines.join('\n'):lines;
+    section.append(block);
+   }
+   paper.append(section);
+  }
+  return true;
+ }
+ root.preparePaper=prepare;
+ return ()=>{if(prepare())window.print()};
+}
 function boot(){
+ addEventListener('beforeprint',()=>$id('tool')?.preparePaper?.());
+ addEventListener('afterprint',()=>$id('tool')?.querySelector('.paper-only')?.replaceChildren());
  const single=toolCatalog.length===1;
  $id('clearData').hidden=!features.size;
  if(single){

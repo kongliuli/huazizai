@@ -381,14 +381,26 @@
     function collect(){
       return Array.from(out.querySelectorAll('section'),s=>({task:s.querySelector('[name=task]').value,who:s.querySelector('[name=who]').value,due:s.querySelector('[name=due]').value,done:s.querySelector('[type=checkbox]').checked}));
     }
+    const checked=()=>collect().filter(r=>r.done&&r.task.trim());
+    const printChecked=printable(root,()=>{
+      const rows=checked();
+      return rows.length?[{title:'会议行动清单',blocks:rows.map((r,i)=>[
+        (i+1)+'. '+r.task,'负责人：'+(r.who.trim()||'待定')+'　期限：'+(r.due.trim()||'待定')
+      ])}]:[];
+    });
     function draw(rows){
       out.innerHTML=rows.map((r,i)=>`<section><h3>行动 ${i+1}</h3>${field('task','任务',r.task)}<div class="grid">${field('who','负责人',r.who)}${field('due','期限',r.due)}</div><label><input style="width:auto" type="checkbox" ${r.done?'checked':''}> 已核对</label>${btn('remove:'+i,'移除条目')}</section>`).join('')+'<div class="actions">'+btn('add','手动添加')+btn('save','保存核对结果')+btn('export','导出已核对项')+'</div><p role="status"></p>';
+      out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('print','打印已核对项 / PDF'));
       out.querySelectorAll('section').forEach(s=>s.oninput=e=>{if(e.target.type!=='checkbox')s.querySelector('[type=checkbox]').checked=false});
       hook(out,(op,i)=>{
         const current=collect();
         if(op==='remove'){if(confirm('移除这一条行动？')){current.splice(+i,1);draw(current)}return}
         if(op==='add'){draw([...current,{task:'',who:'',due:''}]);out.querySelector('section:last-of-type [name=task]').focus();return}
         const lines=current.filter(r=>r.done&&r.task.trim()).map(r=>[r.task,r.who,r.due].filter(Boolean).join(' · '));
+        if(op==='print'){
+          if(lines.length)printChecked();else out.querySelector('[role=status]').textContent='请先核对至少一条有任务内容的行动。';
+          return;
+        }
         if(op==='save'){if(!save('hz28',current)){out.querySelector('[role=status]').textContent='保存失败，请另存本次结果。';return}}
         else if(lines.length)poster('会议行动清单',lines);
         out.querySelector('[role=status]').textContent=(op==='save'?'已保存到'+locationLabel('hz28')+'。':'')+'已核对且有任务内容 '+lines.length+' 条。';

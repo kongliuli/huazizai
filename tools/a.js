@@ -100,6 +100,10 @@
         out.append(check)
       }
       const [download, keep] = out.querySelectorAll('button')
+      const print=document.createElement('button')
+      print.type='button';print.textContent='打印客户报价 / PDF';print.onclick=printQuote
+      download.after(print)
+      quote={title:v('title'),blocks:[...list.slice(0,items.length),list.slice(items.length)]}
       download.onclick = () => poster(v('title'),list)
       keep.onclick = () => {
         const next = [...history,{data:Object.fromEntries(new FormData(form)),total}]
@@ -108,6 +112,8 @@
         renderHistory()
       }
     },false)
+    let quote
+    const printQuote=printable(root,()=>ui.out.querySelector('button')&&quote?[quote]:[])
     const versions = document.createElement('div')
     versions.className = 'no-print'
     root.append(versions)
@@ -346,7 +352,17 @@
       update()
     }
     show.onclick=()=>{show.textContent=answer.toggleAttribute('data-hidden')?'显示答案':'隐藏答案'}
-    clear.onclick=build;printBtn.onclick=()=>window.print()
+    const includeAnswer=document.createElement('input')
+    includeAnswer.type='checkbox';includeAnswer.style.width='auto'
+    const choice=document.createElement('label')
+    choice.append(includeAnswer,' 附上单独答案页')
+    const printExercise=printable(root,()=>[
+      {title:'背书练习',blocks:[chars.map((c,i)=>selected.has(i)?'＿':c).join('')]},
+      ...(includeAnswer.checked?[{title:'答案',blocks:[chars.join('')]}]:[])
+    ])
+    clear.onclick=build;printBtn.onclick=printExercise
+    printBtn.textContent='打印练习 / PDF'
+    printBtn.before(choice)
     build()
   })
 

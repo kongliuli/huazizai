@@ -55,6 +55,16 @@ nav button[aria-pressed=true]:hover{background:#194e44}
 .photo-frame output{float:right;font-variant-numeric:tabular-nums}
 .photo-frame small{color:#47685d}
 @media(max-width:640px){.photo-frame:not([hidden]){grid-template-columns:1fr}.photo-frame canvas{max-height:210px}.photo-frame button{padding:8px 12px}}
+.paper-only{display:none}
+@media print{
+ #detail:has(.has-paper) .detail-heading{display:none!important}
+ #tool.has-paper>:not(.paper-only){display:none!important}
+ #tool.has-paper{margin:0;border:0}
+ #tool.has-paper .paper-only{display:block;color:#202724;font:11pt/1.75 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+ .paper-only section+section{break-before:page}
+ .paper-only section h1{font-size:19pt;line-height:1.4;break-after:avoid;border-bottom:1.5pt solid #21493e;padding-bottom:4mm;margin:0 0 6mm}
+ .paper-only section>div{white-space:pre-wrap;break-inside:avoid;padding:2mm 0;border-bottom:.5pt solid #ddd;orphans:2;widows:2}
+}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
@@ -399,7 +409,35 @@ function icon(i){
  const [,,bg,fg]=groups.find(g=>g[1].includes(i));
  return `<svg class="icon" aria-hidden="true" style="background:${bg};color:${fg}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[i-1]}"/></svg>`;
 }
+// Print only the document built from public result fields, including browser Ctrl+P.
+function printable(root,readPages){
+ const paper=document.createElement('article');
+ paper.className='paper-only';root.append(paper);
+ root.classList.add('has-paper');
+ function prepare(){
+  paper.replaceChildren();
+  const pages=readPages();
+  if(!pages.length){
+   paper.textContent='还没有可打印的结果，请先生成并核对内容。';return false;
+  }
+  for(const {title,blocks} of pages){
+   const section=document.createElement('section'),heading=document.createElement('h1');
+   heading.textContent=title;section.append(heading);
+   for(const lines of blocks){
+    const block=document.createElement('div');
+    block.textContent=Array.isArray(lines)?lines.join('\n'):lines;
+    section.append(block);
+   }
+   paper.append(section);
+  }
+  return true;
+ }
+ root.preparePaper=prepare;
+ return ()=>{if(prepare())window.print()};
+}
 function boot(){
+ addEventListener('beforeprint',()=>$id('tool')?.preparePaper?.());
+ addEventListener('afterprint',()=>$id('tool')?.querySelector('.paper-only')?.replaceChildren());
  const single=toolCatalog.length===1;
  $id('clearData').hidden=!features.size;
  if(single){
@@ -594,6 +632,10 @@ $id('clearData').onclick=()=>{
         out.append(check)
       }
       const [download, keep] = out.querySelectorAll('button')
+      const print=document.createElement('button')
+      print.type='button';print.textContent='打印客户报价 / PDF';print.onclick=printQuote
+      download.after(print)
+      quote={title:v('title'),blocks:[...list.slice(0,items.length),list.slice(items.length)]}
       download.onclick = () => poster(v('title'),list)
       keep.onclick = () => {
         const next = [...history,{data:Object.fromEntries(new FormData(form)),total}]
@@ -602,6 +644,8 @@ $id('clearData').onclick=()=>{
         renderHistory()
       }
     },false)
+    let quote
+    const printQuote=printable(root,()=>ui.out.querySelector('button')&&quote?[quote]:[])
     const versions = document.createElement('div')
     versions.className = 'no-print'
     root.append(versions)
@@ -837,7 +881,17 @@ $id('clearData').onclick=()=>{
       update()
     }
     show.onclick=()=>{show.textContent=answer.toggleAttribute('data-hidden')?'显示答案':'隐藏答案'}
-    clear.onclick=build;printBtn.onclick=()=>window.print()
+    const includeAnswer=document.createElement('input')
+    includeAnswer.type='checkbox';includeAnswer.style.width='auto'
+    const choice=document.createElement('label')
+    choice.append(includeAnswer,' 附上单独答案页')
+    const printExercise=printable(root,()=>[
+      {title:'背书练习',blocks:[chars.map((c,i)=>selected.has(i)?'＿':c).join('')]},
+      ...(includeAnswer.checked?[{title:'答案',blocks:[chars.join('')]}]:[])
+    ])
+    clear.onclick=build;printBtn.onclick=printExercise
+    printBtn.textContent='打印练习 / PDF'
+    printBtn.before(choice)
     build()
   })
 
@@ -1026,6 +1080,8 @@ $id('clearData').onclick=()=>{
       const form=root.querySelector('form'), box=root.querySelector('section')
       const at=k=>form.elements.namedItem(k)
       const values=()=>Object.fromEntries(fields.map(([k])=>[k,at(k).type==='checkbox'?at(k).checked:at(k).value.trim()]))
+      const documents=new WeakMap()
+      const printResult=printable(root,()=>documents.get(box.querySelector('.result'))?.()||[])
       const invalidate=()=>box.replaceChildren()
       form.oninput=invalidate
       if(opts.setup) opts.setup(form,at,invalidate)
@@ -1093,7 +1149,9 @@ $id('clearData').onclick=()=>{
             tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
           const buttons=box.querySelectorAll('button')
           buttons[0].onclick=()=>poster(title,[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)])
-          buttons[1].onclick=()=>window.print()
+          const print=()=>res.pages||[{title,blocks:[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]}]
+          documents.set(box.querySelector('.result'),print)
+          buttons[1].onclick=printResult
           if(!opts.private){
             if(!draft)save(key,v)
             else{
@@ -1263,7 +1321,10 @@ $id('clearData').onclick=()=>{
     const indices=v.pick?[...new Set(list(v.pick).map(x=>int(x,1,entries.length)-1))]:entries.map((_,i)=>i)
     if(!indices.length)throw Error('请选择有效题号')
     const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
-    return [...indices.flatMap(i=>[(i+1)+'. '+entries[i][0],...blanks,'']),...(v.answers?['答案对照',...indices.map(i=>(i+1)+'. '+entries[i][1])]:[])]
+    const blocks=indices.map(i=>[(i+1)+'. '+entries[i][0],...blanks,''])
+    const answers=indices.map(i=>(i+1)+'. '+entries[i][1])
+    return {lines:[...blocks.flat(),...(v.answers?['答案对照',...answers]:[])],
+      pages:[{title:'错题重练纸',blocks},...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
   },{private:true})
   tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
     ['job','应聘岗位','产品助理'],['hide','要隐藏的名称（顿号分隔）','','text',true],['s','情境 · 当时遇到什么情况？','','area'],['t','任务 · 你负责什么？','','area'],['a','行动 · 你具体采取了什么措施？','','area'],['r','结果 · 有哪些可验证的变化？','','area']
@@ -1718,14 +1779,26 @@ $id('clearData').onclick=()=>{
     function collect(){
       return Array.from(out.querySelectorAll('section'),s=>({task:s.querySelector('[name=task]').value,who:s.querySelector('[name=who]').value,due:s.querySelector('[name=due]').value,done:s.querySelector('[type=checkbox]').checked}));
     }
+    const checked=()=>collect().filter(r=>r.done&&r.task.trim());
+    const printChecked=printable(root,()=>{
+      const rows=checked();
+      return rows.length?[{title:'会议行动清单',blocks:rows.map((r,i)=>[
+        (i+1)+'. '+r.task,'负责人：'+(r.who.trim()||'待定')+'　期限：'+(r.due.trim()||'待定')
+      ])}]:[];
+    });
     function draw(rows){
       out.innerHTML=rows.map((r,i)=>`<section><h3>行动 ${i+1}</h3>${field('task','任务',r.task)}<div class="grid">${field('who','负责人',r.who)}${field('due','期限',r.due)}</div><label><input style="width:auto" type="checkbox" ${r.done?'checked':''}> 已核对</label>${btn('remove:'+i,'移除条目')}</section>`).join('')+'<div class="actions">'+btn('add','手动添加')+btn('save','保存核对结果')+btn('export','导出已核对项')+'</div><p role="status"></p>';
+      out.querySelector('.actions').insertAdjacentHTML('beforeend',btn('print','打印已核对项 / PDF'));
       out.querySelectorAll('section').forEach(s=>s.oninput=e=>{if(e.target.type!=='checkbox')s.querySelector('[type=checkbox]').checked=false});
       hook(out,(op,i)=>{
         const current=collect();
         if(op==='remove'){if(confirm('移除这一条行动？')){current.splice(+i,1);draw(current)}return}
         if(op==='add'){draw([...current,{task:'',who:'',due:''}]);out.querySelector('section:last-of-type [name=task]').focus();return}
         const lines=current.filter(r=>r.done&&r.task.trim()).map(r=>[r.task,r.who,r.due].filter(Boolean).join(' · '));
+        if(op==='print'){
+          if(lines.length)printChecked();else out.querySelector('[role=status]').textContent='请先核对至少一条有任务内容的行动。';
+          return;
+        }
         if(op==='save'){if(!save('hz28',current)){out.querySelector('[role=status]').textContent='保存失败，请另存本次结果。';return}}
         else if(lines.length)poster('会议行动清单',lines);
         out.querySelector('[role=status]').textContent=(op==='save'?'已保存到'+locationLabel('hz28')+'。':'')+'已核对且有任务内容 '+lines.length+' 条。';

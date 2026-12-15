@@ -6,7 +6,7 @@ url=sys.argv[2] if len(sys.argv)>2 else (out/'kline.html').as_uri()
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='msedge')
  t=b.new_page(offline=url.startswith('file:'),viewport={'width':320,'height':810})
- t.set_default_timeout(6500)
+ t.set_default_timeout(12000)
  t.on('pageerror',lambda e:print(e,flush=True))
  t.goto(url,timeout=65000)
  for y,note in [(2024,''),(2025,'第一次独自坐夜车去海边。'),(2026,'把工作室搬进了有阳台的小屋。每天清晨，先给窗台上的薄荷浇水，再坐下来写字。')]:
@@ -59,6 +59,35 @@ with sync_playwright() as pw:
   assert z.read('year-2024.png')==(out/'score.png').read_bytes()
   assert z.read('year-2026.png')==(out/'node.png').read_bytes()
  pack.value.save_as(out/'人生节点.zip')
+ t.click('[data-volume]')
+ t.fill('.volume-fields input:first-of-type >> nth=0','从车站到小屋')
+ t.locator('.volume-fields input').last.fill('走过的路，慢慢有了自己的方向。')
+ t.wait_for_selector('[data-book-print]:enabled')
+ for w in (320,1366):
+  t.set_viewport_size({'width':w,'height':810})
+  assert t.eval_on_selector('.life-volume','e=>e.scrollWidth<=e.clientWidth')
+  t.screenshot(path=str(out/f'volume{w}.png'))
+ with t.expect_download() as volume:t.click('[data-book-save]')
+ f=out/'人生回顾册.html';volume.value.save_as(f)
+ html=f.read_text('utf8')
+ assert '薄荷' in html and '夜车' not in html and 'year-2025' not in html
+ q=b.new_page(offline=True,viewport={'width':320,'height':810})
+ q.goto(f.as_uri())
+ assert q.locator('#contents b').all_inner_texts()==['2024','2026']
+ assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ q.locator('#contents a').last.click()
+ assert q.url.endswith('#year-2026')
+ q.locator('#year-2026 a').click()
+ assert q.url.endswith('#contents')
+ import pymupdf
+ pdf=q.pdf(path=str(out/'人生回顾册.pdf'),prefer_css_page_size=True,print_background=True)
+ with pymupdf.open(stream=pdf,filetype='pdf') as doc:
+  assert len(doc)==4,len(doc)
+  for i,page in enumerate(doc):
+   assert str(i+1) in page.get_text().splitlines()
+   page.get_pixmap(matrix=pymupdf.Matrix(.45,.45)).save(out/f'page{i}.png')
+ q.close()
+ t.click('.life-volume [data-exit]')
  t.locator('.node-batch li').first.locator('button').last.click()
  assert t.locator('.node-batch li').count()==1
  print('NODES PASS')

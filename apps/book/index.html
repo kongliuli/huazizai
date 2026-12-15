@@ -1045,6 +1045,19 @@ function mountMemoir(){
  <label style="display:block;margin:10px 0">编排方式
  <select id="edition-order" style="font:16px system-ui;max-width:100%;padding:8px;border-radius:8px">
  <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option><option value="time">按时间编排 · 含年表</option></select></label>
+ <details id="binding"><summary>封面装帧 · 书名、编者与寄语</summary>
+ <style>
+ #binding{padding:10px 12px;margin:8px 0 14px;background:#f2e9d8;border-radius:12px}
+ #binding summary{cursor:pointer;font-weight:bold}
+ #binding label{display:block;font-size:14px;line-height:1.8;margin-top:6px;min-width:0}
+ #binding input,#binding select{display:block;width:100%;box-sizing:border-box;font:16px system-ui;border:1px solid #c5b79b;border-radius:8px;background:#fffdf7;padding:8px}
+ #binding .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px}
+ </style>
+ <div class="meta"><label>封面风格<select id="binding-style"><option value="letter">东方家书</option><option value="album">复古相册</option><option value="report">现代纪实</option></select></label>
+ <label>书名<input maxlength="24" id="binding-title" placeholder="默认使用家庭名称"></label>
+ <label>编者<input maxlength="16" id="binding-editor" placeholder="可选"></label></div>
+ <label>封面寄语<input maxlength="60" id="binding-line" placeholder="写给一起生活过的人"></label>
+ <small>封面文字将出现在导出文件中，仅在本页保留。使用内置封面图，不自动选用家庭照片。</small></details>
  <div id="edition-list" style="max-height:32vh;overflow:auto"></div>
  <div class="row" style="margin:12px 0"><button id="edition-save" class="primary">保存离线纪念册</button><button id="edition-print">打印 / 存为 PDF</button></div>
  <iframe title="家庭纪念册预览" style="width:100%;height:35vh;border:1px solid #c4bca8"></iframe>`
@@ -1152,6 +1165,7 @@ function mountMemoir(){
   preview()
  }
  el('edition-order').onchange=preview
+ for(const field of ['binding-style','binding-title','binding-editor','binding-line'])el(field).oninput=preview
  function preview(){
   const selected=state.notes.filter((_,i)=>el('edition-list').querySelectorAll('input[type=checkbox]')[i].checked)
   const version=++sequence
@@ -1224,17 +1238,64 @@ function mountMemoir(){
   }
   const cover=doc.createElement('section'),photo=doc.createElement('img')
   photo.alt='家庭纪念册封面';photo.src=preCover.src
-  cover.append(photo)
-  line(cover,'small','一家人的时光　／　口述故事集')
-  line(cover,'h1',state.name.trim()||'我们家的故事')
-  line(cover,'p','家庭纪念册 · 共 '+notes.length+' 则')
+  const title=el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
+  const editor=el('binding-editor').value.trim(),dedication=el('binding-line').value.trim()
+  const design=el('binding-style').value
+  doc.title=title+' · 家庭纪念册'
+  cover.className='cover '+design
+  style.textContent+=`
+   section.cover{padding:7%;margin:12px 0;display:flex;flex-direction:column;gap:22px;border:0}
+   .cover h1,.cover p,.cover small{margin:0}
+   .cover h1{font-size:clamp(30px,6vw,55px);line-height:1.28;text-wrap:balance}
+   .cover p{font-size:16px;line-height:1.7}
+   .cover .message{font-size:19px;line-height:1.75;text-wrap:balance}
+   .cover footer{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;font-size:15px;line-height:1.5}
+   .cover footer span:last-child{white-space:nowrap}
+   .letter footer{justify-content:center}
+   .cover small{display:flex;justify-content:space-between;align-items:center;gap:10px}
+   .cover img{display:block;height:auto;aspect-ratio:1.85;object-fit:cover}
+   section.letter{border:12px double #bd995e;background:#fff9e7;text-align:center}
+   .letter h1{letter-spacing:.08em}
+   .letter small::after{content:'家 書';padding:6px;color:#9e3b27;border:2px solid;border-radius:4px;font:16px SimSun;flex:none}
+   .letter img{border-radius:50% 50% 0 0/35% 35% 0 0}
+   .letter .message{color:#86442a}
+   section.album{background:#e9d6b5;color:#52311f;padding:9%}
+   .album img{transform:rotate(-2deg);border:12px solid #fffaf0;box-shadow:0 5px 13px #3b271a42;filter:sepia(.62)}
+   .album small{border-bottom:1px dashed #896943}
+   .album h1{font-family:KaiTi,STKaiti,serif}
+   section.report{font-family:system-ui,sans-serif;color:#172e34;background:#fff;border-top:12px solid #172e34}
+   .report small{font-weight:bold;color:#9b3619;letter-spacing:1px}
+   .report h1{font-weight:900}
+   .report img{aspect-ratio:2.15;filter:grayscale(1)}
+   .report .message{border-left:4px solid #b34a28;padding-left:16px}
+   @media print{
+    section.cover{display:block;margin:0;padding:14mm 10mm;min-height:235mm;break-after:page;position:relative}
+    .cover>*{margin:0 0 6mm!important;break-inside:avoid}
+    .cover h1{font-size:28pt}
+    .cover p,.cover .message{font-size:13pt;line-height:1.6}
+    .cover img{height:83mm}
+    .cover footer{margin:8mm 0 0!important;font-size:12pt;border-top:1px solid #a78c61;padding-top:5mm}
+    .album img{border:6pt solid #fffaf0}
+    section.letter{border:4pt double #bd995e}
+   }
+  `
+  if(design==='album')cover.append(photo)
+  line(cover,'small',design==='report'?'家庭口述档案   /   FAMILY RECORDS':design==='album'?'岁月留影　／　家庭相册':'一家人的时光　／　口述故事集')
+  line(cover,'h1',title)
+  if(design!=='album')cover.append(photo)
+  if(dedication){
+   const quote=doc.createElement('p');quote.className='message';quote.textContent=dedication;cover.append(quote)
+  }
+  const colophon=doc.createElement('footer')
+  if(editor)line(colophon,'span','编者 · '+editor)
+  line(colophon,'span','家庭纪念册 · 共 '+notes.length+' 则')
+  cover.append(colophon)
   main.append(cover)
   const chapters=new Map                 ()
   function link(parent            ,href       ,label       ){
    const a=doc.createElement('a');a.setAttribute('href',href);a.textContent=label;a.className='return';parent.append(a)
   }
   if(grouped){
-   cover.className='cover'
    for(const note of notes){
     const key=groupFor(note)
     if(!chapters.has(key))chapters.set(key,[])

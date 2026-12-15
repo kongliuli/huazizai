@@ -64,10 +64,52 @@ const webOutput = (() => {
     { id: 'black', name: '黑色痛包', body: '#2E2B2F', dark: '#1B191D', ink: '#F2ECE0' },
     { id: 'white', name: '白色痛包', body: '#F1E9DC', dark: '#D6CABA', ink: '#23201D' }
   ];
+  // A single repeat supplies the picker, workbench and full-size card.
+  function textile(id,name,fill){
+    const tile=document.createElement('canvas');
+    tile.width=120;tile.height=id==='tide'?60:120;
+    const c=tile.getContext('2d');
+    c.fillStyle=fill;c.fillRect(0,0,tile.width,tile.height);
+    function dot(x,y,r,ink){
+      c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+    }
+    if(id==='tide'){
+      for(let j=0;j<=3;j++)for(let i=-1;i<3;i++){
+        const x=60*i+30*(j%2),y=30*j;
+        c.fillStyle=fill;c.strokeStyle='#deeee1';c.lineWidth=1.7;
+        for(let r=30;r>=6;r-=6){
+          c.beginPath();c.arc(x,y,r,Math.PI,Math.PI*2);c.fill();c.stroke();
+        }
+      }
+    }else if(id==='night'){
+      for(const [x,y,r] of [[30,29,17],[90,89,12],[92,32,6],[22,94,4]]){
+        c.save();c.translate(x,y);c.scale(.7,1);c.fillStyle='#ffe2a9';c.beginPath();c.moveTo(0,-r);
+        for(let i=0;i<4;i++){c.quadraticCurveTo(0,0,r,0);c.rotate(Math.PI/2)}
+        c.fill();c.restore();
+      }
+      for(const [x,y] of [[8,48],[55,67],[89,7],[111,63],[46,10],[42,106],[67,40]])dot(x,y,1.9,'#c4d8f2');
+    }else{
+      for(const [x,y,r] of [[30,30,1],[90,90,.8],[92,28,.42],[31,93,.48]]){
+        c.save();c.translate(x,y);c.scale(r,r);c.rotate(y*.13);
+        for(let i=0;i<5;i++){
+          c.fillStyle='#fff8ee';c.beginPath();c.moveTo(0,0);
+          c.bezierCurveTo(-16,-13,-8,-28,0,-20);
+          c.bezierCurveTo(8,-28,16,-13,0,0);c.fill();
+          dot(0,-7,1.6,'#cf8180');c.rotate(Math.PI*2/5);
+        }
+        dot(0,0,3.6,'#cf9952');c.restore();
+      }
+      for(const [x,y] of [[13,60],[61,13],[53,82],[104,52],[68,105]])dot(x,y,2,'#d69898');
+    }
+    return {id,name,fill,tile,css:'url('+tile.toDataURL()+') 0 0 / 48px '+tile.height*.4+'px repeat'};
+  }
   var CLOTHS = [
     { id: 'clear', name: '透明痛布', fill: 'rgba(252,248,240,0.58)', plaid: false },
     { id: 'cream', name: '米白痛布', fill: '#EFE7D8', plaid: false },
-    { id: 'plaid', name: '格纹痛布', fill: '#F2EADA', plaid: true }
+    { id: 'plaid', name: '格纹痛布', fill: '#F2EADA', plaid: true },
+    textile('night','暮蓝星芒','#273552'),
+    textile('bloom','樱花薄雾','#f6ddd9'),
+    textile('tide','青瓷海波','#a1cfc8')
   ];
 
   
@@ -364,7 +406,7 @@ const webOutput = (() => {
     
     ctx.save();
     roundRectPath(ctx, win.x, win.y, win.w, win.h, win.r);
-    ctx.fillStyle = cloth.fill;
+    ctx.fillStyle = cloth.tile ? ctx.createPattern(cloth.tile,'repeat') : cloth.fill;
     ctx.fill();
     ctx.clip();
     if (cloth.plaid) drawPlaid(ctx, win);
@@ -511,6 +553,7 @@ const webOutput = (() => {
     el.miniWindow.style.backgroundImage = cloth.plaid
       ? 'repeating-linear-gradient(45deg, rgba(192,140,134,0.5) 0, rgba(192,140,134,0.5) 2px, transparent 2px, transparent 11px), repeating-linear-gradient(-45deg, rgba(192,140,134,0.36) 0, rgba(192,140,134,0.36) 2px, transparent 2px, transparent 11px)'
       : 'none';
+    if(cloth.tile)el.miniWindow.style.background=cloth.css;
     el.miniPlate.style.color = bag.id === 'black' ? 'rgba(246,242,234,0.66)' : 'rgba(35,32,29,0.55)';
     el.miniCaption.textContent = bag.name + ' · ' + cloth.name;
     if (animate) {
@@ -533,15 +576,15 @@ const webOutput = (() => {
     if (isBag) {
       swatch.style.background = BAGS[index].body;
     } else {
-      swatch.style.background = CLOTHS[index].fill;
+      swatch.style.background = CLOTHS[index].css || CLOTHS[index].fill;
       if (CLOTHS[index].plaid) {
         swatch.style.backgroundImage = 'repeating-linear-gradient(45deg, rgba(192,140,134,0.55) 0, rgba(192,140,134,0.55) 3px, transparent 3px, transparent 17px), repeating-linear-gradient(-45deg, rgba(192,140,134,0.4) 0, rgba(192,140,134,0.4) 3px, transparent 3px, transparent 17px)';
       }
     }
     var win = document.createElement('span');
     win.className = 'swatch-window';
-    win.style.background = isBag ? CLOTHS[state.clothIdx].fill : 'rgba(252,248,240,0.6)';
-    swatch.appendChild(win);
+    win.style.background = isBag ? (CLOTHS[state.clothIdx].css||CLOTHS[state.clothIdx].fill) : 'rgba(252,248,240,0.6)';
+    if(isBag||!CLOTHS[index].tile)swatch.appendChild(win);
 
     var label = document.createElement('span');
     label.textContent = isBag ? BAGS[index].name : CLOTHS[index].name;
@@ -1466,7 +1509,13 @@ async function reviewBag({bagIdx,clothIdx,design,badges},token){
    layers.push({img,x,y,r,rot,tone});
   }
   const ctx=$('bag-sample').getContext('2d');
-  ctx.fillStyle=CLOTHS[clothIdx].fill;ctx.fillRect(0,0,312,242);
+  const fabric=CLOTHS[clothIdx];
+  ctx.save();
+  ctx.scale(.39,.39);
+  ctx.fillStyle=fabric.tile?ctx.createPattern(fabric.tile,'repeat'):fabric.fill;
+  ctx.fillRect(0,0,800,621);
+  if(fabric.plaid)drawPlaid(ctx,{x:0,y:0,w:800,h:621});
+  ctx.restore();
   ctx.translate(156,121);ctx.scale(.39,.39);ctx.translate(-540,-785);
   layers.forEach(layer=>drawBadge(ctx,layer,false,false));
   pending={bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};

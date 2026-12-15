@@ -19,8 +19,14 @@
 <body>
 <header class="wrap">
  <a class="logo" href="./"><img src="./icon.svg" width="38" height="38" alt="">化自在</a>
- <nav aria-label="主导航"><a href="./pocket/" id="my-pocket"><svg width="18" height="19" viewBox="0 0 22 23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h14v17l-7-4-7 4z M8 8h6" stroke-linejoin="round"/></svg>随身作品夹</a><a id="toolbox" href="./tools/index.html">工具箱</a><a href="#showroom">成品展</a><a href="#keepsakes">生活纪念册</a><a href="#works">经典作品</a><a href="#cinema">短片放映室</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button></nav>
+ <nav aria-label="主导航"><a href="./pocket/" id="my-pocket"><svg width="18" height="19" viewBox="0 0 22 23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h14v17l-7-4-7 4z M8 8h6" stroke-linejoin="round"/></svg>随身作品夹</a><a id="toolbox" href="./tools/index.html">工具箱</a><a href="#showroom">成品展</a><a href="#keepsakes">生活纪念册</a><a href="#works">经典作品</a><a href="#cinema">短片放映室</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button><button id="find-open" aria-label="搜索作品和工具" aria-haspopup="dialog" aria-controls="finder"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></nav>
 </header>
+<dialog id="finder" aria-label="搜索作品和工具">
+ <div class="find-head"><input type="search" aria-label="搜索作品和工具" placeholder="搜索作品和工具" autofocus autocomplete="off" maxlength="100"><button aria-label="关闭搜索">关闭</button></div>
+ <div class="find-filters"><button aria-pressed="true">全部</button><button aria-pressed="false">作品</button><button aria-pressed="false">工具</button></div>
+ <p role="status"></p>
+ <div class="find-list"></div>
+</dialog>
 <main class="wrap">
  <section class="hero" aria-label="推荐作品">
   <div class="feature current" data-theme="fan"><img class="lead" alt="" src="./images/lacquer.webp" fetchpriority="high"><canvas id="surface" aria-hidden="true"></canvas></div>
@@ -129,4 +135,5 @@
  <p>这里提供独立网页版，和其他平台的版本可有不同的玩法与存档。《胶卷档案袋》为全新实现。《同频一下》《今日穿搭签》《星星发牌了》《人生 K 线》的短片记录了早期版本，画面与当前体验可能稍有差异。性格匹配、牌意和人生走势用于娱乐与自我观察。</p>
  <p>史镜的肖像保留各自的<a href="./apps/shijing/portraits/credits.json">作者和许可</a>。星星发牌了使用 Pamela Colman Smith 绘制的 <a href="./apps/stars/credits.json">1909 年塔罗牌图</a>。穿搭封面的针织衫根据<a href="https://commons.wikimedia.org/wiki/File:Sweater_MET_14.134.18_F.jpg" rel="noreferrer">大都会艺术博物馆馆藏图</a>制作。</p>
 </dialog>
+<script defer src="./tools/catalog.js"></script><script defer src="./finder.js"></script>
 </body></html>

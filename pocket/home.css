@@ -19,3 +19,31 @@
  #works .toolbar{position:relative}
  #random-small{display:inline-flex!important;position:absolute;right:0;top:16px;align-items:center;gap:7px;padding:6px 9px;background:#eceade;border-radius:18px;font-size:13px}
 }
+#find-open{display:grid;place-items:center;width:40px;height:40px;flex:none;background:#e5eadf;color:#194737;border-radius:50%}
+#find-open:hover{background:#dce4cc}
+#finder{width:min(93vw,680px);padding:0;color:#1d4037;background:#faf9f4;overflow:hidden;box-shadow:0 20px 70px #123c3533}
+#finder[open]{display:flex;flex-direction:column;height:min(80vh,740px);height:min(80dvh,740px)}
+.find-head,.find-filters,.find-list a{display:flex;align-items:center;gap:12px}
+.find-head{padding:20px 22px 14px}
+.find-head input{min-width:0;flex:1;background:white;border-radius:12px;border:1px solid #bccfc0;padding:12px 14px;font:16px/1.4 system-ui;color:inherit}
+.find-head input:focus{outline:2px solid #316651;outline-offset:1px}
+.find-head button{color:#315648;min-height:44px}
+.find-filters{padding:0 22px;gap:8px}
+.find-filters button{border:1px solid #ced6c8;border-radius:24px;padding:6px 18px;color:inherit;background:transparent;font-size:14px}
+.find-filters button[aria-pressed=true]{background:#194737;color:white;border-color:#194737}
+#finder p{margin:10px 22px 6px;font-size:13px;color:#53675f}
+.find-list{overflow:auto;overscroll-behavior:contain;padding:0 16px 14px}
+#finder .find-list a{padding:12px 6px;border-top:1px solid #dedfd5;text-decoration:none;color:inherit}
+.find-list a:hover,.find-list a:focus-visible{background:#eef0e6}
+.find-list img,.find-list svg{width:48px;height:54px;object-fit:cover;border-radius:6px;flex:none}
+.find-list svg{background:#e1ede6;color:#28604e;padding:11px}
+.find-list strong,.find-list small{display:block}
+.find-list strong{font:600 18px/1.5 var(--serif)}
+.find-list small{font:14px/1.5 system-ui;color:#53675f}
+.find-list a:after{content:'↗';margin-left:auto;color:#8b492d}
+@media(min-width:901px) and (max-width:1150px){header nav{gap:12px}}
+@media(min-width:881px) and (max-width:935px){header nav #about{display:none}}
+@media(max-width:750px){header nav>a[href="#showroom"]{display:none}}
+@media(max-width:540px){header nav>a[href="#cinema"]{display:none}}
+@media(max-width:380px){#find-open{width:35px;height:35px}header nav{gap:8px}.find-head,.find-filters{padding-inline:14px}.find-list{padding-inline:8px}}
+@media(min-width:881px) and (max-width:900px){header nav{gap:11px}}

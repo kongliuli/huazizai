@@ -10,8 +10,8 @@ export const {catalog,selectedTools,bundle,assemble,manifest}=builder(root,read)
 
 if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const [, ,dir,...ids]=process.argv;
-  if(!dir||!ids.length)throw Error('用法 node shared/pack.mjs 新目录 tools photocard itabag');
-  const profiles={tools:{'tools.recent':'memory'},photocard:{'photocard.sets':'memory'},itabag:{}};
+  if(!dir||!ids.length)throw Error('用法 node shared/pack.mjs 新目录 tools photocard itabag film year food book pet');
+  const profiles={tools:{'tools.recent':'memory'},photocard:{'photocard.sets':'memory'},itabag:{},film:{},year:{},food:{},book:{},pet:{}};
   const artifacts=ids.map(id=>{
     if(!Object.hasOwn(profiles,id))throw Error('未知产品 '+id);
     const storage=profiles[id],html=bundle(id,storage);

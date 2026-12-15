@@ -1,6 +1,10 @@
 // Pure build rules shared by the Node CLI and the standalone configurator.
 export function builder(root,read){
+const volumes=['year','food','book','pet'];
+const filmScripts=['scenes','stories','illustrations','editor','album','negative','books'];
 const allowed={
+  ...Object.fromEntries(volumes.map(id=>[id,['../../support.js','../../shared/runtime.js']])),
+  film:['../../support.js',...filmScripts.map(name=>name+'.js')],
   tools:['../shared/runtime.js','catalog.js','app.js','a.js','b.js','c.js'],
   photocard:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
   itabag:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js']
@@ -32,6 +36,36 @@ function bundle(id,storage={},namespace,toolIds){
   if(!pending.size)throw Error('未注册的产品');
   let html=read(new URL('index.html',base));
   const selected=id==='tools'?selectedTools(toolIds):null;
+  const config='globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\u003c')+';\n';
+  if(volumes.includes(id)){
+    const start='<script>const [title,kind,palette,brand,desc,data]=';
+    if(!html.includes(start)||!html.includes('location.reload()'))throw Error('纪念册模板已变化');
+    html=html.replace('<link rel="icon" href="../../icon.svg">','')
+      .replace('<script src="../../support.js" defer></script>','<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>')
+      .replace('<script src="../../return.js" defer></script>','')
+      .replace('<a class="home-link" href="../../">化自在</a>','<span class="home-link">化自在</span>')
+      .replace(start,()=>`<script>(()=>{const localStorage=HZZ.storage('${id}.records');
+const initial=Array.from(document.body.children).filter(e=>e.tagName!=='SCRIPT').map(e=>e.cloneNode(true));
+function restart(){
+ document.body.replaceChildren(...initial.map(e=>e.cloneNode(true)));
+ window.scrollTo(0,0);mount();
+}
+function mount(){
+ if(localStorage.mode==='memory')document.querySelector('.meta-note').textContent='仅本页暂存 · 刷新前请备份';
+ const [title,kind,palette,brand,desc,data]=`)
+      .replaceAll('保存在本机','保存在当前工作区')
+      .replaceAll('已保存到本机','已保存到当前工作区')
+      .replace('系统会在本机保留','当前工作区会保留')
+      .replace('location.reload()','restart()')
+      .replace(/mountBackup\(\)\s*<\/script>/,'mountBackup()\n}\nmount();})();</script>');
+    if(!html.includes('mount();})();'))throw Error('纪念册备份入口缺失');
+  }
+  if(id==='film'){
+    const deferred=[];
+    html=html.replace(/<link rel="stylesheet" href="(style|negative|books)\.css">/g,(_,name)=>'<style>'+read(new URL(name+'.css',base))+'</style>')
+      .replace(/<script src="([a-z]+\.js)" defer><\/script>/g,(_,name)=>{deferred.push(name);return ''})
+      .replace('</body>',()=>'<script>'+config+'</script>'+deferred.map(name=>'<script src="'+name+'"></script>').join('')+'</body>');
+  }
   if(id==='tools'){
     if(toolIds){
       html=html.replace('30 款工具　/　5 个分类',selected.length+' 款工具').replace('搜索工具，例如报价、分账、计时','搜索已选工具');
@@ -42,7 +76,7 @@ function bundle(id,storage={},namespace,toolIds){
       .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read(new URL('style.css',base))+'</style>');
   }else{
     // Keep the encoding declaration ahead of the inlined compatibility script.
-    html=html.replace(/<meta charset="UTF-8" \/>/i,'')
+    html=html.replace(/<meta charset="UTF-8"\s*\/?>/i,'')
       .replace('<head>','<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">')
       .replace(/<script defer src="\.\.\/\.\.\/(return|selection)\.js"><\/script>/g,'');
   }
@@ -59,6 +93,11 @@ function bundle(id,storage={},namespace,toolIds){
 }
 
 const products={
+  film:['胶卷档案袋','裁切照片、编辑底片和制作纪念册','negatives'],
+  year:['年度总结','用八个回答留住这一年','records'],
+  food:['吃货图鉴','收集百道风味，生成口味海报','records'],
+  book:['家庭回忆录','用照片和文字整理家庭故事','records'],
+  pet:['毛孩子成就','记录宠物的成长与陪伴','records'],
   tools:['随身工具箱','分账、排班、文件整理等 30 款工具','pins recent 2 4 7 8 9 10 11 13 18 21 22 23 24 25 28 30'],
   photocard:['小卡工作室','为照片选图框，制作四格小卡与打印稿','sets'],
   itabag:['电子痛包','挑选徽章、调整图层，预览搭配和预算','designs plans']
@@ -113,6 +152,11 @@ function assemble(config){
     let html=bundle(id,storage,namespace,toolIds);
     if(id==='tools'){
       html=html.replaceAll('化自在',brand).replace('</style>',`.top a{border-bottom:3px solid ${accent};overflow-wrap:anywhere}.top span{flex:none}@media(max-width:500px){.top span{display:none}}</style>`);
+    }else if(volumes.includes(id)){
+      html=html.replace('<span class="home-link">化自在</span>',`<span class="home-link" style="border-left:3px solid ${accent};padding-left:6px">${brand}</span>`)
+        .replace(/<title>[^<]+<\/title>/,`<title>${brand} · ${products[id][0]}</title>`);
+    }else if(id==='film'){
+      html=html.replace('<title>','<title>'+brand+' · ').replace('<main>',`<main><div style="grid-column:1/-1;border-left:4px solid ${accent};padding-left:8px">${brand}</div>`);
     }else{
       html=html.replace('<title>','<title>'+brand+' · ')
         .replace('<h1 class="cover-title">',`<div style="font:600 14px system-ui;letter-spacing:.08em;overflow-wrap:anywhere;border-inline-start:4px solid ${accent};padding-left:8px">${brand}</div><h1 class="cover-title">`);

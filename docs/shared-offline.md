@@ -193,7 +193,7 @@ node shared/delivery.mjs build shared/example-studio.json studio-demo
 node shared/delivery.mjs verify shared/example-studio.json studio-demo
 ```
 
-目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、tools（默认完整工具箱，可用 toolIds 裁剪）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。
+目标目录须为新目录。保留目录布局并从 index.html 进入，也可单独打开其中的产品文件。可选 photocard、itabag、film、year、food、book、pet、tools（默认完整工具箱，可用 toolIds 裁剪）。storage 按功能指定 auto、local 或 memory。仅适用于能够运行独立 HTML 的宿主，host 需另外接入宿主驱动。品牌覆盖目录、标题与入口文字，不替换作品图片内的文字。清单含配置，不能放入凭据或私密信息。verify 使用当前源码及指定配置重新生成期望字节并检查全部文件，升级后应使用对应提交复核旧包。摘要不提供发布者身份认证。示例品牌为虚构名称。
 
 ### 工具按需交付
 
@@ -209,6 +209,12 @@ node shared/delivery.mjs build shared/example-photo.json photo-demo
 
 ### 内部交付配置中心
 
-从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 4 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
+从仓库根目录运行 `node shared/studio.mjs 交付配置中心.html`，目标文件需为新文件。生成的单文件内含全部可选产品源码，仅供内部操作，不能交给供应商。页面支持 5 套示例、品牌、存储标识、逐项存储、30 款工具组合、配置与清单导入、静态目录预览、ZIP 下载和解压后的文件校验。生成时需浏览器支持 Web Crypto。交付包解压后保留文件结构，打开 index.html。核对时先读取对应版本的 manifest.json 或保存的配置，再选中解压目录里的全部文件。检查与本版源码重建结果的一致性，不能认证供应商身份。
 
-每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 5 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。
+每次产品源文件更新后重新生成内部配置中心。运行 `python shared/studio_test.py 配置中心所在目录` 对照命令行逐字节检查 6 套组合、配置重载及改动检测，依赖 Python Playwright 与 Edge。
+
+### 胶卷与生活纪念册
+
+参考 shared/example-albums.json。film.negatives 管理胶卷底片，使用独立 IndexedDB 数据库或本页内存，不包含整本纪念册。year.records、food.records、book.records、pet.records 分别配置年度总结、吃货图鉴、家庭回忆录、毛孩子成就。独立版恢复备份后在当前页重建编辑器，临时模式不依赖刷新。备份文件为明文。各产品只读取自己所在的浏览器和来源下的数据，不会从主站迁移记录。更新纪念册源码后先运行 node keepsakes/build.mjs 更新对应网页，再重建交付包和配置中心。
+
+在仓库根目录运行 python shared/album_test.py。使用断网 Edge 验证两种模式的底片保存、打开、导出、刷新，以及四本纪念册写入、下载备份、恢复后再次导出数据一致。未覆盖真实第三方终端的存储配额和文件权限。

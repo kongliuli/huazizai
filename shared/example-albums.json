@@ -1,0 +1,12 @@
+{
+  "brand":"拾光记事馆",
+  "accent":"#825236",
+  "namespace":"albums-demo",
+  "products":[
+    {"id":"film","storage":{"film.negatives":"memory"}},
+    {"id":"year"},
+    {"id":"food"},
+    {"id":"book"},
+    {"id":"pet"}
+  ]
+}

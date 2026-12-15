@@ -12,7 +12,13 @@ const controls=api.catalog.map(t=>{
   $('choices').append(label);
   return {input,label,t};
 });
-const names={'tools.pins':'工具收藏','tools.recent':'最近使用','photocard.sets':'小卡收藏','itabag.designs':'痛包设计','itabag.plans':'采购清单'};
+const productIds=Object.keys(api.products).filter(id=>id!=='tools');
+for(const id of productIds){
+  const label=document.createElement('label'),box=document.createElement('input');
+  box.type='checkbox';box.id=id;
+  label.append(box,api.products[id][0]);$('products').append(label);
+}
+const names={'film.negatives':'胶卷底片',...Object.fromEntries(productIds.map(id=>[id+'.records',api.products[id][0]+'记录'])),'tools.pins':'工具收藏','tools.recent':'最近使用','photocard.sets':'小卡收藏','itabag.designs':'痛包设计','itabag.plans':'采购清单'};
 function draw(){
   revision++;current=null;statusText('');
   const tools=controls.filter(c=>c.input.checked).map(c=>c.t);
@@ -36,7 +42,7 @@ function draw(){
     if(Object.keys(storage).length)row.storage=storage;
     rows.push(row);
   }
-  for(const id of new Set([...order,'photocard','itabag','tools'])){
+  for(const id of new Set([...order,...productIds,'tools'])){
     if(id==='tools'){
       if(tools.length)add(id,[...(tools.length>1?['pins','recent']:[]),...tools.filter(t=>t.key).map(t=>t.id)]);
     }else if($(id).checked)add(id,api.products[id][2].split(' '));
@@ -53,7 +59,7 @@ function apply(config){
   policy={};order=config.products.map(p=>p.id);
   for(const row of config.products)Object.assign(policy,row.storage);
   for(const id of ['brand','accent','namespace'])$(id).value=config[id];
-  for(const id of ['photocard','itabag'])$(id).checked=order.includes(id);
+  for(const id of productIds)$(id).checked=order.includes(id);
   const tools=config.products.find(p=>p.id==='tools');
   for(const {input,label,t} of controls){
     input.checked=!!tools&&(!tools.toolIds||tools.toolIds.includes(t.id));
@@ -63,7 +69,7 @@ function apply(config){
   // Preserve property order and explicit defaults when verifying existing manifests.
   current=config;
 }
-for(const id of ['photocard','itabag','choices','brand','accent','namespace'])$(id).oninput=draw;
+for(const id of [...productIds,'choices','brand','accent','namespace'])$(id).oninput=draw;
 $('query').oninput=()=>{
   const query=$('query').value.trim().toLowerCase();
   for(const {label,t} of controls)label.hidden=!([t.id,t.title,t.aliases].join(' ').toLowerCase().includes(query));

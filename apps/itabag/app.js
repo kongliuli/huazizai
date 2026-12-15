@@ -129,7 +129,7 @@ const webOutput = (() => {
     seal: { x: 932, y: 1246, s: 60 }
   };
 
-  var state = { step: 0, bagIdx: 0, clothIdx: 0, badges: [], selected: -1, drag: null, card: null };
+  var state = { step: 0, bow:0, bagIdx: 0, clothIdx: 0, badges: [], selected: -1, drag: null, card: null };
 
   var el = {};
   var canvas = null;
@@ -247,6 +247,63 @@ const webOutput = (() => {
     return g;
   }
 
+  // 0 is bare. Odd/even pairs are the left and right clasp of each satin colour.
+  const ribbons=[['无缎带'],['莓红','#631a34','#be3a5d','#ffb1b8'],['月白','#947355','#f2dbc0','#fffef5'],['雾蓝','#283965','#637db2','#d7efff']];
+  function drawBow(c,x,y,code){
+    if(!code)return;
+    const [,dark,base,light]=ribbons[Math.ceil(code/2)];
+    c.save();c.translate(x,y);c.rotate(code%2?-.17:.17);
+    c.shadowColor='#32152f44';c.shadowOffsetY=4;c.shadowBlur=6;
+    function satin(shape,start,end){
+      const g=c.createLinearGradient(0,start,0,end);
+      [dark,base,light,base,dark].forEach((v,i)=>g.addColorStop([0,.23,.36,.62,1][i],v));
+      const path=new Path2D(shape);
+      c.fillStyle=g;c.fill(path);c.strokeStyle=dark;c.lineWidth=1.3;c.stroke(path);
+    }
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      satin('M0 1 Q19 54 62 68 L57 46 L80 42 Q39 29 16 -6 Z',-4,68);
+      satin('M4 -9 C34 -33 85 -65 92 -36 Q102 -7 88 21 C79 40 33 16 3 9 Z',-48,34);
+      c.save();c.shadowBlur=0;c.shadowOffsetY=0;c.fillStyle=dark;
+      c.beginPath();c.ellipse(61,12,29,8,.21,0,2*Math.PI);c.fill();
+      c.strokeStyle=light;c.lineWidth=2;c.beginPath();c.moveTo(8,0);c.quadraticCurveTo(42,-20,59,-18);c.stroke();c.restore();
+      c.restore();
+    }
+    satin('M-15 -16 Q0 -23 15 -16 Q21 0 14 17 Q0 22 -14 17 Q-21 0 -15 -16Z',-20,20);
+    c.fillStyle=brushedMetal(c,0,0,9,true);c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();
+    c.restore();
+  }
+  function syncBow(){
+    const code=state.bow||0,mini=$('mini-bow');
+    mini.style.left=code%2?'10%':'54%';
+    mini.width=240;drawBow(mini.getContext('2d'),120,79,code);
+    document.querySelectorAll('.ribbon-picker').forEach(box=>{
+      box.querySelectorAll('button').forEach((b,i)=>{
+        b.disabled=i>=4&&!code;
+        b.setAttribute('aria-pressed',String(i<4?i===Math.ceil(code/2):!!code&&i===4+(code%2===0?1:0)));
+      });
+    });
+  }
+  function setupBows(){
+    document.querySelectorAll('.ribbon-picker').forEach(box=>{
+      box.innerHTML='提手蝴蝶结<div></div><div></div>';
+      [...ribbons.map(r=>r[0]),'左侧','右侧'].forEach((label,i)=>{
+        const b=document.createElement('button');b.type='button';
+        if(i>0&&i<4){
+          const sample=document.createElement('canvas');sample.width=240;sample.height=180;
+          drawBow(sample.getContext('2d'),120,79,i*2-1);b.append(sample);
+        }
+        b.append(label);
+        b.onclick=()=>{
+          const code=i<4?(i?i*2-(state.bow&&state.bow%2===0?0:1):0):Math.ceil(state.bow/2)*2-(i===4?1:0);
+          if(code===state.bow)return;
+          checkpoint();state.bow=code;state.card=null;syncBow();schedulePaint();
+        };
+        box.children[i<4?0:1].append(b);
+      });
+    });
+    syncBow();
+  }
   function strapClasp(ctx,x,y,bag){
     ctx.save();
     ctx.translate(x,y);
@@ -437,6 +494,7 @@ const webOutput = (() => {
     ctx.restore();
     strapClasp(ctx,handle.cx-handle.r,body.y,bag);
     strapClasp(ctx,handle.cx+handle.r,body.y,bag);
+    drawBow(ctx,handle.cx+(state.bow%2?-1:1)*handle.r,body.y+12,state.bow);
 
     
     ctx.save();
@@ -1304,14 +1362,14 @@ formations.push(
 const arrangements=['踏浪五枚','林间五枚','错落五枚','双排六枚','环绕六枚','对角四枚','花冠五枚','逐风五枚'];
 let clubId=0,formationId=0,clubShelf=new Map(),workingId=-1;
 function captureBag(){
- return {bagIdx:state.bagIdx,clothIdx:state.clothIdx,badges:state.badges.map(b=>({...b})),selected:state.selected,design:workingId};
+ return {bow:state.bow||0,bagIdx:state.bagIdx,clothIdx:state.clothIdx,badges:state.badges.map(b=>({...b})),selected:state.selected,design:workingId};
 }
 function rememberCurrent(){if(state.badges.length)clubShelf.set(workingId,captureBag())}
 function assignBag(v,record=true){
  if(record)checkpoint();
  imageReadSeq++;
  canvas.classList.remove('is-dragging');
- state.bagIdx=v.bagIdx;state.clothIdx=v.clothIdx;state.badges=v.badges;state.selected=v.selected;workingId=v.design;state.card=null;state.drag=null;
+ state.bow=v.bow||0;syncBow();state.bagIdx=v.bagIdx;state.clothIdx=v.clothIdx;state.badges=v.badges;state.selected=v.selected;workingId=v.design;state.card=null;state.drag=null;
  renderChoices();$('badge-themes').close();goStep(v.badges.length?3:2); $('back-original').hidden=!clubShelf.has(-1)||workingId===-1;
 }
 function restorePersonal(){
@@ -1441,6 +1499,7 @@ function renderLayers(){
  });
  $('layer-state').textContent=top<0?'添加徽章后就能调整图层。':i<0?'请选择一枚徽章。':'当前选中第 '+(i+1)+' 层，共 '+(top+1)+' 层。';
 }
+setupBows();
 $('layer-done').onclick=()=>closeDialog(layerPanel);
 for(const step of [2,3]){
  const bar=document.createElement('div');
@@ -1459,7 +1518,7 @@ entryButton.textContent='我的痛包 · 打开工程';
 entryButton.onclick=openTransfer;
 $('open-club').after(entryButton);
 const validIndex=(v,list)=>Number.isInteger(v)&&v>=0&&v<list.length;
-const validBag=v=>v&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
+const validBag=v=>v&&(v.bow===undefined||(Number.isInteger(v.bow)&&v.bow>=0&&v.bow<=6))&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
  (v.design===-1||validIndex(v.design,prints))&&Array.isArray(v.badges)&&v.badges.length>=1&&v.badges.length<=MAX_BADGES&&
  v.badges.every(b=>b&&[b.x,b.y,b.r,b.rot].every(Number.isFinite)&&b.x>=0&&b.x<=CARD_W&&b.y>=0&&b.y<=CARD_H&&
  b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&HZZ.validTone(b.tone)&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png));
@@ -1492,9 +1551,9 @@ function listBags(){
 }
 $('bag-keep').onclick=()=>{
  try{
-  const {bagIdx,clothIdx,design,badges}=captureBag();
+  const {bow,bagIdx,clothIdx,design,badges}=captureBag();
   const name=$('bag-title').value.trim()||BAGS[bagIdx].name;
-  library.save({name,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
+  library.save({name,bow,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
   listBags();message.textContent='已保存到'+bagStorage.label+'。';
  }catch(e){message.textContent=problem(e)}
 };
@@ -1506,8 +1565,8 @@ function badgeCopy({img,x,y,r,rot,tone},limit=640){
 }
 $('bag-export').onclick=async()=>{
  try{
-  const {bagIdx,clothIdx,design,badges}=captureBag();
-  const file=await codec.encode({bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b))});
+  const {bow,bagIdx,clothIdx,design,badges}=captureBag();
+  const file=await codec.encode({bow,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b))});
   HZZ.download(file,BAGS[bagIdx].name+'.itabag.json');
   message.textContent='已请求下载工程。图片仅保留方形副本，请保管原图。';
  }catch(e){message.textContent=e.message}
@@ -1530,7 +1589,7 @@ $('bag-file').onchange=async event=>{
   if(token===requestId)await reviewBag(data,token);
  }catch(e){if(token===requestId)message.textContent=e.message}
 };
-async function reviewBag({bagIdx,clothIdx,design,badges},token){
+async function reviewBag({bow=0,bagIdx,clothIdx,design,badges},token){
  try{
   const layers=[];
   for(const {x,y,r,rot,tone,png} of badges){
@@ -1553,8 +1612,8 @@ async function reviewBag({bagIdx,clothIdx,design,badges},token){
   ctx.restore();
   ctx.translate(156,121);ctx.scale(.39,.39);ctx.translate(-540,-785);
   layers.forEach(layer=>drawBadge(ctx,layer,false,false));
-  pending={bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};
-  message.textContent=BAGS[bagIdx].name+' · '+CLOTHS[clothIdx].name+' · '+layers.length+' 枚徽章。打开后可撤销。';
+  pending={bow,bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};
+  message.textContent=BAGS[bagIdx].name+' · '+CLOTHS[clothIdx].name+' · '+layers.length+' 枚徽章 · '+ribbons[Math.ceil(bow/2)][0]+(bow?(bow%2?'左结':'右结'):'')+'。打开后可撤销。';
   $('bag-review').hidden=false;
   $('bag-confirm').focus();
  }catch(e){if(token===requestId)message.textContent=e.message}

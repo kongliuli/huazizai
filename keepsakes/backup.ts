@@ -22,7 +22,7 @@ function mountBackup(){
   if(Y)return {year:state.year,years:state.years}
   if(P)return {activePet:state.activePet,pets:state.pets}
   if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos}
-  return {items:state.items,collection:shelfState.collection||[]}
+  return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
  }
  function pack(){
   return JSON.stringify({format:'huazizai-1',kind,data:current()})
@@ -56,7 +56,9 @@ function mountBackup(){
   if(F){
    const collection=data.collection===undefined?[]:data.collection
    if(!validCollection(collection))throw Error()
-   return {items,collection}
+   const meals=data.meals===undefined?[]:data.meals
+   if(!validMeals(meals))throw Error()
+   return {items,collection,meals:meals.map(({dish,date,place,note,photo}:MealEntry)=>({dish,date,place,note,photo}))}
   }
   if(!string(name,12)||!Array.isArray(notes)||!notes.every(x=>string(x,535)))throw Error()
   const {storyPhotos=[]}=data
@@ -73,7 +75,7 @@ function mountBackup(){
   if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x:string)=>x.trim()).length+' 题').join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
   if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
-  return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款'
+  return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款，手账 '+(d.meals?.length||0)+' 餐'
  }
  let pending='',snapshot='',stored:string|null=null,generation=0
  function clear(message=''){
@@ -89,6 +91,14 @@ function mountBackup(){
     await image.decode()
     if(token!==generation)return
     if(Math.max(image.naturalWidth,image.naturalHeight)>1280)throw Error()
+   }
+   if(F)for(const meal of d.meals){
+    if(!meal.photo)continue
+    const image=new Image()
+    image.src=meal.photo
+    await image.decode()
+    if(token!==generation)return
+    if(Math.max(image.naturalWidth,image.naturalHeight)>480)throw Error()
    }
    snapshot=pack()
    stored=localStorage.getItem(key)

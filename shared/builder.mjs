@@ -6,7 +6,7 @@ const extras={
  wardrobe:['./workbench.js','./revisit.js','./collection.js'],
  shijing:['./workbench.js','./revisit.js','./collection.js'],
  tongpin:['chapters.js'],quiz:['./questions.js','./game.js'],pair:[],
- kline:['./workbench.js','./revisit.js','./collection.js'],
+ kline:['../../shared/archive.js','./workbench.js','./revisit.js','./collection.js'],
  starwhisper:['./topics.js','./inquiry.js','./app.js','./letters.js']
 };
 const filmScripts=['scenes','stories','illustrations','editor','album','negative','books'];

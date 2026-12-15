@@ -28,6 +28,7 @@ with sync_playwright() as pw:
  with t.expect_download() as d:t.click('[data-node-save]')
  assert d.value.path().read_bytes()==base64.b64decode(t.eval_on_selector('.life-path canvas','c=>c.toDataURL()').split(',')[1])
  d.value.save_as(out/'node.png')
+ t.click('[data-node-add]')
  t.locator('.node-list button').first.click()
  assert t.is_disabled('[data-node-save]') and not t.inner_text('.node-copy')
  assert t.is_disabled('[data-words]')
@@ -35,8 +36,29 @@ with sync_playwright() as pw:
  assert not t.is_disabled('[data-node-save]')
  with t.expect_download() as dl:t.click('[data-node-save]')
  dl.value.save_as(out/'score.png')
+ t.click('[data-node-add]')
  t.locator('.node-list button').nth(1).click()
  assert not t.is_checked('[data-score]')
  t.check('[data-words]')
  assert t.inner_text('.node-copy')=='第一次独自坐夜车去海边。'
+ import zipfile
+ t.locator('.node-batch li').first.locator('button').first.click()
+ assert t.is_checked('[data-score]') and not t.is_checked('[data-words]')
+ for w in [320,1366]:
+  t.set_viewport_size({'width':w,'height':810})
+  t.locator('[data-node-pack]').scroll_into_view_if_needed()
+  assert t.eval_on_selector('.life-path','e=>e.scrollWidth<=e.clientWidth')
+  t.screenshot(path=str(out/f'batch{w}.png'))
+ t.uncheck('[data-score]')
+ t.click('[data-node-pack]')
+ assert '不同' in t.inner_text('.life-path small')
+ t.check('[data-score]')
+ with t.expect_download() as pack:t.click('[data-node-pack]')
+ with zipfile.ZipFile(pack.value.path()) as z:
+  assert z.namelist()==['year-2024.png','year-2026.png']
+  assert z.read('year-2024.png')==(out/'score.png').read_bytes()
+  assert z.read('year-2026.png')==(out/'node.png').read_bytes()
+ pack.value.save_as(out/'人生节点.zip')
+ t.locator('.node-batch li').first.locator('button').last.click()
+ assert t.locator('.node-batch li').count()==1
  print('NODES PASS')

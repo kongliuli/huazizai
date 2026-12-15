@@ -8,6 +8,9 @@ function mountMemoir(){
  modal.style.cssText='width:min(94vw,880px);max-width:94vw;max-height:92vh;padding:18px;overflow:auto'
  modal.innerHTML=`<div class="row"><strong>家庭纪念册</strong><button id="edition-close">返回编辑</button></div>
  <p style="font-size:14px">每则故事可配一张照片。图片和题注自动保存在本机，备份包含压缩图。取消勾选后，本次纪念册会略过整则故事及配图。</p>
+ <label style="display:block;margin:10px 0">编排方式
+ <select id="edition-order" style="font:16px system-ui;max-width:100%;padding:8px;border-radius:8px">
+ <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option></select></label>
  <div id="edition-list" style="max-height:32vh;overflow:auto"></div>
  <div class="row" style="margin:12px 0"><button id="edition-save" class="primary">保存离线纪念册</button><button id="edition-print">打印 / 存为 PDF</button></div>
  <iframe title="家庭纪念册预览" style="width:100%;height:35vh;border:1px solid #c4bca8"></iframe>`
@@ -114,6 +117,7 @@ function mountMemoir(){
   modal.scrollTop=0
   preview()
  }
+ el('edition-order').onchange=preview
  function preview(){
   const selected=state.notes.filter((_,i)=>el('edition-list').querySelectorAll('input[type=checkbox]')[i].checked)
   const version=++sequence
@@ -150,6 +154,30 @@ function mountMemoir(){
    @media print{body,section,article{background:white}main{max-width:none}section,article{padding:0;margin:0;break-after:page}
    article:last-child{break-after:auto}img{height:135mm}h1{font-size:32pt}p{font-size:13pt;line-height:1.85}h2,small{break-after:avoid}}
   `
+  const grouped=el('edition-order').value==='speaker'
+  if(grouped)style.textContent+=`
+   .cover{border-top:10px solid #21483e}
+   .contents a,.return{color:#225349;text-decoration:none}
+   .contents a{display:flex;align-items:baseline;gap:12px;padding:14px 0;border-bottom:1px solid #d0c5aa;break-inside:avoid}
+   .contents span{flex:1;font-size:20px;font-weight:bold}
+   .contents b,.return{font:14px system-ui;color:#8b4627}
+   .contents a:hover span,.return:hover{text-decoration:underline}
+   .section-title{min-height:420px;background:#193f36;color:#fff2cf;display:flex;flex-direction:column;justify-content:center;border:12px double #cfa467}
+   .section-title small{color:#ffdc97;border-color:#ae955c}
+   .section-title h2{font-size:clamp(30px,6vw,58px);margin:20px 0}
+   .section-title .return{color:#f9dc9c}
+   .section-title p{margin:0 0 12px}
+   .section-title svg{width:100%;display:block;color:#e6bd7f;margin:14px auto 26px}
+   @media print{.section-title svg{color:#74573a;margin-top:18mm}}
+   @page{@bottom-center{content:counter(page);font:11pt Georgia;color:#604634}}
+   @media print{
+    .return{display:none}
+    .section-title{display:block;min-height:0;height:226mm;padding:52mm 10mm 0;border:4pt double #98754d;background:white;color:#193f36;break-inside:avoid}
+    .section-title small{color:#775123}
+    .section-title h2{font-size:27pt}
+    .cover{border:0}
+   }
+  `
   doc.head.append(style)
   const main=doc.createElement('main')
   doc.body.append(main)
@@ -163,7 +191,52 @@ function mountMemoir(){
   line(cover,'h1',state.name.trim()||'我们家的故事')
   line(cover,'p','家庭纪念册 · 共 '+notes.length+' 则')
   main.append(cover)
+  const chapters=new Map<string,string[]>()
+  function link(parent:HTMLElement,href:string,label:string){
+   const a=doc.createElement('a');a.setAttribute('href',href);a.textContent=label;a.className='return';parent.append(a)
+  }
+  if(grouped){
+   cover.className='cover'
+   for(const note of notes){
+    const key=storyParts(note).speaker
+    if(!chapters.has(key))chapters.set(key,[])
+    chapters.get(key)!.push(note)
+   }
+   const contents=doc.createElement('section')
+   contents.className='contents';contents.id='contents'
+   line(contents,'small','目 录　／　共 '+chapters.size+' 章')
+   line(contents,'h2','听家里人慢慢说')
+   let number=0
+   for(const [speaker,stories] of chapters){
+    const anchor=doc.createElement('a')
+    anchor.setAttribute('href','#speaker-'+(++number))
+    line(anchor,'b',String(number).padStart(2,'0'))
+    line(anchor,'span',speaker||'未署名')
+    line(anchor,'b',stories.length+' 则')
+    contents.append(anchor)
+   }
+   main.append(contents)
+   notes=Array.from(chapters.values()).flat()
+  }
+  let chapter=0
   notes.forEach((note,i)=>{
+   if(grouped){
+    const {speaker}=storyParts(note)
+    const stories=chapters.get(speaker)!
+    if(stories[0]===note){
+     const title=doc.createElement('section')
+     title.className='section-title';title.id='speaker-'+(++chapter)
+     line(title,'small','第 '+String(chapter).padStart(2,'0')+' 章　／　口述往事')
+     line(title,'h2',speaker||'未署名')
+     line(title,'p','共 '+stories.length+' 则故事')
+     title.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 600 126" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <circle cx="452" cy="32" r="23"/>
+      <path d="M1 110Q60 70 130 93M476 85Q530 63 599 110M0 111H600M92 111V78L163 40L234 78V111M80 83L163 33L232 73M369 111V76L441 51L513 76V111M365 70L441 44L524 75M206 66L300 10L394 66H206ZM222 68V111M378 68V111M280 111V72H320V111M300 72V111M247 79H262V96H247ZM339 79H354V96H339ZM134 111V78H173V111M415 111V85H458V111M46 49Q59 47 67 56Q76 43 89 45M89 24Q100 21 107 31Q113 20 125 19"/>
+     </svg>`)
+     link(title,'#contents','↑ 返回目录')
+     main.append(title)
+    }
+   }
    const page=doc.createElement('article')
    line(page,'small','家书　／　'+String(i+1).padStart(2,'0'))
    const split=note.indexOf('说：')
@@ -179,6 +252,7 @@ function mountMemoir(){
     if(picture.caption)line(figure,'figcaption',picture.caption)
     page.insertBefore(figure,page.querySelector('p'))
    }
+   if(grouped)link(page,'#contents','↑ 返回目录')
    main.append(page)
   })
   return '<!doctype html>'+doc.documentElement.outerHTML

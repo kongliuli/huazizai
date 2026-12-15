@@ -58,7 +58,7 @@ function mountBackup(){
    if(!validCollection(collection))throw Error()
    const meals=data.meals===undefined?[]:data.meals
    if(!validMeals(meals))throw Error()
-   return {items,collection,meals:meals.map(({dish,date,place,note,photo}:MealEntry)=>({dish,date,place,note,photo}))}
+   return {items,collection,meals:meals.map(({dish,date,place,note,photo,favorite}:MealEntry)=>({dish,date,place,note,photo,...(favorite?{favorite}: {})}))}
   }
   if(!string(name,12)||!Array.isArray(notes)||!notes.every(x=>string(x,535)))throw Error()
   const {storyPhotos=[]}=data

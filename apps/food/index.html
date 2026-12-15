@@ -1375,7 +1375,7 @@ const mealState=state
 const menuNames=[...new Set([...all,...foodBooks.flatMap(book=>book.dishes)])]
 function validMeals(entries    ){
  return Array.isArray(entries)&&entries.length<=100&&entries.every(m=>m&&
-  menuNames.includes(m.dish)&&typeof m.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(m.date)&&
+  (m.favorite===undefined||typeof m.favorite==="boolean")&&menuNames.includes(m.dish)&&typeof m.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(m.date)&&
   Number.isFinite(Date.parse(m.date))&&new Date(m.date).toISOString().slice(0,10)===m.date&&
   typeof m.place==='string'&&m.place.length<=32&&typeof m.note==='string'&&m.note.length<=100&&
   typeof m.photo==='string'&&m.photo.length<=95000&&(!m.photo||/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(m.photo)))
@@ -1402,10 +1402,27 @@ function mountMeals(){
  <div class="row"><label class="upload">选一张照片<input id="meal-file" hidden type="file" accept="image/*"></label><button id="meal-remove" hidden>移除照片</button></div>
  <img id="meal-photo" alt="本次配图" hidden>
  <div class="row"><button class="primary" id="meal-add">记下这一餐</button><button id="meal-cancel" hidden>取消修改</button></div>
- <p role="status" id="meal-msg"></p><div id="meal-list"></div>`
+ <p role="status" id="meal-msg"></p><div id="meal-filters" hidden>
+ <style>
+ #meal-filters{padding:12px;background:#fbecd6;border-radius:14px;margin:16px 0}
+ #meal-filters .row{gap:6px}
+ #meal-filters button{flex:auto;font-size:14px;padding:10px 5px}
+ #meal-filters [aria-pressed=true]{background:#17483d;color:#fff}
+ #meal-list .again{display:block;margin:10px 0 4px auto;clear:both;padding:9px 15px;font-size:14px;color:#854423;border:1px solid #cba781;background:#fff8ed}
+ #meal-list .again[aria-pressed=true]{color:#fff;background:#a53e21;border-color:#a53e21}
+ </style>
+ <input type="search" id="meal-search" placeholder="搜索菜名、店名或地点" aria-label="搜索菜名、店名或地点">
+ <div class="row"><button id="meal-every">全部</button><button id="meal-stars">想再吃</button></div>
+ <small id="meal-results" role="status"></small>
+ </div><div id="meal-list"></div>`
  el('feature').append(panel)
  const dish=el('meal-dish'),date=el('meal-date'),place=el('meal-place'),note=el('meal-note'),msg=el('meal-msg'),add=el('meal-add')
  const meals=mealState.meals??[]
+ const search=el('meal-search')
+ let onlyStars=false
+ search.oninput=()=>render()
+ el('meal-stars').onclick=()=>{onlyStars=true;render()}
+ el('meal-every').onclick=()=>{onlyStars=false;render()}
  let editing=-1,photo='',ticket=0
  function choices(){
   const picked=new Set([...state.items,...(shelfState.collection||[])])
@@ -1467,17 +1484,28 @@ function mountMeals(){
   const entry={dish:dish.value,date:date.value,place:place.value.trim(),note:note.value.trim(),photo}
   if(!validMeals([entry])){msg.textContent='请选择菜品和有效日期。';return}
   const next=meals.slice()
-  if(editing>=0)next[editing]=entry
+  if(editing>=0)next[editing]={...entry,favorite:!!meals[editing].favorite}
   else if(next.length>=100){msg.textContent='手账已满 100 条，请先备份并整理。';return}
   else next.unshift(entry)
-  if(commit(next)){reset();msg.textContent='已记下，按用餐日期排列。'}
+  if(commit(next)){search.value='';onlyStars=false;render();reset();msg.textContent='已记下，按用餐日期排列。'}
  }
  function render(){
   el('meal-count').textContent=meals.length+' 餐'
   el('meal-month').hidden=!meals.length
   el('meal-month').onclick=()=>showMonth(meals)
   const list=el('meal-list');list.replaceChildren()
-  meals.map((m,i)=>({m,i})).sort((a,b)=>b.m.date.localeCompare(a.m.date)).forEach(({m,i})=>{
+  if(!meals.length){search.value='';onlyStars=false}
+  el('meal-filters').hidden=!meals.length
+  el('meal-every').setAttribute('aria-pressed',String(!onlyStars))
+  el('meal-stars').setAttribute('aria-pressed',String(onlyStars))
+  el('meal-every').textContent='全部 · '+meals.length
+  el('meal-stars').textContent='★ 想再吃 · '+meals.filter(m=>m.favorite).length
+  const q=search.value.trim().toLowerCase()
+  const hits=meals.map((m,i)=>({m,i})).filter(({m})=>
+   (!onlyStars||m.favorite)&&[m.dish,m.place].some(value=>value.toLowerCase().includes(q)))
+  el('meal-results').textContent=hits.length?'显示 '+hits.length+' 餐 · 按用餐日期排列':
+   q?'没有匹配的记录，试试其他菜名或店名。':'在喜欢的那一餐点「想再吃」，下次就能在这里找到。'
+  hits.sort((a,b)=>b.m.date.localeCompare(a.m.date)).forEach(({m,i})=>{
    const card=document.createElement('article')
    if(m.photo){const img=new Image();img.alt=m.dish;img.src=m.photo;img.loading='lazy';card.append(img)}
    const name=document.createElement('strong'),info=document.createElement('small'),text=document.createElement('p')
@@ -1494,7 +1522,19 @@ function mountMeals(){
     }
    }))
    actions.append(btn('制作单餐卡',()=>showMealCard(m),true))
-   card.append(name,document.createElement('br'),info,text,actions);list.append(card)
+   const star=btn(m.favorite?'★ 已收藏':'☆ 想再吃',()=>{
+    const next=meals.slice()
+    next[i]={...m,favorite:!m.favorite}
+    if(commit(next)){
+     msg.textContent=m.favorite?'已从想再吃中移除。':'已加入想再吃。'
+     const replacement=list.querySelector                   ('[data-meal="'+i+'"]')
+     ;(replacement||el('meal-stars')).focus({preventScroll:true})
+    }
+   })
+   star.className='again';star.dataset.meal=String(i)
+   star.setAttribute('aria-pressed',String(!!m.favorite))
+   star.setAttribute('aria-label','想再吃 · '+m.dish+' · '+m.date)
+   card.append(name,document.createElement('br'),info,text,actions,star);list.append(card)
   })
  }
  reset();render()
@@ -1830,7 +1870,7 @@ function mountBackup(){
    if(!validCollection(collection))throw Error()
    const meals=data.meals===undefined?[]:data.meals
    if(!validMeals(meals))throw Error()
-   return {items,collection,meals:meals.map(({dish,date,place,note,photo}          )=>({dish,date,place,note,photo}))}
+   return {items,collection,meals:meals.map(({dish,date,place,note,photo,favorite}          )=>({dish,date,place,note,photo,...(favorite?{favorite}: {})}))}
   }
   if(!string(name,12)||!Array.isArray(notes)||!notes.every(x=>string(x,535)))throw Error()
   const {storyPhotos=[]}=data

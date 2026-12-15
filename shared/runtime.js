@@ -98,5 +98,33 @@
       ctx.drawImage(pic,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
     }finally{ctx.restore()}
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame});
+  function projectFile(product,version,validate,maxBytes){
+    async function checksum(body){
+      if(!globalThis.crypto?.subtle)throw Error('当前环境不能校验工程，请用本地文件或 HTTPS 打开。');
+      const bytes=new TextEncoder().encode(JSON.stringify(body));
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+    }
+    return Object.freeze({
+      async encode(payload){
+        if(!validate(payload))throw Error('工程内容不完整。');
+        const body={format:1,product,version,payload};
+        const blob=new Blob([JSON.stringify({...body,sha256:await checksum(body)})],{type:'application/json'});
+        if(blob.size>maxBytes)throw Error('工程文件过大，请缩小图片后重试。');
+        return blob;
+      },
+      async decode(file){
+        if(!file.size||file.size>maxBytes)throw Error('文件为空或超过工程大小限制。');
+        let data;
+        try{data=JSON.parse(await file.text())}catch{throw Error('无法读取工程文件。')}
+        if(data?.product!==product)throw Error('此文件不属于当前产品。');
+        if(data.format!==1||data.version!==version)throw Error('当前版本不支持此工程。');
+        const {format,payload}=data;
+        if(!validate(payload)||data.sha256!==await checksum({format,product,version,payload}))
+          throw Error('工程内容损坏或已被修改。');
+        return payload;
+      }
+    });
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile});
 })();

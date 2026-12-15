@@ -733,6 +733,12 @@ dialog.studio{
 <label class="keep-privacy"><input id="consent-series" type="checkbox">保存四张缩略图和题字到这台设备</label>
 <div class="edition-row"><button id="swap-volume">换一套插画</button><button id="switch-set" hidden>返回上一套</button></div>
 <div class="series-head"><button id="keep-series">收藏这套</button><button id="update-set" hidden>保存修改</button><button id="show-series">小卡集</button></div>
+<details class="note"><summary>换设备继续编辑</summary>
+<p>工程包含照片副本、题字和取景设置，未加密。请自行保管，分享成品请用四格合页。</p>
+<div class="series-head"><button id="project-export">下载工程</button><button id="project-open">打开工程</button></div>
+<input id="project-file" type="file" accept=".json" hidden>
+<div id="project-preview" hidden><p></p><div class="series-head"><button id="project-accept">作为副本打开</button><button id="project-cancel">取消</button></div></div>
+</details>
 <p id="keep-status" role="status"></p>
 </section>
 <section class="desk-section" aria-label="打样预览与卡位">
@@ -758,6 +764,7 @@ dialog.studio{
 
   <dialog class="studio" id="card-ledger" aria-label="我的小卡集">
  <header class="studio-head"><h2>我的小卡集</h2><button class="close-studio" aria-label="关闭小卡集">×</button></header>
+ <button class="primary" id="project-import">打开工程文件</button>
  <div class="inner"><p>最多保留 6 组。收藏时只存本机压缩副本和题字。清除浏览器存储会失去收藏，请另存成品。</p>
  <p role="status" id="collection-status"></p><div id="card-items" class="card-stack"></div></div></dialog>
  <dialog class="studio" id="card-themes" aria-label="插画套卡馆">

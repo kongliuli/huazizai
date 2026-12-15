@@ -69,3 +69,16 @@ test('取景框在旋转后按显示方向计算偏移，留白不受缩放影�
   load().drawImageFrame(ctx,image,0,0,300,300,{fit:'pad',zoom:250});
   assert.deepEqual(calls.at(-2).slice(-4),[-150,-50,300,100]);
 });
+test('工程文件检查归属、版本、容量和内容摘要',async()=>{
+  const {webcrypto}=await import('node:crypto');
+  const api=load({},{crypto:webcrypto,TextEncoder,Blob});
+  const codec=api.projectFile('photocard',1,v=>typeof v?.name==='string',1024);
+  const file=await codec.encode({name:'雪'});
+  assert.equal((await codec.decode(file)).name,'雪');
+  const original=JSON.parse(await file.text());
+  for(const change of [{product:'fan'},{version:2},{payload:{name:'雨'}}]){
+    await assert.rejects(codec.decode(new Blob([JSON.stringify({...original,...change})])));
+  }
+  await assert.rejects(codec.decode(new Blob(['{'])));
+  await assert.rejects(codec.encode({name:'x'.repeat(1024)}));
+});

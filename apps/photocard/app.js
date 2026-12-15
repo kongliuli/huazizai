@@ -469,8 +469,66 @@ synchronizeHidden();
 
 const filmImages=Array.from(document.querySelectorAll('#stage-0 img.art-source'));
 let selectedSaved=null;
-const cardBook=recordStore('huazizai:photocard:sets:v1',6,s=>typeof s.name==='string'&&s.name.length<=12&&['night','red','warm'].includes(s.paper)&&Array.isArray(s.frames)&&s.frames.length===4&&s.frames.every(q=>
- q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover));
+const validSet=s=>!!s&&typeof s.name==='string'&&s.name.length<=12&&['night','red','warm'].includes(s.paper)&&Array.isArray(s.frames)&&s.frames.length===4&&s.frames.every(q=>
+ q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover);
+const cardBook=recordStore('huazizai:photocard:sets:v1',6,validSet);
+const projectCodec=HZZ.projectFile('photocard',1,validSet,24*1024*1024);
+const projectInput=field('project-file'),review=field('project-preview');
+let pendingProject,importId=0;
+function dismissProject(){
+ importId++;pendingProject=null;review.hidden=true;
+ review.querySelectorAll('img').forEach(img=>img.remove());
+}
+for(const panel of [serial,field('card-ledger')])panel.addEventListener('close',dismissProject);
+field('project-cancel').onclick=dismissProject;
+field('project-export').onclick=async()=>{
+ const button=field('project-export');
+ button.disabled=true;
+ try{
+  const name=field('series').value.trim()||'一日光影';
+  const frames=slots.map(({img,...q})=>({...q,picture:reducedPhoto(img,2200)}));
+  const file=await projectCodec.encode({name,paper:field('stock').value,frames,cover:reducedPhoto(field('series-preview'),220)});
+  HZZ.download(file,name+'.photocard.json');
+  keepNote.textContent='已请求下载可编辑工程。照片为 JPEG 副本，请另外保留原图。';
+ }catch(e){keepNote.textContent=e.message}
+ finally{button.disabled=false}
+};
+field('project-open').onclick=field('project-import').onclick=()=>{
+ dismissProject();projectInput.value='';projectInput.click();
+};
+projectInput.onchange=async()=>{
+ const file=projectInput.files[0];
+ if(!file)return;
+ const token=++importId,ledger=collections.open;
+ const note=ledger?field('collection-status'):keepNote;
+ note.textContent='正在校验工程…';
+ try{
+  const book=await projectCodec.decode(file);
+  const frames=[];
+  for(const {title,sub,seal,layout,zoom,x,y,mirror,picture} of book.frames){
+   const img=picture?await loadImageFrom(picture):null;
+   if(token!==importId)return;
+   if(img&&Math.max(img.naturalWidth,img.naturalHeight)>2200)throw Error('照片尺寸超出工程限制。');
+   frames.push({title,sub,seal,layout,zoom,x,y,mirror,img});
+  }
+  const cover=await loadImageFrom(book.cover);
+  if(token!==importId)return;
+  cover.width=100;cover.alt='工程封面';
+  pendingProject={index:-1,slots:frames,paper:book.paper,title:book.name,which:0,selectedSaved:null};
+  note.textContent='';
+  note.before(review);review.prepend(cover);
+  review.querySelector('p').textContent='《'+book.name+'》 · 4 张小卡。打开后可继续编辑，不会覆盖收藏。';
+  review.hidden=false;field('project-accept').focus();
+ }catch(e){if(token===importId)note.textContent=e.message}
+};
+field('project-accept').onclick=()=>{
+ if(!pendingProject)return;
+ const copy=pendingProject;
+ dismissProject();activeBefore=snapshotProject();
+ if(collections.open)collections.close();
+ restoreProject(copy);
+ keepNote.textContent='已作为副本打开。需要保留时，请重新收藏或下载工程。';
+};
 const collections=field('card-ledger'),keepNote=field('keep-status');
 function reducedPhoto(src,size){
  if(!src)return null;

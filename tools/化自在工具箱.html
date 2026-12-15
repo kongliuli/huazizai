@@ -185,7 +185,35 @@ nav button[aria-pressed=true]:hover{background:#194e44}
       ctx.drawImage(pic,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
     }finally{ctx.restore()}
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame});
+  function projectFile(product,version,validate,maxBytes){
+    async function checksum(body){
+      if(!globalThis.crypto?.subtle)throw Error('当前环境不能校验工程，请用本地文件或 HTTPS 打开。');
+      const bytes=new TextEncoder().encode(JSON.stringify(body));
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+    }
+    return Object.freeze({
+      async encode(payload){
+        if(!validate(payload))throw Error('工程内容不完整。');
+        const body={format:1,product,version,payload};
+        const blob=new Blob([JSON.stringify({...body,sha256:await checksum(body)})],{type:'application/json'});
+        if(blob.size>maxBytes)throw Error('工程文件过大，请缩小图片后重试。');
+        return blob;
+      },
+      async decode(file){
+        if(!file.size||file.size>maxBytes)throw Error('文件为空或超过工程大小限制。');
+        let data;
+        try{data=JSON.parse(await file.text())}catch{throw Error('无法读取工程文件。')}
+        if(data?.product!==product)throw Error('此文件不属于当前产品。');
+        if(data.format!==1||data.version!==version)throw Error('当前版本不支持此工程。');
+        const {format,payload}=data;
+        if(!validate(payload)||data.sha256!==await checksum({format,product,version,payload}))
+          throw Error('工程内容损坏或已被修改。');
+        return payload;
+      }
+    });
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile});
 })();
 </script><script>const titles=["摆摊回本计算器","自由职业报价器","烘焙接单成本","多人旅行分账","背书挖空纸","羽毛球轮转排场","轮班族休息日历","小时工核薪单","装修报价比对","满减反算器","开封日期贴","宠物寄养交接卡","冰箱清菜计划","错题重练纸","面试事例练习卡","口播时长校准","婚宴排桌助手","行李限重规划","电商促销底价","寄件体积重估算","搬家箱号索引","球局计分板","家庭补货清单","家庭食材尝试记录","考试分段计时","报名照体积达标","文件页序助手","会议行动清单","提前还款情境表","桌面饮水打卡纸"];
 </script><script>'use strict';

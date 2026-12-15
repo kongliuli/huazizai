@@ -1394,6 +1394,7 @@ function mountMeals(){
  #meals .row{clear:both;flex-wrap:wrap;margin-top:10px}
  #meals small{color:#775443}
  </style>
+ <button id="meal-month" class="primary" hidden>我的美食月报</button>
  <p>同一道菜可以记多次。手账独立保存，不改变百道菜单，不进入菜单分享码和口味海报。制作单餐卡时，可自行选择展示内容。明文备份会包含照片、地点和评价。</p>
  <div class="fields"><label>吃了什么<select id="meal-dish"></select></label><label>哪一天<input type="date" id="meal-date"></label></div>
  <label>店名或地点 · 可选<input id="meal-place" maxlength="32" placeholder="放学路上的小店"></label>
@@ -1473,6 +1474,8 @@ function mountMeals(){
  }
  function render(){
   el('meal-count').textContent=meals.length+' 餐'
+  el('meal-month').hidden=!meals.length
+  el('meal-month').onclick=()=>showMonth(meals)
   const list=el('meal-list');list.replaceChildren()
   meals.map((m,i)=>({m,i})).sort((a,b)=>b.m.date.localeCompare(a.m.date)).forEach(({m,i})=>{
    const card=document.createElement('article')
@@ -1583,6 +1586,122 @@ function showMealCard(m          ){
  el('meal-close').onclick=()=>box.close()
  box.onclose=()=>{revision++;box.remove()}
  box.showModal();paint()
+}
+
+function showMonth(entries            ){
+ const box=document.createElement('dialog')
+ box.id='meal-report'
+ box.setAttribute('aria-label','我的美食月报')
+ box.innerHTML=`<div class="dlg-body">
+ <style>
+ #meal-report{width:min(94vw,510px);max-height:94dvh;overflow:auto}
+ #meal-report canvas{width:min(100%,40dvh);align-self:center;box-shadow:0 5px 18px #421e1233}
+ #meal-report select{padding:8px;background:#fff9e9;border:1px solid #bdad96;border-radius:8px;color:#35241a;font-size:16px}
+ #report-pics{display:flex;gap:6px;overflow:auto;max-width:100%;padding:4px}
+ #report-pics:empty{display:none}
+ #report-pics button{padding:2px;flex:0 0 64px;border:2px solid transparent;border-radius:10px}
+ #report-pics img{height:56px;object-fit:cover;box-shadow:none}
+ #report-pics [aria-pressed=true]{border-color:#9c3417;background:#f4ca86}
+ </style>
+ <div class="row"><strong>美食月报</strong><select id="report-month" aria-label="选择月份"></select></div>
+ <canvas width="1080" height="1440" aria-label="月报预览"></canvas>
+ <small id="report-count" role="status"></small>
+ <label><input type="checkbox" id="report-days" style="width:18px;height:18px;vertical-align:middle"> 在月历上标出用餐日</label>
+ <div id="report-pics"></div>
+ <small>仅统计手账记录。照片默认不选，最多选六张。地点和评价不会出现在图片中。</small>
+ <div class="row"><button class="primary" id="report-save">保存月报</button><button id="report-close">返回手账</button></div></div>`
+ document.body.append(box)
+ const month=el('report-month'),pics=el('report-pics'),status=el('report-count'),save=el('report-save')
+ const canvas=box.querySelector('canvas') ,g=canvas.getContext('2d')
+ const selected=new Set           ()
+ const ordered=entries.slice().sort((a,b)=>b.date.localeCompare(a.date))
+ for(const key of new Set(ordered.map(m=>m.date.slice(0,7))))month.add(new Option(key.replace('-',' 年 ')+' 月',key))
+ let generation=0
+ function refresh(){
+  selected.clear();pics.replaceChildren()
+  const dates=el('report-days')
+  dates.checked=false;dates.onchange=render
+  const rows=ordered.filter(m=>m.date.startsWith(month.value+'-'))
+  const counts=new Map               ()
+  for(const m of rows){
+   counts.set(m.dish,(counts.get(m.dish)||0)+1)
+   if(!m.photo)continue
+   const b=document.createElement('button'),img=new Image()
+   img.alt=m.date+' '+m.dish;img.src=m.photo;img.loading='lazy'
+   b.append(img);b.setAttribute('aria-pressed','false')
+   b.onclick=()=>{
+    if(selected.has(m))selected.delete(m)
+    else if(selected.size<6)selected.add(m)
+    else{status.textContent='已选满六张，请先取消一张。';return}
+    b.setAttribute('aria-pressed',String(selected.has(m)))
+    render()
+   }
+   pics.append(b)
+  }
+  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,3)
+  const days=new Set(rows.map(m=>m.date)).size
+  async function render(){
+   if(selected.size)dates.checked=false
+   dates.disabled=!!selected.size
+   g.clearRect(0,0,1080,1440)
+   const token=++generation
+   save.disabled=true
+   status.textContent=rows.length+' 餐 · '+counts.size+' 种菜 · '+days+' 天 · 已选 '+selected.size+' 张照片'
+   const images=Array.from(selected,m=>{const img=new Image();img.src=m.photo;return img})
+   try{await Promise.all(images.map(img=>img.decode()))}
+   catch{if(token===generation)status.textContent='照片读取失败，请取消选择后再试。';return}
+   if(token!==generation||!box.open)return
+   const paper='#fff2d6',ink='#15443d',gold='#ffca66',red='#b63f22'
+   function rect(x       ,y       ,w       ,h       ,color       ){
+    g.fillStyle=color;g.fillRect(x,y,w,h)
+   }
+   function word(t       ,x       ,y       ,size       ,color       ,width=820){
+    g.fillStyle=color;g.font='bold '+size+'px "STSong","SimSun",serif';g.textAlign='center';g.fillText(t,x,y,width)
+   }
+   rect(0,0,1080,1440,paper);rect(38,38,1004,320,ink)
+   for(let i=0;i<20;i++){g.beginPath();g.arc(63+i*50,358,13,0,Math.PI*2);g.fillStyle=ink;g.fill()}
+   word(month.value.replace('-','  /  ')+'    ·    风 味 月 报',540,121,38,gold)
+   word('这个月，吃得有滋味',540,229,80,paper)
+   word(rows.length+' 餐     ·     '+counts.size+' 种菜     ·     '+days+' 天有记录',540,310,36,paper)
+   if(images.length){
+    const cols=images.length===1?1:images.length>4?3:2
+    const lines=Math.ceil(images.length/cols),w=(912-(cols-1)*16)/cols,h=(486-(lines-1)*16)/lines
+    images.forEach((img,i)=>{
+     const row=Math.floor(i/cols),used=Math.min(cols,images.length-row*cols)
+     const x=540-(used*(w+16)-16)/2+(i%cols)*(w+16),y=422+row*(h+16)
+     const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale
+     g.save();g.beginPath();g.roundRect(x,y,w,h,24);g.clip()
+     g.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);g.restore()
+    })
+   }else{
+    const [year,mo]=month.value.split('-').map(Number)
+    const offset=(new Date(year,mo-1,1).getDay()+6)%7
+    const total=new Date(year,mo,0).getDate()
+    const marked=new Set(dates.checked?rows.map(m=>Number(m.date.slice(-2))):[])
+    for(let i=0;i<7;i++)word('一二三四五六日'[i],150+130*i,451,30,red)
+    for(let d=1;d<=total;d++){
+     const pos=offset+d-1,x=150+130*(pos%7),y=509+Math.floor(pos/7)*73
+     if(marked.has(d)){g.fillStyle=red;g.beginPath();g.arc(x,y,32,0,Math.PI*2);g.fill()}
+     word(String(d),x,y+12,34,marked.has(d)?paper:ink)
+    }
+   }
+   rect(84,950,912,3,ink)
+   word('本 月 餐 桌   /   记 录 次 数',540,1020,32,red)
+   top.forEach(([name,n],i)=>{
+    const y=1096+i*86
+    word(name,284,y,39,ink,380);rect(502,y-23,320,15,'#ecd9b4')
+    rect(502,y-23,320*n/top[0][1],15,red);word(n+' 次',921,y,35,ink,130)
+   })
+   word('化 自 在   ·   吃 货 图 鉴',540,1372,29,ink)
+   save.disabled=false
+  }
+  render()
+ }
+ month.onchange=refresh
+ save.onclick=()=>download(canvas.toDataURL(),'风味月报-'+month.value+'.png')
+ el('report-close').onclick=()=>box.close()
+ box.onclose=()=>{generation++;box.remove()}
+ box.showModal();refresh()
 }
 
 function mountBackup(){

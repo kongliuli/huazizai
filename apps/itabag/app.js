@@ -239,12 +239,44 @@ const webOutput = (() => {
     ctx.restore();
   }
 
+  function brushedMetal(ctx,x,y,r,warm){
+    const g=ctx.createLinearGradient(x-r,y-r*.6,x+r,y+r*.6);
+    const tones=warm?['#67462b','#f6d597','#fff6dc','#a97536','#ffdf9d','#fffcea','#87613b']:
+      ['#666676','#dbe4ee','#ffffff','#86808b','#d8d5ce','#fffdf1','#585564'];
+    [0,.19,.32,.51,.7,.84,1].forEach((pos,i)=>g.addColorStop(pos,tones[i]));
+    return g;
+  }
+
+  function strapClasp(ctx,x,y,bag){
+    ctx.save();
+    ctx.translate(x,y);
+    const metal=brushedMetal(ctx,0,20,27,bag.id!=='black');
+    ctx.shadowColor='rgba(28,12,9,.28)';ctx.shadowOffsetY=3;ctx.shadowBlur=5;
+    roundRectPath(ctx,-19,13,38,58,12);
+    ctx.fillStyle=bag.dark;ctx.fill();
+    ctx.shadowColor='transparent';
+    ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=1.6;
+    ctx.setLineDash([4,4]);roundRectPath(ctx,-14,18,28,48,9);ctx.stroke();ctx.setLineDash([]);
+    for(const [width,ink] of [[11,'#574235'],[8,metal]]){
+      ctx.strokeStyle=ink;ctx.lineWidth=width;
+      roundRectPath(ctx,-23,-10,46,36,12);ctx.stroke();
+    }
+    roundRectPath(ctx,-15,-24,30,23,5);
+    ctx.fillStyle=bag.dark;ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(-11,-21,2,16);
+    ctx.fillStyle=brushedMetal(ctx,0,48,8,bag.id!=='black');
+    ctx.beginPath();ctx.arc(0,48,8,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(33,20,18,.3)';ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBadge(ctx, badge, isSelected, isDragging) {
     var r = badge.r;
     ctx.save();
     ctx.translate(badge.x, badge.y);
-    ctx.rotate((badge.rot * Math.PI) / 180);
     if (isDragging) ctx.scale(1.035, 1.035);
+    ctx.save();
+    ctx.rotate((badge.rot * Math.PI) / 180);
 
     ctx.save();
     ctx.shadowColor = isDragging ? 'rgba(35,32,29,0.34)' : 'rgba(35,32,29,0.26)';
@@ -271,25 +303,26 @@ const webOutput = (() => {
       ctx.fillStyle = '#E3D9C9';
       ctx.fillRect(-r, -r, r * 2, r * 2);
     }
-    var gloss = ctx.createLinearGradient(-r, -r, r * 0.6, r);
-    gloss.addColorStop(0, 'rgba(255,255,255,0.32)');
-    gloss.addColorStop(0.44, 'rgba(255,255,255,0.05)');
-    gloss.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = gloss;
-    ctx.fillRect(-r, -r, r * 2, r * 2);
     ctx.restore();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.985, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(2, r * 0.055);
-    ctx.strokeStyle = 'rgba(253,251,246,0.92)';
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, r + r * 0.05, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(1.5, r * 0.03);
-    ctx.strokeStyle = isSelected ? '#A93B2F' : 'rgba(90,84,76,0.5)';
-    ctx.stroke();
+    ctx.restore();
+    // Light stays in the room when the artwork rotates.
+    const dome=ctx.createRadialGradient(-r*.08,-r*.12,r*.47,0,0,r);
+    dome.addColorStop(0,'rgba(255,255,255,0)');
+    dome.addColorStop(.75,'rgba(47,27,33,.03)');
+    dome.addColorStop(1,'rgba(21,14,24,.39)');
+    ctx.fillStyle=dome;ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);ctx.fill();
+    ctx.save();ctx.rotate(-.58);
+    const light=ctx.createLinearGradient(0,-r,0,-.34*r);
+    light.addColorStop(0,'rgba(255,255,255,.46)');light.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(0,-.59*r,.63*r,.28*r,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.beginPath();ctx.arc(0,0,r*.976,0,2*Math.PI);
+    ctx.lineWidth=Math.max(2,r*.059);ctx.strokeStyle=brushedMetal(ctx,0,0,r,false);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,r*.918,3.55,4.46);
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=.018*r;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,r*1.016,0,2*Math.PI);
+    ctx.strokeStyle=isSelected?'#A93B2F':'rgba(43,32,36,.54)';
+    ctx.lineWidth=isSelected?r*.032:r*.018;ctx.stroke();
 
     if (isSelected) {
       ctx.beginPath();
@@ -402,6 +435,8 @@ const webOutput = (() => {
     roundRectPath(ctx, body.x + 18, body.y + 18, body.w - 36, body.h - 36, body.r - 10);
     ctx.stroke();
     ctx.restore();
+    strapClasp(ctx,handle.cx-handle.r,body.y,bag);
+    strapClasp(ctx,handle.cx+handle.r,body.y,bag);
 
     
     ctx.save();

@@ -128,7 +128,7 @@ const webOutput = (() => {
       },
       free: {
         label: '自由',
-        tip: '向下拖动，左右转扇'
+        tip: '下浸上提 · 松手留白'
       }
     };
 
@@ -161,6 +161,26 @@ const webOutput = (() => {
     }
 
     
+    // Surface finish travels with the pigment. Only the display buffer receives light.
+    const finishes = ['素漆','金漆','银漆','珠光'];
+    let finish=0, followVeins=true, drift=null;
+    function illuminate(out,base,material,n,light=.42,wet=0){
+      out.set(base);
+      for(let i=0;i<base.length;i++){
+        const m=material[i],p=base[i];
+        if(!p||(!m&&!wet))continue;
+        const x=i%n/n,y=Math.floor(i/n)/n;
+        const d=x+.34*y-light;
+        const grain=((Math.imul(i^i>>>9,1597334677)>>>24)/255-.5);
+        const shine=(1/(1+60*d*d))*(.35+grain*.33);
+        const l=Math.min(.85,wet*.47*shine+(m?shine+.13+grain*.15:0));
+        const r=m===2?217:m===3?224+28*Math.sin(y*9+light*6):255;
+        const g=m===1?204:235,b=m===1?92:255;
+        out[i]=0xff000000|Math.round((p&255)*(1-l)+r*l)|
+          Math.round((p>>>8&255)*(1-l)+g*l)<<8|Math.round((p>>>16&255)*(1-l)+b*l)<<16;
+      }
+    }
+
     class LacquerBasinEngine {
       constructor(canvas, size = 240) {
         this.canvas = canvas;
@@ -172,6 +192,8 @@ const webOutput = (() => {
         this.imageU32 = new Uint32Array(this.imageData.data.buffer);
         this.pixels = new Uint32Array(size * size);
         this.buffer = new Uint32Array(size * size);
+        this.material = new Uint8Array(size*size);
+        this.nextMaterial = new Uint8Array(size*size);
         this.usedColors = [];
         this.dropCount = 0;
         this.dirty = false;
@@ -192,6 +214,7 @@ const webOutput = (() => {
       }
 
       clearWater() {
+        this.material.fill(0);
         this.spin=this.flow=null;
         const bg = ((255 << 24) | (234 << 16) | (241 << 8) | 244) >>> 0; // #F4F1EA
         this.pixels.fill(bg);
@@ -200,13 +223,14 @@ const webOutput = (() => {
         this.render();
       }
 
-      dropPigment(cx, cy, radius, hexColor, deferRender = false) {
+      dropPigment(cx, cy, radius, hexColor, deferRender = false, brush=null) {
         this.spin=this.flow=null;
         const [cr, cg, cb] = this.hexToRGB(hexColor);
-        const r2 = radius * radius;
-        const softEdge = Math.max(2.2, radius * 0.08);
-        const outerR = radius + softEdge;
-        const outerR2 = outerR * outerR;
+        const phase=cx*.17+cy*.11;
+        const stretch=brush?.stretch??1;
+        const ca=Math.cos(brush?.angle??0),sa=Math.sin(brush?.angle??0);
+        const mat=brush?.finish??0;
+        this.nextMaterial.set(this.material);
         const size = this.size;
         const src = this.pixels;
         const dst = this.buffer;
@@ -218,10 +242,23 @@ const webOutput = (() => {
             const dx = x - cx;
             const d2 = dx * dx + dy * dy;
             const idx = row + x;
+            // Area-preserving ellipse with two scales of edge variation.
+            let local=radius;
+            if(d2<(radius*stretch*1.6+2)**2){
+              const a=(dx*ca+dy*sa)/stretch,b=(dy*ca-dx*sa)*stretch;
+              const t=Math.atan2(b,a);
+              const edge=1+.115*Math.sin(3*t+phase)+.055*Math.sin(7*t-phase)+.024*Math.sin(17*t+phase);
+              const influence=1-smooth((Math.sqrt(d2)/radius/stretch-1.2)/.4);
+              local*=1+(Math.sqrt(d2/(a*a+b*b||1))*edge-1)*influence;
+              if(!d2)local=radius;
+            }
+            const softEdge=Math.min(1.6,local*.15),r2=local*local;
+            const outerR2=(local+softEdge)**2;
             if (d2 <= r2) {
+              this.nextMaterial[idx]=mat;
 
               const d = Math.sqrt(d2);
-              const t = d > radius - softEdge ? (radius - d) / softEdge : 1;
+              const t = d > local - softEdge ? (local - d) / softEdge : 1;
               if (t >= 0.99) {
                 dst[idx] = ((255 << 24) | (cb << 16) | (cg << 8) | cr) >>> 0;
               } else {
@@ -239,6 +276,7 @@ const webOutput = (() => {
               const sx = cx + dx * scale;
               const sy = cy + dy * scale;
               if (sx >= 0 && sx < size - 1 && sy >= 0 && sy < size - 1) {
+                this.nextMaterial[idx]=this.material[Math.round(sy)*size+Math.round(sx)];
                 const ix = sx | 0;
                 const iy = sy | 0;
                 const fx = sx - ix;
@@ -256,7 +294,7 @@ const webOutput = (() => {
                 const g = Math.round((((p00 >>> 8) & 255) * w00 + ((p10 >>> 8) & 255) * w10 + ((p01 >>> 8) & 255) * w01 + ((p11 >>> 8) & 255) * w11));
                 const b = Math.round((((p00 >>> 16) & 255) * w00 + ((p10 >>> 16) & 255) * w10 + ((p01 >>> 16) & 255) * w01 + ((p11 >>> 16) & 255) * w11));
                 if (d2 < outerR2) {
-                  const blend = 1 - (Math.sqrt(d2) - radius) / softEdge;
+                  const blend = 1 - (Math.sqrt(d2) - local) / softEdge;
                   const fr = Math.round(r + (cr - r) * blend * 0.35);
                   const fg = Math.round(g + (cg - g) * blend * 0.35);
                   const fb = Math.round(b + (cb - b) * blend * 0.35);
@@ -271,6 +309,7 @@ const webOutput = (() => {
           }
         }
 
+        this.material.set(this.nextMaterial);
         this.pixels.set(dst);
         this.dropCount++;
         if (!this.usedColors.includes(hexColor)) {
@@ -295,7 +334,7 @@ const webOutput = (() => {
         if (!this.flow) {
           const xy=new Float32Array(size*size*2);
           for(let i=0;i<size*size;i++){xy[i*2]=i%size;xy[i*2+1]=Math.floor(i/size)}
-          this.flow={xy,work:new Float32Array(xy.length),base:this.pixels.slice()};
+          this.flow={material:this.material.slice(),xy,work:new Float32Array(xy.length),base:this.pixels.slice()};
         }
         const {xy,work,base:src}=this.flow;
         const dst = this.buffer;
@@ -316,8 +355,10 @@ const webOutput = (() => {
             if (d2 >= r2) continue;
             const t = 1 - d2 * invR2;
             const shift = amount * t * t;
-            const sx = Math.max(0, Math.min(size - 1.001, x - ux * shift));
-            const sy = Math.max(0, Math.min(size - 1.001, y - uy * shift));
+            const cross=(dy*ux-dx*uy)/radius;
+            const curl=shift*(.31*Math.sin(cross*6)+.09*Math.sin(cross*17));
+            const sx = Math.max(0, Math.min(size - 1.001, x - ux * shift+uy*curl));
+            const sy = Math.max(0, Math.min(size - 1.001, y - uy * shift-ux*curl));
             const sampleIndex=row+x;
             const ix0=Math.floor(sx),iy0=Math.floor(sy),pos=2*(iy0*size+ix0);
             const tx=sx-ix0,ty=sy-iy0;
@@ -327,6 +368,7 @@ const webOutput = (() => {
                               +(xy[b]*(1-tx)+xy[b+2]*tx)*ty;
             }
             const u=Math.min(size-1.001,work[sampleIndex*2]),v=Math.min(size-1.001,work[sampleIndex*2+1]);
+            this.material[sampleIndex]=this.flow.material[Math.round(v)*size+Math.round(u)];
             const ix = u | 0;
             const iy = v | 0;
             const fx = u - ix;
@@ -363,7 +405,7 @@ const webOutput = (() => {
         const maxR = half * 0.94;
         // Compose concentric rotations before resampling the untouched pigment.
         this.flow=null;
-        if (!this.spin) this.spin={base:this.pixels.slice(),angle:0};
+        if (!this.spin) this.spin={material:this.material.slice(),base:this.pixels.slice(),angle:0};
         this.spin.angle+=angleStrength;
         angleStrength=this.spin.angle;
         const src = this.spin.base;
@@ -386,6 +428,7 @@ const webOutput = (() => {
             const sin = Math.sin(theta);
             const sx = Math.max(0, Math.min(size - 1.001, half + dx * cos - dy * sin));
             const sy = Math.max(0, Math.min(size - 1.001, half + dx * sin + dy * cos));
+            this.material[idx]=this.spin.material[Math.round(sy)*size+Math.round(sx)];
             const ix = sx | 0;
             const iy = sy | 0;
             const fx = sx - ix;
@@ -433,7 +476,7 @@ const webOutput = (() => {
       }
 
       render() {
-        this.imageU32.set(this.pixels);
+        illuminate(this.imageU32,this.pixels,this.material,this.size);
         this.ctx.putImageData(this.imageData, 0, 0);
         this.dirty = false;
       }
@@ -557,13 +600,32 @@ const webOutput = (() => {
       ripples.push({ x, y, r: 5, maxR, alpha: 0.62 });
     }
 
+    // Principal tangent of the local colour gradient, independent of palette order.
+    function brushAt(x,y){
+      const n=basinEngine.size,p=basinEngine.pixels;
+      let xx=0,xy=0,yy=0;
+      for(let j=-12;j<=12;j+=4)for(let i=-12;i<=12;i+=4){
+        const k=Math.round(y+j)*n+Math.round(x+i);
+        if(k<2*n||k>=p.length-2*n||k%n<2||k%n>=n-2)continue;
+        for(const shift of [0,8,16]){
+          const gx=(p[k+2]>>shift&255)-(p[k-2]>>shift&255);
+          const gy=(p[k+2*n]>>shift&255)-(p[k-2*n]>>shift&255);
+          xx+=gx*gx;xy+=gx*gy;yy+=gy*gy;
+        }
+      }
+      const angle=xx+yy>100?.5*Math.atan2(2*xy,xx-yy)+Math.PI/2:
+        (state.paletteIndex===basicCount+3?-.64:.22*Math.sin(y*.08));
+      return {angle,stretch:followVeins&&basinEngine.dropCount?(xx+yy>100?2.55:1.46):1,finish};
+    }
+
     function animatedDropInk(x, y, targetR, hexColor, withFallingVisual = true) {
+      const brush=withFallingVisual?brushAt(x,y):null;
       const startBloom = () => {
         spawnRipple(x, y, Math.min(115, targetR * 2.4 + 26));
         activeBlooms.push({
           x,
           y,
-          color: hexColor,
+          brush, color: hexColor,
           step: 0,
           totalSteps: 7,
           stepRadius: targetR / 2
@@ -633,11 +695,22 @@ const webOutput = (() => {
       rippleRaf = null;
       if (state.step !== 1 || document.hidden) return;
       waterShimmerT += 0.025;
+      if(drift&&!pointerState&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const d=drift,now=performance.now(),dt=now-d.time;
+        if(dt>250||Math.hypot(d.vx,d.vy)<.84)drift=null;
+        else if(dt>=24){
+          const decay=Math.exp(-dt/215);
+          d.time=now;d.vx*=decay;d.vy*=decay;
+          const x=d.x+d.vx,y=d.y+d.vy;
+          basinEngine.swirlStroke(d.x,d.y,x,y,.19,true);
+          d.x=x;d.y=y;
+        }
+      }
 
       for (let i = activeBlooms.length - 1; i >= 0; i--) {
         const b = activeBlooms[i];
         const rPulse = b.stepRadius * Math.sqrt(1 - b.step / b.totalSteps);
-        basinEngine.dropPigment(b.x, b.y, rPulse, b.color, true);
+        basinEngine.dropPigment(b.x, b.y, rPulse, b.color, true,b.brush);
 
         b.step++;
         if (b.step >= b.totalSteps) {
@@ -646,6 +719,7 @@ const webOutput = (() => {
       }
 
       if (stirAnimFrames > 0) {
+        drift=null;
         basinEngine.vortexStir(0.095, true);
         stirAnimFrames--;
       }
@@ -655,7 +729,7 @@ const webOutput = (() => {
         if (holdElapsed > 350 && (holdElapsed - pointerState.lastHoldPulse) > 95 && pointerState.holdPulses < 12) {
           pointerState.lastHoldPulse = holdElapsed;
           pointerState.holdPulses++;
-          basinEngine.dropPigment(pointerState.x, pointerState.y, accentRadius(pointerState.x,pointerState.y)*.58, state.activeColor, true);
+          basinEngine.dropPigment(pointerState.x, pointerState.y, accentRadius(pointerState.x,pointerState.y)*.58, state.activeColor, true,brushAt(pointerState.x,pointerState.y));
           if (pointerState.holdPulses % 2 === 0) {
             spawnRipple(pointerState.x, pointerState.y, 46 + pointerState.holdPulses * 3);
           }
@@ -768,6 +842,7 @@ const webOutput = (() => {
       clearSeedQueue();
       basinWell.setPointerCapture(event.pointerId);
       const pt = getBasinCoords(event);
+      drift=null;
       pointerState = {
         id: event.pointerId,
         x: pt.x,
@@ -791,6 +866,9 @@ const webOutput = (() => {
       const pt = getBasinCoords(event);
       const dist = Math.hypot(pt.x - pointerState.x, pt.y - pointerState.y);
       if (dist > 4) {
+        const speed=Math.min(1,22/dist,16/Math.max(1,performance.now()-pointerState.downTime));
+        drift={x:pt.x,y:pt.y,vx:(pt.x-pointerState.x)*speed,vy:(pt.y-pointerState.y)*speed,time:performance.now()};
+        pointerState.downTime=performance.now();
         pointerState.moved = true;
         pointerState.holding = false;
         basinEngine.swirlStroke(pointerState.x, pointerState.y, pt.x, pt.y, 0.28, true);
@@ -813,12 +891,14 @@ const webOutput = (() => {
         const p=sample(x+n*.055*Math.cos(i*Math.PI/6),y+n*.055*Math.sin(i*Math.PI/6));
         for(const shift of [0,8,16])contrast=Math.max(contrast,Math.abs((base>>shift&255)-(p>>shift&255)));
       }
+      if(!followVeins)return n*.066;
       const detailed=state.paletteIndex>=basicCount;
       return n*(detailed?.038:.074)/(1+contrast/170);
     }
 
     function finishBasinPointer(event) {
       if (!pointerState || pointerState.id !== event.pointerId) return;
+      if(event.type!=='pointerup')drift=null;
       if(event.type==='pointerup'&&!pointerState.moved&&!pointerState.holdPulses){
         const {x,y}=pointerState;
         animatedDropInk(x,y,accentRadius(x,y),state.activeColor);
@@ -959,11 +1039,12 @@ const webOutput = (() => {
 
     document.getElementById('btn-to-step2').addEventListener('click', () => {
       clearSeedQueue();
+      drift=null;
       fallingDrops.splice(0).forEach(d=>d.onHit());
       for(const b of activeBlooms.splice(0)){
         let area=0;
         for(let i=b.step;i<b.totalSteps;i++)area+=b.stepRadius**2*(1-i/b.totalSteps);
-        basinEngine.dropPigment(b.x,b.y,Math.sqrt(area),b.color,true);
+        basinEngine.dropPigment(b.x,b.y,Math.sqrt(area),b.color,true,b.brush);
       }
       if(stirAnimFrames)basinEngine.vortexStir(.095*stirAnimFrames,true);
       stirAnimFrames=0;
@@ -1304,20 +1385,17 @@ const webOutput = (() => {
       ctx.fillStyle = baseWaterGrad;
       ctx.fillRect(w * 0.5 - rx - 4, waterY - ry - 4, rx * 2 + 8, ry * 2 + 12);
 
-      const filmPull = typeof dipProgress === 'number' && state.step === 3 ? dipProgress : (state.step === 4 ? 0.85 : 0);
-      const filmShiftX = (state.dipMethod === 'zigzag' && state.step === 3) ? Math.sin(filmPull * Math.PI * 3.4) * 14 : 0;
-      const filmScale = 1 - filmPull * 0.16;
-      ctx.save();
-      ctx.translate(w * 0.5 + filmShiftX, waterY + 2);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx * 0.94 * filmScale, ry * 0.92 * filmScale, 0, 0, Math.PI * 2);
-      ctx.clip();
-      if (state.dipMethod === 'rotate' && state.step === 3) {
-        ctx.rotate(filmPull * 0.5);
-      }
-      ctx.globalAlpha *= 0.92 - filmPull * 0.34;
 
-      ctx.drawImage(basinCanvas, -rx * 1.04, -ry * 1.04, rx * 2.08, ry * 2.08);
+      ctx.save();
+      ctx.translate(w*.5,waterY);
+      ctx.scale(rx/remaining.width*2,ry/remaining.height*2);
+      ctx.globalAlpha*=.94;
+      // Gentle lateral return of the film after the fan lifts.
+      const half=remaining.width/2;
+      const drift=.97-.055*retreat;
+      ctx.scale(drift,drift);
+      ctx.beginPath();ctx.arc(0,0,half-2,0,Math.PI*2);ctx.clip();
+      ctx.drawImage(remaining,-half,-half);
       ctx.restore();
 
       const wg = ctx.createRadialGradient(w * 0.45, waterY - ry * 0.35, 10, w * 0.5, waterY + 2, rx);
@@ -1335,6 +1413,15 @@ const webOutput = (() => {
     const clamp01 = v => Math.max(0, Math.min(1, v));
     function smooth(value){const t=clamp01(value);return t*t*(3-2*t)}
     let plate, paint, texels, film, pose, elapsed, startDepth, dragId;
+    const remaining=document.createElement('canvas');
+    const waterCtx=remaining.getContext('2d');
+    let waterImage,waterBits,finishMap,lit,manual=false,stained=false,dragDepth=0;
+    let lastLight=0,retreat=0,dragSide=0;
+    // Keep the source pool intact. Only the dipping scene loses pigment.
+    function lightPlate(light,wet){
+      illuminate(lit,texels,finishMap,plate.width,light,wet);
+      plate.getContext('2d').putImageData(paint,0,0);
+    }
     const tip = document.getElementById('dip-tip-capsule');
     const play = document.getElementById('btn-start-dip');
     const crop = {x:0,y:0,zoom:1};
@@ -1374,7 +1461,15 @@ const webOutput = (() => {
       plate=document.createElement('canvas');
       plate.width=plate.height=basinEngine.size;
       paint=plate.getContext('2d').createImageData(plate.width,plate.height);
-      texels=new Uint32Array(paint.data.buffer);
+      manual=stained=false;
+      retreat=0;
+      remaining.width=remaining.height=plate.width;
+      waterImage=basinEngine.ctx.getImageData(0,0,plate.width,plate.height);
+      waterBits=new Uint32Array(waterImage.data.buffer);
+      waterCtx.putImageData(waterImage,0,0);
+      lit=new Uint32Array(paint.data.buffer);
+      texels=new Uint32Array(lit.length);
+      finishMap=new Uint8Array(lit.length);
       film=basinEngine.pixels.slice();
       finder.parentElement.open=false;
       tip.textContent=DIP_METHODS[state.dipMethod].tip;
@@ -1398,14 +1493,32 @@ const webOutput = (() => {
           const idx=j*n+i;
           if(texels[idx]) continue;
           const u=i/k-1, lx=-u*radius;
-          if(p<1 && y+(lx*sin+ly*cos)*scale*tilt<lineY) continue;
+          const distance=y+(lx*sin+ly*cos)*scale*tilt-lineY;
+          const meniscus=1.6*Math.sin(i*.063+x*.03)+.8*Math.sin(i*.19);
+          if(p<1 && distance<meniscus)continue;
           const a=u*cos+(2*v-1)*sin-(x-210)/120;
           const b=(2*v-1)*cos-u*sin;
           const r=Math.max(1,Math.hypot(a,b));
-          texels[idx]=film[Math.round(oy+b/r*reach)*n+Math.round(ox+a/r*reach)];
+          const source=Math.round(oy+b/r*reach)*n+Math.round(ox+a/r*reach);
+          texels[idx]=film[source];
+          finishMap[idx]=basinEngine.material[source];
+          const radial=lx*lx+(ly+98)**2;
+          const inside=fold?radial>=74**2&&radial<=166**2&&ly+98>=.55*Math.abs(lx):u*u+(2*v-1)**2<=1;
+          if(inside){
+            stained=true;
+            waterBits[source]=0;
+            // Cover gaps between neighbouring samples during oblique transfer.
+            if(angle||x!==210){
+              if(source%n<n-1)waterBits[source+1]=0;
+              if(source+n<waterBits.length)waterBits[source+n]=0;
+            }
+          }
         }
       }
-      if(flush)plate.getContext('2d').putImageData(paint,0,0);
+      if(flush){
+        waterCtx.putImageData(waterImage,0,0);
+        lightPlate(.21+p*.59,.95);
+      }
     }
 
     // Fixed samples make skipping and playback independent of frame rate.
@@ -1415,12 +1528,22 @@ const webOutput = (() => {
       for(let i=Math.floor(dipProgress*steps)+1;i<=goal;i++)contact(i/steps,i===goal);
       dipProgress=Math.max(dipProgress,goal/steps);
     }
-    function drawScene(now,lift,turn) {
+    function drawScene(now,lift,turn,dry=0) {
       const c=dipCtx, q=dipProgress*(1-lift);
       const x=pose.x+(210-pose.x)*lift, y=pose.y+(208-pose.y)*lift+turn*51;
       const angle=pose.angle*(1-lift)+Math.PI*turn;
       const tilt=pose.tilt+(1-pose.tilt)*lift;
+      retreat=lift;
+      if(stained && (lift||turn) && now-lastLight>32){
+        lightPlate(.8-.52*lift+.14*turn,1-dry);
+        lastLight=now;
+      }
       c.clearRect(0,0,DIP_W,DIP_H);
+      c.save();
+      const focus=smooth(q*2)*(1-lift);
+      const zoom=1+.075*focus+.085*turn;
+      c.translate(210,260-11*focus);
+      c.scale(zoom,zoom);c.translate(-210,-260);
       c.save();
       c.globalAlpha=1-turn;
       draw25DBasinBack(c,DIP_W,DIP_H,lineY,181,72+q*24);
@@ -1449,6 +1572,13 @@ const webOutput = (() => {
         }
         c.restore();
       }
+      if(q>.12&&q<.97){
+        c.strokeStyle='rgba(250,250,223,.85)';
+        c.beginPath();
+        const span=84*Math.sin(Math.PI*(q-.12)/.85);
+        c.moveTo(x-span,lineY);
+        c.quadraticCurveTo(x,lineY-5,x+span,lineY);c.stroke();
+      }
       if(lift>0 && turn<1){
         for(let i=0;i<3;i++){
           const t=clamp01((lift-.56-i*.09)*4.5);
@@ -1457,18 +1587,20 @@ const webOutput = (() => {
           c.beginPath();c.ellipse(x+(i-1)*26,lineY-34+68*t*t,2,4,0,0,7);c.fill();
         }
       }
+      c.restore();
     }
 
     function renderDipFrame(now) {
       if(dipAutoPlaying) {
         elapsed+=Math.min(.06,(now-dipLastTime)/1000);
-        const p=startDepth+(1-startDepth)*smooth(elapsed/(2.34*(1-startDepth)+.1));
-        advance(p);
-        const t=elapsed-(2.34*(1-startDepth)+.1);
-        const lift=smooth((t-.32)/1.48),turn=smooth((t-1.8)/.95);
-        tip.textContent=t>=1.8?'成扇':t>.32?'出水':p>.98?'浸染':p>.15?'漆色上扇':'入水';
-        drawScene(now,lift,turn);
-        if(turn===1){finishTransfer();return}
+        const duration=manual?0:2.34*(1-startDepth)+.1;
+        if(!manual)advance(startDepth+(1-startDepth)*smooth(elapsed/duration));
+        const t=elapsed-duration;
+        const lift=smooth((t-.26)/1.34),turn=smooth((t-1.6)/.96);
+        const dry=smooth((t-2.56)/.84);
+        tip.textContent=t>=2.56?'晾干':t>=1.6?'翻扇':t>.26?'出水':dipProgress>.98?'浸染':dipProgress>.15?'漆色上扇':'入水';
+        drawScene(now,lift,turn,dry);
+        if(dry===1){finishTransfer();return}
       } else drawScene(now,0,0);
       dipLastTime=now;
       dipRaf=requestAnimationFrame(renderDipFrame);
@@ -1481,13 +1613,14 @@ const webOutput = (() => {
     function stopDipScene(){cancelAnimationFrame(dipRaf);dipRaf=null}
     function finishTransfer(){
       dipAutoPlaying=false;
-      advance(1);
-      contact(1);
+      if(!manual)advance(1);
+      lightPlate(.42,0);
       state.dyedTexture=plate;
       setRawSurface(plate);
       goToStep(5);
     }
     function beginDip(){
+      manual=stained&&state.dipMethod==='free';
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishTransfer();return}
       startDepth=dipProgress;
       elapsed=0;
@@ -1508,19 +1641,20 @@ const webOutput = (() => {
       };
     });
     dipCanvas.onpointerdown=e=>{
-      if(dipAutoPlaying||dipDragging||!e.isPrimary)return;
+      if(dipAutoPlaying||dipDragging||!e.isPrimary||e.button!==0)return;
       if(state.dipMethod!=='free')document.querySelector('[data-method=free]').click();
       dragId=e.pointerId;
       dipCanvas.setPointerCapture(dragId);
       dipDragging=true;
+      dragDepth=dipProgress;dragSide=state.freeOffset.x;
       dipDragStartX=e.clientX;dipDragStartY=e.clientY;
       document.getElementById('fan-crop').hidden=true;
     };
     dipCanvas.onpointermove=e=>{
       if(!dipDragging||dragId!==e.pointerId)return;
       const previous=dipProgress;
-      dipProgress=clamp01((e.clientY-dipDragStartY)/(dipCanvas.clientHeight*.37));
-      state.freeOffset.x=Math.max(-1,Math.min(1,(e.clientX-dipDragStartX)/90));
+      dipProgress=clamp01(dragDepth+(e.clientY-dipDragStartY)/(dipCanvas.clientHeight*.37));
+      state.freeOffset.x=Math.max(-1,Math.min(1,dragSide+(e.clientX-dipDragStartX)/90));
       state.freeOffset.tilt=state.freeOffset.x*.34;
       const goal=dipProgress;
       const priorX=pose.x;
@@ -1536,10 +1670,12 @@ const webOutput = (() => {
     dipCanvas.onpointerup=e=>{
       if(!dipDragging||dragId!==e.pointerId)return;
       dipDragging=false;
-      if(dipProgress>=.58) beginDip();
-      else resetTransfer();
+      if(!stained){resetTransfer();return}
+      tip.textContent='再拖动补染 · 右下角收扇';
+      play.title='收扇';
+      play.setAttribute('aria-label','收扇');
     };
-    dipCanvas.onpointercancel=()=>{if(dipDragging)resetTransfer()};
+    dipCanvas.onpointercancel=dipCanvas.onpointerup;
     document.getElementById('btn-back-step2').onclick=()=>goToStep(2);
     play.onclick=()=>{if(dipAutoPlaying)finishTransfer();else if(!dipDragging)beginDip()};
     document.querySelectorAll('#fan-crop input').forEach(el=>el.oninput=()=>{
@@ -2071,8 +2207,9 @@ byId('ink-apply').onclick=()=>{
  desk.close();
 };
 const undos=[],redos=[];
-function waterSnapshot(){return {title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function waterSnapshot(){return {material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
+ drift=null;
  basinEngine.spin=basinEngine.flow=null;
  clearSeedQueue();fallingDrops.length=0;activeBlooms.length=0;stirAnimFrames=0;stirTrails.length=0;ripples.length=0;pointerState=null;
 }
@@ -2082,7 +2219,7 @@ function checkpoint(){
 }
 function returnWater(from,to){
  if(!from.length)return;
- cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);
+ cancelWet();to.push(waterSnapshot());const item=from.pop();basinEngine.pixels.set(item.data);basinEngine.material.set(item.material);
  state.paletteIndex=item.palette;state.activeColor=item.active;
   state.title=item.title;state.line1=item.line1;state.line2=item.line2;state.sealText=item.seal;
   document.querySelector('[data-method="'+item.method+'"]').click();byId('card-'+item.shape).click();renderPaletteControls();basinEngine.usedColors=item.colors;basinEngine.dropCount=item.count;basinEngine.dirty=true;basinEngine.flush();setUndoButtons()
@@ -2199,9 +2336,20 @@ async function applyRecipe(row,shape){
  try{
   const pic=await loadImageFrom(row.surface);
   const z=basinEngine.size;
-  if(![240,z].includes(pic.width)||pic.height!==pic.width)throw Error('水纹尺寸不匹配，当前水面未改动。');
+  if(!(row.layers?[144,z]:[240,z]).includes(pic.width)||pic.height!==pic.width)throw Error('水纹尺寸不匹配，当前水面未改动。');
   const canvas=document.createElement('canvas');canvas.width=canvas.height=z;const c=canvas.getContext('2d');c.drawImage(pic,0,0,z,z);
+  const material=new Uint8Array(z*z);
+  if(row.layers){
+    if(!/^data:image\/png;base64,/.test(row.layers))throw Error('材质记录不完整');
+    const layers=await loadImageFrom(row.layers);
+    if(layers.width!==z||layers.height!==z*2)throw Error('材质尺寸不匹配');
+    c.drawImage(layers,0,-z);
+    const bytes=c.getImageData(0,0,z,z).data;
+    for(let i=0;i<material.length;i++)material[i]=bytes[i*4]&3;
+    c.drawImage(layers,0,0);
+  }
   const paint=new Uint32Array(c.getImageData(0,0,z,z).data.buffer);checkpoint();cancelWet();
+  basinEngine.material.set(material);
   basinEngine.pixels.set(paint);basinEngine.usedColors=row.colors.slice();basinEngine.dropCount=row.drops;basinEngine.render();
   state.paletteIndex=row.palette;state.activeColor=row.active;state.title=PALETTES[row.palette].name;
   [state.line1,state.line2]=PALETTES[row.palette].couplet;renderPaletteControls();basinHint.classList.add('is-hidden');
@@ -2219,8 +2367,19 @@ byId('water-save').onclick=()=>{
  try{
   if(!basinEngine.dropCount)throw Error('水面还是空的。');
   const name=byId('water-name').value.trim()||PALETTES[state.paletteIndex].name;
-  const surface=basinCanvas.toDataURL('image/png');
-  recipeBook.save({title:name,palette:state.paletteIndex,active:state.activeColor,surface,drops:basinEngine.dropCount,colors:basinEngine.usedColors.slice()});
+  const thumb=document.createElement('canvas');
+  thumb.width=thumb.height=144;
+  thumb.getContext('2d').drawImage(basinCanvas,0,0,144,144);
+  const surface=thumb.toDataURL('image/png');
+  // Pack finish in opaque RGB, never in premultiplied alpha.
+  const store=document.createElement('canvas'),n=basinEngine.size;
+  store.width=n;store.height=n*2;
+  const ctx=store.getContext('2d'),data=ctx.createImageData(n,n*2),bits=new Uint32Array(data.data.buffer);
+  bits.set(basinEngine.pixels);
+  for(let i=0;i<n*n;i++)bits[n*n+i]=0xff000000|basinEngine.material[i];
+  ctx.putImageData(data,0,0);
+  const layers=store.toDataURL();
+  recipeBook.save({title:name,palette:state.paletteIndex,active:state.activeColor,surface,layers,drops:basinEngine.dropCount,colors:basinEngine.usedColors.slice()});
   byId('water-preview').src=surface;renderRecipes();recipeInfo.textContent='已留在这台设备。下次打开「水纹谱」可继续。';
  }catch(e){recipeInfo.textContent=problem(e)}
 };
@@ -2230,29 +2389,38 @@ byId('collect-fan').onclick=()=>{
 
 byId('golden-water').onclick=()=>{
  if(!basinEngine.dropCount){showToast('有漆色后就能描金。');return}
- checkpoint();cancelWet();
+ cancelWet();
  const field=basinEngine.pixels.slice(),n=basinEngine.size;
- const swatch=PALETTES[state.paletteIndex].colors.map(c=>basinEngine.hexToRGB(c)),leaf=basinEngine.hexToRGB('#d9b868');
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const u=x/n,v=y/n,dx=u-.49,dy=v-.52,rad=Math.hypot(dx,dy),a=Math.atan2(dy,dx)+1.65*Math.sin(4.3*rad);
-  const p=field[y*n+x],hue=((p&255)+((p>>8)&255)+((p>>16)&255))/765;
-  const t=rad*18.2+Math.sin(2*a+6*rad)*.64+Math.sin(6*a)*rad*.81+Math.sin(4*u+v)*1.58+hue*3.4;
-  const band=Math.abs(t-Math.round(t)),shade=swatch[Math.abs(Math.floor(t))%swatch.length];
-  const w=band<.076?.94:band<.14?.61:.29,ink=band<.076?leaf:shade;
-  const rgb=ink.map((value,i)=>Math.round(((p>>>(8*i))&255)*(1-w)+value*w));
-  basinEngine.pixels[y*n+x]=basinEngine.packRGBA(rgb[0],rgb[1],rgb[2]);
+ // Trace one side of a pigment boundary, keeping the colour fields intact.
+ const gold=basinEngine.packRGBA(221,178,88);
+ let count=0;
+ for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){
+   const i=y*n+x,p=field[i];
+   if(basinEngine.material[i]===1)continue;
+   const q=field[i+1],r=field[i+n];
+   let edge=0;
+   for(const channel of [0,8,16]){
+     const c=p>>>channel&255;
+     edge+=Math.abs(c-(q>>>channel&255))+Math.abs(c-(r>>>channel&255));
+   }
+   if(edge<108||Math.sin(x*.064+y*.035+Math.sin(y*.073))<-.72)continue;
+   if(!count)checkpoint();
+   basinEngine.material[i]=1;
+   basinEngine.pixels[i]=gold;
+   count++;
  }
+ if(!count){showToast('这片水面还没有新的色纹');return}
  basinEngine.render();basinHint.classList.add('is-hidden');showToast('金线已入纹');
 };
 
 
 const basicCount=PALETTES.length;
 const folios=[
- ['月落潮生','两重潮蓝，浪尖浮着月白。','275168 3f8c99 f5e4b6 0d344b','潮声到枕','月色过桥','潮','diagonal','folding','交错排滴','斜推浪尖','拢潮'],
- ['柿染晚秋','柿红绕成双环，一抹深绿藏在果间。','9a3621 e97437 f9c563 334d35','霜浓柿熟','灯暖归家','秋','rotate','round','落柿红','添枝叶','轻转'],
+ ['月落潮生','两重潮蓝，浪尖浮着月白。','275168 3f8c99 f5e4b6 0d344b','潮声到枕','月色过桥','潮','diagonal','folding','铺潮蓝','映月','勾浪尖'],
+ ['柿染晚秋','柿红深浅相间，一抹绿藏在果间。','9a3621 e97437 f9c563 334d35','霜浓柿熟','灯暖归家','秋','rotate','round','落柿红','添枝叶','轻转'],
  ['青花细雨','瓷白底上，青花散成一场细雨。','f2ebd3 164c7a 92bbca 2b8296','烟雨入瓷','青山见白','青','zigzag','folding','铺瓷白','添青点','横梳'],
  ['金桂夜航','靛蓝水面，一弯碎金拖着灯影。','172638 375572 d5a04b f8d17d','一舟碎月','满袖桂香','夜','vertical','round','靛蓝夜','散碎金','推灯影'],
- ['春涧桃雪','浅绿的涧水里，三簇桃花半开。','86ad9a eeb0af a4405c fff1ce','涧里桃花','枝头春雪','春','vertical','round','铺春涧','点桃花','拢花瓣'],
+ ['春涧桃雪','浅绿的涧水里，桃花半开。','86ad9a eeb0af a4405c fff1ce','涧里桃花','枝头春雪','春','vertical','round','铺春涧','点桃花','拢花瓣'],
  ['山茶红笺','墨绿衬着胭红，花心一点牙白。','164237 a52a39 ea7560 f1cd91','红笺未寄','山茶先开','笺','rotate','round','压墨绿','开红花','勾花蕊'],
  ['风过麦田','麦穗斜向一边，田垄里有风。','897335 c99e43 f6d88b 3a655a','麦浪千叠','一径秋风','风','diagonal','folding','铺田垄','缀麦粒','顺风推'],
  ['松烟鹤影','松烟与灰白相间，羽尖一点朱砂。','21292d 99a6a0 f0e7d2 b4412b','松烟入墨','鹤影横江','鹤','zigzag','folding','铺松烟','梳羽纹','落朱砂']
@@ -2260,50 +2428,114 @@ const folios=[
 PALETTES.push(...folios);
 const library=byId('lacquer-folio'),folioPreview=new LacquerBasinEngine(byId('folio-sample'),basinEngine.size);
 let currentFolio=0,phase=2;
-function applyLayers(e,index,limit){
- const c=folios[index].colors,D=(x,y,r,i)=>e.dropPigment(x*(e.size/100),y*(e.size/100),r*(e.size/100),c[i],true),pull=(x,y,a,b,r=.19)=>e.swirlStroke(x*(e.size/100),y*(e.size/100),a*(e.size/100),b*(e.size/100),r,true);
- const spin=angle=>e.vortexStir(angle,true);
- e.clearWater();D(50,50,72,0);
- const row=(y,start,step,count,r,col)=>{for(let j=0;j<count;j++)D(start+step*j,y+Math.sin(j*.87)*3,r,col)};
- const ring=(x,y,r,n,radius,col,offset=0)=>{for(let j=0;j<n;j++){const v=offset+j*2*Math.PI/n;D(x+r*Math.cos(v),y+r*Math.sin(v),radius,col)}};
- if(index===0){
-  for(let j=0;j<6;j++){D(18+j*12,30+(j%2)*14,15,j%2?1:3);D(23+j*13,64-8*(j%2),11,j%2?2:1)}
-  if(limit>0)for(let k=0;k<6;k++)pull(15+12*k,67,38+12*k,32,.23);
-  if(limit>1){row(48,9,12,8,3,2);for(let j=0;j<8;j++)pull(8+j*12,46,20+j*12,72,.15);spin(-1.27)}
- }else if(index===1){
-  ring(54,56,29,8,16,1);ring(44,43,23,6,10,2,.26);D(55,52,13,1);
-  if(limit>0){ring(43,38,34,6,6,3);for(let j=1;j<6;j++)pull(13*j,21,18*j,7,.15)}
-  if(limit>1){spin(1.43);ring(53,58,20,7,3,2);D(58,39,4,3);spin(.46)}
- }else if(index===2){
-  for(let i=0;i<4;i++)D(12+21*i,32+12*i,22,0);
-  if(limit>0)for(let i=0;i<5;i++){row(16+16*i,10+i%2*7,15,6,5+i%3,1);row(20+16*i,10+i%2*7,15,6,3,2)}
-  if(limit>1){for(let j=0;j<5;j++)for(let i=0;i<7;i++)pull(i*14+5,17+j*16,i*14+5+(j%2?-25:25),24+j*16,.16);spin(-.62)}
- }else if(index===3){
-  D(43,36,28,1);D(44,39,23,0);D(64,76,29,1);D(64,76,24,0);
-  if(limit>0){ring(44,43,23,19,3.8,2,.13);ring(44,43,24,12,1.85,3);D(44,45,11,3);D(47,43,9,0);row(76,18,9,8,2.3,2)}
-  if(limit>1){for(let j=0;j<4;j++){pull(18+18*j,87,24+18*j,48,.17);pull(30+19*j,67,22+19*j,47,.12)}spin(.81)}
- }else if(index===4){
-  D(26,43,15,3);D(72,52,19,3);
-  if(limit>0)for(const [x,y,r]of [[23,35,11],[61,27,10],[51,69,17],[78,48,8]]){ring(x,y,r*.84,5,r*.72,1);ring(x,y,r*.52,5,r*.37,2,.35);D(x,y,r*.4,3)}
-  if(limit>1){pull(28,45,44,38,.22);pull(74,68,54,47,.21);spin(-.91);ring(48,63,13,9,1.6,3)}
- }else if(index===5){
-  ring(52,48,33,7,15,0);ring(52,48,26,7,9,2,.2);
-  if(limit>0){ring(50,49,28,9,11,1);ring(51,52,18,8,10,2,.3);ring(54,49,18,8,8,1,.64);D(50,50,11,1)}
-  if(limit>1){spin(1.37);ring(49,50,9,12,1.8,3);ring(47,47,5,6,1.5,2);D(50,50,2,3);spin(.56)}
- }else if(index===6){
-  for(let j=0;j<4;j++)row(15+22*j,12,21,5,12,j%2?0:1);
-  if(limit>0){for(let j=0;j<8;j++)row(10+j*12,11+(j%2)*5,14,6,3.8,j%3?2:3)}
-  if(limit>1)for(let j=0;j<9;j++)for(let i=0;i<7;i++)pull(i*13+4,10+j*11,i*13+18,j*11-5,.11);
- }else{
-  for(let i=0;i<15;i++)D(10+i*6,15+i*5,13, i%3);
-  if(limit>0){for(let j=0;j<9;j++){let u=12+j*9;pull(u,u,u-18,u+15,.19);pull(u,u,u+18,u-26,.19)}spin(.98)}
-  if(limit>1){D(61,32,6,3);D(30,62,3,3);pull(63,31,77,37,.12)}
- }
- e.flush()
+let variation=0;
+function applyLayers(e,index,limit,palette=folios[index].colors){
+  // Four compositions: open space, full field, streaming bands and clustered motifs.
+  const n=e.size,mode=variation%4;
+  const colors=palette.map(hex=>e.packRGBA(...e.hexToRGB(hex)));
+  const angle=[-.09,.27,-.44,.12][mode]+.16*Math.sin(variation*2.11);
+  const cs=Math.cos(angle),sn=Math.sin(angle),seed=variation*1.77+index;
+  const zoom=[1.22,.76,.92,1.14][mode];
+  const sx=[.16,.03,0,-.14][mode],sy=[-.15,0,.04,.06][mode];
+  const sin=Math.sin,cos=Math.cos,abs=Math.abs;
+  e.clearWater();
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const a=i/n-.5+sx,b=j/n-.5+sy;
+    let x=(a*cs-b*sn)*zoom,y=(b*cs+a*sn)*zoom;
+    const warp=sin(8*y+seed+sin(7*x))*.034+sin(18*x-16*y+seed)*.012;
+    const wave=y+warp+.067*sin(x*6+seed)+.014*sin(x*21+seed+sin(y*12));
+    x+=.052*sin(7*wave+seed)+.009*sin(20*wave+8*x);
+    y+=warp+(mode===2?.075*sin(x*9):0);
+    const fine=sin(23*x+sin(y*16)+seed)*.004+sin(60*x+seed)*.0016;
+    const grain=(Math.imul((j*n+i)^((j*n+i)>>>8),1597334677)>>>24)/255;
+    const k=j*n+i;
+    let col=0,m=0;
+    if(index===0){
+      const tide=wave+fine+.055*sin(12*wave+4*x);
+      if(tide>-.14)col=sin(tide*38)>-.15?1:3;
+      if(limit&&Math.hypot(a-.15,b+.18)<.088)col=2;
+      if(limit===2&&tide>-.12&&sin(tide*102+sin(x*13))>.94){col=2;m=3}
+    }else if(index===1||index===4||index===5){
+      const peach=index===4,camellia=index===5;
+      if(peach&&sin(wave*26)>.54)col=3;
+      if(camellia&&!limit){e.pixels[k]=colors[0];continue}
+      if(!peach&&limit&&abs(wave+.04+sin(8*x)*.08)<.026)col=camellia?2:3;
+      const count=mode===1?9:mode===3?5:3;
+      for(let h=0;h<count;h++){
+        const theta=h*2.39+seed*.27,dist=h===0?0:(mode===3?.13:.24)*Math.sqrt(h);
+        const dx=x-cos(theta)*dist,dy=y-sin(theta)*dist;
+        const f=Math.atan2(dy,dx)+h,rad=Math.sqrt(dx*dx+dy*dy);
+        const size=(camellia?.238:peach?.14:.175)*(h?.74:1);
+        const d=rad/size+fine*4;
+        if(peach&&!limit)continue;
+        if(d>1+.14*cos(f*(peach?5:camellia?7:3)+d*2))continue;
+        if(peach||camellia){
+          col=sin(14*d+cos(f*5+d*4)*1.8)>(peach?.65:.36)?2:1;
+          if(limit===2&&d<.24+.05*cos(f*13)){col=3;m=1}
+        }else{
+          col=d>.78?0:dx+dy<-.075?2:1;
+          if(limit&&dy<-.065&&d<.71+.18*cos(5*f))col=3;
+        }
+        break;
+      }
+    }else if(index===2){
+      const rain=x+y*.23+.042*sin(6*y+seed)+fine;
+      const t=rain*13,dist=t-Math.round(t);
+      const v=y*3+sin(Math.round(t)*31+seed);
+      if(limit&&dist*dist*7+(v-Math.round(v))**2<.18)col=abs(dist)<.065?1:2;
+      if(limit===2&&abs(sin(118*rain+v))<.095&&sin(v*3)>.12)col=3;
+    }else if(index===3){
+      const stream=wave+.58*x+.05*sin(9*x+seed)+fine;
+      const d=abs(stream);
+      col=sin(24*stream+sin(14*x))>.19?1:0;
+      if(limit&&d<.17&&grain>.67+d*1.9){col=2;m=1}
+      if(limit===2&&(abs(sin(65*stream+2*sin(x*8)))<.115&&d<.13||d<.006)){col=3;m=1}
+    }else if(index===6){
+      const furrow=wave+.25*x+fine;
+      col=sin(32*furrow)>.2?1:0;
+      if(limit&&sin(73*furrow+sin(x*30))>.48)col=2;
+      if(limit===2&&cos(46*furrow+sin(x*8)*2)>.87)col=3;
+    }else{
+      const ridge=wave-.28*x+abs(x+.1)*.3+fine;
+      col=ridge<0?2:sin(ridge*20)>-.23?1:0;
+      if(limit&&ridge>-.085&&sin(89*ridge+sin(x*11))>.84){col=2;m=2}
+      if(limit===2&&Math.hypot(x-.19,y+.19)<.038)col=3;
+    }
+    if(mode===0&&wave<-.28&&index!==7&&index!==0)col=m=0;
+    e.pixels[k]=colors[col];e.material[k]=m;
+  }
+  e.dropCount=1;e.usedColors=palette.slice();
+  if(limit===2){
+    for(let h=0;h<5;h++){
+      const x=n*(.15+h*.17),y=n*(.48+.24*sin(seed+h*1.84));
+      const tilt=[0,-.71,1.32,-.62,.35,1.14,-.26,.73][index]+angle;
+      if(index===0&&y<n*.44)continue;
+      e.swirlStroke(x,y,x+n*.12*cos(tilt),y+n*.12*sin(tilt),.16,true);
+    }
+    if([1,4,5].includes(index))e.vortexStir(index===5?1.52:.69,true);
+  }
+  e.render();
 }
+byId('new-pool').onclick=()=>{
+  checkpoint();cancelWet();variation++;
+  const idx=state.paletteIndex-basicCount;
+  applyLayers(basinEngine,idx>=0?idx:0,2,PALETTES[state.paletteIndex].colors);
+  basinHint.classList.add('is-hidden');
+  spawnRipple(basinEngine.size/2,basinEngine.size/2,145);
+};
+byId('next-view').onclick=()=>{variation++;renderFolio()};
+byId('finish').onclick=()=>{
+  finish=(finish+1)%finishes.length;
+  byId('finish').textContent=finishes[finish];
+};
+byId('follow').onclick=()=>{
+  followVeins=!followVeins;
+  byId('follow').textContent=followVeins?'顺纹':'自由';
+  byId('follow').setAttribute('aria-pressed',String(followVeins));
+};
 function renderFolio(){
  const f=folios[currentFolio];
- byId('folio-edition').textContent='第 '+(currentFolio+1)+' 景 · '+DIP_METHODS[f.dip].label+'入水';
+ byId('folio-edition').textContent='第 '+(currentFolio+1)+' 景 · '+DIP_METHODS[f.dip].label+'入水 · '+['疏','满','流','聚'][variation%4];
  byId('folio-name').textContent=f.name;
  byId('folio-tip').textContent=f.poetic;
  byId('folio-poem').textContent=f.couplet.join('，')+'。　印「'+f.seal+'」';
@@ -2328,7 +2560,7 @@ folios.forEach((f,i)=>{
 function acceptFolio(chooseShape){
  const f=folios[currentFolio];
  checkpoint();cancelWet();
- basinEngine.pixels.set(folioPreview.pixels);basinEngine.dropCount=folioPreview.dropCount;basinEngine.usedColors=folioPreview.usedColors.slice();
+ basinEngine.material.set(folioPreview.material);basinEngine.pixels.set(folioPreview.pixels);basinEngine.dropCount=folioPreview.dropCount;basinEngine.usedColors=folioPreview.usedColors.slice();
  state.paletteIndex=basicCount+currentFolio;state.activeColor=f.colors[2];
  if(byId('folio-labels').checked){
    state.title=f.name;[state.line1,state.line2]=f.couplet;state.sealText=f.seal;

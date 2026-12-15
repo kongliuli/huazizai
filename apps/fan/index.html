@@ -1935,6 +1935,28 @@ dialog.sheet-dialog::backdrop{
 #fan-crop label{display:flex;align-items:center;gap:8px;padding:6px}
 #fan-crop input{accent-color:#36584a}
 #stage-3 .dip-methods-row{gap:clamp(4px,2vw,14px);padding-inline:6px}
+</style><style>
+#stage-1 .basin-stage-wrap{padding:calc(126px + var(--safe-top)) 0 calc(173px + var(--safe-bottom));min-height:0}
+#stage-1 .porcelain-basin{width:min(89vw,55dvh,485px);height:min(89vw,55dvh,485px);max-width:none;max-height:none;flex:none}
+#stage-1 .top-right-tools{flex-direction:row;align-items:center;gap:10px;right:18px;top:calc(16px + var(--safe-top) + var(--host-top))}
+#stage-1 .top-right-tools .hairline-btn{flex-direction:column;gap:4px;min-width:40px}
+#stage-1 .top-right-tools .hairline-circle{width:36px;height:36px}
+#stage-1 .water-tools{gap:4px}
+@media(max-width:355px){#stage-1 .top-right-tools{gap:4px;right:10px}}
+@media(max-height:570px){#stage-1 .porcelain-basin{max-width:40dvh;max-height:40dvh}}
+#stage-1 .water-tools button{min-height:32px;height:32px}
+#stage-1 .corner-brand .vertical-title{font-size:18px;letter-spacing:.16em}
+#stage-1 .corner-brand{top:calc(16px + var(--safe-top) + var(--host-top))}
+#stage-1 .basin-gesture-hint.is-hidden{display:none}
+#stage-1 .basin-gesture-hint{position:absolute;bottom:calc(182px + var(--safe-bottom))}
+.pigment-tools{position:absolute;bottom:calc(136px + var(--safe-bottom));display:flex;justify-content:center;align-items:center;left:0;right:0;z-index:9}
+.pigment-tools button,#next-view{font:14px var(--fine-body,serif);letter-spacing:.12em;color:#35554d;padding:9px 15px;background:transparent;border:0;cursor:pointer}
+.pigment-tools button+button{border-left:1px solid #ad935955}
+#next-view{display:block;margin:0 auto;color:#855026}
+#stage-1 .mix-actions{bottom:calc(85px + var(--safe-bottom))}
+#stage-1 .mix-actions button{padding-inline:clamp(6px,3vw,14px)}
+#stage-1 .basin-gesture-hint{margin-top:12px}
+@media(max-height:700px){#stage-1 .porcelain-basin{width:min(83vw,47dvh);height:min(83vw,47dvh)}}
 </style></head>
 <body>
   <div class="theater-root" id="app">
@@ -2000,9 +2022,14 @@ dialog.sheet-dialog::backdrop{
             <canvas id="ripple-canvas"></canvas>
           </div>
         </div>
-        <div class="basin-gesture-hint" id="basin-hint">轻点或长按滴墨 · 滑动搅纹</div>
+        <div class="basin-gesture-hint" id="basin-hint">点漆 · 长按加色 · 拖动推纹</div>
       </div>
 
+      <div class="pigment-tools">
+        <button id="follow" aria-pressed="true">顺纹</button>
+        <button id="finish" title="切换下一滴的材质">素漆</button>
+        <button id="new-pool">换一池</button>
+      </div>
       <div class="mix-actions"><button id="open-folio">八景漆谱</button><button id="golden-water">描金</button><button id="water-open">水纹谱</button></div><div class="step1-bottom-bar">
         <div class="pearl-row" id="pearl-row" role="group" aria-label="选择漆色"></div>
         <button type="button" class="begonia-entry-btn" id="btn-open-palette" aria-label="打开四叶海棠配色">
@@ -2320,7 +2347,7 @@ dialog.sheet-dialog::backdrop{
 <div class="inner">
 <div class="vol-preview"><canvas id="folio-sample" width="240" height="240" aria-label="水纹步骤预览"></canvas><div>
 <span id="folio-edition" class="vol-label"></span><strong id="folio-name"></strong><p id="folio-tip"></p></div></div>
-<div id="folio-steps" role="group" aria-label="预览施漆步骤"></div>
+<button id="next-view" type="button">换一池</button><div id="folio-steps" role="group" aria-label="预览施漆步骤"></div>
 <div class="poem-box" id="folio-poem"></div>
 <label class="vol-check"><input type="checkbox" id="folio-labels">同时使用这份题款和印章</label>
 <p class="vol-hint">每一步都能作为起点。撤销可找回原来的水纹。</p>

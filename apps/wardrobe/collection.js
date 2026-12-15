@@ -172,6 +172,96 @@ function bindTry(parent,panel,apply,status,getLook,confirmed,setConfirmed){
   });
  };
 }
+function openWeek(driver,favorites,base,assemble){
+ const days=['周一','周二','周三','周四','周五','周六','周日'];
+ const store=HZZ.recordStore(driver,'hzz:wardrobe:week:v1',1,item=>Array.isArray(item.days)&&item.days.length===7&&item.days.every(row=>Array.isArray(row)&&row.length===3&&row.every(i=>Number.isInteger(i)&&!!looks[i])));
+ const rotate=(i,n)=>Math.floor(i/4)*4+(i+n)%4;
+ const auto=()=>[[0,0,0],[1,1,1],[2,0,1],[0,1,0],[1,0,0],[2,1,1],[0,0,1]].map(set=>set.map((offset,i)=>rotate(base[i],offset)));
+ let saved=store.read()[0],plan=saved?saved.days.map(row=>row.slice()):auto(),active=0,dirty=false;
+ const d=document.createElement('dialog');d.className='edition mix-board capsule-week';d.setAttribute('aria-label','七日胶囊衣橱');
+ d.innerHTML=`<header><h2>七日胶囊衣橱</h2><button data-exit>返回</button></header>
+ <div class="mix-inner"><div class="week-days"></div><div class="week-art"></div>
+ <select aria-label="为当天选择搭配"><option value="">换成当前搭配或收藏…</option><option value="current">当前自由搭配</option></select>
+ <div class="week-fields"></div>
+ <p class="week-total"></p><details><summary>查看单品复用次数</summary><div class="week-count"></div></details>
+ <div class="mix-controls"><button data-auto>从当前搭配重排</button><button data-keep>保存周计划</button></div>
+ <button class="week-open" data-sheet>导出一周穿搭图</button><small role="status"></small></div>`;
+ document.body.append(d);
+ const status=$('small',d),pick=$('select',d),sheet=$('[data-sheet]',d);
+ favorites.forEach((v,i)=>pick.add(new Option(v.name,String(i))));
+ const tabs=days.map((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>{active=i;draw()};$('.week-days',d).append(b);return b;
+ });
+ const fields=['上衣','下装','包袋'].map((name,i)=>{
+  const s=document.createElement('select');s.setAttribute('aria-label',name);
+  looks.forEach((row,j)=>s.add(new Option(row[i+1],String(j))));
+  s.onchange=()=>{plan[active][i]=Number(s.value);dirty=true;draw()};
+  $('.week-fields',d).append(s);return s;
+ });
+ function counts(){
+  const result=new Map();
+  for(const parts of plan)parts.forEach((id,i)=>{
+   const name=looks[id][i+1];result.set(name,(result.get(name)||0)+1)
+  });
+  return [...result].sort((a,b)=>b[1]-a[1])
+ }
+ function draw(){
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
+  $('.week-art',d).innerHTML=artBox(assemble(plan[active]),'weekday');
+  fields.forEach((s,i)=>s.value=String(plan[active][i]));
+  const stats=counts();
+  $('.week-total',d).textContent=stats.length+' 件单品 · '+new Set(plan.map(p=>p.join())).size+' 套搭配 · '+stats[0][0]+' 用了 '+stats[0][1]+' 次';
+  $('.week-count',d).textContent=stats.map(([name,n])=>name+' × '+n).join('　');
+  status.textContent=(driver.mode==='memory'?'仅本页暂存，刷新后消失。':'')+(dirty?'修改尚未保存。':saved?'已载入保存的周计划。':'已试排三件上衣、两件下装和两个包。');
+ }
+ pick.onchange=()=>{
+  if(!pick.value)return;
+  plan[active]=(pick.value==='current'?base:favorites[Number(pick.value)].parts).slice();
+  pick.value='';dirty=true;draw()
+ };
+ $('[data-auto]',d).onclick=()=>{
+  if(!confirm('用本次自由搭配重新生成七天方案？保存前可以退出放弃。'))return;
+  plan=auto();dirty=true;active=0;draw()
+ };
+ $('[data-keep]',d).onclick=()=>{
+  try{saved=store.save({days:plan.map(p=>p.slice())},saved);dirty=false;draw()}
+  catch(err){status.textContent=err.message}
+ };
+ const leave=()=>!dirty||confirm('放弃未保存的周计划修改？');
+ $('[data-exit]',d).onclick=()=>{if(leave())d.close()};
+ d.oncancel=e=>{if(!leave())e.preventDefault()};d.onclose=()=>d.remove();
+ sheet.onclick=async()=>{
+  const rows=plan.map(assemble),stats=counts();
+  sheet.disabled=true;
+  try{
+   const {g,c,text,box,line}=art();c.height=1920;
+   const ink='#21483d',rust='#93492b';
+   box(0,0,1080,1920,'#fcf7ec');box(0,0,1080,16,ink);
+   text('一周穿搭手册',54,104,68,ink,font,600);
+   text('七 日   /   '+stats.length+' 件单品',1026,108,33,rust,font,600,'right');
+   line(54,179,1026,179,ink);
+   for(const [i,row] of rows.entries()){
+    const img=await image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artBox(row,'day'+i).replace('viewBox=', 'width="1800" height="1040" viewBox=')));
+    if(!d.open)return;
+    const x=54+i%2*502,y=226+Math.floor(i/2)*405;
+    text(days[i],x,y,31,rust,font,600);
+    row.slice(4,7).forEach((color,j)=>box(x+349+40*j,y-10,35,20,color));
+    g.drawImage(img,x,y+30,470,271);
+    text(row.slice(1,4).join(' · '),x,y+340,26,ink,body,400,'left',470);
+   }
+   box(556,1414,470,380,ink);
+   text('本周常穿',595,1471,38,'#ffe7b7',font,600);
+   stats.slice(0,4).forEach(([name,n],i)=>{
+    text(name,595,1544+i*63,30,'#fff6dd');
+    text(n+' 次',980,1544+i*63,30,'#fff6dd',body,400,'right');
+   });
+   line(54,1832,1026,1832,ink);text('化 自 在    /    今日穿搭签',54,1874,25,ink);
+   preview(c,'一周穿搭手册','只展示七天单品和复用次数，不含收藏名称或私人日程。')
+  }catch{status.textContent='导出失败，请重试。'}finally{sheet.disabled=false}
+ };
+ draw();d.showModal();
+}
 function openFree(parent){
  const panel=document.createElement('dialog');
  panel.className='edition mix-board free-studio';
@@ -179,7 +269,7 @@ function openFree(parent){
  panel.innerHTML=`<header><h2>自由换装</h2><button data-end>返回</button></header>
  <div class="mix-inner"><div class="free-art"></div>
  <div class="free-items"></div>
- <details class="look-library"><summary>我的搭配收藏</summary>
+ <button class="week-open">七日胶囊衣橱 · 排一周 ↗</button><details class="look-library"><summary>我的搭配收藏</summary>
  <div class="look-save"><input maxlength="24" placeholder="搭配名称" aria-label="搭配名称"><button data-store>收藏这套</button></div>
  <small role="status"></small><div class="look-saved"></div></details>
  <div class="mix-controls"><button data-reset>恢复初始搭配</button><button data-try>试穿这三色</button></div>
@@ -261,6 +351,10 @@ function openFree(parent){
    library.save({name,parts:selects.map(s=>Number(s.value))});
    input.value='';saved()
   }catch(err){note.textContent=err.message}
+ };
+ $('.week-open',panel).onclick=()=>{
+  try{openWeek(driver,library.read(),selects.map(s=>Number(s.value)),assemble)}
+  catch(err){note.textContent=err.message;shelf.open=true}
  };
  saved();
  function render(){

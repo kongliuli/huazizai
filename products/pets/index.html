@@ -14,7 +14,9 @@
   <div class="details"><h2 id="packTitle"></h2>
    <div aria-live="polite"><b class="caption"></b><p class="blurb"></p></div>
    <dl><dt>基础版</dt><dd class="base"></dd><dt>套装新增</dt><dd class="plus"></dd></dl>
-   <button class="printDeluxe" onclick="viewer.close();printBook(true)">试印当前路线 · 9 页</button>
+      <label id="dedication" hidden>写给收书的人 · 选填<input maxlength="24" placeholder="替换扉页上的赠言" oninput="editInscription(this.value)"></label>
+   <button class="printDeluxe" onclick="printSelection()">试印整套</button>
+   <small id="packStatus" role="status"></small>
    <small>价格仅用于调研，不会创建订单。</small>
   </div>
  </div>

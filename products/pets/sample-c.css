@@ -15,8 +15,14 @@
 #sample .tripSample .ticketTrack .here:before{background:currentColor}
 #sample .tripSample .ticketTrack .here{font-weight:800}
 #sample .tripSample .ticketStub{background:#fff3d7;color:#282333;border-top:.6cqw dashed var(--paper);gap:4cqw}
-#sample .tripSample .ticketStub b{font-size:3.7cqw;letter-spacing:.02em}
-#sample .tripSample .ticketStub p{margin:2cqw 0 0;color:inherit;font:4.4cqw/1.45 KaiTi,serif;letter-spacing:0}
+#sample .tripSample .ticketStub b{font-size:3.4cqw;letter-spacing:.02em}
+#sample .tripSample .ticketStub p{margin:2cqw 0 0;color:inherit;font:4.1cqw/1.38 KaiTi,serif;letter-spacing:0}
 #sample .tripSample .ticketStub span{flex:none;text-align:center;font:3.9cqw monospace}
-#sample .tripSample .ticketStub i{display:block;width:18cqw;height:13cqw;margin-bottom:1cqw;background:repeating-linear-gradient(90deg,currentColor 0 .7cqw,transparent .7cqw 1.6cqw,currentColor 1.6cqw 2cqw,transparent 2cqw 2.4cqw,currentColor 2.4cqw 3.9cqw,transparent 3.9cqw 4.6cqw)}
 #sample .tripSample .ticketImage:after{content:"";position:absolute;inset:0 0 auto;height:3.4cqw;background:var(--paper)}
+#sample .tripSample .tripStamp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;color:#a03424;width:24cqw;height:24cqw;border:.65cqw solid;border-radius:50%;outline:.4cqw solid;outline-offset:.7cqw;transform:rotate(-10deg)}
+#sample .tripSample .tripStamp.stop1{border-radius:2cqw;transform:rotate(5deg)}
+#sample .tripSample .tripStamp.stop2{border-radius:10cqw 10cqw 2cqw 2cqw;transform:rotate(-5deg)}
+#sample .tripSample .tripStamp.state0{border-style:dashed;color:#766249;outline:none}
+#sample .tripSample .tripStamp.state2{color:#176052}
+#sample .tripSample .tripStamp em{border-block:.38cqw solid;line-height:1.5;font-size:3.9cqw;font-weight:700;font-style:normal;width:95%}
+#sample .tripSample .tripStamp i{font:700 2.65cqw monospace;letter-spacing:0}

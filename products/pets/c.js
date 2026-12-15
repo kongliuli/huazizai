@@ -73,6 +73,7 @@
     if(!next)return ''
     return `<a class="sister" href="#c/${next.id}"><small>${t.tag} · 下一站</small><b>${next.name}　→</b></a>`
   }
+  window.tripRecord=t=>records.get(t)
   const current=()=>active.routes[world].choices[records.get(active).selected[world]]
   window.orbitTitle=()=>current()?.[1]||active.routes[world].role
   window.currentTheme=()=>active

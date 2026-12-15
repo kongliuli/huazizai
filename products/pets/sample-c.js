@@ -17,23 +17,29 @@
     const t=window.currentTheme()||petThemes[0]
     const no=String(petThemes.indexOf(t)+1).padStart(2,'0')
     const [bg,fg]=palettes[t.skin]
+    const {log,selected}=window.tripRecord(t)
     return t.routes.map((r,n)=>{
       const id=no+'–0'+(n+1)
+      const found=[0,1].filter(j=>log.has(2*n+j))
+      const titles=found.map(j=>r.choices[j][1])
+      const title=found.includes(selected[n])?r.choices[selected[n]][1]:titles[0]||r.role
+      const stamp=['待启程','已到访','双线达成'][found.length]
+      const code=found.map(j=>j?'B':'A').join('')||'–'
       const track=t.routes.map((s,i)=>`<span class="${i===n?'here':''}">${s.place}</span>`).join('')
       const memo=journal[t.skin][n]
       return {
         title:t.name+' · '+r.place,
-        description:'第 '+(n+1)+' 站，'+r.coord+'。三联旅票中的一张，含场景插图与旅程手记。',
+        description:'第 '+(n+1)+' 站，'+r.coord+'。'+(titles.length?'已收集：'+titles.join('、')+'。':'在这一站完成一次选择，就能盖上专属票戳。'),
         html:`<div class="tripSample" style="--paper:${bg};--print:${fg}">
           <div class="ticketTop"><b>平行世界通行证</b><span>VOL. ${no} / ${petThemes.length}</span></div>
           <div class="ticketBody">
-            <div class="ticketImage"><canvas width="540" height="720" data-theme="${t.id}" data-scene="${n}" data-title="${r.role}" data-sub="${r.coord}" aria-label="${t.name} · ${r.place}"></canvas></div>
+            <div class="ticketImage"><canvas width="540" height="720" data-theme="${t.id}" data-scene="${n}" data-title="${title}" data-sub="${r.coord}" aria-label="${t.name} · ${r.place} · ${title}"></canvas></div>
             <div class="ticketSide"><strong>0${n+1}</strong><b>${r.place}</b><span>${r.mark}</span></div>
           </div>
           <div class="ticketTrack">${track}</div>
           <div class="ticketStub">
-            <div><b>${t.name}　/　旅程手记</b><p>${memo}</p></div>
-            <span><i></i>${id}</span>
+            <div><b>${titles.join(' · ')||t.name+'　/　旅程手记'}</b><p>${memo}</p></div>
+            <span class="tripStamp state${found.length} stop${n}"><i>${id} · ${code}</i><em>${stamp}</em><i>${r.mark}</i></span>
           </div>
         </div>`
       }

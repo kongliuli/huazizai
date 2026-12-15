@@ -16,3 +16,28 @@
 #sample .sampleLetter .postportrait img,#sample .sampleLetter .postportrait svg{display:block;object-fit:contain;width:100%;height:100%;object-position:center bottom}
 #sample .sampleLetter .postquote{font:bold 5.1cqw/1.4 KaiTi,STKaiti,serif;text-align:center;margin:6cqw 0 2cqw}
 #sample .sampleLetter .postcaption{font-size:4.2cqw;color:var(--text);text-align:center;white-space:pre-wrap}
+#sample .sampleLetter .poststamp{position:absolute;top:59cqw;right:14cqw;display:grid;place-items:center;transform:rotate(-12deg);width:18cqw;aspect-ratio:1;border:1cqw double currentColor;background:var(--paper);border-radius:50%;font:bold 3.8cqw KaiTi,serif}
+#sample .sampleLetter .postcaption{margin:2cqw auto;width:94%;line-height:1.55;text-wrap:balance}
+#sample .sampleLetter .postquote{text-wrap:balance}
+#sample .sampleLetter .postnote{line-height:1.45}
+#sample .sampleLetter.leaf0 .postportrait{border:1.8cqw solid white;border-bottom-width:5cqw;border-radius:0;transform:rotate(-3deg);box-shadow:0 2cqw 3cqw #64201320}
+#sample .sampleLetter.leaf0 .poststamp{border-style:dashed}
+#sample .sampleLetter.leaf1:before{border:1cqw dotted var(--tint);border-radius:4cqw}
+#sample .sampleLetter.leaf1:after{background:none}
+#sample .sampleLetter.leaf1 .posthead{font-family:sans-serif;text-shadow:.5cqw .6cqw var(--tint)}
+#sample .sampleLetter.leaf1 .postbody{background:none}
+#sample .sampleLetter.leaf1 .postportrait{border-radius:50%;background:repeating-conic-gradient(#f8be86 0 10deg,#f9cf9d 10deg 20deg)}
+#sample .sampleLetter.leaf1 .postquote{font-family:sans-serif}
+#sample .sampleLetter.leaf1 .poststamp{background:var(--ink);color:var(--paper);outline:1cqw solid var(--ink)}
+#sample .sampleLetter.leaf2:after{background:repeating-linear-gradient(90deg,var(--ink) 0 1cqw,transparent 1cqw 2.5cqw)}
+#sample .sampleLetter.leaf2 .postline{letter-spacing:.24em;border-bottom:1px dashed var(--ink)}
+#sample .sampleLetter.leaf2 .postportrait{width:81cqw;background:radial-gradient(circle at 50% 63%,#f9dda3 42%,transparent 42.5%),var(--ink);border-radius:0}
+#sample .sampleLetter.leaf2 .poststamp{border-radius:1cqw;top:23cqw;right:11cqw;height:10cqw;aspect-ratio:auto;transform:rotate(6deg)}
+#sample .sampleLetter.leaf2 .postquote{text-align:left;letter-spacing:.05em}
+#sample .sampleLetter.leaf2 .postcaption{text-align:left;border-left:1cqw solid var(--ink);padding-left:3cqw;width:100%}
+#sample .sampleLetter.leaf3:before{border:1cqw double var(--ink)}
+#sample .sampleLetter.leaf3:after{background:none}
+#sample .sampleLetter.leaf3 .postportrait{background:radial-gradient(circle at 50% 55%,#fff3b9 43%,transparent 44%),repeating-conic-gradient(from 0deg at 50% 55%,#f7d786 0 9deg,#ebba65 9deg 18deg)}
+#sample .sampleLetter.leaf3 .poststamp{border-radius:36% 26%;background:var(--ink);color:var(--paper)}
+#sample .sampleLetter.leaf3 .posthead{text-align:center}
+#sample .sampleLetter.leaf3 .postbody{background:none}

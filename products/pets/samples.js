@@ -14,7 +14,10 @@ function offer(i){
  samplePart('h2').textContent=title
  samplePart('.base').textContent=standard
  samplePart('.plus').textContent=extra
- samplePart('.printDeluxe').hidden=i!==3
+ samplePart('.printDeluxe').textContent=i===3?'试印当前路线 · 9 页':'试印整套 · '+pieces.length+' 页'
+ samplePart('#dedication').hidden=i!==3
+ samplePart('#packStatus').textContent=''
+ if(i===3)samplePart('#dedication input').value=inscriptions.get(volume)||''
  samplePart('.dots').innerHTML=pieces.map((item,j)=>`<button aria-label="查看第 ${j+1} 件" onclick="showSlide(${j})">${j+1}</button>`).join('')
  viewer.showModal()
  showSlide(0)
@@ -54,7 +57,65 @@ samples.d=()=>{
  const wrap=(kind,body)=>`<div class="keepsake vol${volume} ${kind}">${body}</div>`
  return [
   {title:'藏书封面',description:'沿用你给主角起的名字，封面和内文同步更新。',html:wrap('cover',`<small>毛孩子故事馆　 /　 0${volume+1}</small><strong>${title}</strong>${bookPicture(0)}<em>私 藏 版</em>`)},
-  {title:'扉页 · 献给你',description:'故事开始前，留一页给一起生活的日子。',html:wrap('dedication',`<small>献给　${pet}</small><strong>${lines[0]}</strong><i>❦</i><em>${title}</em>`)},
+  {title:'扉页 · 献给你',description:'故事开始前，留一页给一起生活的日子。',html:wrap('dedication',`<small>献给　${pet}</small><strong>${bookEscape(inscriptions.get(volume)||lines[0])}</strong><i>❦</i><em>${title}</em>`)},
   ...[0,1].map(r=>({title:book.parts[r+1]+' · 后记',description:'打印时会按照阅读路线收录对应后记。',html:wrap('afterword',`<small>${book.parts[r+1]}　 /　 后记</small>${bookScenery(volume,5,r)}<strong>${lines[r+1]}</strong><em>与${pet}一起　 · 　完</em>`)}))
  ]
+}
+const inscriptions=new Map()
+function editInscription(value){
+ inscriptions.set(volume,value.trim())
+ pieces=samples.d()
+ showSlide(1)
+}
+async function printSelection(){
+ const area=viewer.dataset.area
+ if(area==='d'){
+  viewer.close()
+  printBook(true)
+  return
+ }
+ const button=samplePart('.printDeluxe')
+ const message=samplePart('#packStatus')
+ if(button.disabled)return
+ button.disabled=true
+ const pack=document.createElement('div')
+ pack.className='samplePages'
+ const cleanup=()=>{
+  pack.remove()
+  button.disabled=false
+  window.removeEventListener('afterprint',cleanup)
+ }
+ message.textContent='正在准备印刷页…'
+ try{
+  const heading=samplePart('h2').textContent.split('·').pop().trim()
+  pieces.forEach(({title,html},i)=>{
+   const article=document.createElement('article')
+   article.innerHTML='<div class="printArt">'+html+'</div><div class="folio"><span></span><b></b></div>'
+   article.querySelector('.folio span').textContent=heading+'　/　'+title
+   article.querySelector('.folio b').textContent=(i+1)+' / '+pieces.length
+   pack.append(article)
+  })
+  viewer.append(pack)
+  const pending=[...pack.querySelectorAll('img')].map(el=>el.decode())
+  for(const el of pack.querySelectorAll('canvas[data-theme]')){
+   const t=petThemes.find(v=>v.id===el.dataset.theme),n=Number(el.dataset.scene)
+   el.width=1080;el.height=1440
+   const img=new Image()
+   const key=themeImage(t,n)
+   img.src=window.petArt?.[key]||'media/'+key+'.png'
+   pending.push(img.decode().catch(()=>{
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(2,n).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="720" height="840" '))
+    return img.decode()
+   }).then(()=>paintTheme(el.getContext('2d'),t,n,img,el.dataset.title,el.dataset.sub)))
+  }
+  await Promise.all([...pending,document.fonts.ready])
+  if(!viewer.open||viewer.dataset.area!==area){cleanup();return}
+  message.textContent=''
+  viewer.close()
+  window.addEventListener('afterprint',cleanup,{once:true})
+  window.print()
+ }catch{
+  cleanup()
+  message.textContent='图片未能载入，请重新打开样品后再试。'
+ }
 }

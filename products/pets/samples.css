@@ -39,3 +39,23 @@
  #sample{display:none}
  .extraPage{width:100%;break-inside:avoid}
 }
+#sample .printDeluxe{background:#234537;color:white;border:0;padding:12px 24px}
+#sample #dedication{font-size:14px}
+#sample #dedication input{display:block;width:100%;padding:9px 6px;background:#fffdf7;border:1px solid #baaa92;margin:6px 0 16px;font:inherit}
+#sample .samplePages{display:none}
+@media print{
+ body:has(.samplePages){background:#fff!important;color:#222}
+ body:has(.samplePages)>:not(#sample){display:none!important}
+ dialog#sample:has(.samplePages){display:block;position:static;overflow:visible;width:100%;max-width:none;height:auto;max-height:none;margin:0;padding:0;border-radius:0;background:white;print-color-adjust:exact}
+ #sample .samplePages{display:block}
+ #sample:has(.samplePages)>:not(.samplePages){display:none}
+ #sample .samplePages article{break-inside:avoid;break-after:page}
+ #sample .samplePages article:last-child{break-after:auto}
+ #sample .printArt{width:124mm;height:165.33mm;container-type:inline-size;overflow:hidden;position:relative;isolation:isolate}
+ #sample .folio{padding-top:4mm;display:flex;justify-content:space-between;font:9pt/1.5 "Microsoft YaHei";color:#585852}
+}
+.keepsake.dedication strong{text-wrap:balance;line-height:1.5;font-size:7.3cqw}
+.keepsake.dedication small,.keepsake.dedication em{letter-spacing:.02em;overflow-wrap:anywhere}
+@media print{
+ #sample .samplePages *{print-color-adjust:exact}
+}

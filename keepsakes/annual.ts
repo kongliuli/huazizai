@@ -9,7 +9,7 @@ function mountAnnual(){
  panel.innerHTML=`<div class="row"><strong>我的年刊</strong><select id="annual-style" aria-label="年刊版式"><option value="paper">暖白手记</option><option value="night">午夜画报</option></select><button id="annual-close">返回</button></div>
  <p style="font-size:14px">勾选要公开的回答与照片。只收录本次选中的内容，至少选一段回答。</p>
  <div id="annual-list" style="max-height:23vh;overflow:auto"></div>
- <div class="row" style="margin:10px 0"><button class="primary" id="annual-save">保存离线年刊</button><button id="annual-print">打印 / 存为 PDF</button></div>
+ <div class="row" style="margin:10px 0"><button class="primary" id="annual-save">保存离线年刊</button><button id="annual-postcard">单章回忆卡</button><button id="annual-print">打印 / 存为 PDF</button></div>
  <iframe sandbox="allow-same-origin allow-modals" title="年刊预览" style="width:100%;height:43vh;border:1px solid #c8bfaa"></iframe>`
  document.body.append(panel)
  const frame=panel.querySelector('iframe')!
@@ -55,7 +55,8 @@ function mountAnnual(){
   const ids=chosen('answer'),pictures=chosen('picture')
   const rev=++revision
   html=''
-  el('annual-save').disabled=!ids.length
+  el('annual-save').disabled=el('annual-postcard').disabled=!ids.length
+  el('annual-postcard').onclick=()=>{if(ids.length)openCard(ids,pictures)}
   el('annual-print').disabled=true
   if(!ids.length){frame.srcdoc='<p>先选一段想留下的文字。</p>';return}
   const night=el('annual-style').value==='night'
@@ -103,6 +104,84 @@ function mountAnnual(){
   html='<!doctype html>'+doc.documentElement.outerHTML
   frame.onload=()=>{if(rev===revision&&html&&frame.contentDocument?.documentElement.dataset.rev===String(rev))el('annual-print').disabled=false}
   frame.srcdoc=html.replace('<html lang=', '<html data-rev="'+rev+'" lang=')
+ }
+ function openCard(ids:number[],pictures:number[]){
+  const card=document.createElement('dialog')
+  card.id='chapter-card'
+  card.setAttribute('aria-label','单章回忆卡')
+  card.innerHTML=`<div class="dlg-body">
+  <style>
+  #chapter-card{width:min(95vw,490px);overflow:auto;max-height:95dvh}
+  #chapter-card canvas{width:min(100%,41dvh);align-self:center;box-shadow:0 6px 15px #31221830}
+  #chapter-card select{width:100%;min-width:0;padding:9px;background:#fffdf6;color:#302c25;border:1px solid #c4b59f;border-radius:9px;font-size:15px}
+  #chapter-card .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  </style>
+  <strong>单章回忆卡</strong>
+  <select id="chapter-id" aria-label="选择已勾选章节"></select>
+  <div class="pair"><select id="chapter-pic" aria-label="选择已勾选照片"><option value="">不放照片</option></select>
+  <select id="chapter-theme" aria-label="卡片风格"><option value="paper">暖白手记</option><option value="night">午夜画报</option></select></div>
+  <canvas width="1080" height="1440" aria-label="单章回忆卡预览"></canvas>
+  <small>只导出预览中的这一章。可选照片来自年刊里已勾选的图片。</small>
+  <div class="row"><button class="primary" id="chapter-save">保存 PNG</button><button id="chapter-back">返回年刊</button></div></div>`
+  document.body.append(card)
+  const chapter=el('chapter-id'),pic=el('chapter-pic'),theme=el('chapter-theme')
+  ids.forEach(id=>chapter.add(new Option(qs[id],String(id))))
+  pictures.forEach(id=>pic.add(new Option('照片 '+(id+1),String(id))))
+  pic.disabled=!pictures.length
+  theme.value=el('annual-style').value
+  const canvas=card.querySelector('canvas')!,g=canvas.getContext('2d')!
+  function paint(){
+   const id=Number(chapter.value),night=theme.value==='night'
+   const ink=night?'#fff2cf':'#3c2a22',accent=night?'#f9cd79':'#913d25',paper=night?'#111d37':'#fff7e6'
+   g.fillStyle=paper;g.fillRect(0,0,1080,1440)
+   g.strokeStyle=accent;g.lineWidth=2;g.strokeRect(42,42,996,1356)
+   function text(t:string,x:number,y:number,size:number,color=ink,max=870){
+    g.fillStyle=color;g.font='bold '+size+'px STSong,SimSun,serif';g.textAlign='center';g.fillText(t,x,y,max)
+   }
+   text(String(state.year),220,167,86,ink,245)
+   text('年 度 手 记',850,149,34,accent,260)
+   g.fillStyle=accent;g.fillRect(90,202,900,2)
+   g.save();g.beginPath();g.rect(90,247,900,495);g.clip()
+   if(pic.value){
+    const image=photos[Number(pic.value)]
+    const scale=Math.max(900/image.naturalWidth,495/image.naturalHeight)
+    const w=900/scale,h=495/scale
+    g.drawImage(image,(image.naturalWidth-w)/2,(image.naturalHeight-h)/2,w,h,90,247,900,495)
+   }else{
+    const sky=g.createLinearGradient(0,247,0,742)
+    sky.addColorStop(0,night?'#1c3157':'#efc28f');sky.addColorStop(1,night?'#c89a9a':'#fff1c3')
+    g.fillStyle=sky;g.fillRect(90,247,900,495)
+    if(night)for(let i=1;i<62;i++){g.fillStyle='#fff2ce';g.fillRect(90+(i*193)%900,249+(i*i*17)%290,3,3)}
+    g.fillStyle=night?'#fff5cb':'#c04f2f';g.beginPath();g.arc(695,424,86,0,2*Math.PI);g.fill()
+    for(let j=0;j<4;j++){
+     g.fillStyle=(night?['#575574','#3b4268','#212e50','#111e36']:['#ce875e','#aa634b','#625650','#324c46'])[j]
+     g.beginPath();g.moveTo(90,750)
+     for(let x=90;x<=995;x+=5)g.lineTo(x,505+j*61+Math.sin(x/135+j*2)*51+Math.sin(x/47+j)*13)
+     g.lineTo(995,750);g.fill()
+    }
+   }
+   g.restore()
+   text(qs[id],540,850,47,accent)
+   const chars=Array.from(state.answers[id].trim().replace(/\s+/g,' '))
+   const lines:string[]=[]
+   let line=''
+   g.font='bold 46px STSong,SimSun,serif'
+   const width=g.measureText(chars.join('')).width
+   const limit=Math.min(855,Math.ceil(width/Math.max(1,Math.ceil(width/855)))+23)
+   for(const ch of chars){
+    if(g.measureText(line+ch).width>limit&&!/[，。！？、；：”）]/.test(ch)){lines.push(line);line=''}
+    line+=ch
+   }
+   lines.push(line)
+   lines.forEach((str,i)=>text(str,540,1080+(i-(lines.length-1)/2)*70,46))
+   g.fillStyle=accent;g.fillRect(90,1282,900,2)
+   text('化 自 在   ·   一 年 一 页',540,1350,28,accent)
+  }
+  chapter.onchange=pic.onchange=theme.onchange=paint
+  el('chapter-save').onclick=()=>download(canvas.toDataURL(),state.year+'-年度手记-'+(Number(chapter.value)+1)+'.png')
+  el('chapter-back').onclick=()=>card.close()
+  card.onclose=()=>card.remove()
+  card.showModal();paint()
  }
  el('annual-style').onchange=render
  el('annual-print').onclick=()=>frame.contentWindow?.print()

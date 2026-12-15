@@ -435,3 +435,11 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
 .gather-total{color:#833928;font-weight:bold;margin:8px 0}
 @media(prefers-color-scheme:dark){.memory-gather{color-scheme:light}}
 .gather-foot{position:sticky;bottom:0;background:#fffaf0;padding:6px 0 10px;border-top:1px solid #dac9ad}.gather-content li p[hidden]{display:none}.gather-content li:has(input:not(:checked)) label{color:#756d61}
+
+.draft-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.draft-controls button{padding:8px 0;min-height:42px;border-radius:9px;background:#fffaf0;border:1px solid #bda687;font:14px system-ui;color:#3c372b}
+.draft-controls button:first-child{background:#20483e;color:white}
+.draft-controls button:disabled{opacity:.5}
+[data-draft-state]{display:block;font-size:13px;color:#77532e}
+
+@media(max-width:400px){.memory-guide header button{padding:6px 4px;white-space:nowrap;flex:none;font-size:14px}.memory-guide header h2{font-size:15px;letter-spacing:0}}

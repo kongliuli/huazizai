@@ -298,15 +298,38 @@
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"')+pick('lead','获胜条件',[[1,'达到目标分'],[2,'达到目标分且领先两分']]),'开始新比赛',d=>{
       if(!Number.isInteger(d.goal)){alert('请输入整数目标分');return}
       if(game&&game.moves.length&&!confirm('替换现有比赛进度？'))return;
-      commit({...d,moves:[],redo:[]});
+      const next={...d,moves:[],redo:[]}
+      commit(next)
+      if(game===next){setup.open=false;out.scrollIntoView({block:'nearest'})}
     },'领先两分模式不设封顶分。撤销可跨局恢复。');
+    root.classList.add('live-tool','match-tool')
+    out.removeAttribute('aria-live')
+    const setup=document.createElement('details')
+    setup.className='play-setup no-print'
+    setup.innerHTML='<summary>比赛设置 · 开始新比赛</summary>'
+    setup.open=!game
+    root.append(setup);setup.append(f)
     function draw(){
-      if(!game){out.textContent='开始比赛后即可计分。';return}
+      if(!game){out.hidden=true;return}
+      out.hidden=false
       const redo=game.redo??[];
       const {a,b,goal,n,moves}=game, wins=[0,0],history=[];let score=[0,0];
       for(const side of moves){if(++score[side]>=goal&&score[side]-score[1-side]>=(game.lead||1)){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
       const winner=wins.findIndex(x=>x>n/2);
-      out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分${+game.lead===2?' · 需领先两分':''}</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
+      const focus=out.contains(document.activeElement)?document.activeElement.dataset.op:null
+      const scores=winner<0?score:history.at(-1).split(' : ')
+      const teams=[a,b].map((name,i)=>{
+        const tag=winner<0?'button':'div'
+        const action=winner<0?`type="button" data-op="${i}" aria-label="${esc(name)} +1"`:''
+        return `<${tag} class="side" ${action}><span>${esc(name)}</span><b>${scores[i]}</b><span>${winner<0?'＋ 1':'末局得分'}</span></${tag}>`
+      })
+      out.innerHTML=`<div class="score-status" role="status">局数　${wins.join(' : ')}　·　${n} 局制</div>
+       <h2>${winner<0?'第 '+(history.length+1)+' 局':esc([a,b][winner])+' 获胜'}</h2>
+       <div class="score-pair">${teams.join('')}</div>
+       <p>每局 ${goal} 分${+game.lead===2?' · 需领先两分':''}</p>
+       <div class="actions">${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div>
+       <div class="game-log">${history.map((s,i)=>'<span>第 '+(i+1)+' 局　'+s+'</span>').join('')}</div>`;
+      if(focus)out.querySelector('[data-op="'+focus+'"]')?.focus({preventScroll:true})
       const delta=Math.abs(score[0]-score[1])
       const saveResult=document.createElement('button')
       saveResult.className='secondary no-print'
@@ -322,7 +345,7 @@
       if(winner<0&&+game.lead===2&&Math.min(...score)>=goal-1){
         const note=document.createElement('p')
         note.textContent=delta===0?'平分 · 需连得两分胜局':(score[0]>score[1]?a:b)+' 占先 · 再得一分胜局'
-        out.querySelector('h2').after(note)
+        out.querySelector('.score-pair').after(note)
       }
       hook(out,op=>{
         const next={...game,moves:[...moves],redo:[...redo]}
@@ -351,6 +374,12 @@
       const times=[d.m0,d.m1,d.m2].map(v=>Math.round(v*60000));
       sync({times,end:Date.now()+times.reduce((x,y)=>x+y)});
     },'开始会覆盖原计时。使用本机时间恢复，调整系统时钟会影响计时。');
+    root.classList.add('live-tool','exam-tool')
+    out.setAttribute('aria-live','off')
+    const phaseStatus=document.createElement('p')
+    phaseStatus.setAttribute('role','status')
+    phaseStatus.className='phase-note'
+    root.prepend(phaseStatus,out)
     const presets=[[3,22,5],[5,45,10],[10,70,10],[10,95,15]];
     const quick=document.createElement('div');quick.className='actions';
     quick.innerHTML=presets.map((a,i)=>btn('preset:'+i,a.reduce((x,y)=>x+y)+' 分钟')).join('');
@@ -369,23 +398,40 @@
     }
     function fmtTime(ms){let s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
     function draw(){
-      if(!state){out.textContent='等待开始';return}
+      if(!state){out.hidden=true;phaseStatus.textContent='';return}
+      out.hidden=false
       let left=state.remaining??(state.end-Date.now()),phase=2;
-      if(left<=0){if(!out.querySelector('h3'))out.innerHTML='<h3 role="status">计时结束</h3>';return}
+      if(left<=0){if(!out.querySelector('h3')){out.innerHTML='<h3>计时结束</h3>';phaseStatus.textContent='三个阶段已完成'}return}
       const totalLeft=left;
       while(phase>0&&left>state.times[phase]){left-=state.times[phase];phase--}
       const text= ['阅读','作答','检查'][phase]+' · '+fmtTime(left);
       if(!out.querySelector('h2')||out.dataset.pause!==String(!!state.remaining)){
         out.dataset.pause=String(!!state.remaining);
-        out.innerHTML='<h2></h2><p class="remaining"></p><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
+        out.innerHTML='<h2></h2><div class="time-track"></div><p class="remaining"></p><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
         hook(out,op=>{
           if(op==='reset'){if(confirm('确定清除当前计时？'))sync(null)}
           else if(state.remaining)sync({times:state.times,end:Date.now()+state.remaining})
           else sync({...state,remaining:Math.max(0,state.end-Date.now())})
         });
       }
+      const track=out.querySelector('.time-track')
+      const label=['阅读','作答','检查'][phase]+(state.remaining?'已暂停':'进行中')
+      if(label!==phaseStatus.textContent||!track.firstChild){
+        phaseStatus.textContent=label
+        track.replaceChildren(...state.times.map((ms,i)=>{
+          const node=document.createElement('div')
+          node.textContent=['阅读','作答','检查'][i]+' '+Number((ms/60000).toFixed(2))+' 分'
+          node.className=i===phase?'current':i<phase?'done':''
+          return node
+        }))
+      }
+      track.children[phase].style.setProperty('--progress',Math.max(0,100-100*left/state.times[phase])+'%')
       const heading=out.querySelector('h2');
-      if(heading.textContent!==text)heading.textContent=text;
+      if(heading.textContent!==text){
+        const time=document.createElement('b')
+        time.textContent=fmtTime(left)
+        heading.replaceChildren(['阅读','作答','检查'][phase]+' · ',time)
+      }
       const total=out.querySelector('.remaining'),summary=(state.remaining?'已暂停 · ':'')+'全程剩余 '+fmtTime(totalLeft);
       if(total.textContent!==summary)total.textContent=summary;
     }draw();const timer=setInterval(draw,300);

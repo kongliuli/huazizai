@@ -128,3 +128,44 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .calculator .quote-total{font-size:24px;font-weight:700;color:#125843;border-top:1px solid #bcd7c3;padding-top:14px}
  .calculator>.result p{text-wrap:pretty}
 }
+@media screen{
+ #tool.live-tool{padding:0;background:transparent;box-shadow:none;overflow:visible}
+ .live-tool .result,.live-tool form,.play-setup{border-radius:20px;border:1px solid #dbe3df;background:white;padding:clamp(14px,3vw,26px);margin:0 0 16px}
+ .live-tool .result{text-align:center;font-variant-numeric:tabular-nums}
+ .live-tool .actions{justify-content:center}
+ .play-setup summary{font-weight:600;cursor:pointer;list-style-position:inside}
+ .play-setup form{border:0;padding:16px 0 0;margin:0}
+ .match-tool .result h2{font-size:24px;margin:5px 0 15px}
+ .score-status{font-size:16px;color:#44655c}
+ .score-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .score-pair .side{display:grid;grid-template-rows:1fr auto auto;align-items:center;gap:6px;background:#114c59;border-radius:17px;padding:20px 6px;color:white;overflow-wrap:anywhere;line-height:1.35;font-size:clamp(16px,3vw,22px)}
+ .score-pair .side:last-child{background:#9e4524}
+ .score-pair .side b{font:bold clamp(52px,10vw,94px)/1.15 system-ui}
+ .score-pair .side span:last-child{font-size:17px;background:#ffffff24;padding:5px 18px;justify-self:center;border-radius:24px}
+ .score-pair button:active{filter:brightness(1.25)}
+ .game-log{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+ .game-log span{background:#f3f3ec;color:#334338;padding:5px 12px;border-radius:8px;margin-bottom:14px;font-size:14px}
+ .phase-note:empty{display:none}
+ .phase-note{color:#405f56;text-align:center;margin:8px 0}
+ .exam-tool .result{background:#143b37;color:white}
+ .exam-tool .result h2{color:#cff2bd;font-size:clamp(19px,3vw,24px);margin:8px 0 24px}
+ .exam-tool .result h2 b{font:600 clamp(40px,10vw,74px)/1.2 system-ui;color:white;vertical-align:middle}
+ .time-track{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+ .time-track div{color:#c9dad5;font-size:14px;padding-top:12px;position:relative}
+ .time-track div:before{content:'';position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#caf790 var(--progress,0%),#446864 var(--progress,0%));border-radius:6px}
+ .time-track .done{--progress:100%}
+ .time-track .current{color:#caf790;font-weight:bold}
+ .exam-tool [data-op=toggle]{background:#caf790;color:#15362e;min-width:120px}
+ .exam-tool [data-op=reset]{background:#325955;color:white}
+ .exam-tool form .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .exam-tool form .grid label{font-size:14px}
+ .exam-tool form .actions button{flex:auto}
+ @media(max-width:430px){
+  .exam-tool form .grid,.score-pair{gap:6px}
+  .exam-tool form .grid input{padding:10px 6px}
+  .exam-tool form .grid label{font-size:13px}
+  .exam-tool form .actions button{padding:10px 6px;font-size:14px}
+  .score-pair .side{padding:16px 4px}
+  .score-pair .side b{font-size:clamp(36px,12vw,52px)}
+ }
+}

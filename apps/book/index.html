@@ -1071,12 +1071,24 @@ function mountMemoir(){
  <p style="font-size:14px">每则故事可配一张照片。图片和题注自动保存在本机，备份包含压缩图。取消勾选后，本次纪念册会略过整则故事及配图。</p>
  <label style="display:block;margin:10px 0">编排方式
  <select id="edition-order" style="font:16px system-ui;max-width:100%;padding:8px;border-radius:8px">
- <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option><option value="time">按时间编排 · 含年表</option></select></label>
+ <option value="original">按收录顺序</option><option value="speaker">按讲述人分章 · 含目录</option><option value="time">按时间编排 · 含年表</option><option value="bio">人物小传 · 按讲述人</option></select></label>
+ <div id="bio-fields" hidden>
+ <style>
+ #bio-fields{background:#f6eddd;border-left:4px solid #225349;padding:12px}
+ #bio-fields label{display:block;margin:6px 0}
+ #bio-fields :is(input,select,textarea){box-sizing:border-box;display:block;width:100%;padding:8px;margin:4px 0;font:16px/1.5 system-ui;border:1px solid #bfaf95;border-radius:8px}
+ </style>
+ <label>讲述人<select id="bio-person"></select></label>
+ <label>人物简介（可选）<textarea rows="3" maxlength="180" id="bio-intro" placeholder="写下这个人的经历、习惯或你记得的一个细节"></textarea></label>
+ <label>家人寄语（可选）<input id="bio-message" maxlength="60"></label>
+ <small id="bio-count" role="status"></small>
+ <small>简介与寄语仅在本页保留。正文和照片可能提及其他人，请逐篇核对。</small>
+ </div>
  <details id="binding"><summary>封面装帧 · 书名、编者与寄语</summary>
  <style>
  #binding{padding:10px 12px;margin:8px 0 14px;background:#f2e9d8;border-radius:12px}
  #binding summary{cursor:pointer;font-weight:bold}
- #binding label{display:block;font-size:14px;line-height:1.8;margin-top:6px;min-width:0}
+ #binding label[hidden]{display:none}#binding label{display:block;font-size:14px;line-height:1.8;margin-top:6px;min-width:0}
  #binding input,#binding select{display:block;width:100%;box-sizing:border-box;font:16px system-ui;border:1px solid #c5b79b;border-radius:8px;background:#fffdf7;padding:8px}
  #binding .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px}
  </style>
@@ -1119,7 +1131,27 @@ function mountMemoir(){
  }
  new MutationObserver(updateLauncher).observe(el('notes'),{childList:true})
  updateLauncher()
+ const person=el('bio-person'),intro=el('bio-intro'),greeting=el('bio-message')
+ const drafts=new Map                        ()
+ let names         =[]
+ const isBio=()=>el('edition-order').value==='bio'
+ const who=()=>names[person.selectedIndex]
+ function switchProfile(){
+  const [text,message]=drafts.get(who())||['','']
+  intro.value=text;greeting.value=message
+  selectedCover=undefined;wall.checked=false
+  preview()
+ }
+ person.onchange=switchProfile
+ intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);preview()}
  function openEdition(){
+  const previous=who()
+  names=[...new Set(state.notes.map(note=>storyParts(note).speaker))]
+  person.replaceChildren()
+  names.forEach((name,i)=>person.add(new Option(name||'未署名',String(i))))
+  person.selectedIndex=Math.max(0,names.indexOf(previous))
+  const draft=drafts.get(who())
+  intro.value=draft?.[0]||'';greeting.value=draft?.[1]||''
   const box=el('edition-list')
   box.replaceChildren()
   state.notes.forEach((note,i)=>{
@@ -1204,7 +1236,7 @@ function mountMemoir(){
   modal.scrollTop=0
   preview()
  }
- el('edition-order').onchange=preview
+ el('edition-order').onchange=switchProfile
  for(const field of ['binding-style','binding-title','binding-editor','binding-line'])el(field).oninput=preview
  let selectedCover
  const wall=el('wall-add')
@@ -1232,7 +1264,18 @@ function mountMemoir(){
  }
  modal.addEventListener('close',()=>{selectedCover=undefined;wall.checked=false;el('wall-picks').replaceChildren()})
  function preview(){
-  const selected=state.notes.filter((_,i)=>el('edition-list').querySelectorAll('input[type=checkbox]')[i].checked)
+  const bio=isBio()
+  el('bio-fields').hidden=!bio
+  el('binding').querySelector('summary').textContent=bio?'小传装帧 · 选择封面风格':'封面装帧 · 书名、编者与寄语'
+  for(const id of ['binding-title','binding-line','binding-editor'])el(id).parentElement.hidden=bio
+  const rows=el('edition-list').children
+  const selected=state.notes.filter((note,i)=>{
+   const hidden=bio&&storyParts(note).speaker!==who()
+   rows[i].hidden=hidden
+   return !hidden&&rows[i].querySelector('input[type=checkbox]').checked
+  })
+  el('bio-count').textContent='已选 '+selected.length+' 则 · 按故事时间排列，未注明时间的放在最后。'
+  el('edition-save').textContent=bio?'保存人物小传':'保存离线纪念册'
   refreshWall(selected)
   const version=++sequence
   if(busy.size){
@@ -1270,7 +1313,8 @@ function mountMemoir(){
   `
   const timeline=el('edition-order').value==='time'
   const dateFor=(note       )=>storyDates()[state.notes.indexOf(note)]||'时间待考'
-  if(timeline)notes=notes.slice().sort((a,b)=>dateOrder(dateFor(a))-dateOrder(dateFor(b)))
+  const bio=isBio(),speakerName=who()||'未署名'
+  if(timeline||bio)notes=notes.slice().sort((a,b)=>dateOrder(dateFor(a))-dateOrder(dateFor(b)))
   const groupFor=(note       )=>timeline?dateFor(note):storyParts(note).speaker
   const grouped=timeline||el('edition-order').value==='speaker'
   if(grouped)style.textContent+=`
@@ -1304,8 +1348,8 @@ function mountMemoir(){
   }
   const cover=doc.createElement('section'),photo=doc.createElement('img')
   photo.alt='家庭纪念册封面';photo.src=selectedCover?.src||preCover.src
-  const title=el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
-  const editor=el('binding-editor').value.trim(),dedication=el('binding-line').value.trim()
+  const title=bio?speakerName+'小传':el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
+  const editor=bio?'':el('binding-editor').value.trim(),dedication=bio?greeting.value.trim():el('binding-line').value.trim()
   const design=el('binding-style').value
   doc.title=title+' · 家庭纪念册'
   cover.className='cover '+design
@@ -1346,7 +1390,7 @@ function mountMemoir(){
    }
   `
   if(design==='album')cover.append(photo)
-  line(cover,'small',design==='report'?'家庭口述档案   /   FAMILY RECORDS':design==='album'?'岁月留影　／　家庭相册':'一家人的时光　／　口述故事集')
+  line(cover,'small',bio?'人 物 小 传　／　口 述 实 录':design==='report'?'家庭口述档案   /   FAMILY RECORDS':design==='album'?'岁月留影　／　家庭相册':'一家人的时光　／　口述故事集')
   line(cover,'h1',title)
   if(design!=='album')cover.append(photo)
   if(dedication){
@@ -1354,9 +1398,34 @@ function mountMemoir(){
   }
   const colophon=doc.createElement('footer')
   if(editor)line(colophon,'span','编者 · '+editor)
-  line(colophon,'span','家庭纪念册 · 共 '+notes.length+' 则')
+  line(colophon,'span',(bio?'个人口述 · 共 ':'家庭纪念册 · 共 ')+notes.length+' 则')
   cover.append(colophon)
   main.append(cover)
+  if(bio){
+   style.textContent+=`
+    .bio{border-top:8px solid #1e483e}
+    .bio h2{font-size:clamp(26px,5vw,40px);margin:20px 0}
+    .bio p{white-space:pre-wrap}
+    .bio a{display:grid;grid-template-columns:6em 1fr;gap:10px;padding:16px 0;border-top:1px solid #c6b391;text-decoration:none;color:#163c34;break-inside:avoid;line-height:1.6}
+    .bio a b{color:#914723}
+    .bio a:hover span{text-decoration:underline}
+    .return{color:#285741;text-decoration:none}
+    @media print{.return{display:none}.bio a{padding:3mm 0}.bio{border:0}}
+   `
+   const page=doc.createElement('section');page.id='life';page.className='bio'
+   line(page,'small','人物记　／　'+notes.length+' 段往事')
+   line(page,'h2',speakerName)
+   if(intro.value.trim())line(page,'p',intro.value.trim())
+   line(page,'h3','故事年表')
+   notes.forEach((note,i)=>{
+    const a=doc.createElement('a');a.setAttribute('href','#story-'+(i+1))
+    line(a,'b',dateFor(note))
+    const chars=Array.from(storyParts(note).text)
+    line(a,'span',chars.slice(0,32).join('')+(chars.length>32?'…':''))
+    page.append(a)
+   })
+   main.append(page)
+  }
   const chapters=new Map                 ()
   function link(parent            ,href       ,label       ){
    const a=doc.createElement('a');a.setAttribute('href',href);a.textContent=label;a.className='return';parent.append(a)
@@ -1430,7 +1499,8 @@ function mountMemoir(){
     }
    }
    const page=doc.createElement('article')
-   line(page,'small','家书　／　'+String(i+1).padStart(2,'0')+(timeline?'　·　'+dateFor(note):''))
+   if(bio)page.id='story-'+(i+1)
+   line(page,'small','家书　／　'+String(i+1).padStart(2,'0')+(timeline||bio?'　·　'+dateFor(note):''))
    const split=note.indexOf('说：')
    if(split>0&&split<=33){
     line(page,'h2',note.slice(0,split)+'说')
@@ -1448,6 +1518,7 @@ function mountMemoir(){
     if(picture.caption)line(figure,'figcaption',picture.caption)
     page.insertBefore(figure,page.querySelector('p'))
    }
+   if(bio)link(page,'#life','↑ 返回故事年表')
    if(grouped)link(page,'#contents','↑ 返回目录')
    main.append(page)
   })
@@ -1457,7 +1528,7 @@ function mountMemoir(){
  el('edition-save').onclick=()=>{
   if(!edition)return
   const url=URL.createObjectURL(new Blob([edition],{type:'text/html;charset=utf-8'}))
-  download(url,'家庭纪念册.html')
+  download(url,isBio()?'家庭人物小传.html':'家庭纪念册.html')
   setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
  el('edition-close').onclick=()=>modal.close()

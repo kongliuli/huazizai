@@ -179,6 +179,9 @@ function openFree(parent){
  panel.innerHTML=`<header><h2>自由换装</h2><button data-end>返回</button></header>
  <div class="mix-inner"><div class="free-art"></div>
  <div class="free-items"></div>
+ <details class="look-library"><summary>我的搭配收藏</summary>
+ <div class="look-save"><input maxlength="24" placeholder="搭配名称" aria-label="搭配名称"><button data-store>收藏这套</button></div>
+ <small role="status"></small><div class="look-saved"></div></details>
  <div class="mix-controls"><button data-reset>恢复初始搭配</button><button data-try>试穿这三色</button></div>
  <button data-print>保存我的穿搭卡</button><p class="mix-live" role="status"></p></div>`;
  document.body.append(panel);
@@ -196,10 +199,73 @@ function openFree(parent){
   $('.free-items',panel).append(label);
   return select
  });
+ const shelf=$('.look-library',panel),list=$('.look-saved',panel),input=$('input',shelf),note=$('small',shelf);
+ const driver=HZZ.storage('wardrobe.records');
+ const library=HZZ.recordStore(driver,'hzz:wardrobe:looks:v1',24,v=>typeof v.name==='string'&&v.name.length<=24&&v.name.trim()&&Array.isArray(v.parts)&&v.parts.length===3&&v.parts.every(i=>Number.isInteger(i)&&!!looks[i]));
+ function assemble(parts){
+  const [top,bottom,bag]=parts.map(i=>looks[i]);
+  const row=top.slice();
+  row[2]=bottom[2];row[5]=bottom[5];row[12]=bottom[12];row[3]=bag[3];row[6]=bag[6];
+  return row;
+ }
+ function saved(){
+  list.replaceChildren();
+  try{
+   const rows=library.read();
+   $('summary',shelf).textContent='我的搭配收藏 · '+rows.length+' / 24';
+   note.textContent=driver.mode==='memory'?'仅本页暂存，刷新后消失。':'在此浏览器保存。点开缩略图可恢复搭配。';
+   for(const item of rows){
+    const look=assemble(item.parts);
+    const article=document.createElement('article'),open=document.createElement('button');
+    open.className='restore-look';
+    open.innerHTML=artBox(look,'saved'+list.children.length);
+    const title=document.createElement('b');title.textContent=item.name;open.append(title);
+    open.onclick=()=>{
+     selects.forEach((s,i)=>s.value=String(item.parts[i]));
+     input.value=item.name;render();shelf.open=false;
+     panel.scrollTop=0;
+    };
+    const controls=document.createElement('div');
+    function action(label,fn){
+     const button=document.createElement('button');button.textContent=label;
+     button.onclick=()=>{try{fn()}catch(err){note.textContent=err.message}};
+     controls.append(button)
+    }
+    action('对比',()=>{
+     const pair=document.createElement('dialog');pair.className='edition mix-board';
+     pair.innerHTML='<header><h2>两套对比</h2><button>返回</button></header><div class="mix-inner"></div>';
+     [current,look].forEach((row,i)=>{
+      const group=document.createElement('div'),head=document.createElement('strong'),label=document.createElement('p');
+      head.textContent=i?item.name:'当前搭配';label.textContent=row.slice(1,4).join(' · ');
+      group.className='pair-look';group.innerHTML=artBox(row,'compare'+i);
+      group.prepend(head);group.append(label);$('.mix-inner',pair).append(group);
+     });
+     $('button',pair).onclick=()=>pair.close();pair.onclose=()=>pair.remove();
+     document.body.append(pair);pair.showModal();
+    });
+    action('更新',()=>{
+     if(confirm('用当前穿搭更新「'+item.name+'」？')){
+      library.save({name:item.name,parts:selects.map(s=>Number(s.value))},item);saved()
+     }
+    });
+    action('删除',()=>{if(confirm('删除搭配「'+item.name+'」？')){library.remove(item);saved()}});
+    article.append(open,controls);list.append(article)
+   }
+  }catch(err){note.textContent=err.message}
+ }
+ $('[data-store]',panel).onclick=()=>{
+  const name=input.value.trim();
+  try{
+   if(!name)throw Error('先给搭配起个名字。');
+   if(library.read().some(v=>v.name===name))throw Error('名称已使用，请换名或更新原搭配。');
+   library.save({name,parts:selects.map(s=>Number(s.value))});
+   input.value='';saved()
+  }catch(err){note.textContent=err.message}
+ };
+ saved();
  function render(){
   version++;confirming=false;apply.textContent='试穿这三色';
-  const [top,bottom,bag]=selects.map(s=>looks[Number(s.value)]);
-  current=top.slice();current[2]=bottom[2];current[5]=bottom[5];current[12]=bottom[12];current[3]=bag[3];current[6]=bag[6];
+  current=assemble(selects.map(s=>Number(s.value)));
   $('.free-art',panel).innerHTML=artBox(current,'free');
   selects.forEach((s,i)=>{
    const chip=s.nextElementSibling,hex=current[4+i];

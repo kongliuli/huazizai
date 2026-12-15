@@ -39,6 +39,7 @@ function render(){
  if(i<0){renderLibrary();return}
  $("section").innerHTML=window.petViews[ids[i]]()
  if(i===2)fillCovers()
+ if(location.hash==="#c/personality")mountPersonality()
  rememberVisit()
 }
 onhashchange=()=>{render();scrollTo(0,0)}

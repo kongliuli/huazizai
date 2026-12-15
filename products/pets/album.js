@@ -23,19 +23,23 @@
    tx.onabort=()=>reject(tx.error)
   })
  }
- const keep=field('keep')
- keep.onclick=async()=>{
-  if(!field('save').hasAttribute('href'))return
-  const version=revision,src=field('save').href,filename=field('save').download
+ window.savePetPrint=async(src,filename,slot)=>{
   const entry={filename,slot,when:Date.now()}
-  keep.disabled=true
-  try{
    const data=atob(src.split(',')[1])
    const bytes=Uint8Array.from(data,c=>c.charCodeAt(0))
    entry.image=new Blob([bytes],{type:'image/png'})
    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
    entry.key=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')
    await transact('readwrite',store=>store.put(entry))
+ }
+ const keep=field('keep')
+ keep.onclick=async()=>{
+  if(!field('save').hasAttribute('href'))return
+  const version=revision,src=field('save').href,filename=field('save').download
+
+  keep.disabled=true
+  try{
+   await savePetPrint(src,filename,slot)
    if(version===revision&&src===field('save').href)field('status').innerHTML='成品已留在这台设备。 <a href="#album" onclick="document.querySelector(\'#print\').close()">查看作品夹 →</a>'
   }catch{
    if(version===revision)field('status').textContent='浏览器未能保存，请直接下载 PNG。'

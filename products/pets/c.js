@@ -169,10 +169,11 @@
     const resume=previous?`<div class="waypoints"><a href="#c/${previous.id}"><small>继续上次的旅程</small><b>${previous.name} · ${previous.routes[scene(previous)].place}　→</b></a>${nextStop(previous)}</div>`:''
     const random=tally===max?'<button onclick="randomWorld()">全部集齐 · 查看收藏</button>':'<button onclick="randomWorld()">全馆随机 · 未收集路线 ↗</button>'
     const escaped=query.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
-    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p>${resume}<div class="worldSearch"><input id="worldSearch" type="search" autocomplete="off" aria-label="搜索主题、场景或已获得称号" placeholder="搜主题、场景或已获得称号" value="${escaped}" oninput="filterWorlds(this.value)">${random}</div><div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}<small class="matchCount" role="status">${matchCount()}</small></div><div class="covers">${cards}</div></div>`
+    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p><a href="#c/personality" class="personaLink"><b>测一测 · 它的异时空身份</b><span>单只猫狗　/　12 题起　→</span></a>${resume}<div class="worldSearch"><input id="worldSearch" type="search" autocomplete="off" aria-label="搜索主题、场景或已获得称号" placeholder="搜主题、场景或已获得称号" value="${escaped}" oninput="filterWorlds(this.value)">${random}</div><div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}<small class="matchCount" role="status">${matchCount()}</small></div><div class="covers">${cards}</div></div>`
   }
   window.petViews.c=()=>{
     const [,id,index]=location.hash.split('/')
+    if(id==="personality")return personalityView()
     active=petThemes.find(t=>t.id===id)
     if(!active)return hall()
     world=['0','1','2'].includes(index)?Number(index):scene(active)

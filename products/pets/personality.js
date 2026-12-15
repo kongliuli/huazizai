@@ -1,0 +1,152 @@
+;(()=>{
+ const axes=['休息距离','遇到新物','活动方式','互动开场']
+ const labels=[['同屋','贴身'],['先看','先探'],['定点','跑动'],['响应','发起']]
+ let species='cat',nickname='',started=false,history=[],result,model,art=null,source=null,seq=0
+ const el=id=>document.getElementById('pq-'+id)
+ const themeName=id=>petThemes.find(t=>t.id===id)?.name||'日常'
+ const neutral={name:'日常场景卡',role:'日常观察手记',theme:'',place:'',scene:'',line:'今天的我，也有不同的一面。'}
+ const getRole=()=>result.compatible.length===1?result.compatible[0]:neutral
+ function promptParts(){
+  const preset=petScenes[species][result.code]
+  const [place,object,motion,mark]=model.details
+  const position=motion||place||object?(preset?.position.split('，')[0]||'正中'):(preset?.position||'画面正中')
+  const action=motion||((place||object)?'自然放松，面向镜头':preset?.action||'自然休息')
+  const prop=[place,object||(!place?preset?.prop:''),mark,model.fur==='自然毛色'?'':model.fur].filter(Boolean).join('，')
+  const scene=[position,action,prop].filter(Boolean).join('。')+'。'
+  const prompt=preset?preset.prompt.replace(preset.scene,()=>scene):
+   '横版3:2手绘水彩插画，单只'+(species==='cat'?'猫咪':'狗狗')+'的日常一刻。'+scene+'四足体态自然，全身留足边距，背景简洁，无其他角色、文字、水印或边框。'
+  return {position,action,prop,prompt}
+ }
+ function startPage(){
+  return `<h1>它在异时空，是什么身份？</h1><p>回想最近一个月，选出它平时的样子。先答 12 题，遇到拿不准的维度再补问，最多 20 题。仅作趣味创作。</p>
+  <div class="pets">${['cat','dog'].map((s,i)=>`<button data-species="${s}" aria-pressed="${s===species}"><img src="media/${i?'corgi':'orange'}.png" onerror="this.hidden=true" alt="">${i?'狗狗':'猫咪'}</button>`).join('')}</div>
+  <label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button>`
+ }
+ function question(q){
+  const count=history.length
+  const sides=[[1,q.one],[0,q.zero]]
+  if(count%2)sides.reverse()
+  return `<small>${count<12?'第 '+(count+1)+' / 12 题':'补问 '+(count-11)+' · 最多 8 题'}　 ·　${species==='cat'?'猫咪':'狗狗'}</small>
+   <progress max="${count<12?12:20}" value="${count+1}"></progress><h2>${q.text}</h2>
+   <div class="answers">${[...sides,['same','两种差不多'],['skip','没见过 / 不适用']].map(([value,text])=>`<button data-answer="${value}">${text}</button>`).join('')}</div>
+   <div class="quizActions"><button id="pq-back">← 上一步</button><label><input type="checkbox" id="pq-star"> 太像了，优先写进卡片</label></div>`
+ }
+ function finish(){
+  const role=getRole()
+  if(!model)model={species,name:nickname||'毛孩子',job:role.name,role:role.role,theme:role.theme,place:role.place,scene:themeName(role.theme),line:petScenes[species][result.code]?.intro||role.line,evidence:result.evidence,details:['','','',''],fur:'自然毛色',ai:false}
+  const uncertain=result.compatible.length>1
+  const outcome=uncertain?(result.compatible.length===2?'还可能是'+result.compatible.map(r=>r.name).join('或')+'。':'多个维度还拿不准，先留一张日常卡。'):`${role.name}　·　${themeName(role.theme)} / ${role.place}`
+  return `<div class="quizResult"><div><canvas id="pq-card" width="1080" height="1440" aria-label="人格图预览"></canvas><div class="quizActions"><a id="pq-download" download>下载 PNG</a><button id="pq-keep">加入作品夹</button></div><p role="status" id="pq-saved"></p></div>
+   <div><small>单宠十六型　·　${result.code}</small><h2>${role.role}</h2><p>${outcome}</p>
+   <details><summary>看看四个维度</summary>${result.axes.map(({one,zero},i)=>`<p>${axes[i]}　${labels[i][result.code[i]]||'待观察'} · ${labels[i][1]} ${one} 票 / ${labels[i][0]} ${zero} 票 ${one+zero===5&&Math.abs(one-zero)===1?'有时也会换一面':''}</p>`).join('')}</details>
+   <details open><summary>补充画面细节 · 可跳过</summary><div class="details">${petQuiz.details[species].map(({text,options},i)=>`<label>${text}<select id="pq-detail${i}"><option value="">跳过</option>${options.map(x=>'<option>'+x+'</option>').join('')}<option value="custom">自己写</option></select><input type="text" maxlength="16" id="pq-custom${i}" aria-label="自填细节" hidden></label>`).join('')}</div>
+   <label>基础毛色<select id="pq-fur">${['自然毛色','橘色','黑白','奶油色','灰色','棕色'].map(x=>'<option>'+x+'</option>').join('')}</select></label></details>
+   <label>它的台词<input id="pq-line" type="text" maxlength="42"></label>
+   <label><input id="pq-hide" type="checkbox"> 隐藏答题依据</label>
+   <details open><summary>站位、动作与绘图提示词</summary>
+    <p id="pq-composition"></p><textarea id="pq-prompt" aria-label="完整绘图提示词" readonly rows="6"></textarea>
+    <button id="pq-copy">复制提示词</button><small id="pq-copymsg" role="status"></small></details>
+   <button id="pq-ai" class="primary" disabled>生成一张 AI 人格图</button>
+   <p class="feedback" id="pq-status" role="status"></p>
+   <div class="quizActions"><button id="pq-back">改上一题</button><button id="pq-reset">重新测评</button></div></div></div>`
+ }
+ window.personalityView=()=>{
+  result=petQuiz.score(species,history)
+  return '<div class="persona"><a href="#c">← 平行世界主题馆</a><div class="quizPanel">'+(!started?startPage():result.next?question(result.next):finish())+'</div></div>'
+ }
+ function refresh(){
+  seq++;model=null;art=null
+  render();scrollTo(0,0)
+ }
+ function paint(){
+  const card=el('card')
+  const {position,action,prop,prompt}=promptParts()
+  el('composition').textContent='站位 · '+position+'\n动作 · '+action+'\n布景与外观 · '+(prop||'简洁背景')
+  el('prompt').value=prompt
+  el('copymsg').textContent=''
+  drawPersonality(card,model,art)
+  el('download').href=card.toDataURL('image/png')
+  el('download').download=model.name+'-'+model.role+(model.ai?'-AI':'-本地预览')+'.png'
+  el('saved').textContent=''
+ }
+ function feedback(){
+  el('status').textContent=model.ai?'AI 插画已生成，文字由本机排版。':source?'当前为本地预览。点击生成仅将物种、角色场景、毛色和已选画面细节发送至图像服务，不发送昵称、台词或原始答案。':'本地预览 · 未连接 AI 生成服务。可保存预览，或使用已配置的本地服务打开本页。'
+  el('ai').disabled=!source
+ }
+ async function generate(){
+  const token=++seq
+  el('ai').disabled=true;el('status').textContent='正在生成一张画面，原预览仍可下载…'
+  const {prompt}=promptParts()
+  try{
+   const response=await fetch('api/personality',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({species,prompt}),signal:AbortSignal.timeout(160000)})
+   if(!response.ok||response.headers.get('Content-Type')!=='image/png')throw Error()
+   const url=URL.createObjectURL(await response.blob())
+   try{
+    const img=new Image();img.src=url;await img.decode()
+    if(seq!==token||!el('card'))return
+    art=img;model.ai=true;paint();feedback()
+   }finally{URL.revokeObjectURL(url)}
+  }catch{
+   if(seq===token&&el('status')){
+    el('status').textContent='生成未成功，已保留当前画面。请稍后重试。'
+    el('ai').disabled=false
+   }
+  }
+ }
+ window.mountPersonality=()=>{
+  if(!started){
+   el('name').value=nickname
+   document.querySelectorAll('[data-species]').forEach(b=>b.onclick=()=>{
+    species=b.dataset.species
+    document.querySelectorAll('[data-species]').forEach(v=>v.setAttribute('aria-pressed',v===b))
+   })
+   el('start').onclick=()=>{nickname=el('name').value.trim();started=true;refresh()}
+   return
+  }
+  el('back').onclick=()=>{if(history.length)history.pop();else started=false;refresh()}
+  if(result.next){
+   document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
+    const value=b.dataset.answer
+    history.push({id:result.next.id,value:['0','1'].includes(value)?Number(value):value,star:el('star').checked})
+    refresh()
+   })
+   return
+  }
+  el('reset').onclick=()=>{started=false;nickname='';history=[];refresh()}
+  el('line').value=model.line
+  el('line').oninput=e=>{model.line=e.target.value;paint()}
+  el('hide').checked=!model.evidence.length
+  el('hide').onchange=e=>{model.evidence=e.target.checked?[]:result.evidence;paint()}
+  const update=()=>{seq++;model.ai=false;art=null;paint();feedback()}
+  el('fur').value=model.fur
+  el('fur').onchange=e=>{model.fur=e.target.value;update()}
+  model.details.forEach((value,i)=>{
+   const menu=el('detail'+i),custom=el('custom'+i)
+   menu.value=value
+   if(value&&menu.selectedIndex<0){menu.value='custom';custom.value=value;custom.hidden=false}
+   custom.oninput=()=>{model.details[i]=custom.value.trim();update()}
+   menu.onchange=()=>{custom.hidden=menu.value!=='custom';model.details[i]=custom.hidden?menu.value:custom.value.trim();update()}
+  })
+  paint()
+  el('keep').onclick=async()=>{
+   const msg=el('saved')
+   try{
+    await savePetPrint(el('download').href,el('download').download,2)
+    msg.innerHTML='已保存。<a href="#album">查看作品夹 →</a>'
+   }catch{msg.textContent='未能保存，请下载 PNG。'}
+  }
+  el('ai').onclick=generate
+  el('copy').onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(el('prompt').value)
+    el('copymsg').textContent='已复制'
+   }catch{
+    el('prompt').select()
+    el('copymsg').textContent='已选中，请使用系统复制。'
+   }
+  }
+  feedback()
+  if(location.hostname==='127.0.0.1')fetch('api/personality').then(r=>r.json()).then(x=>{source=x.configured===true;if(el('status'))feedback()}).catch(()=>{})
+ }
+ window.addEventListener('hashchange',()=>seq++)
+})()

@@ -22,6 +22,7 @@ function renderLibrary(){
  }).join('')
  $('section').innerHTML=`<div class="opening"><div><h1>毛孩子的主题馆</h1><p>从 ${all.length} 个主题里，挑一件今天想和它做的事。</p></div>${index>=0?`<a href="${recent}">继续 · ${resumed?.title||names[index]}　→</a>`:''}</div>
  <div class="switcher">${filters}</div>
+ ${['all','c'].includes(shelfTab)?'<a class="personaLink" href="#c/personality"><b>平行世界 · 它的异时空身份</b><span>猫咪 / 狗狗　单宠十六型 →</span></a>':''}
  ${shelfTab==='covers'?'<div class="grid">'+posters+'</div>':'<div class="library">'+library+'</div>'}`
  if(shelfTab==='all'||shelfTab==='c')fillCovers()
 }

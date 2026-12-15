@@ -73,6 +73,9 @@ function savedDraft(){return drafts[idx]||(drafts[idx]=['','',''])}
 function summary(){return savedDraft().map(s=>s.trim()).filter(Boolean).join('\n')}
 function describe(){
  const s=summary();
+ const n=Object.values(drafts).flat().filter(t=>t.trim()).length;
+ const gather=$('[data-gather]',d);
+ gather.disabled=!n;gather.textContent='整理本次试写 · '+n+' 段';
  $('[data-guidance-count]',d).textContent=s?('已写 '+s.length+' / 220 字 · '+(s.length>220?'请缩短后再带入':'暂未保存')):'不必写满，写好一段就能带入自记。';
  $('[data-guide-use]',d).disabled=!s||s.length>220;
  $('[data-guide-share]',d).disabled=!s||s.length>220
@@ -88,6 +91,7 @@ function page(i){
   <p class="memory-tips">只回想当时的经历。问题可以跳过。输入内容不参与模拟计算，换题期间只留在本次面板内。</p>
   ${[0,1,2].map(n=>`<label for="step-${n}"><span>${['取一帧','找细节','回头看'][n]}</span>${topic[n+3]}</label><textarea id="step-${n}" rows="2" maxlength="220" data-write="${n}" placeholder="${n===0?topic[7]+'……':'可留空'}">${esc(input[n])}</textarea>`).join('')}
   <p class="memory-feedback" role="status" data-guidance-count></p>
+  <button data-gather disabled>整理本次试写</button>
   <div class="memory-commands"><button type="button" data-guide-use>带入自记草稿</button><button type="button" data-card-blank>导出空白练习卡</button></div>
   <p class="memory-tips">默认只导出三道问题。选择文字版需单独确认，不含其他自记、评分和个人资料。</p>
   <button data-guide-share>核对并制作文字卡</button>
@@ -148,14 +152,77 @@ function showCard(include){
 }
 function hide(ask=true,restoreFocus=true){
  if(ask&&Object.values(drafts).some(list=>list.some(s=>s.trim()))&&!confirm('关闭将放弃这里尚未带入的所有文字。要关闭吗？'))return;
- d.close();drafts={};d.replaceChildren();
+ d.close();drafts={};draftOrder=[];d.replaceChildren();
  if(restoreFocus&&anchor?.isConnected)anchor.focus({preventScroll:true});
 }
-function transfer(){
- const s=summary();if(!s||s.length>220)return;
+let draftOrder=[];
+function gatherDrafts(){
+ const items=[];
+ for(const [topic,answers] of Object.entries(drafts)){
+  answers.forEach((text,i)=>{
+   if(text.trim()){
+    const key=topic+'-'+i,previous=draftOrder.find(row=>row.key===key);
+    items.push({key,text:text.trim(),title:prompts[topic][1],step:['取一帧','找细节','回头看'][i],checked:previous?.checked??true})
+   }
+  });
+ }
+ if(!items.length)return;
+ const order=new Map(draftOrder.map((item,i)=>[item.key,i]));
+ items.sort((a,b)=>(order.get(a.key)??Infinity)-(order.get(b.key)??Infinity));
+ draftOrder=items;
+ const modal=document.createElement('dialog');
+ modal.className='edition memory-gather';
+ modal.setAttribute('aria-label','整理本次试写');
+ modal.innerHTML=`<header><h2>${year} 年 · 整理试写</h2><button data-dismiss>返回写作</button></header>
+ <div class="gather-content"><p>勾选希望留下的段落，按下方顺序合并。带入后仍需保存自记。未选段落不会写入。</p>
+ <ol></ol><div class="gather-foot"><div class="gather-total" role="status"></div>
+ <button data-transfer>带入自记草稿</button><button data-text>下载所选文字</button>
+ <small>文本文件包含年份、主题与勾选的原文，请妥善保管。</small></div></div>`;
+ document.body.append(modal);
+ const list=$('ol',modal),total=$('.gather-total',modal),use=$('[data-transfer]',modal),download=$('[data-text]',modal);
+ const chosen=()=>items.filter(item=>item.checked);
+ const joined=()=>chosen().map(item=>item.text).join('\n');
+ function sync(){
+  const n=chosen().length,len=joined().length;
+  total.textContent='已选 '+n+' / '+items.length+' 段 · '+len+' / 220 字'+(len>220?'，请减少段落或下载全文。':'');
+  use.disabled=!len||len>220;download.disabled=!len
+ }
+ function draw(){
+  list.replaceChildren();
+  items.forEach((item,i)=>{
+   const li=document.createElement('li'),label=document.createElement('label'),input=document.createElement('input'),body=document.createElement('p');
+   input.type='checkbox';input.checked=item.checked;body.hidden=!item.checked;input.onchange=()=>{item.checked=input.checked;body.hidden=!item.checked;sync()};
+   label.append(input,item.title+' · '+item.step);body.textContent=item.text;
+   li.append(label,body);
+   for(const delta of [-1,1]){
+    const b=document.createElement('button'),j=i+delta;
+    b.textContent=delta<0?'上移':'下移';b.disabled=j<0||j>=items.length;
+    b.onclick=()=>{
+     [items[i],items[j]]=[items[j],items[i]];draw();
+     list.children[j].querySelector('input').focus();
+    };
+    li.append(b)
+   }
+   list.append(li)
+  });sync()
+ }
+ download.onclick=()=>{
+  const content=year+' 年 · 一年一页\n\n'+chosen().map(item=>item.title+' · '+item.step+'\n'+item.text).join('\n\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/plain;charset=utf-8'}));
+  a.download=year+'-我的回忆.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ };
+ use.onclick=()=>{
+  if(chosen().length!==items.length&&!confirm('带入后未选试写将清空。请先下载需要留存的文字。确认继续？'))return;
+  modal.close();transfer(joined())
+ };
+ $('[data-dismiss]',modal).onclick=()=>modal.close();
+ modal.onclose=()=>modal.remove();draw();modal.showModal()
+}
+function transfer(combinedDraft){
+ const s=combinedDraft||summary();if(!s||s.length>220)return;
  const error=$('.memory-error',d);
  if(!anchor?.isConnected||currentYear()!==year){error.textContent='年表已切换，未写入。请先复制本页内容。';return}
- if(Object.entries(drafts).some(([id,items])=>Number(id)!==idx&&items.some(t=>t.trim()))&&!confirm('只带入当前主题，其他试写将放弃。确认只带入这一篇吗？'))return;
+ if(!combinedDraft&&Object.entries(drafts).some(([id,items])=>Number(id)!==idx&&items.some(t=>t.trim()))&&!confirm('只带入当前主题，其他试写将放弃。确认只带入这一篇吗？'))return;
  if(!editing?.isConnected){
    const edit=$('.life-notes .life-actions button:first-child');
    if(!edit||edit.disabled){error.textContent='当前年份暂时不能编辑。';return}
@@ -209,6 +276,7 @@ document.addEventListener('click',e=>{
  else if(b.hasAttribute('data-next-topic'))page((idx+1)%prompts.length);
  else if(b.dataset.group!=null)page(Number(b.dataset.group)*3);
  else if(b.dataset.topic!=null)page(Number(b.dataset.topic));
+ else if(b.hasAttribute('data-gather'))gatherDrafts();
  else if(b.hasAttribute('data-guide-use'))transfer();
  else if(b.hasAttribute('data-card-blank'))showCard(false);
  else if(b.hasAttribute('data-guide-share')&&confirm('专题卡会包含这一个主题的作答和所选年份，是否继续预览？'))showCard(true);

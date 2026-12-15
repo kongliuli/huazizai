@@ -19,7 +19,7 @@ function mountBackup(){
  const info=el('backup-info'),actions=el('backup-actions')
  const previous=key+'-before-restore'
  function current(){
-  if(Y)return {year:state.year,years:state.years}
+  if(Y)return {year:state.year,years:state.years,letters:(state as any).letters||{}}
   if(P)return {activePet:state.activePet,pets:state.pets}
   if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos}
   return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
@@ -39,7 +39,13 @@ function mountBackup(){
    for(const [y,answers] of Object.entries(years)){
     if(!['2023','2024','2025','2026'].includes(y)||!Array.isArray(answers)||answers.length!==8||!answers.every(x=>string(x,60)))throw Error()
    }
-   return {year,years,answers:years[year]}
+   const letters=data.letters===undefined?{}:data.letters
+   if(!letters||typeof letters!=='object'||Array.isArray(letters))throw Error()
+   for(const [y,v] of Object.entries(letters) as [string,any][]){
+    if(!Object.hasOwn(years,y)||!v||!string(v.text,180)||!v.text.trim()||!string(v.name,16)||
+       !['paper','night'].includes(v.style)||Object.keys(v).some(k=>!['text','name','style'].includes(k)))throw Error()
+   }
+   return {year,years,answers:years[year],letters}
   }
   if(P){
    const {activePet,pets}=data
@@ -72,7 +78,7 @@ function mountBackup(){
   return {items,name,notes,storyPhotos:pictures}
  }
  function summary(d:any){
-  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x:string)=>x.trim()).length+' 题').join('、')
+  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x:string)=>x.trim()).length+' 题'+(d.letters?.[y]?' · 含私人信笺':'')).join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
   if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
   return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款，手账 '+(d.meals?.length||0)+' 餐'

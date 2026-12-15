@@ -8,9 +8,14 @@ with sync_playwright() as p:
  t=b.new_page(viewport={'width':320,'height':820},offline=url.startswith('file:'))
  t.set_default_timeout(7000)
  t.goto(url,timeout=60000)
+ t.click('#family-talk')
+ t.click('#interview-close')
+ t.click('#family-write')
+ assert t.eval_on_selector('#note','e=>document.activeElement===e')
+ assert t.is_hidden('#family-resume')
  for who,note in [('外婆','晚饭后在院里听收音机。'),('爸爸','和小猫在草地上玩。'),('外婆','一碗汤面，趁热吃。')]:
   t.fill('#author',who);t.fill('#note',note);t.click('#put')
- t.click('#edition')
+ t.click('#family-make')
  t.select_option('#edition-order','speaker')
  t.click('#family-wall summary')
  for i,photo in enumerate(['book','pet','food']):
@@ -53,9 +58,23 @@ with sync_playwright() as p:
  t.click('#edition-close')
  t.set_input_files('#backup-load',{'name':'project.json','mimeType':'application/json','buffer':raw})
  with t.expect_navigation(timeout=60000):t.click('#backup-apply')
- t.click('#edition')
- t.click('#ed-project summary')
- load(1)
+ t.wait_for_selector('#resume-go')
+ assert '3 则故事' in t.inner_text('#family-tally')
+ assert '3 张照片' in t.inner_text('#family-tally')
+ assert t.locator('#resume-pick option').count()==2
+ t.click('#family-people');t.click('#stories-back')
+ t.select_option('#resume-pick','全家影集')
+ for w in [320,360,1366]:
+  t.set_viewport_size({'width':w,'height':800})
+  t.evaluate('window.scrollTo(0,0)')
+  assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert t.locator('#resume-go').bounding_box()['y']<600
+  t.screenshot(path=str(out/f'home{w}.png'))
+ t.once('dialog',lambda d:d.dismiss())
+ t.click('#resume-go')
+ assert not t.is_visible('#edition-modal')
+ t.once('dialog',lambda d:d.accept())
+ t.click('#resume-go')
  assert t.input_value('#binding-title')=='外婆的夏天'
  assert t.input_value('#binding-style')=='album'
  assert t.is_checked('#wall-add')

@@ -396,17 +396,34 @@ function file(name:string,text:string){download('data:text/plain;charset=utf-8,'
 if(B){
  el('more-card').hidden=false
  add('more','<h2>一家人接着写</h2><p class="desc">写下一段口述往事留在书页里；点击「编排家庭纪念册」给每则故事配图。接力文件只传文字，完整备份包含照片。</p><div class="story-inputs"><div class="story-meta"><input type="text" id="author" maxlength="12" aria-label="讲述人" placeholder="讲述人（如：外婆、爸爸）"><input type="text" id="place" maxlength="18" aria-label="地点" placeholder="地点（如：老家堂屋）"></div><textarea id="note" rows="3" maxlength="500" aria-label="家庭故事" placeholder="那时候，家里第一台黑白电视摆在堂屋……"></textarea><div class="row"><button type="button" id="put" class="primary">写进家书</button></div></div><div id="notes"></div><details class="fold"><summary>家人接力（导出 / 合并文件）</summary><p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">导出 JSON 发给家人，对方导入补写后再发回即可自动去重合并。文件为明文，请仅私下传递。</p><div class="relay-tools"><button type="button" id="send" class="ghost-btn">导出接力文件</button><label class="upload">合并家人文件<input hidden type="file" id="read" accept=".json"></label></div></details>')
+ el('note').before(storyDateField('story-when'))
+ const sort=btn('按时间回看',()=>{chronological=!chronological;renderNotes()})
+ sort.id='chronological';el('notes').before(sort)
+ let chronological=false
+ const dates=storyDates()
  function renderNotes(){
   el('notes').replaceChildren()
-  state.notes.forEach((x,i)=>{
+  sort.hidden=!state.notes.length
+  sort.textContent=chronological?'返回收录顺序':'按时间回看'
+  sort.setAttribute('aria-pressed',String(chronological))
+  const ordered=state.notes.map((x,i)=>({x,i}))
+  if(chronological)ordered.sort((a,b)=>dateOrder(dates[a.i])-dateOrder(dates[b.i]))
+  ordered.forEach(({x,i})=>{
    const p=document.createElement('p')
    const span=document.createElement('span');span.textContent=x
+   if(chronological||dates[i]){
+    const stamp=document.createElement('strong')
+    stamp.textContent=dates[i]||'时间待考'
+    stamp.style.cssText='display:block;color:#80521f;border-left:3px solid #bc965b;padding-left:8px;margin:3px 0 8px'
+    span.prepend(stamp)
+   }
    const rm=btn('移除',()=>{
     const photo=state.storyPhotos.find(entry=>entry.note===x)
     state.storyPhotos=state.storyPhotos.filter(entry=>entry.note!==x)
+    const removedDate=dates.splice(i,1)[0]||''
     lastRemovedNote={idx:i,text:x};state.notes.splice(i,1);renderNotes()
     notify('已移除这段故事。','撤销',()=>{
-     if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
+     if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);dates.splice(lastRemovedNote.idx,0,removedDate);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
     })
    })
    const edit=btn('编辑',()=>editFamilyStory(i,renderNotes))
@@ -420,17 +437,23 @@ if(B){
  el('put').onclick=()=>{
   const txt=el('note').value.trim()
   if(!txt){notify('请先写一段故事再添加。');el('note').focus();return}
-  const speaker=el('author').value.trim()||'家人',place=el('place').value.trim();state.notes=[...new Set([...state.notes,(place?'['+place+'] ':'')+speaker+'说：'+txt])]
+  const speaker=el('author').value.trim()||'家人',place=el('place').value.trim()
+  const entry=(place?'['+place+'] ':'')+speaker+'说：'+txt
+  if(state.notes.includes(entry)){notify('已收录相同故事，可在原故事中编辑时间。');return}
+  dates.push(el('story-when').value);state.notes.push(entry)
+  el('story-when').value=''
   el('note').value='';el('place').value='';renderNotes();notify('已记入家庭故事。')
  }
  el('send').onclick=()=>{
-  file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes}))
+  file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes,...(dates.some(Boolean)?{storyDates:dates}:{})}))
   notify('已导出「家庭接力.json」，可私发给家人补写。')
  }
  const applyMerge=(obj:any)=>{
   state.name ||= obj.name.slice(0,12);el('nick').value=state.name
   state.items=[...new Set([...state.items,...obj.items])]
-  state.notes=[...new Set([...state.notes,...obj.notes])]
+  obj.notes.forEach((note:string,i:number)=>{
+   if(!state.notes.includes(note)){state.notes.push(note);dates.push(obj.storyDates?.[i]||'')}
+  })
   renderNotes();draw();notify('合并完成，已自动去除重复项。')
  }
  el('read').onchange=async(e:any)=>{
@@ -439,6 +462,7 @@ if(B){
   try{
    const obj=JSON.parse(await f.text())
    if(obj.format!=='family1'||typeof obj.name!=='string'||!Array.isArray(obj.items)||!Array.isArray(obj.notes)||!obj.items.every((x:any)=>all.includes(x))||!obj.notes.every((x:any)=>typeof x==='string'&&x.length<=535))throw Error()
+   if(!validStoryDates(obj.storyDates,obj.notes))throw Error()
    if(state.name&&obj.name&&state.name!==obj.name){
     pendingMerge=obj
     notify('文件中的家庭名为「'+obj.name+'」，与当前不同，仍要合并吗？','确认合并',()=>{if(pendingMerge){applyMerge(pendingMerge);pendingMerge=null}})

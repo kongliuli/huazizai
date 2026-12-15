@@ -287,7 +287,8 @@
   })
   // @include 10
   tool(10,'凑单支出比较','按单次满减计算，不参加商品只计入实付。凑单金额留空时自动取刚好达标的金额。',[
-    ['goods','参与商品价格（空格分开）','68 19.9'],['other','不参与商品总额','10'],['threshold','满多少元','100'],['off','减多少元','20'],['extra','拟凑单金额（可选）','','text',true]
+    ['goods','参与商品价格（空格分开）','68 19.9'],['other','不参与商品总额','10'],['threshold','满多少元','100'],['off','减多少元','20'],['extra','拟凑单金额（可选）','','text',true],
+    ['options','备选商品单价（空格分开，最多 30 件，每件限用一次）','','text',true]
   ],'比较两种支出',v=>{
     const prices=list(v.goods)
     if(!prices.length)throw Error('请填写参与商品价格')
@@ -296,8 +297,44 @@
     const gap=Math.max(0,t-goods),extra=v.extra?cent(v.extra):gap
     const pay=n=>n+other-(n>=t?off:0)
     const a=pay(goods),b=pay(goods+extra)
+    const candidates=list(v.options||'')
+    if(candidates.length>30)throw Error('备选商品请控制在 30 件以内。')
+    const suggestions=[]
+    if(candidates.length&&gap){
+      const choices=candidates.map(cent)
+      const half=Math.floor(choices.length/2)
+      function sums(start,end){
+        const result=[{sum:0,picks:[]}]
+        for(let i=start;i<end;i++){
+          const length=result.length
+          for(let j=0;j<length;j++){
+            const row=result[j]
+            if(row.sum<gap)result.push({sum:row.sum+choices[i],picks:[...row.picks,i]})
+          }
+        }
+        return result
+      }
+      const right=sums(half,choices.length).sort((x,y)=>x.sum-y.sum||x.picks.length-y.picks.length)
+      let best
+      for(const left of sums(0,half)){
+        let lo=0,hi=right.length
+        while(lo<hi){
+          const mid=(lo+hi)>>1
+          if(left.sum+right[mid].sum<gap)lo=mid+1
+          else hi=mid
+        }
+        if(lo===right.length)continue
+        const sum=left.sum+right[lo].sum,picks=[...left.picks,...right[lo].picks]
+        if(!best||sum<best.sum||sum===best.sum&&picks.length<best.picks.length)best={sum,picks}
+      }
+      if(best){
+        const total=pay(goods+best.sum)
+        suggestions.push('备选中最低达标组合：'+best.picks.map(i=>'第 '+(i+1)+' 件 '+money(choices[i])).join(' + '),
+          '加购 '+money(best.sum)+' · 实付 '+money(total)+' · '+(total<a?'少付 '+money(a-total):total===a?'支出相同':'多付 '+money(total-a)+'，只考虑支出建议不凑单'))
+      }else suggestions.push('备选全部加入仍差 '+money(gap-choices.reduce((x,y)=>x+y,0))+' 达标')
+    }
     return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),
-      ...(extra<gap?['本次加购未达标，还差 '+money(gap-extra)]:[]),
+      ...suggestions,...(extra<gap?['本次加购未达标，还差 '+money(gap-extra)]:[]),
       ...(gap?['刚好达标时实付 '+money(pay(t)),gap<=off?'想不多花，加购金额应在 '+money(gap)+' 至 '+money(off)+' 之间':'达到门槛至少多花 '+money(gap-off)]:[])]
   })
   // @include 11

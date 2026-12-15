@@ -141,33 +141,40 @@
   // @include 3
   register(3, root => {
     mount(root, `<label>每行填写食材，采购量，采购价（元），本炉用量<textarea name="items" required rows="4">面粉，1kg，12，250g</textarea></label>
-      <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。质量与体积请先自行换算。</p>
+      <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。可在每行末尾加一列现有库存，例如「面粉，1kg，12，250g，300g」。库存仅抵扣下次采购量。</p>
       <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}${field('actual','实际单价（元）',6)}${field('order','下一单需求（件）',24,'int')}</div><button>核算成本与售价</button>`,(v,out)=>{
       function unit(s) {
         const m = s.match(/^(\d+(?:\.\d+)?)\s*(kg|g|千克|克|ml|l|毫升|升|个)$/i)
-        requireOk(m && +m[1]>0 && +m[1]<=1e8, '请检查原料数量与单位。')
+        requireOk(m && +m[1]>0 && +m[1]<=1e8 && (m[1].split('.')[1]||'').length<=6, '原料数量须大于零，最多六位小数，请核对单位。')
         const u = m[2].toLowerCase()
-        return [u==='个'?'件':/^(g|kg|千克|克)$/.test(u)?'质量':'体积', Number(m[1]) * (/^(kg|千克|l|升)$/.test(u)?1000:1)]
+        return [u==='个'?'件':/^(g|kg|千克|克)$/.test(u)?'质量':'体积', BigInt(Math.round(Number(m[1])*1e6)) * (/^(kg|千克|l|升)$/.test(u)?1000n:1n)]
       }
       const n = +v('produced'), q = +v('sold'), rate = cents(v('margin'))
       requireOk(n>0 && q<=n && rate<10000, '出炉件数须大于零，售出件数不能超过出炉件数，毛利率须低于 100%。')
       let sum = ['other','pack','labor'].reduce((a,k)=>a+cents(v(k)),0)
-      const rows = records(v('items'),4)
+      const rows = v('items').split('\n').filter(s=>s.trim()).map((row,i)=>{
+        const values=row.split(/[,，]/).map(t=>t.trim())
+        requireOk([4,5].includes(values.length)&&values.slice(0,4).every(Boolean),'第 '+(i+1)+' 行请填写四列，库存可选。')
+        return values
+      })
       requireOk(rows.length,'请填写食材。')
       const order=+v('order'), batches=Math.ceil(order/n), purchases=[]
       let budget=0
-      const parts = rows.map(([name,buy,price,use])=>{
+      const quantity=n=>(String(n/1000000n)+'.'+String(n%1000000n).padStart(6,'0')).replace(/\.?0+$/,'')
+      const parts = rows.map(([name,buy,price,use,stock])=>{
         const [kind,b] = unit(buy), [type,u] = unit(use)
+        const [stockKind,left]=stock&&stock!=='0'?unit(stock):[kind,0n]
+        requireOk(kind===stockKind,name+' 的库存单位与采购单位不符。')
         requireOk(kind===type, name+' 的单位类型不同，请先换算。')
-        const cost = amount(price)*u/b
+        const cost = amount(price)*Number(u)/Number(b)
         if (batches) {
-          const demand=u*batches
-          const ratio=demand/b
-          const packs=Math.max(1,Math.ceil(ratio-Number.EPSILON*ratio*4))
+          const demand=u*BigInt(batches)
+          const packs=left>=demand?0:Number((demand-left+b-1n)/b)
           budget+=packs*amount(price)
           requireOk(Number.isSafeInteger(packs) && Number.isSafeInteger(budget),'采购数量或金额过大，请检查采购规格。')
           const measure=kind==='质量'?'g':kind==='体积'?'ml':'个'
-          purchases.push(name+' · 需 '+(+demand.toPrecision(12))+measure+' · '+packs+' 份 × '+buy+' · '+cash(packs*amount(price)))
+          const remaining=left+BigInt(packs)*b-demand
+          purchases.push(name+' · 需 '+quantity(demand)+measure+' · 库存 '+quantity(left)+measure+' · '+packs+' 份 × '+buy+' · '+cash(packs*amount(price))+' · 预计剩余 '+quantity(remaining)+measure)
         }
         sum += cost
         return esc(name)+' '+cash(cost)
@@ -180,7 +187,7 @@
       out.innerHTML = `<h3>整炉成本 ${cash(sum)}</h3><p>${parts.join(' · ')}</p><p>出炉每件 ${cash(sum/n)}　按目标毛利定价 ${cash(Math.ceil(sum*10000/(n*(10000-rate))))}</p><p>${q?'按实售分摊每件 '+cash(sum/q)+'　目标售价 '+cash(Math.ceil(sum*10000/(q*(10000-rate)))):'尚未售出，无法分摊。'}</p><h3>实售收入 ${cash(revenue)}</h3><p>未售 ${n-q} 件 · 扣除整炉成本${result<0?'尚差':'结余'} ${cash(Math.abs(result))}</p><p>${revenue ? '按整炉成本计算毛利率 '+(100*result/revenue).toFixed(2)+'%' : '暂无收入，无法计算毛利率。'}</p>`
       if(batches){
         const plan=order+' 件需做 '+batches+' 炉 · 预计多出 '+(batches*n-order)+' 件'
-        const subtotal='列明食材采购预算 '+cash(budget)+'（无库存，按整包买，不含其他费用）'
+        const subtotal='列明食材采购预算 '+cash(budget)+'（抵扣库存后整包购买，不含其他费用）'
         out.insertAdjacentHTML('beforeend',`<h3>下一单备料清单</h3><p>${plan}</p>${purchases.map(x=>'<p>'+esc(x)+'</p>').join('')}<p>${subtotal}</p><button class="secondary no-print">保存备料图</button>`)
         out.querySelector('button').onclick=()=>poster('烘焙备料清单',[plan,...purchases,subtotal])
       }

@@ -1,0 +1,6 @@
+{
+  "brand":"小店账房",
+  "accent":"#235f58",
+  "namespace":"costs-demo",
+  "products":[{"id":"tools","toolIds":[1,2,3,4,10,19,20]}]
+}

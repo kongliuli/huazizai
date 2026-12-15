@@ -14,36 +14,78 @@
     f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)); for(const el of f.elements){if(el.type==='number')d[el.name]=el.valueAsNumber; if(el.type==='text'){d[el.name]=el.value.trim();if(el.required&&!d[el.name]){el.focus();return}}}action(d,out,f)};
     return [f,out];
   }
+  // @include 19,20
+  const ceilDiv=(a,b)=>a<=0n?0n:(a+b-1n)/b
+  function money(value,den=1n){
+    const v=BigInt(value),abs=v<0n?-v:v
+    const cents=(abs*2n+den)/(2n*den)
+    if(!cents&&abs)return v<0n?'-不足 ¥0.01':'不足 ¥0.01'
+    return (v<0n?'-':'')+'¥'+(cents/100n)+'.'+String(cents%100n).padStart(2,'0')
+  }
+  function prepareEstimate(form){
+    for(const input of form.querySelectorAll('input[type=number]')){
+      if(!input.max)input.max='10000000'
+      if(input.step==='any')input.step=['x','y','z','kg','divisor','firstKg','nextKg'].includes(input.name)?'0.000001':'0.01'
+    }
+    form.oninput=()=>form.nextElementSibling.replaceChildren()
+    form.requestSubmit()
+  }
   // @include 19
   register(19,root=>{
     const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49)+num('target','每单目标利润（元）',5)+num('orders','预计订单数',100,'min="1" max="10000000" step="1"')+num('budget','整场推广费（元）',0),'重算底价',(d,out)=>{
-      const cost=d.cost+d.pack+d.ship+d.refund-d.subsidy,rate=d.fee/100, fixed=d.base==='fixed';
-      const floor=Math.max(0,Math.ceil(100*(fixed?cost+d.amount*rate:cost/(1-rate))-1e-8)/100);
-      const fee=(fixed?d.amount:d.price)*rate;
-      const margin=d.price-fee-cost,profit=margin*d.orders-d.budget;
-      const campaignFloor=Math.max(0,Math.ceil(100*(fixed?cost+d.budget/d.orders+fee:(cost+d.budget/d.orders)/(1-rate))-1e-8)/100);
-      const targetPrice=Math.max(0,Math.ceil(100*(fixed?cost+d.target+d.amount*rate:(cost+d.target)/(1-rate))-1e-8)/100);
-      if(![cost,floor,targetPrice,fee,profit,campaignFloor,d.orders*d.price].every(Number.isFinite)){out.textContent='金额超出计算范围';return}
-      out.innerHTML=`<h3>保本售价 ¥${fmt(floor)}</h3><p>达到目标利润 ¥${fmt(d.target)} 的最低售价 ¥${fmt(targetPrice)} · ${d.price>=targetPrice?'计划价已达目标':'还需提价 ¥'+fmt(targetPrice-d.price)}</p>计划价每单${d.price>=floor?'结余':'亏损'} ¥${fmt(Math.abs(d.price-fee-cost))}<p>佣金 ¥${fmt(fee)} · 退款损失 ¥${fmt(d.refund)} · 补贴 ¥${fmt(d.subsidy)}</p>
-        <section><h3>整场预估 · ${d.orders} 单</h3>
-        <p>销售额 ¥${fmt(d.price*d.orders)} · 推广费 ¥${fmt(d.budget)}</p>
-        <p>扣除推广费后${profit>=0?'结余':'亏损'} ¥${fmt(Math.abs(profit))} · 每单 ¥${fmt(profit/d.orders)}</p>
-        <p>计入推广费的保本售价 ¥${fmt(campaignFloor)}</p></section>`;
-    },'单笔目标不含整场推广费。保本价向上取到分。未包含其他税费或平台特殊结算规则。');
-    const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};f.elements.base.onchange=change;change();f.requestSubmit();
+      const [cost,pack,ship,refund,subsidy,price,target,budget,amount,fee]=
+        ['cost','pack','ship','refund','subsidy','price','target','budget','amount','fee'].map(k=>Math.round((d[k]||0)*100))
+      const n=BigInt(d.orders),rate=BigInt(fee),fixed=d.base==='fixed'
+      const expense=BigInt(cost+pack+ship+refund-subsidy)
+      const factor=fixed?10000n:10000n-rate
+      const per=expense*10000n+(fixed?BigInt(amount)*rate:0n)
+      const minimum=(goal,ad)=>ceilDiv((per+BigInt(goal)*10000n)*n+ad*10000n,factor*n)
+      const floor=minimum(0,0n),targetPrice=minimum(target,0n)
+      const campaignFloor=minimum(0,BigInt(budget)),campaignTarget=minimum(target,BigInt(budget))
+      const commission=BigInt(fixed?amount:price)*rate
+      const margin=BigInt(price)*factor-per,profit=margin*n-BigInt(budget)*10000n
+      const gap=goal=>goal<=price?'计划价已达目标':'还需提价 '+money(goal-BigInt(price))
+      const promo=margin>0n?ceilDiv(BigInt(budget)*10000n,margin):null
+      const pace=!budget?'未设置推广费':promo===null?'当前单笔无正结余，增加订单不能收回推广费。':'至少 '+promo+' 单收回推广费，'+(promo>n?'还差 '+(promo-n)+' 单':'预计订单数已足够')
+      out.innerHTML=`<h3>保本售价 ${money(floor)}</h3>
+        <p>达到目标利润 ${money(target)} 的最低售价 ${money(targetPrice)} · ${gap(targetPrice)}</p>
+        <p>计划价每单${margin>=0n?'结余':'亏损'} ${money(margin<0n?-margin:margin,10000n)} · 佣金 ${money(commission,10000n)}</p>
+        <p>退款损失 ${money(refund)} · 补贴 ${money(subsidy)}</p>
+        <section><h3>整场预估 · ${n} 单</h3>
+        <p>销售额 ${money(BigInt(price)*n)} · 推广费 ${money(budget)}</p>
+        <p>扣除推广费后${profit>=0n?'结余':'亏损'} ${money(profit<0n?-profit:profit,10000n)} · 每单 ${money(profit,n*10000n)}</p>
+        <p>计入推广费的保本售价 ${money(campaignFloor)}</p>
+        <p>计入推广费后，每单仍赚 ${money(target)} 的最低售价 ${money(campaignTarget)} · ${gap(campaignTarget)}</p>
+        <p>${pace}</p></section>`
+    },'单笔目标不含推广费。佣金按比例保留精度，汇总后显示至分，最低售价向上取到分。未计其他税费或平台特殊规则。');
+    const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};
+    f.elements.base.onchange=change;change();prepareEstimate(f);
   });
   // @include 20
   register(20,root=>{
     const [f]=form(root,num('x','长（厘米）',40,'min="0.01"')+num('y','宽（厘米）',30,'min="0.01"')+num('z','高（厘米）',20,'min="0.01"')+num('kg','实际重量（千克）',2)+num('divisor','承运商系数（立方厘米/千克）',6000,'min="0.01"')+pick('step','计费重进位',[['1','向上取整千克'],['0.5','向上取半千克'],['0.1','向上取百克'],['0','不进位']])+num('count','相同包裹数量',1,'min="1" max="100000" step="1"')+num('firstKg','每件首重（千克）',1,'min="0.01"')+num('firstFee','首重费（元）',10)+num('nextKg','续重单位（千克）',1,'min="0.01"')+num('nextFee','每单位续重费（元）',3),'估算计费重',(d,out)=>{
-      const volume=d.x*d.y*d.z/d.divisor, weight=Math.max(volume,d.kg), s=+d.step;
-      const billed=s?Math.max(1,Math.ceil(weight/s-1e-10))*s:weight;
-      const extraUnits=Math.max(0,Math.ceil((billed-d.firstKg)/d.nextKg-1e-10));
-      const freight=d.firstFee+extraUnits*d.nextFee;
-      if(!Number.isFinite(freight*d.count)||!Number.isFinite(billed*d.count)){out.textContent='尺寸或重量超出计算范围';return}
-      out.innerHTML=`<h3>单件计费重 ${+billed.toFixed(6)} 千克</h3><p>${d.count} 件合计 ${+(billed*d.count).toFixed(6)} 千克 · 单件计费重相加</p>
-        <section><h3>运费合计 ¥${fmt(freight*d.count)}</h3>
-        <p>每件 ¥${fmt(freight)} = 首重 ¥${fmt(d.firstFee)} + ${extraUnits} 个续重单位 × ¥${fmt(d.nextFee)}</p></section>体积重 ${+volume.toFixed(6)} 千克 · 实重 ${d.kg} 千克<p>按两者较大值计算，${s?'向上进位至 '+s+' 千克':'不进位（显示至六位小数）'}。</p>`;
-    },'系数与价格均为示例。每件按计费重扣除首重，续重不足一个单位按一个计，不含附加费。');f.requestSubmit();
+      // Mass in millionths of a kg. Keep the exact volumetric fraction until billing.
+      const unit=v=>BigInt(Math.round(v*1e6))
+      const div=unit(d.divisor)*1000000n
+      const volume=unit(d.x)*unit(d.y)*unit(d.z)
+      const actual=unit(d.kg)*div
+      const step=unit(+d.step)
+      const weight=actual>volume?actual:volume
+      const billed=step?ceilDiv(weight,div*step)*div*step:weight
+      const extra=ceilDiv(billed-unit(d.firstKg)*div,unit(d.nextKg)*div)
+      const first=BigInt(Math.round(d.firstFee*100)),next=BigInt(Math.round(d.nextFee*100))
+      const freight=first+extra*next,count=BigInt(d.count)
+      const kg=v=>v>0n&&v<div?'不足 0.000001':(String(v/div/1000000n)+'.'+String(v/div%1000000n).padStart(6,'0')).replace(/\.?0+$/,'')
+      const ceiling=unit(d.firstKg)+extra*unit(d.nextKg)
+      const allowed=step?ceiling/step*step:ceiling
+      const spare=allowed*div-weight
+      out.innerHTML=`<h3>单件计费重 ${kg(billed)} 千克</h3><p>${count} 件合计 ${kg(billed*count)} 千克 · 单件计费重相加</p>
+        <section><h3>运费合计 ${money(freight*count)}</h3>
+        <p>每件 ${money(freight)} = 首重 ${money(first)} + ${extra} 个续重单位 × ${money(next)}</p></section>
+        <p>体积重 ${kg(volume)} 千克 · 实重 ${d.kg} 千克 · ${volume>actual?'按体积重':actual>volume?'按实重':'两者相同'}</p>
+        <p>${step?'向上进位至 '+d.step+' 千克':'不进位'}。按本档费用，单件重量上限 ${kg(allowed*div)} 千克，距上限 ${kg(spare)} 千克。</p>`;
+    },'每件单独计费，续重不足一单位按一个计。不含附加费。尺寸、重量和系数支持六位小数，显示截到六位，费用按原始精度计算。');
+    prepareEstimate(f);
   });
   // @include 21,23,24
   const listPolicies={};

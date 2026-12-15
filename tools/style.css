@@ -63,3 +63,9 @@ nav button[aria-pressed=true]:hover{background:#194e44}
 .poster-pages .actions{background:white;position:sticky;top:0;margin:0;padding:12px;gap:6px;justify-content:center}
 .poster-pages button{padding:10px;font-size:14px}
 .poster-pages canvas{display:block;width:100%;height:auto}
+@media print{
+ .paper-only .label-sheet{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+ .paper-only .label-sheet h1{display:none}
+ #tool .paper-only .label-sheet>div{min-height:36mm;border:1px dashed #697d70;padding:4mm;font-size:11pt;line-height:1.55;break-inside:avoid}
+ #tool .paper-only .label-sheet>div:first-line{font-weight:bold;font-size:14pt}
+}

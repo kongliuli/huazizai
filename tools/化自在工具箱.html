@@ -70,6 +70,12 @@ nav button[aria-pressed=true]:hover{background:#194e44}
 .poster-pages .actions{background:white;position:sticky;top:0;margin:0;padding:12px;gap:6px;justify-content:center}
 .poster-pages button{padding:10px;font-size:14px}
 .poster-pages canvas{display:block;width:100%;height:auto}
+@media print{
+ .paper-only .label-sheet{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+ .paper-only .label-sheet h1{display:none}
+ #tool .paper-only .label-sheet>div{min-height:36mm;border:1px dashed #697d70;padding:4mm;font-size:11pt;line-height:1.55;break-inside:avoid}
+ #tool .paper-only .label-sheet>div:first-line{font-weight:bold;font-size:14pt}
+}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
@@ -393,6 +399,10 @@ function poster(title,lines,options={}){
   bakery:['#673b2a','#945326','#fbefdd','烘焙工坊','BAKE LIST'],
   box:['#284d44','#8c501e','#e8f1df','搬家箱贴','PACKING'],
   sport:['#153757','#17634f','#dcf4de','球场手册','MATCH DAY'],
+  care:['#563847','#90465e','#f6e9e7','寄养交接','PET CARE'],
+  seating:['#782934','#9a5027','#fcf0dc','婚宴席位','BANQUET'],
+  work:['#243446','#2f6476','#e4f0f1','行动清单','FOLLOW UP'],
+  date:['#314d3e','#8c4626','#f7ebce','开封日期贴','DATE LABEL'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -543,8 +553,9 @@ function printable(root,readPages){
   if(!pages.length){
    paper.textContent='还没有可打印的结果，请先生成并核对内容。';return false;
   }
-  for(const {title,blocks} of pages){
+  for(const {title,blocks,labels} of pages){
    const section=document.createElement('section'),heading=document.createElement('h1');
+   if(labels)section.className='label-sheet';
    heading.textContent=title;section.append(heading);
    for(const lines of blocks){
     const block=document.createElement('div');
@@ -1390,6 +1401,10 @@ $id('clearData').onclick=()=>{
           }
           buttons[0].onclick=()=>{
             const rows=[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]
+            if(res.artwork){
+              const art=res.artwork([...box.querySelectorAll('input')].map(el=>el.checked))
+              return poster(art.title,[],art)
+            }
             const exercises=res.pages?.filter(p=>p.title!=='答案对照')
             poster(title,rows,{kind:[14,15,16].includes(id)?'study':'note',sections:exercises?.map(p=>({
               title:p.title===title?'姓名　_______________　　 日期　_______________':p.title,
@@ -1590,7 +1605,7 @@ $id('clearData').onclick=()=>{
       ...(gap?['刚好达标时实付 '+money(pay(t)),gap<=off?'想不多花，加购金额应在 '+money(gap)+' 至 '+money(off)+' 之间':'达到门槛至少多花 '+money(gap-off)]:[])]
   })
   tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
-    ['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
+    ['copies','打印份数（1 至 24）','1'],['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
   ],'生成标签',v=>{
     const d=date(v.open)+(int(v.days)-1)*day
     const end=v.pack?Math.min(date(v.pack),d):d
@@ -1598,9 +1613,14 @@ $id('clearData').onclick=()=>{
     if(iso(d).length!==10)throw Error('截止日期超出日历范围，请核对期限。')
     const current=new Date(),check=iso(current.getTime()-current.getTimezoneOffset()*60000)
     const left=(end-date(check))/day
-    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
+    const lines=[v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
       '核对日 '+check+' · '+(date(v.open)>date(check)?'计划开封，尚未到开封日':left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天'),
       ...(end<d?['按包装日期提前 '+(d-end)/day+' 天截止']:[])]
+    const copies=int(v.copies||1,1,24)
+    const label=[v.name,'截止 '+iso(end),'开封 '+v.open+' · '+v.days+' 天内',...(end<d?['按包装日期提前截止']:[])]
+    return {lines,artwork:()=>({kind:'date',title:v.name,summary:'截止日期　'+iso(end),
+      sections:[{title:'日期依据',rows:lines.slice(1,4)},{title:'核对记录',rows:lines.slice(v.pack?5:4)}]}),
+      pages:[{title:'开封日期贴',labels:true,blocks:Array.from({length:copies},()=>label)}]}
   })
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
     ['start','送达日（可选）','','date',true],['end','接回日（可选）','','date',true],
@@ -1616,6 +1636,7 @@ $id('clearData').onclick=()=>{
       period.push(nights?nights+' 晚':'当天接回')
     }
     const tasks=v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)
+    const initial=tasks.length
     if(v.daily){
       if(!v.start||!v.end)throw Error('生成每日事项需要送达日和接回日')
       const daily=v.daily.split(/\n/).map(s=>s.trim()).filter(Boolean)
@@ -1623,7 +1644,21 @@ $id('clearData').onclick=()=>{
       if(count>31||daily.length>6)throw Error('请按最多 31 天、每日 6 项分段整理')
       for(let i=0;i<count;i++)for(const item of daily)tasks.push(iso(date(v.start)+i*day)+' · '+item)
     }
-    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks}
+    const profile=['口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[])]
+    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),...profile,'交接事项'],tasks,
+      artwork:marks=>{
+        const sections=[{title:'日常照护',rows:profile},{title:'交接物品与叮嘱',rows:[]}]
+        let current=''
+        tasks.forEach((task,i)=>{
+          if(i>=initial){
+            const day=task.slice(0,10)
+            if(day!==current){sections.push({title:day,rows:[]});current=day}
+            task=task.slice(13)
+          }
+          sections.at(-1).rows.push((marks[i]?'☑  ':'☐  ')+task)
+        })
+        return {title:v.pet,kind:'care',summary:period.join(' · ')||'照护与交接安排',sections}
+      }}
   },{private:true})
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
     ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2'],
@@ -1788,7 +1823,16 @@ $id('clearData').onclick=()=>{
     }
     const advice=shortage>0?'总座位缺 '+shortage+' 个，按人数至少加 '+Math.ceil(shortage/cap)+' 桌':overflow.length?'总座位足够，整组未能排入，请尝试调整分组':'尚余 '+(-shortage)+' 个座位'
 
-    return ['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+    const lines=['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+    const missing=overflow.reduce((n,g)=>n+g.n,0)
+    const outcome=missing?'未安排 '+missing+' 人':'已全部入座'
+    return {lines,artwork:()=>({
+      title:'婚宴桌号表',kind:'seating',summary:'共 '+total+' 人 · '+tables.length+' 桌 · '+outcome,
+      sections:[
+        {title:'待安排 · 请先核对',rows:overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))},
+        ...tables.map((t,i)=>({title:'第 '+(i+1)+' 桌　'+t.n+' 人 · 余 '+(cap-t.n)+' 席',rows:[t.guests.join('　/　')]}))
+      ]
+    })}
   },{private:true})
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
     ['n','出行人数','2'],['days','出行天数','4'],['checked','每人托运限额（kg）','20'],['carry','每人随身限额（kg）','7'],['data','旅客编号 类别 物品 公斤 数量','1 托运 行李箱 4 1\n1 托运 衣服 0.5 4\n2 随身 背包 1 1','area']
@@ -2348,7 +2392,13 @@ $id('clearData').onclick=()=>{
           return;
         }
         if(op==='save'){if(!save('hz28',current)){out.querySelector('[role=status]').textContent='保存失败，请另存本次结果。';return}}
-        else if(lines.length)poster('会议行动清单',lines);
+        else if(lines.length){
+          const entries=checked()
+          const missing=entries.filter(r=>!r.who.trim()||!r.due.trim()).length
+          poster('会议行动清单',[],{kind:'work',summary:'已核对 '+entries.length+' 项'+(missing?' · 待补信息 '+missing+' 项':''),
+            sections:[{title:'行动 / 负责人 / 期限',numbered:true,rows:entries.map(r=>
+              r.task+'\n负责人：'+(r.who.trim()||'待定')+'　期限：'+(r.due.trim()||'待定'))}]})
+        }else{out.querySelector('[role=status]').textContent='请先核对至少一条有任务内容的行动。';return}
         out.querySelector('[role=status]').textContent=(op==='save'?'已保存到'+locationLabel('hz28')+'。':'')+'已核对且有任务内容 '+lines.length+' 条。';
       });
     }

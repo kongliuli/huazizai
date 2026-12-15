@@ -53,6 +53,10 @@ function poster(title,lines,options={}){
   bakery:['#673b2a','#945326','#fbefdd','烘焙工坊','BAKE LIST'],
   box:['#284d44','#8c501e','#e8f1df','搬家箱贴','PACKING'],
   sport:['#153757','#17634f','#dcf4de','球场手册','MATCH DAY'],
+  care:['#563847','#90465e','#f6e9e7','寄养交接','PET CARE'],
+  seating:['#782934','#9a5027','#fcf0dc','婚宴席位','BANQUET'],
+  work:['#243446','#2f6476','#e4f0f1','行动清单','FOLLOW UP'],
+  date:['#314d3e','#8c4626','#f7ebce','开封日期贴','DATE LABEL'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -203,8 +207,9 @@ function printable(root,readPages){
   if(!pages.length){
    paper.textContent='还没有可打印的结果，请先生成并核对内容。';return false;
   }
-  for(const {title,blocks} of pages){
+  for(const {title,blocks,labels} of pages){
    const section=document.createElement('section'),heading=document.createElement('h1');
+   if(labels)section.className='label-sheet';
    heading.textContent=title;section.append(heading);
    for(const lines of blocks){
     const block=document.createElement('div');

@@ -196,6 +196,10 @@
           }
           buttons[0].onclick=()=>{
             const rows=[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)]
+            if(res.artwork){
+              const art=res.artwork([...box.querySelectorAll('input')].map(el=>el.checked))
+              return poster(art.title,[],art)
+            }
             const exercises=res.pages?.filter(p=>p.title!=='答案对照')
             poster(title,rows,{kind:[14,15,16].includes(id)?'study':'note',sections:exercises?.map(p=>({
               title:p.title===title?'姓名　_______________　　 日期　_______________':p.title,
@@ -401,7 +405,7 @@
   })
   // @include 11
   tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
-    ['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
+    ['copies','打印份数（1 至 24）','1'],['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
   ],'生成标签',v=>{
     const d=date(v.open)+(int(v.days)-1)*day
     const end=v.pack?Math.min(date(v.pack),d):d
@@ -409,9 +413,14 @@
     if(iso(d).length!==10)throw Error('截止日期超出日历范围，请核对期限。')
     const current=new Date(),check=iso(current.getTime()-current.getTimezoneOffset()*60000)
     const left=(end-date(check))/day
-    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
+    const lines=[v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
       '核对日 '+check+' · '+(date(v.open)>date(check)?'计划开封，尚未到开封日':left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天'),
       ...(end<d?['按包装日期提前 '+(d-end)/day+' 天截止']:[])]
+    const copies=int(v.copies||1,1,24)
+    const label=[v.name,'截止 '+iso(end),'开封 '+v.open+' · '+v.days+' 天内',...(end<d?['按包装日期提前截止']:[])]
+    return {lines,artwork:()=>({kind:'date',title:v.name,summary:'截止日期　'+iso(end),
+      sections:[{title:'日期依据',rows:lines.slice(1,4)},{title:'核对记录',rows:lines.slice(v.pack?5:4)}]}),
+      pages:[{title:'开封日期贴',labels:true,blocks:Array.from({length:copies},()=>label)}]}
   })
   // @include 12
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
@@ -428,6 +437,7 @@
       period.push(nights?nights+' 晚':'当天接回')
     }
     const tasks=v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)
+    const initial=tasks.length
     if(v.daily){
       if(!v.start||!v.end)throw Error('生成每日事项需要送达日和接回日')
       const daily=v.daily.split(/\n/).map(s=>s.trim()).filter(Boolean)
@@ -435,7 +445,21 @@
       if(count>31||daily.length>6)throw Error('请按最多 31 天、每日 6 项分段整理')
       for(let i=0;i<count;i++)for(const item of daily)tasks.push(iso(date(v.start)+i*day)+' · '+item)
     }
-    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks}
+    const profile=['口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[])]
+    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),...profile,'交接事项'],tasks,
+      artwork:marks=>{
+        const sections=[{title:'日常照护',rows:profile},{title:'交接物品与叮嘱',rows:[]}]
+        let current=''
+        tasks.forEach((task,i)=>{
+          if(i>=initial){
+            const day=task.slice(0,10)
+            if(day!==current){sections.push({title:day,rows:[]});current=day}
+            task=task.slice(13)
+          }
+          sections.at(-1).rows.push((marks[i]?'☑  ':'☐  ')+task)
+        })
+        return {title:v.pet,kind:'care',summary:period.join(' · ')||'照护与交接安排',sections}
+      }}
   },{private:true})
   // @include 13
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
@@ -606,7 +630,16 @@
     }
     const advice=shortage>0?'总座位缺 '+shortage+' 个，按人数至少加 '+Math.ceil(shortage/cap)+' 桌':overflow.length?'总座位足够，整组未能排入，请尝试调整分组':'尚余 '+(-shortage)+' 个座位'
 
-    return ['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+    const lines=['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+    const missing=overflow.reduce((n,g)=>n+g.n,0)
+    const outcome=missing?'未安排 '+missing+' 人':'已全部入座'
+    return {lines,artwork:()=>({
+      title:'婚宴桌号表',kind:'seating',summary:'共 '+total+' 人 · '+tables.length+' 桌 · '+outcome,
+      sections:[
+        {title:'待安排 · 请先核对',rows:overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))},
+        ...tables.map((t,i)=>({title:'第 '+(i+1)+' 桌　'+t.n+' 人 · 余 '+(cap-t.n)+' 席',rows:[t.guests.join('　/　')]}))
+      ]
+    })}
   },{private:true})
   // @include 18
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[

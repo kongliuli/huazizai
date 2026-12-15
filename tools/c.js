@@ -535,7 +535,13 @@
           return;
         }
         if(op==='save'){if(!save('hz28',current)){out.querySelector('[role=status]').textContent='保存失败，请另存本次结果。';return}}
-        else if(lines.length)poster('会议行动清单',lines);
+        else if(lines.length){
+          const entries=checked()
+          const missing=entries.filter(r=>!r.who.trim()||!r.due.trim()).length
+          poster('会议行动清单',[],{kind:'work',summary:'已核对 '+entries.length+' 项'+(missing?' · 待补信息 '+missing+' 项':''),
+            sections:[{title:'行动 / 负责人 / 期限',numbered:true,rows:entries.map(r=>
+              r.task+'\n负责人：'+(r.who.trim()||'待定')+'　期限：'+(r.due.trim()||'待定'))}]})
+        }else{out.querySelector('[role=status]').textContent='请先核对至少一条有任务内容的行动。';return}
         out.querySelector('[role=status]').textContent=(op==='save'?'已保存到'+locationLabel('hz28')+'。':'')+'已核对且有任务内容 '+lines.length+' 条。';
       });
     }

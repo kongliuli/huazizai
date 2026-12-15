@@ -1,6 +1,6 @@
 window.petViews={}
 const names=['毛孩子成就局','它有多爱你','毛孩子平行世界','毛孩子故事馆']
-const styles=['赛场球星卡 · 收集勋章','蜜桃信笺 · 默契问答','星际电影 · 切换身份','午后绘本 · 翻页试读']
+const styles=['赛场球星卡 · 收集勋章','蜜桃信笺 · 默契问答','主题馆 · 收集身份','午后绘本 · 翻页试读']
 const ids=['a','b','c','d'], $=s=>document.querySelector(s)
 let pick=-1, earned=new Set(), answers=[], world=0,page=0
 try{pick=ids.indexOf(localStorage.getItem('petGalleryChoice'))}catch{}
@@ -13,12 +13,13 @@ function choose(i){
 const offers=[
  ['¥6　典藏勋章包','三款珐琅徽章与一张颁奖海报。'],
  ['¥12　大橘的长信','按相处片段创作的信件和一张纪念卡。'],
- ['¥18　三个世界套装','三幅不同身份的个性化肖像。'],
+ ['¥18　主题海报套装','同一主题下三处场景的个性化肖像。'],
  ['¥19.9　完整电子绘本','十二页故事和可打印的 PDF。']]
 function offer(i){
  $('dialog h2').textContent=offers[i][0]
  $('dialog p').textContent=offers[i][1]+' 这是商品预览，不会扣款或生成订单。'
- $('dialog figure').innerHTML=poster(i)
+ $('dialog figure').innerHTML=i===2?$('.collection canvas').outerHTML:poster(i)
+ if(i===2)fillCovers()
  $('dialog').showModal()
 }
 const slogans=['ROOKIE  /  07','Dear you,','ORBIT  01','炭团住下来']
@@ -29,7 +30,7 @@ function poster(i,cover=false){
  return `<div class="poster ${k} scene${n}"><i></i><strong>${label}</strong><img src="media/${src}.png" alt="${['柯基芝士','大橘','暹罗猫夜泊','黑白猫炭团'][i]}" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${portrait(i,n)}</span><em>${cover?slogans[i]:[['CHEESE   /   07','MOST VALUABLE PUP','DOUBLE STAR','ALL STAR'][n],'from Orange',['01  /  MOON','02  /  NEBULA','03  /  OCEAN'][n],'炭团住下来'][i]}</em></div>`
 }
 function render(){
- const i=ids.indexOf(location.hash.slice(1))
+ const i=ids.indexOf(location.hash.slice(1).split("/")[0])
  document.body.className=ids[i]||'gallery'
  document.title=(names[i]||'毛孩子产品')+' · 化自在'
  $('nav').innerHTML=ids.map((k,j)=>`<a href="#${k}" aria-label="${names[j]}" class="${i===j?'on':''}">${k.toUpperCase()}</a>`).join('')
@@ -39,5 +40,6 @@ function render(){
  return
  }
  $("section").innerHTML=window.petViews[ids[i]]()
+ if(i===2)fillCovers()
 }
 onhashchange=()=>{render();scrollTo(0,0)}

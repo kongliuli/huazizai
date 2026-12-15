@@ -62,21 +62,7 @@ function drawCard(){
   words('—— '+name,973,1280,56,red,'@px KaiTi,serif','right',820)
   words('♥',135,1310,72,red)
  }else if(slot===2){
-  const glow=['#8edaff','#f1a4e6','#65ffdd'][world]
-  const gradient=ctx.createRadialGradient(540,650,20,540,650,755)
-  gradient.addColorStop(0,glow);gradient.addColorStop(.63,['#133678','#5f235b','#03585e'][world]);gradient.addColorStop(1,'#050b1c')
-  rect(gradient)
-  for(let j=0;j<430;j++)rect('#ffffffaa',(j*829)%1080,(j*j*97)%1440,j%4,j%4)
-  words(['LUNA','IRIS','TIDE'][world],540,250,256,glow,serif)
-
-  ctx.strokeStyle=glow;ctx.lineWidth=4
-  for(let j=0;j<=world+1;j++){
-   ctx.beginPath();ctx.ellipse(540,680,398+j*124,398-j*85,[-.52,.66,-.15][world],0,2*Math.PI);ctx.stroke()
-  }
-  ctx.save();ctx.beginPath();ctx.arc(540,680,395,0,2*Math.PI);ctx.clip()
-  picture(145,285,790,790);ctx.restore()
-  words(window.orbitTitle(),540,1210,78,'white')
-  words('主演  /  '+name,540,1324,38,glow)
+  paintTheme(ctx,currentTheme(),world,photo||original,orbitTitle(),currentTheme().name+'   /   主演 '+name,!!photo)
  }else{
   rect('#fff4d9')
   picture(0,0,1080,766,bookPage().full)
@@ -103,7 +89,7 @@ async function makePrint(i){
  const img=new Image()
  const art=document.createElement('div')
  art.innerHTML=i===3?bookPicture():poster(i)
- const key=art.querySelector('img')?.getAttribute('src').split('/').pop().split('.')[0]
+ const key=i===2?themeImage(currentTheme(),world):art.querySelector('img')?.getAttribute('src').split('/').pop().split('.')[0]
  const svg=art.querySelector('svg').cloneNode(true)
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
  svg.setAttribute('width',720);svg.setAttribute('height',840)

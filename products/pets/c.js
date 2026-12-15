@@ -26,47 +26,79 @@
       ]
     }
   ]
-  const key='petOrbit.v1'
-  let selected=[-1,-1,-1], log=new Set()
-  try{
-    const saved=JSON.parse(localStorage.getItem(key))
-    if(saved && Array.isArray(saved.log) && Array.isArray(saved.selected)){
-      log=new Set(saved.log.filter(id=>Number.isInteger(id)&&id>=0&&id<6))
-      selected=selected.map((_,i)=>[0,1].includes(saved.selected[i])?saved.selected[i]:-1)
-    }
-  }catch{}
-  const current=()=>routes[world].choices[selected[world]]
-  window.orbitTitle=()=>current()?.[1]||routes[world].role
+
+  const space={id:'space',tag:'幻想',name:'星际远航',mark:'ORBIT',skin:'space',art:'moon',routes}
+  petThemes.unshift(space)
+  let active=space, category='全部'
+  const total=t=>t.routes.reduce((a,r)=>a+r.choices.length,0)
+  function state(t){
+    const key=t===space?'petOrbit.v1':'petWorld.'+t.id
+    let saved={}
+    try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+    return {key,log:new Set((Array.isArray(saved.log)?saved.log:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<total(t))),
+      selected:t.routes.map((_,i)=>[0,1].includes(saved.selected?.[i])?saved.selected[i]:-1)}
+  }
+  const records=new Map(petThemes.map(t=>[t,state(t)]))
+  const current=()=>active.routes[world].choices[records.get(active).selected[world]]
+  window.orbitTitle=()=>current()?.[1]||active.routes[world].role
+  window.currentTheme=()=>active
   window.orbitGo=(i,n)=>{
     world=i
+    const {key,selected,log}=records.get(active)
     if(n!==undefined){
       selected[i]=n
-      if(n>=0) log.add(i*2+n)
-      try{localStorage.setItem(key,JSON.stringify({log:[...log],selected}))}catch{}
+      if(n>=0)log.add(i*2+n)
+      try{localStorage.setItem(key,JSON.stringify({selected,log:[...log]}))}catch{}
     }
+    history.replaceState(null,'','#c/'+active.id+'/'+i)
     render()
   }
+  window.themeFilter=tag=>{category=tag;render()}
+  window.openCollected=(id,j)=>{
+    active=petThemes.find(t=>t.id===id)
+    history.pushState(null,'','#c/'+id+'/'+Math.floor(j/2))
+    orbitGo(Math.floor(j/2),j%2)
+    scrollTo(0,0)
+  }
+  const cover=(t,n,title,sub)=>`<canvas width="540" height="720" data-theme="${t.id}" data-scene="${n}" data-title="${title}" data-sub="${sub}" aria-label="${title}"></canvas>`
+  function hall(){
+    const filters=['全部','东方','生活','幻想','探索中','已集齐','身份收藏册']
+    const tally=petThemes.reduce((a,t)=>a+records.get(t).log.size,0)
+    const max=petThemes.reduce((a,t)=>a+total(t),0)
+    const cards=petThemes.map(t=>{
+      const {log,selected}=records.get(t)
+      if(category==='身份收藏册')return [...log].reverse().map(j=>{
+        const n=Math.floor(j/2),route=t.routes[n],role=route.choices[j%2][1]
+        return `<button class="savedRole" onclick="openCollected('${t.id}',${j})">${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${route.place}</small></button>`
+      }).join('')
+      if(!(category==='全部'||category===t.tag||category==='探索中'&&log.size>0&&log.size<total(t)||category==='已集齐'&&log.size===total(t)))return ''
+      const first=selected.findIndex((_,i)=>!log.has(2*i)||!log.has(2*i+1))
+      return `<a href="#c/${t.id}/${Math.max(first,0)}">${cover(t,0,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
+    }).join('')
+    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p><div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}</div><div class="covers">${cards||'<p>这里还没有主题。先去「全部」里选一张喜欢的海报吧。</p>'}</div></div>`
+  }
   window.petViews.c=()=>{
-    const route=routes[world], end=current()
+    const [,id,index]=location.hash.split('/')
+    active=petThemes.find(t=>t.id===id)
+    if(!active)return hall()
+    world=['0','1','2'].includes(index)?Number(index):0
+    const {log}=records.get(active),routes=active.routes,route=routes[world],end=current()
     const tally=i=>Number(log.has(i*2))+Number(log.has(i*2+1))
     const next=[1,2].map(k=>(world+k)%3).find(i=>tally(i)<2)??(world+1)%3
-    const branches=route.choices.map(([action,title],j)=>
-      `<button onclick="orbitGo(${world},${j})"><b>${j?'B':'A'}</b>${action}<span>${log.has(world*2+j)?'✓':'↗'}</span></button>`).join('')
-    const trail=routes.map((r,i)=>
-      `<button aria-pressed="${world===i}" onclick="orbitGo(${i})"><i></i><span>${r.mark}</span>${r.place}<small>${tally(i)} / 2</small></button>`).join('')
-    return `<div class="orbit trip${world}">
-      <div class="flight"><h1>毛孩子平行世界</h1><span>夜泊号　·　${log.size===6?'全航线达成':'结局 '+log.size+' / 6'}</span></div>
-      <div class="trail" role="group" aria-label="切换目的地">${trail}</div>
+    const branches=route.choices.map(([action],j)=>`<button onclick="orbitGo(${world},${j})"><b>${j?'B':'A'}</b>${action}<span>${log.has(world*2+j)?'✓':'↗'}</span></button>`).join('')
+    const trail=routes.map((r,i)=>`<button aria-pressed="${world===i}" onclick="orbitGo(${i})"><span>${r.mark}</span>${r.place}<small>${tally(i)}/2</small></button>`).join('')
+    const [bg,fg,accent]=palettes[active.skin]
+    return `<div class="orbit collection" style="--mist:${bg};--beam:${fg};--accent:${accent}">
+      <div class="flight"><a href="#c">← 主题馆</a><h1>${active.name}</h1><span>身份 ${log.size} / ${total(active)}</span></div>
+      <div class="trail">${trail}</div>
       <div class="stage">
-        ${poster(2)}
+        ${cover(active,world,orbitTitle(),active.name+'   /   '+route.place)}
         <div class="orbit-copy" aria-live="polite">
-          <div class="signal">${end?'收到回信':'航行日志'}　/　${route.coord}</div>
-          <h2>${orbitTitle()}</h2>
-          <p>${end?end[2]:route.prompt}</p>
-          ${end?`<div class="paths"><button onclick="orbitGo(${world},-1)">↺　重选路线</button><button onclick="orbitGo(${next})">飞往${routes[next].place}　→</button></div>`:`<div class="fork">${branches}</div>`}
-          <div class="gifts">${btn('制作电影海报','makePrint(2)',true)}<button class="offer" onclick="offer(2)">预览三世界套装　↗</button></div>
+          <div class="signal">${end?'收集成功':'故事现场'}　/　${route.coord}</div>
+          <h2>${orbitTitle()}</h2><p>${end?end[2]:route.prompt}</p>
+          ${end?`<div class="paths"><button onclick="orbitGo(${world},-1)">↺　重选路线</button><button onclick="orbitGo(${next})">去${routes[next].place} →</button></div>`:`<div class="fork">${branches}</div>`}
+          <div class="gifts">${btn('制作主题海报','makePrint(2)',true)}<button class="offer" onclick="offer(2)">预览主题套装 ↗</button></div>
         </div>
-      </div>
-    </div>`
+      </div></div>`
   }
 })()

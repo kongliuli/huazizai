@@ -49,3 +49,36 @@ body.c .orbit .offer{font-size:13px;border:0}
  body.c .signal{font-size:12px}
  body.c .orbit .gifts{gap:12px}
 }
+body.c .hall{padding-top:3vh}
+body.c .hall h1{margin:12px 0}
+body.c .hall small{color:#9cbee2}
+body.c .filters{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+body.c .filters button{font-size:14px;padding:6px 15px}
+body.c .covers{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 20px}
+body.c .covers a{min-width:0}
+body.c .covers canvas{box-shadow:none;border-radius:6px;transition:transform .2s}
+body.c .covers a:hover canvas{transform:translateY(-5px)}
+body.c .covers a div{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+body.c .covers progress{height:5px;width:100%;accent-color:#96f1e3}
+body.c .collection .stage canvas{grid-area:1/2;width:min(100%,420px);margin:auto}
+body.c .collection .stage{padding:24px 4%;background:linear-gradient(110deg,#060b1c 50%,color-mix(in srgb,var(--accent),transparent 65%))}
+body.c .collection .trail button[aria-pressed=true]{background:var(--mist);color:var(--beam);border-color:var(--accent)}
+body.c .collection .fork button,body.c .collection .paths button,body.c .collection .flight span,body.c .collection .signal{color:#e9efff}
+body.c .collection :is(.fork,.paths) button:hover{color:var(--beam)}
+body.c .collection .gifts .on{background:var(--beam);color:var(--mist)}
+body.c .collection .offer:hover{color:#111}
+@media(max-width:850px){
+ body.c .covers{grid-template-columns:1fr 1fr;gap:18px 12px}
+ body.c .filters button{font-size:13px;padding:5px 10px}
+ body.c .hall h1{font-size:28px}
+ body.c .collection .stage canvas{width:auto;height:31vh}
+ body.c .collection .stage{padding:12px 0}
+ body.c .collection .trail button{flex-wrap:wrap;justify-content:center;padding:7px 2px;font-size:13px;gap:2px}
+ body.c .collection .trail small{margin:auto}
+ body.c .collection .flight h1{font-size:20px}
+ body.c .collection .flight a{font-size:14px}
+}
+body.c .covers button.savedRole{padding:0;border:0;text-align:left;border-radius:6px}
+body.c .covers .savedRole b{display:block;margin:10px 0 4px}
+body.c .savedRole:hover small{color:#132944}
+body.c .collection .fork button:hover,body.c .collection .paths button:hover{background:var(--mist);color:var(--beam)}

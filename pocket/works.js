@@ -10,7 +10,7 @@
     if(!Array.isArray(rows)||rows.length>6)throw Error();
     return rows;
   }
-  function film(full=false){
+  function film(full=false,measure=false){
     return new Promise((resolve,reject)=>{
       const request=indexedDB.open('huazizai-film-shelf');
       let empty=false,blocked=false;
@@ -27,7 +27,13 @@
             const c=cursor.result;
             if(!c)return;
             const {id,name,time,preview}=c.value;
-            rows.push(full?c.value:{id,name,time,preview});c.continue();
+            if(measure){
+              const {tiles,preview,...meta}=c.value;
+              const size=data=>data?.size??data?.byteLength??0;
+              const bytes=tiles.reduce((n,t)=>n+size(t.data),size(preview))+new TextEncoder().encode(JSON.stringify(meta)).length;
+              rows.push({bytes});
+            }else rows.push(full?c.value:{id,name,time,preview});
+            c.continue();
           };
           tx.oncomplete=()=>resolve(rows);
           tx.onabort=()=>reject(tx.error);

@@ -59,4 +59,19 @@ dialog::backdrop{background:#0a2b26ad}dialog p{margin-top:14px}
 #archive-rows input{accent-color:#194a3e;width:18px;height:18px;flex:none}
 #archive-rows small{margin-left:auto;flex:none}
 #archive-rows{max-height:40vh;overflow:auto;margin-bottom:14px}
+#volumes,#usage{margin:16px 0;padding:16px 20px;border:1px solid var(--line);background:#fffdf7;border-radius:14px}
+#volumes summary,#usage summary{font:600 21px/1.6 var(--serif)}
+#volumes small,#usage small,#volumes p,#usage p{color:#536d61;font:14px/1.6 system-ui}
+#volumes p,#usage p{margin:10px 0}
+#volume-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){#volume-list{grid-template-columns:1fr}}
+#volume-list article{padding:16px;background:#f3f1e7;border-radius:12px}
+#volume-list article b{display:block;font-size:18px}
+#volume-list nav,#usage-rows div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#volume-list nav{margin-top:12px;font-size:14px}
+#volume-list nav a:first-child,#usage-refresh{background:#194a3e;color:white;padding:6px 11px;border-radius:9px}
+#volume-list button:disabled{cursor:default}
+#usage-rows div{border-bottom:1px solid var(--line);padding:6px 0}
+#usage-rows b{font-variant-numeric:tabular-nums}
+#site-meter{width:100%;height:18px}
 @media(max-width:465px){#works{padding:12px}.work-filter select,.work-filter button{font-size:14px;padding:7px}}

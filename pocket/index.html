@@ -14,6 +14,7 @@
 <script defer src="./shelf.js"></script>
 <script defer src="./works.js"></script>
 <script defer src="./archive.js"></script>
+<script defer src="./storage.js"></script>
 </head>
 <body>
 <header><a href="../" class="brand"><img src="../icon.svg" width="34" height="34" alt="">化自在</a><a href="../" class="back">返回首页 ↗</a></header>
@@ -48,6 +49,20 @@
 <div class="work-filter"><button id="apply-archive"></button><button id="cancel-archive">取消</button></div>
 </div>
 </details>
+</details>
+<details id="volumes">
+<summary>生活纪念册 <small>年度 · 美食 · 家庭 · 宠物</small></summary>
+<p>每本单独备份，保留原应用的文件格式。文件含私人记录，未加密。恢复前可在原应用核对内容。</p>
+<div id="volume-list"></div>
+<p id="volume-message" role="status"></p>
+</details>
+<details id="usage">
+<summary>本机空间 <small>查看记录与离线资源</small></summary>
+<p id="site-usage" role="status"></p>
+<meter id="site-meter" min="0" max="1" hidden></meter>
+<div id="usage-rows"></div>
+<p>记录按 JSON 的 UTF-8 字节和底片图片大小估算，含纪念册恢复前的副本。浏览器统计还可能包含同源其他网页、缓存和数据库。单项存储限制可能更低。</p>
+<button type="button" id="usage-refresh">重新统计</button>
 </details>
 <div class="tools"><p id="availability" role="status"></p><button id="install" type="button">如何放到桌面？</button></div>
 <p class="intro" id="storage-note">首次下载需联网，除所选作品外，会一起保存入口和封面缩略图。大小为估算。影片、天气服务和平台搜索仍需联网。资料只放在你的浏览器，清理网站数据或设备释放空间可能导致离线资源和个人记录丢失，请另存重要成品。</p>

@@ -416,3 +416,22 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
   .memory-body summary::before,
   .memory-body textarea{transition:none}
 }
+[data-gather],.memory-gather button{background:#faf2df;color:#543c29;font:600 14px system-ui;border:1px solid #c3aa83;border-radius:10px;padding:9px 12px;min-height:42px}
+[data-gather]{width:100%;margin:6px 0}
+.memory-gather{width:min(94vw,600px);max-height:92dvh;overflow:auto;background:#fffaf0;color:#42382a;padding:0}
+.memory-gather header{display:flex;align-items:center;justify-content:space-between;padding:14px;background:#26463d;color:#fff1cd;gap:6px}
+.memory-gather header h2{font-size:18px}
+.memory-gather header button{flex:none}
+.gather-content{padding:15px}
+.gather-content ol{list-style:none;margin:14px 0;padding:0}
+.gather-content li{padding:12px 0;border-top:1px solid #d1bfa0}
+.gather-content label{display:flex;align-items:center;gap:8px;color:#79512d;font-weight:bold}
+.gather-content input{width:20px;height:20px;accent-color:#26463d}
+.gather-content li p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}
+.gather-content button{margin:3px 5px 5px 0}
+.gather-content [data-transfer]{color:white;background:#26463d}
+.gather-content button:disabled,[data-gather]:disabled{opacity:.45}
+.gather-content small{display:block;margin-top:6px}
+.gather-total{color:#833928;font-weight:bold;margin:8px 0}
+@media(prefers-color-scheme:dark){.memory-gather{color-scheme:light}}
+.gather-foot{position:sticky;bottom:0;background:#fffaf0;padding:6px 0 10px;border-top:1px solid #dac9ad}.gather-content li p[hidden]{display:none}.gather-content li:has(input:not(:checked)) label{color:#756d61}

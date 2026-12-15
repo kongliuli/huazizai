@@ -389,6 +389,36 @@ field('proof-close').onclick=()=>proofDialog.close();
 field('save-proof').onclick=()=>{
  field('proof-note').textContent=webOutput.save(proofArt,'小卡-0'+(which+1)+'-'+(slots[which].title.trim()||'无题')+'.png');
 };
+field('save-quartet').onclick=async()=>{
+ const note=field('proof-note'),buttons=proofDialog.querySelectorAll('button');
+ const prevent=e=>e.preventDefault();
+ proofDialog.addEventListener('cancel',prevent);
+ buttons.forEach(b=>b.disabled=true);
+ const art=document.createElement('canvas');
+ art.width=proofArt.width;art.height=proofArt.height;
+ try{
+  const files=new Map();
+  for(let i=0;i<4;i++){
+   note.textContent='正在生成高清小卡 '+(i+1)+' / 4';
+   stampCard(art.getContext('2d'),slots[i],0,0,art.width,art.height,i);
+   const blob=await new Promise(resolve=>art.toBlob(resolve,'image/png'));
+   if(!blob)throw new Error('PNG encoding failed');
+   files.set('card-0'+(i+1)+'.png',new Uint8Array(await blob.arrayBuffer()));
+  }
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(window.HZZArchive.zip(files));
+  link.download='四格小卡.zip';
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  link.click();
+  note.textContent='已请求下载 · 解压后可查看四张 PNG';
+ }catch{
+  note.textContent='打包失败，请重试或逐张保存';
+ }finally{
+  art.width=0;
+  proofDialog.removeEventListener('cancel',prevent);
+  buttons.forEach(b=>b.disabled=false);
+ }
+};
 field('save-set').onclick=()=>{
  const saveSetBtn=field('save-set');
  saveSetBtn.dataset.busy='true';

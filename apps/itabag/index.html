@@ -585,7 +585,28 @@ body #stage-0{padding-top:5px}
 #bag-transfer button{margin:4px 0}
 #bag-transfer #bag-confirm{background:#643b30;color:white}
 #bag-transfer canvas{display:block;max-width:100%;margin:12px auto}
+#layer-panel{margin:auto;width:min(94vw,420px);padding:18px;color:#493329;background:#fffaf2;max-height:88dvh;border:0;border-radius:20px;overflow:auto}
+#layer-panel::backdrop{background:#261d1999}
+#layer-panel header,#layer-list button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#layer-panel button{color:inherit;border:1px solid #d9c5b1;background:white;border-radius:12px;font:600 14px system-ui;padding:9px}
+#layer-list{display:grid;gap:6px;margin:12px 0}
+#layer-list button{width:100%;padding:6px 10px}
+#layer-list canvas{width:44px;height:44px;border-radius:50%}
+#layer-list button[aria-pressed=true]{background:#f7e4cf;border-color:#934329}
+#layer-panel p,#layer-list small{font:13px/1.45 system-ui;color:#755a45}
+#layer-panel p{margin-top:8px}
+#layer-actions{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fffaf2;padding:5px 0}
+#layer-actions button{padding:10px 0;background:#673b2b;color:white;border:0}
+#layer-actions button:disabled{background:#eadfd3;color:#8b796a}
+@media(max-width:380px){.bag-edit button{padding:9px 8px}}
 </style>
+<dialog id="layer-panel" aria-labelledby="layer-title">
+<header><h2 id="layer-title">徽章图层</h2><button id="layer-done">完成</button></header>
+<p>上面的徽章遮住下面的徽章。点缩略图选中，顺序保持不变。</p>
+<div id="layer-list"></div>
+<div id="layer-actions"><button>置顶</button><button>上移</button><button>下移</button><button>置底</button></div>
+<p id="layer-state" role="status"></p>
+</dialog>
 <dialog id="bag-transfer" aria-labelledby="bag-file-title">
 <h2 id="bag-file-title">我的痛包工程</h2>
 <p>工程含徽章图片副本、位置、层次、包型和痛布，未加密。只想分享效果时，请导出成品卡。</p>

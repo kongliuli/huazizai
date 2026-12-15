@@ -143,5 +143,11 @@
       clear(){past.length=future.length=0}
     });
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history});
+  function reorder(items,from,to){
+    if(![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<items.length))throw RangeError('位置超出范围');
+    const next=items.slice();
+    next.splice(to,0,next.splice(from,1)[0]);
+    return next;
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history,reorder});
 })();

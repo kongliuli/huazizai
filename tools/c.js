@@ -291,7 +291,7 @@
       list.innerHTML='<style>@media print{[data-pages] section{break-inside:avoid;break-after:page}[data-pages] section:last-child{break-after:auto}[data-pages] canvas{max-height:82vh!important;width:auto!important}}</style>';
       pages.forEach(({c,name},i)=>{
         const section=document.createElement('section');
-        section.innerHTML=`<h3>第 ${i+1} 页 · ${c.width>c.height?'横向':c.width<c.height?'纵向':'方形'}</h3><p class="no-print" style="overflow-wrap:anywhere">${esc(name)}</p><div class="actions no-print">${i?btn('up','前移'):''}${i+1<pages.length?btn('down','后移'):''}${btn('rotate','顺时针旋转')}${btn('drop','移除')}</div>`;
+        section.innerHTML=`<h3>第 ${i+1} 页 · ${c.width>c.height?'横向':c.width<c.height?'纵向':'方形'}</h3><p class="no-print" style="overflow-wrap:anywhere">${esc(name)}</p><div class="actions no-print">${i>1?btn('first','移到首页'):''}${i?btn('up','前移'):''}${i+1<pages.length?btn('down','后移'):''}${i+2<pages.length?btn('last','移到末页'):''}${btn('rotate','顺时针旋转')}${btn('drop','移除')}</div>`;
         c.style.cssText='display:block;max-width:100%;max-height:360px;margin:auto';section.append(c);list.append(section);
         hook(section,op=>{
           if(files.disabled)return;
@@ -299,7 +299,7 @@
           else if(op==='rotate'){
             const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
             const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);pages[i].c=rotated;
-          }else{const j=i+(op==='up'?-1:1);[pages[i],pages[j]]=[pages[j],pages[i]]}
+          }else{pages=HZZ.reorder(pages,i,{first:0,last:pages.length-1,up:i-1,down:i+1}[op])}
           draw();
         });
       });

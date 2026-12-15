@@ -171,12 +171,6 @@ const webOutput = (() => {
   }
 
   
-  function bringToFront(index) {
-    if (index === state.badges.length - 1) return index;
-    var badge = state.badges.splice(index, 1)[0];
-    state.badges.push(badge);
-    return state.badges.length - 1;
-  }
 
 
   
@@ -801,7 +795,7 @@ const webOutput = (() => {
       }
       if(state.drag)return;
       const before=captureBag();
-      state.selected = bringToFront(index);
+      state.selected = index;
       state.drag = {
         before,pointer:event.pointerId,
         index: state.selected,
@@ -1345,13 +1339,46 @@ function openTransfer(){
  $('bag-export').disabled=!state.badges.length;
  openDialog(transfer);
 }
+const layerPanel=$('layer-panel'),layerActions=Array.from($('layer-actions').children);
+function renderLayers(){
+ const list=$('layer-list'),top=state.badges.length-1;
+ list.replaceChildren();
+ for(let i=top;i>=0;i--){
+  const b=state.badges[i],btn=document.createElement('button');
+  const pic=document.createElement('canvas');pic.width=pic.height=88;
+  const ctx=pic.getContext('2d');ctx.translate(44,44);ctx.rotate(b.rot*Math.PI/180);
+  HZZ.drawImageFrame(ctx,b.img,-44,-44,88,88);
+  const meta=document.createElement('small');
+  meta.textContent=Math.round(b.r/BASE_R*100)+'% · '+b.rot+'°';
+  btn.append(pic,'第 '+(i+1)+' 层'+(i===top?' · 顶层':i===0?' · 底层':''),meta);
+  btn.setAttribute('aria-pressed',String(state.selected===i));
+  btn.onclick=()=>{
+   state.selected=i;syncUI();paintPreview();renderLayers();
+   list.children[top-i].focus({preventScroll:true});
+  };
+  list.append(btn);
+ }
+ const i=state.selected;
+ layerActions.forEach((btn,n)=>{
+  const to=[top,i+1,i-1,0][n];
+  btn.disabled=i<0||to===i||to<0||to>top;
+  btn.onclick=()=>{
+   checkpoint();state.badges=HZZ.reorder(state.badges,i,to);state.selected=to;
+   state.card=null;syncUI();paintPreview();renderLayers();
+   list.children[top-to].scrollIntoView({block:'nearest'});
+  };
+ });
+ $('layer-state').textContent=top<0?'添加徽章后就能调整图层。':i<0?'请选择一枚徽章。':'当前选中第 '+(i+1)+' 层，共 '+(top+1)+' 层。';
+}
+$('layer-done').onclick=()=>closeDialog(layerPanel);
 for(const step of [2,3]){
  const bar=document.createElement('div');
  bar.className='bag-edit';
- bar.innerHTML='<button>撤销</button><button>重做</button><button>工程</button>';
+ bar.innerHTML='<button>撤销</button><button>重做</button><button>工程</button><button>图层</button>';
  bar.children[0].onclick=()=>travel('undo');
  bar.children[1].onclick=()=>travel('redo');
  bar.children[2].onclick=openTransfer;
+ bar.children[3].onclick=()=>{if(!state.drag){renderLayers();openDialog(layerPanel)}};
  $('stage-'+step).append(bar);controls.push(bar);
 }
 refreshEdits();

@@ -230,7 +230,13 @@ nav button[aria-pressed=true]:hover{background:#194e44}
       clear(){past.length=future.length=0}
     });
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history});
+  function reorder(items,from,to){
+    if(![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<items.length))throw RangeError('位置超出范围');
+    const next=items.slice();
+    next.splice(to,0,next.splice(from,1)[0]);
+    return next;
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history,reorder});
 })();
 </script><script>const titles=["摆摊回本计算器","自由职业报价器","烘焙接单成本","多人旅行分账","背书挖空纸","羽毛球轮转排场","轮班族休息日历","小时工核薪单","装修报价比对","满减反算器","开封日期贴","宠物寄养交接卡","冰箱清菜计划","错题重练纸","面试事例练习卡","口播时长校准","婚宴排桌助手","行李限重规划","电商促销底价","寄件体积重估算","搬家箱号索引","球局计分板","家庭补货清单","家庭食材尝试记录","考试分段计时","报名照体积达标","文件页序助手","会议行动清单","提前还款情境表","桌面饮水打卡纸"];
 </script><script>'use strict';
@@ -1584,7 +1590,7 @@ $id('clearData').onclick=()=>{
       list.innerHTML='<style>@media print{[data-pages] section{break-inside:avoid;break-after:page}[data-pages] section:last-child{break-after:auto}[data-pages] canvas{max-height:82vh!important;width:auto!important}}</style>';
       pages.forEach(({c,name},i)=>{
         const section=document.createElement('section');
-        section.innerHTML=`<h3>第 ${i+1} 页 · ${c.width>c.height?'横向':c.width<c.height?'纵向':'方形'}</h3><p class="no-print" style="overflow-wrap:anywhere">${esc(name)}</p><div class="actions no-print">${i?btn('up','前移'):''}${i+1<pages.length?btn('down','后移'):''}${btn('rotate','顺时针旋转')}${btn('drop','移除')}</div>`;
+        section.innerHTML=`<h3>第 ${i+1} 页 · ${c.width>c.height?'横向':c.width<c.height?'纵向':'方形'}</h3><p class="no-print" style="overflow-wrap:anywhere">${esc(name)}</p><div class="actions no-print">${i>1?btn('first','移到首页'):''}${i?btn('up','前移'):''}${i+1<pages.length?btn('down','后移'):''}${i+2<pages.length?btn('last','移到末页'):''}${btn('rotate','顺时针旋转')}${btn('drop','移除')}</div>`;
         c.style.cssText='display:block;max-width:100%;max-height:360px;margin:auto';section.append(c);list.append(section);
         hook(section,op=>{
           if(files.disabled)return;
@@ -1592,7 +1598,7 @@ $id('clearData').onclick=()=>{
           else if(op==='rotate'){
             const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
             const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);pages[i].c=rotated;
-          }else{const j=i+(op==='up'?-1:1);[pages[i],pages[j]]=[pages[j],pages[i]]}
+          }else{pages=HZZ.reorder(pages,i,{first:0,last:pages.length-1,up:i-1,down:i+1}[op])}
           draw();
         });
       });

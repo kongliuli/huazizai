@@ -113,3 +113,12 @@ test('撤销容量、重做分支及清空',()=>{
   h.clear();
   assert.equal(h.canUndo,false);
 });
+test('移动图层或页面只改变顺序，保留原快照与对象',()=>{
+ const {reorder}=load();
+ const rows=[{}, {}, {}, {}];
+ const moved=reorder(rows,0,3);
+ assert.equal(moved[3],rows[0]);
+ assert.equal(moved[1],rows[2]);
+ assert.deepEqual(reorder(moved,3,0),rows);
+ for(const bad of [-1,4,1.5,NaN])assert.throws(()=>reorder(rows,1,bad));
+});

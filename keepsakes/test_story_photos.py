@@ -80,7 +80,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
  q.get_by_text('移除配图',exact=True).last.click()
  assert '替换题注' not in download(q,'edition-save').decode()
  q.click('#edition-close')
- q.locator('#notes button').first.click()
+ q.locator('#notes').get_by_text('移除',exact=True).first.click()
  q.click('#backup summary')
  assert json.loads(download(q,'backup-save'))['data']['storyPhotos']==[]
  q.get_by_text('撤销',exact=True).click()

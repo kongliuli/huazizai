@@ -772,7 +772,11 @@ if(B){
      if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
     })
    })
-   p.append(span,rm);el('notes').append(p)
+   const edit=btn('编辑',()=>editFamilyStory(i,renderNotes))
+   const actions=document.createElement('span')
+   actions.style.cssText='display:flex;flex-direction:column;gap:6px;flex:none'
+   actions.append(edit,rm)
+   p.append(span,actions);el('notes').append(p)
   })
   sync()
  }
@@ -1504,6 +1508,75 @@ function mountStoryCards(){
  }
 }
 mountStoryCards()
+
+function editFamilyStory(index       ,refresh         ){
+ const original=state.notes[index],parts=storyParts(original)
+ const photo=state.storyPhotos.find(p=>p.note===original)
+ const box=document.createElement('dialog')
+ box.id='story-edit';box.setAttribute('aria-label','编辑家庭故事')
+ box.innerHTML=`<style>
+ #story-edit{padding:20px;background:#fff9eb;color:#24483d;width:min(95vw,600px);max-height:94dvh;overflow:auto}
+ #story-edit header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+ #story-edit h2{margin:0;font:700 24px/1.5 var(--serif)}
+ #story-edit img{width:74px;height:74px;object-fit:cover}
+ #story-edit label{display:block;font-size:15px;line-height:2;margin-bottom:8px}
+ #story-edit input,#story-edit textarea{width:100%;border:1px solid #c5b59e;border-radius:10px;box-sizing:border-box;font:17px/1.6 system-ui;background:#fffdfa;padding:9px}
+ #story-edit textarea{height:clamp(145px,28vh,310px)}
+ #story-edit .row{flex-wrap:wrap}
+ #story-edit small{display:block;color:#78513b;line-height:1.6}
+ </style>
+ <header><div><h2>编辑这段往事</h2><small id="story-bound"></small></div></header>
+ <label>讲述人<input maxlength="12" id="rev-name"></label>
+ <label>地点<input maxlength="18" id="rev-place"></label>
+ <label>正文<textarea id="rev-text"></textarea></label>
+ <small id="rev-info" role="status"></small>
+ <div class="row"><button id="rev-save" class="primary">保存修改</button><button id="rev-cancel">取消</button></div>`
+ document.body.append(box)
+ const name=el('rev-name'),place=el('rev-place'),text=el('rev-text'),info=el('rev-info'),save=el('rev-save')
+ if(photo){
+  const img=new Image();img.src=photo.src;img.alt='当前配图'
+  box.querySelector('header') .prepend(img)
+ }
+ el('story-bound').textContent=photo?'修改后保留原照片和题注。':'保留原来的收录顺序。'
+ name.value=parts.speaker;place.value=parts.place;text.value=parts.text
+ text.maxLength=Math.max(500,parts.text.length)
+ const snapshot=()=>JSON.stringify([name.value,place.value,text.value])
+ const initial=snapshot()
+ function check(){
+  const who=name.value.trim(),where=place.value.trim(),body=text.value.trim()
+  const next=(where?'['+where+'] ':'')+(who||where?(who||'家人')+'说：':'')+body
+  const parsed=storyParts(next)
+  const error=!body?'请保留一段正文。':next.length>535?'正文和署名合计过长，请缩短。':
+   (parsed.text!==body||parsed.speaker!==(who||(where?'家人':''))||parsed.place!==where)?'请检查讲述人和地点中的分隔符，或补填讲述人。':
+   state.notes.some((s,i)=>i!==index&&s===next)?'这段故事已存在，请保留两篇的区别。':''
+  info.textContent=error||text.value.length+' / '+text.maxLength+' 字'
+  save.disabled=!!error||snapshot()===initial||next===original
+  return next
+ }
+ name.oninput=place.oninput=text.oninput=check
+ const leave=()=>snapshot()===initial||confirm('放弃这次修改？原故事会保留。')
+ el('rev-cancel').onclick=()=>{if(leave())box.close()}
+ box.oncancel=e=>{if(!leave())e.preventDefault()}
+ box.onclose=()=>box.remove()
+ save.onclick=()=>{
+  const next=check()
+  if(save.disabled)return
+  const notes=state.notes.slice();notes[index]=next
+  const storyPhotos=state.storyPhotos.map(p=>p.note===original?{...p,note:next}:p)
+  try{
+   const key=kind+'-v1',stored=JSON.parse(localStorage.getItem(key)||'null')
+   if(!stored||JSON.stringify(stored)!==JSON.stringify(state)){
+    info.textContent='记录已变更，请复制当前文字并刷新后重试。';return
+   }
+   const raw=JSON.stringify({...state,notes,storyPhotos})
+   localStorage.setItem(key,raw)
+   if(localStorage.getItem(key)!==raw)throw Error()
+  }catch{info.textContent='未能保存，请检查存储空间。原故事和本次输入已保留。';return}
+  state.notes=notes;state.storyPhotos=storyPhotos
+  box.close();refresh();notify('已更新这段家庭故事。')
+ }
+ check();box.showModal()
+}
 
 function mountBackup(){
  const key=kind+'-v1'

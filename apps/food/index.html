@@ -1608,6 +1608,21 @@ function showMonth(entries            ){
  <small id="report-count" role="status"></small>
  <label><input type="checkbox" id="report-days" style="width:18px;height:18px;vertical-align:middle"> 在月历上标出用餐日</label>
  <div id="report-pics"></div>
+ <style>
+ #report-pics button{position:relative}
+ #report-pics [data-order]::after{content:attr(data-order);position:absolute;top:1px;right:1px;background:#16443d;color:white;border-radius:50%;width:20px;line-height:20px}
+ #report-edit{border:0;background:#f6efdf;padding:8px;border-radius:10px;margin:0;min-width:0}
+ #report-edit select{min-width:0;max-width:100%;width:100%}
+ #report-edit button{padding:7px 9px;min-height:36px;font-size:13px;flex:auto}
+ #report-edit label{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:6px}
+ #report-edit input{width:0;flex:1;accent-color:#16443d}
+ </style>
+ <fieldset id="report-edit" hidden>
+ <select id="report-active" aria-label="调整哪一张"></select>
+ <div class="row" style="margin-top:6px"><button id="report-earlier">前移</button><button id="report-later">后移</button><button id="report-reset">居中</button></div>
+ <label>左右取景<input id="report-x" type="range" min="0" max="100"></label>
+ <label>上下取景<input id="report-y" type="range" min="0" max="100"></label>
+ </fieldset>
  <small>仅统计手账记录。照片默认不选，最多选六张。地点和评价不会出现在图片中。</small>
  <div class="row"><button class="primary" id="report-save">保存月报</button><button id="report-close">返回手账</button></div></div>`
  document.body.append(box)
@@ -1622,6 +1637,54 @@ function showMonth(entries            ){
   const dates=el('report-days')
   dates.checked=false;dates.onchange=render
   const rows=ordered.filter(m=>m.date.startsWith(month.value+'-'))
+  const editor=el('report-edit'),active=el('report-active')
+  const offsets=new Map                    (),buttons=new Map                             ()
+  const cache=new Map                            ()
+  let current
+  function placement(i       ,n       ){
+   const first=n<=2?n:n===3?1:n===4?2:3
+   const bottom=i>=first,cols=bottom?n-first:first
+   const w=(912-(cols-1)*16)/cols,h=n<=2?486:235
+   return {x:84+(bottom?i-first:i)*(w+16),y:bottom?673:422,w,h}
+  }
+  function controls(){
+   const order=[...selected]
+   editor.hidden=!order.length
+   active.replaceChildren()
+   buttons.forEach((button,m)=>{
+    const idx=order.indexOf(m)
+    if(idx<0)delete button.dataset.order
+    else button.dataset.order=String(idx+1)
+   })
+   if(!current||!selected.has(current))current=order[0]
+   if(!current)return
+   order.forEach((m,i)=>active.add(new Option((i+1)+' · '+m.dish+' · '+m.date.slice(5),String(i))))
+   const i=order.indexOf(current),img=cache.get(current)
+   active.selectedIndex=i
+   el('report-earlier').disabled=i===0;el('report-later').disabled=i===order.length-1
+   const {w,h}=placement(i,order.length),ratio=img?img.naturalWidth/img.naturalHeight:0
+   const pos=offsets.get(current)
+   for(const [axis,k] of [['x',0],['y',1]]         ){
+    const slider=el('report-'+axis)
+    slider.value=String(pos[k])
+    slider.disabled=axis==='x'?ratio<=w/h:ratio>=w/h
+   }
+  }
+  function shift(delta       ){
+   if(!current)return
+   const order=[...selected],i=order.indexOf(current)
+   order.splice(i,1);order.splice(i+delta,0,current)
+   selected.clear();order.forEach(m=>selected.add(m));render()
+  }
+  active.onchange=()=>{current=[...selected][active.selectedIndex];controls()}
+  el('report-earlier').onclick=()=>shift(-1)
+  el('report-later').onclick=()=>shift(1)
+  el('report-reset').onclick=()=>{if(current){offsets.set(current,[50,50]);render()}}
+  for(const [i,axis] of ['x','y'].entries()){
+   const slider=el('report-'+axis)
+   slider.oninput=()=>{if(current){offsets.get(current) [i]=Number(slider.value);render()}}
+  }
+  controls()
   const counts=new Map               ()
   for(const m of rows){
    counts.set(m.dish,(counts.get(m.dish)||0)+1)
@@ -1630,27 +1693,32 @@ function showMonth(entries            ){
    img.alt=m.date+' '+m.dish;img.src=m.photo;img.loading='lazy'
    b.append(img);b.setAttribute('aria-pressed','false')
    b.onclick=()=>{
-    if(selected.has(m))selected.delete(m)
-    else if(selected.size<6)selected.add(m)
+    if(selected.has(m)){selected.delete(m);cache.delete(m)}
+    else if(selected.size<6){
+     selected.add(m);current=m;offsets.set(m,[50,50])
+     const photo=new Image();photo.src=m.photo;cache.set(m,photo)
+    }
     else{status.textContent='已选满六张，请先取消一张。';return}
     b.setAttribute('aria-pressed',String(selected.has(m)))
     render()
    }
-   pics.append(b)
+   buttons.set(m,b);pics.append(b)
   }
   const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,3)
   const days=new Set(rows.map(m=>m.date)).size
   async function render(){
    if(selected.size)dates.checked=false
    dates.disabled=!!selected.size
-   g.clearRect(0,0,1080,1440)
+   if(!selected.size)g.clearRect(0,0,1080,1440)
    const token=++generation
    save.disabled=true
    status.textContent=rows.length+' 餐 · '+counts.size+' 种菜 · '+days+' 天 · 已选 '+selected.size+' 张照片'
-   const images=Array.from(selected,m=>{const img=new Image();img.src=m.photo;return img})
-   try{await Promise.all(images.map(img=>img.decode()))}
+   const order=[...selected],images=order.map(m=>cache.get(m) )
+   controls()
+   try{if(images.some(img=>!img.naturalWidth))await Promise.all(images.map(img=>img.decode()))}
    catch{if(token===generation)status.textContent='照片读取失败，请取消选择后再试。';return}
    if(token!==generation||!box.open)return
+   controls()
    const paper='#fff2d6',ink='#15443d',gold='#ffca66',red='#b63f22'
    function rect(x       ,y       ,w       ,h       ,color       ){
     g.fillStyle=color;g.fillRect(x,y,w,h)
@@ -1664,14 +1732,12 @@ function showMonth(entries            ){
    word('这个月，吃得有滋味',540,229,80,paper)
    word(rows.length+' 餐     ·     '+counts.size+' 种菜     ·     '+days+' 天有记录',540,310,36,paper)
    if(images.length){
-    const cols=images.length===1?1:images.length>4?3:2
-    const lines=Math.ceil(images.length/cols),w=(912-(cols-1)*16)/cols,h=(486-(lines-1)*16)/lines
     images.forEach((img,i)=>{
-     const row=Math.floor(i/cols),used=Math.min(cols,images.length-row*cols)
-     const x=540-(used*(w+16)-16)/2+(i%cols)*(w+16),y=422+row*(h+16)
+     const {x,y,w,h}=placement(i,images.length)
+     const [rx,ry]=offsets.get(order[i])
      const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale
      g.save();g.beginPath();g.roundRect(x,y,w,h,24);g.clip()
-     g.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);g.restore()
+     g.drawImage(img,(img.width-sw)*rx/100,(img.height-sh)*ry/100,sw,sh,x,y,w,h);g.restore()
     })
    }else{
     const [year,mo]=month.value.split('-').map(Number)

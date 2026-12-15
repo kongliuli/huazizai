@@ -235,3 +235,27 @@ test('探索包裁剪天气查询并保留人物分片、图源和本地恢复�
  assert.ok(files.get('shijing.html').includes('window.__MIRROR_PACKAGE__='));
  assert.ok(files.get('stars.html').includes('id="art-credits"'));
 });
+
+test('四张小卡 ZIP 的文件名、目录偏移、CRC 和二进制内容一致',async()=>{
+ const window={};
+ runInNewContext(readFileSync(new URL('./archive.js',import.meta.url),'utf8'),{window,TextEncoder,Uint8Array,Blob});
+ const files=new Map(Array.from({length:4},(_,i)=>['card-0'+(i+1)+'.png',Buffer.from('123456789'.slice(i))]));
+ const bytes=Buffer.from(await window.HZZArchive.zip(files).arrayBuffer());
+ const end=bytes.length-22;
+ assert.equal(bytes.readUInt32LE(end),0x06054b50);
+ assert.equal(bytes.readUInt16LE(end+10),4);
+ let pos=bytes.readUInt32LE(end+16);
+ for(const [name,data] of files){
+  assert.equal(bytes.readUInt32LE(pos),0x02014b50);
+  const start=bytes.readUInt32LE(pos+42);
+  assert.equal(bytes.readUInt32LE(start),0x04034b50);
+  assert.equal(bytes.readUInt32LE(start+14),bytes.readUInt32LE(pos+16));
+  if(data.length===9)assert.equal(bytes.readUInt32LE(pos+16),0xcbf43926);
+  assert.equal(bytes.subarray(pos+46,pos+46+name.length).toString(),name);
+  const body=start+30+name.length;
+  assert.deepEqual(bytes.subarray(body,body+bytes.readUInt32LE(pos+20)),data);
+  pos+=46+name.length;
+ }
+ assert.equal(pos,end);
+ assert.throws(()=>window.HZZArchive.zip(new Map([['../bad',new Uint8Array()]])));
+});

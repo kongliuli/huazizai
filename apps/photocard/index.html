@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <script src="../../support.js"></script>
+<script src="../../shared/archive.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>小卡工作室 · 装裱典藏</title>
@@ -738,6 +739,7 @@ dialog.studio{
 <canvas id="proof-art" width="1260" height="1760" aria-label="高清小卡"></canvas>
 <div id="proof-note" role="status"></div>
 <footer><button id="proof-close">返回编辑</button><button id="save-proof">保存单张 PNG</button></footer>
+<button id="save-quartet" type="button">打包四张高清原图 · ZIP</button>
 </dialog>
 <dialog class="sheet-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="edit-dialog-title">小卡题字</h3><button type="button" class="dialog-close" data-close="edit-dialog" aria-label="关闭">×</button></div><label class="edit-field" for="in-title"><span class="edit-field-head"><span>主标题</span><span class="char-count tabular-nums" id="in-title-count">4 / 10</span></span><input type="text" id="in-title" class="line-input" maxlength="10" value="春日来信" placeholder="输入主标题（最多 10 字）" /></label><label class="edit-field" for="in-sub"><span class="edit-field-head"><span>副题 · 边注</span><span class="char-count tabular-nums" id="in-sub-count">9 / 16</span></span><input type="text" id="in-sub" class="line-input is-sub" maxlength="16" value="风轻云淡 · 见字如面" placeholder="输入副标题（最多 16 字）" /></label><div class="sheet-actions"><button type="button" class="sheet-secondary-btn" data-close="edit-dialog">取消</button><button type="button" class="seal-primary-btn" id="btn-confirm-edit">应用题字</button></div></div></dialog>
     <dialog class="sheet-dialog" id="share-dialog" aria-labelledby="share-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="share-dialog-title">分享我的小卡</h3><button type="button" class="dialog-close" data-close="share-dialog" aria-label="关闭">×</button></div><div class="comment-box" id="comment-text"></div><button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button><button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button></div></dialog>

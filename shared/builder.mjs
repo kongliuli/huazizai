@@ -15,7 +15,7 @@ const allowed={
   ...Object.fromEntries(volumes.map(id=>[id,['../../support.js','../../shared/runtime.js']])),
   film:['../../support.js',...filmScripts.map(name=>name+'.js')],
   tools:['../shared/runtime.js','catalog.js','app.js','a.js','b.js','c.js'],
-  photocard:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
+  photocard:['../../support.js','../../shared/archive.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
   itabag:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js']
 };
 const catalog=JSON.parse(read(new URL('tools/catalog.js',root)).trim().slice('const toolCatalog='.length,-1));

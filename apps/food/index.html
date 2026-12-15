@@ -1394,7 +1394,8 @@ function mountMeals(){
  #meals .row{clear:both;flex-wrap:wrap;margin-top:10px}
  #meals small{color:#775443}
  </style>
- <button id="meal-month" class="primary" hidden>我的美食月报</button>
+ <small id="meal-guide" role="status"></small>
+ <button id="meal-month"  class="primary" hidden>我的美食月报</button>
  <p>同一道菜可以记多次。手账独立保存，不改变百道菜单，不进入菜单分享码和口味海报。制作单餐卡时，可自行选择展示内容。明文备份会包含照片、地点和评价。</p>
  <div class="fields"><label>吃了什么<select id="meal-dish"></select></label><label>哪一天<input type="date" id="meal-date"></label></div>
  <label>店名或地点 · 可选<input id="meal-place" maxlength="32" placeholder="放学路上的小店"></label>
@@ -1418,7 +1419,47 @@ function mountMeals(){
  el('feature').append(panel)
  const dish=el('meal-dish'),date=el('meal-date'),place=el('meal-place'),note=el('meal-note'),msg=el('meal-msg'),add=el('meal-add')
  const meals=mealState.meals??[]
+ const nav=document.createElement('nav')
+ nav.id='food-shortcuts';nav.setAttribute('aria-label','吃货图鉴快捷入口')
+ nav.innerHTML=`<style>
+ #food-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 0}
+ #food-shortcuts button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 0;min-width:0;border:1px solid #e6dac4;background:#fcf2de;border-radius:12px;color:#753621;font:bold 13px/1.3 system-ui;letter-spacing:0}
+ #food-shortcuts button:first-of-type{background:#17483d;color:#fff4d7;border-color:#17483d}
+ #food-shortcuts svg{width:23px;height:23px}
+ #food-shortcuts button:hover{box-shadow:inset 0 0 0 2px #ae8553}
+ #meal-home{margin:12px 0 0}
+ #food-shortcuts button:focus-visible{outline:3px solid #c25c23}
+ </style>`
+ el('extra').before(nav)
  const search=el('meal-search')
+ const jump=(node            )=>{
+  node.style.scrollMarginTop='14px'
+  node.setAttribute('tabindex','-1')
+  node.focus({preventScroll:true})
+  node.scrollIntoView({block:'start'})
+ }
+ function shortcut(id       ,title       ,path       ,run         ){
+  const b=document.createElement('button');b.id='quick-'+id;b.type='button'
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+path+'"/></svg>'
+  b.append(title);b.onclick=run;nav.append(b)
+ }
+ shortcut('meal','记一餐','M4 12h16a8 8 0 0 1-16 0ZM9 21h6M7 9l12-6M10 10l11-3',()=>{
+  panel.open=true;el('meal-guide').textContent=editing>=0?'正在修改一条手账，取消修改后可新增。':'';choices();jump(panel.querySelector('summary') )
+ })
+ shortcut('again','想再吃','M12 21 3.7 13a5.9 5.9 0 0 1 8.3-8.4A5.9 5.9 0 0 1 20.3 13Z',()=>{
+  panel.open=true;search.value='';onlyStars=true;render()
+  if(meals.length)jump(el('meal-filters'))
+  else{el('meal-guide').textContent='先记下一餐，再点「想再吃」收藏。';jump(panel.querySelector('summary') )}
+ })
+ shortcut('month','月报','M4 5h16v16H4ZM4 10h16M8 3v4M16 3v4M8 17v-2M12 17v-4M16 17v-1',()=>{
+  if(meals.length)showMonth(meals)
+  else{panel.open=true;el('meal-guide').textContent='记下第一餐后，就能生成美食月报。';jump(panel.querySelector('summary') )}
+ })
+ shortcut('book','收藏册','M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14',()=>{
+  const books=el('food-books');books.open=true;jump(books.querySelector('summary'))
+ })
+ const home=btn('↑ 回到菜单',()=>jump(nav))
+ home.id='meal-home';panel.append(home)
  let onlyStars=false
  search.oninput=()=>render()
  el('meal-stars').onclick=()=>{onlyStars=true;render()}
@@ -1439,7 +1480,7 @@ function mountMeals(){
   else el('meal-photo').removeAttribute('src')
  }
  function reset(){
-  editing=-1;picture('');place.value=note.value=''
+  editing=-1;el('meal-guide').textContent='';picture('');place.value=note.value=''
   const now=new Date()
   date.value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
   add.textContent='记下这一餐';el('meal-cancel').hidden=true
@@ -1490,6 +1531,7 @@ function mountMeals(){
   if(commit(next)){search.value='';onlyStars=false;render();reset();msg.textContent='已记下，按用餐日期排列。'}
  }
  function render(){
+  if(meals.length)el('meal-guide').textContent=''
   el('meal-count').textContent=meals.length+' 餐'
   el('meal-month').hidden=!meals.length
   el('meal-month').onclick=()=>showMonth(meals)

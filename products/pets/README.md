@@ -66,3 +66,6 @@ A/B/C 套装新增 A5 试印，D 扉页可写本次赠言。18 款独立徽章�
 保留原 POST /api/personality JSON 文生图。另设 POST /api/personality/edit，同源 multipart/form-data，字段 image 为长边不超过 2048 的 PNG、prompt 为 1 到 1600 字，合计不超过 18 MiB。GET /api/personality 返回 configured 和 edit 两项能力。已选图时仅可走 edit，不降级为纯文生图。
 
 使用 Python 3.10+，可把自己的 pet_edit.py 放在静态目录以外并将其父目录加入当前进程的 PYTHONPATH。模块实现 edit(*, image: bytes, prompt: str) -> bytes，调用自选服务并返回单张横版 PNG 原始字节。密钥仅由服务进程读取。设置 PET_EDIT_MODULE=pet_edit，再运行 python -B personality_server.py，访问 http://127.0.0.1:8765/#c/personality。未设置模块时保持离线预览。未接外部图生图模型，仅验证同源替身请求及回填。
+
+### 试阅切换与回退
+试阅用上一个、下一个或选择框快速切换，猫狗各自保存本页临时草稿，刷新清除。答题回退显示前次选择和星标。同型重算保留成图，改型仅沿用参考照片与画面细节。Edge 320、375、1440 遍历 32 份提示词和草稿隔离、重置及改答流程。未接真实外部模型。

@@ -153,7 +153,70 @@
 .persona .pets img[hidden]{display:none}
 
 .persona .look{margin-top:24px}
-.persona .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.persona .look>summary{font-weight:600;letter-spacing:.03em;padding:4px 0}
+.persona .look>p{font-size:14px;line-height:1.7}
+.persona .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0 10px}
+.persona .roles button[data-try]{
+ --glint:#ffcd9c;--mist:#c17d5136;
+ position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;
+ min-width:0;gap:5px;overflow:hidden;padding:14px 11px;text-align:left;
+ background:radial-gradient(ellipse at 100% 0,var(--mist),transparent 79%),#15223f;
+ border:1px solid #b2c4e02b;border-radius:13px;
+}
+.persona .roles button[data-try]:nth-child(4n+2){--glint:#aed7ff;--mist:#368ccc42}
+.persona .roles button[data-try]:nth-child(4n+3){--glint:#a5e2d8;--mist:#238e9042}
+.persona .roles button[data-try]:nth-child(4n){--glint:#dec5ff;--mist:#895eb042}
+.persona .roles button[data-try]:before{
+ content:'';position:absolute;z-index:-1;right:-42px;bottom:-56px;
+ width:103px;height:103px;border-radius:50%;border:1px solid var(--mist);box-shadow:0 0 0 9px #caddff05;
+}
+.persona .roles button[data-try]:after{
+ content:'✦';position:absolute;bottom:6px;right:10px;color:var(--glint);font-size:13px;
+}
+.persona .roles button[data-try] small{
+ color:var(--glint);font-size:12px;letter-spacing:0;line-height:1.45;text-wrap:balance;
+}
+.persona .roles button[data-try] b{font-size:clamp(16px,2vw,20px);letter-spacing:.02em;color:#fff8ef}
+.persona .roles button[data-try] span{color:#c0cde4;font-size:13px;padding-right:15px;line-height:1.5}
+.persona .roles button[data-try]:is(:hover,:focus-visible){border-color:var(--glint);box-shadow:inset 0 0 22px var(--mist)}
+.persona .rolePager{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:8px;margin-bottom:20px;padding-bottom:17px;border-bottom:1px solid var(--hair);
+}
+.persona .rolePager :is(button,select){min-width:0;min-height:44px;padding:8px;font-size:14px;line-height:1.4;border-radius:10px}
+.persona .rolePager select{margin:0;padding-inline:8px;background-color:#192748;color:#ffe3c0;border-color:#f7cf9b77;cursor:pointer;font-size:16px}
+.persona .rolePager button:not(:last-child){min-width:44px;font-size:19px;color:var(--apricot)}
+.persona .rolePager button:last-child{grid-column:1/-1;color:var(--apricot);border-color:#ffcf994a;background:#ffbf7d0d}
+.persona .rolePager+small{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;font-size:13px;margin-bottom:16px;letter-spacing:.02em;color:var(--dim)}
+.persona .rolePager+small button{font-size:13px;padding:6px 10px;min-height:38px}
+.persona .rolePager button:last-child:hover{background:#ffcf9928}
+.persona .quizPanel .answers button[aria-pressed=true]{
+ color:#fff4e8;background:linear-gradient(105deg,#5d4145,#302a40);border-color:var(--apricot);
+ box-shadow:inset 0 0 0 1px #ffd3991c;
+}
+.persona .answers button[aria-pressed=true]:before{color:#1d2742;background:var(--apricot)}
+.persona .answers button[aria-pressed=true]:after{content:'✓';margin-left:auto;color:var(--apricot);font-size:20px;font-weight:bold}
+@media(min-width:600px){
+ .persona .roles{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .persona .rolePager{grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px}
+ .persona .rolePager button:last-child{grid-column:auto}
+ .persona .rolePager button{padding-inline:14px}
+}
+@media(min-width:860px){
+ .persona .quizPanel:has(.look[open]){max-width:1080px;padding-inline:clamp(32px,5vw,70px)}
+ .persona .roles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .persona .roles button[data-try]{padding:19px 15px;gap:7px}
+ .persona .roles button[data-try]:after{font-size:16px;bottom:12px;right:14px}
+ .persona .rolePager{gap:14px;margin-bottom:28px}
+ .persona .rolePager button{padding-inline:22px;font-size:16px}
+}
+@media(max-width:360px){
+ .persona .roles button[data-try]{padding:11px 8px}
+ .persona .roles button[data-try] span{font-size:12px}
+ .persona .rolePager button{padding-inline:6px;font-size:13px}
+ .persona .rolePager{gap:5px}
+ .persona .rolePager select{padding-inline:3px;font-size:14px}
+}
 .persona .studioBox{margin:18px 0;padding:16px;border:1px solid var(--hair);border-radius:18px;background:#17274a90}
 .persona .studioBox p{font-size:14px;margin:9px 0;line-height:1.75}
 .persona .studioBox textarea{width:100%;box-sizing:border-box;padding:12px;font:15px/1.7 inherit;font-family:inherit;font-size:15px;line-height:1.7;background:#0b1630;color:#f6efe3;border-radius:10px;border:1px solid var(--hair);resize:vertical;margin-top:12px}

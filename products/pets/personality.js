@@ -18,11 +18,33 @@
   return {position,action,prop,prompt}
  }
  let sample='', reference=null, pending=0, editAvailable=false
+ const trials=new Map(),previous=new Map()
+ let lastResult
+ function rememberTrial(){
+  if(sample&&model)trials.set(species+sample,{model,art,reference})
+ }
+ function visit(code,kind=species){
+  rememberTrial()
+  seq++;pending++
+  sample=code;species=kind;started=true
+  const draft=trials.get(species+sample)
+  model=draft?.model||null;art=draft?.art||null;reference=draft?.reference||null
+  if(model)model.name=nickname||'毛孩子'
+  render()
+  document.querySelector('.rolePager').scrollIntoView({block:'start'})
+ }
+ function pager(){
+  if(!sample)return ''
+  return `<div class="rolePager"><button id="pq-prev" aria-label="上一个身份">←</button>
+   <select id="pq-roles" aria-label="切换试阅身份">${petQuiz.roles.map((r,i)=>`<option value="${r.code}" ${sample===r.code?'selected':''}>${i+1} / 16　${r.role}</option>`).join('')}</select>
+   <button id="pq-next" aria-label="下一个身份">→</button><button id="pq-switch">换成${species==='cat'?'狗狗':'猫咪'}</button></div>
+   <small>试阅草稿按物种和身份分开，刷新后清除。<button id="pq-forget">清除试阅草稿</button></small>`
+ }
  function startPage(){
   return `<h1>它在异时空，是什么身份？</h1><p>回想最近一个月，选出它平时的样子。先答 12 题，遇到拿不准的维度再补问，最多 20 题。仅作趣味创作。</p>
   <div class="pets">${['cat','dog'].map((s,i)=>`<button data-species="${s}" aria-pressed="${s===species}"><img src="media/${i?'corgi':'orange'}.png" onerror="this.hidden=true" alt="">${i?'狗狗':'猫咪'}</button>`).join('')}</div>
   <label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button>
-   <details class="look"><summary>先看 16 个身份与提示词</summary><p>选择上方猫咪或狗狗，再打开任意身份试做。样例不计入测评。</p><div class="roles">${petQuiz.roles.map(r=>'<button data-try="'+r.code+'">'+r.role+'</button>').join('')}</div></details>`
+   <details class="look"><summary>先看 16 个身份与提示词</summary><p>选好猫或狗，再挑一个身份。可以在同一身份下切换猫狗，对照站位和动作。试阅不计入测评。</p><div class="roles">${petQuiz.roles.map(r=>`<button data-try="${r.code}"><small>${themeName(r.theme)} · ${r.place}</small><b>${r.role}</b><span>${r.name}</span></button>`).join('')}</div></details>`
  }
  function question(q){
   const count=history.length
@@ -33,12 +55,16 @@
    <div class="answers">${[...sides,['same','两种差不多'],['skip','没见过 / 不适用']].map(([value,text])=>`<button data-answer="${value}">${text}</button>`).join('')}</div>
    <div class="quizActions"><button id="pq-back">← 上一步</button><label><input type="checkbox" id="pq-star"> 太像了，优先写进卡片</label></div>`
  }
+ function buildModel(){
+  const role=getRole()
+  return {species,name:nickname||'毛孩子',job:role.name,role:role.role,theme:role.theme,place:role.place,scene:themeName(role.theme),line:petScenes[species][result.code]?.intro||role.line,evidence:result.evidence,details:['','','',''],fur:'自然毛色',ai:false}
+ }
  function finish(){
   const role=getRole()
-  if(!model)model={species,name:nickname||'毛孩子',job:role.name,role:role.role,theme:role.theme,place:role.place,scene:themeName(role.theme),line:petScenes[species][result.code]?.intro||role.line,evidence:result.evidence,details:['','','',''],fur:'自然毛色',ai:false}
+  if(!model)model=buildModel()
   const uncertain=result.compatible.length>1
   const outcome=uncertain?(result.compatible.length===2?'还可能是'+result.compatible.map(r=>r.name).join('或')+'。':'多个维度还拿不准，先留一张日常卡。'):`${role.name}　·　${themeName(role.theme)} / ${role.place}`
-  return `<div class="quizResult"><div><canvas id="pq-card" width="1080" height="1440" aria-label="人格图预览"></canvas><div class="quizActions"><a id="pq-download" download>下载 PNG</a><button id="pq-keep">加入作品夹</button></div><p role="status" id="pq-saved"></p></div>
+  return `${pager()}<div class="quizResult"><div><canvas id="pq-card" width="1080" height="1440" aria-label="人格图预览"></canvas><div class="quizActions"><a id="pq-download" download>下载 PNG</a><button id="pq-keep">加入作品夹</button></div><p role="status" id="pq-saved"></p></div>
    <div><small>${sample?'身份试阅':'单宠十六型'}　·　${species==='cat'?'猫咪':'狗狗'}　·　${result.code}</small><h2>${role.role}</h2><p>${outcome}</p>
    <details ${sample?"hidden":""}><summary>看看四个维度</summary>${result.axes.map(({one,zero},i)=>`<p>${axes[i]}　${labels[i][result.code[i]]||'待观察'} · ${labels[i][1]} ${one} 票 / ${labels[i][0]} ${zero} 票 ${one+zero===5&&Math.abs(one-zero)===1?'有时也会换一面':''}</p>`).join('')}</details>
    <details open><summary>补充画面细节 · 可跳过</summary><div class="details">${petQuiz.details[species].map(({text,options},i)=>`<label>${text}<select id="pq-detail${i}"><option value="">跳过</option>${options.map(x=>'<option>'+x+'</option>').join('')}<option value="custom">自己写</option></select><input type="text" maxlength="16" id="pq-custom${i}" aria-label="自填细节" hidden></label>`).join('')}</div>
@@ -157,25 +183,62 @@
     species=b.dataset.species
     document.querySelectorAll('[data-species]').forEach(v=>v.setAttribute('aria-pressed',v===b))
    })
-   document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{sample=b.dataset.try;nickname=el('name').value.trim();started=true;refresh()})
-   el('start').onclick=()=>{nickname=el('name').value.trim();started=true;refresh()}
+   document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{nickname=el('name').value.trim();visit(b.dataset.try)})
+   el('start').onclick=()=>{nickname=el('name').value.trim();started=true;previous.clear();lastResult=null;refresh()}
    return
   }
-  el('back').onclick=()=>{if(history.length)history.pop();else started=false;refresh()}
+  el('back').onclick=()=>{
+   if(!result.next&&!sample)lastResult={code:result.code,model,art,reference}
+   if(history.length){
+    const prior=history.pop()
+    previous.set(prior.id,prior)
+   }else started=false
+   refresh()
+  }
   if(result.next){
-   document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
+   const old=previous.get(result.next.id)
+   el('star').checked=!!old?.star
+   document.querySelectorAll('[data-answer]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(old?.value)===b.dataset.answer)
+    b.onclick=()=>{
     const value=b.dataset.answer
     history.push({id:result.next.id,value:['0','1'].includes(value)?Number(value):value,star:el('star').checked})
+    const recalculated=petQuiz.score(species,history)
+    if(!recalculated.next&&lastResult){
+     const old=lastResult
+     if(old.code===recalculated.code){
+      model=old.model;art=old.art;reference=old.reference
+      if(!model.hide)model.evidence=recalculated.evidence
+      render();scrollTo(0,0);return
+     }
+     const keep=old.model
+     model=null;reference=old.reference;art=null
+     result=recalculated
+     model=buildModel()
+     model.details=keep.details.slice();model.fur=keep.fur
+     render();scrollTo(0,0);return
+    }
     refresh()
-   })
+   }})
    return
   }
-  el('reset').onclick=()=>{started=false;if(!sample)nickname='';sample='';history=[];refresh()}
+  if(sample){
+   const roles=petQuiz.roles,i=roles.findIndex(r=>r.code===sample)
+   el('prev').onclick=()=>visit(roles[(i+roles.length-1)%roles.length].code)
+   el('next').onclick=()=>visit(roles[(i+1)%roles.length].code)
+   el('roles').onchange=e=>visit(e.target.value)
+   el('switch').onclick=()=>visit(sample,species==='cat'?'dog':'cat')
+   el('forget').onclick=()=>{
+    if(!confirm('清除猫狗试阅中的所有临时照片、成图和文字？已收藏的作品不会受影响。'))return
+    trials.clear();nickname='';sample='';started=false;refresh()
+   }
+  }
+  el('reset').onclick=()=>{rememberTrial();started=false;if(!sample)nickname='';sample='';history=[];previous.clear();lastResult=null;refresh()}
   el('line').value=model.line
   el('line').oninput=e=>{model.line=e.target.value;paint()}
   el('hide').parentElement.hidden=!result.evidence.length
   el('hide').checked=!model.evidence.length
-  el('hide').onchange=e=>{model.evidence=e.target.checked?[]:result.evidence;paint()}
+  el('hide').onchange=e=>{model.hide=e.target.checked;model.evidence=model.hide?[]:result.evidence;paint()}
   const update=()=>{seq++;pending++;model.ai=false;art=null;syncBrief();paint();feedback()}
   el('fur').value=model.fur
   el('fur').onchange=e=>{model.fur=e.target.value;update()}

@@ -9,13 +9,18 @@ main{max-width:680px;margin:6vh auto;padding:0 18px}header{border-top:4px solid;
 h1{font:600 32px serif;margin:24px 0 8px}p{margin:8px 0 18px}small,footer{font-size:14px;color:#526960}
 section{background:#fffefa;border-radius:14px;padding:20px;border:1px solid #d5dace}
 button{font:inherit;background:#155444;color:white;border:0;border-radius:8px;padding:12px 16px;cursor:pointer}
+#pickFolder:not([hidden])+#pick{color:#155444;background:#edf2ec}
+.controls{display:flex;gap:10px;flex-wrap:wrap}.controls button{flex:auto}
+button:disabled{opacity:.65;cursor:wait}
 ul{padding:0;margin:12px 0 0}li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #dce3db;padding:10px 0;font-size:14px}
 span,strong{overflow-wrap:anywhere}li b{flex:none}.bad{color:#a13617}#state{font-weight:bold;margin:18px 0 0}footer{padding-top:18px}
 </style>
 <main><header>化自在 · 离线交付<strong id="name"></strong></header>
 <h1>核对交付文件</h1>
-<p>解压交付包，选择目录内的全部文件，包括 manifest.json。核验页请放在目录外。</p>
-<section><button id="pick">选择文件并核验</button><input id="files" multiple type="file" hidden>
+<p>解压后选择直接包含 manifest.json 的文件夹。核验页放在文件夹外。</p>
+<section><div class="controls"><button id="pickFolder" hidden>核验整个文件夹</button><button id="pick">手动选择文件</button></div>
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<small id="scope">手动选择时请选中全部交付文件，只会检查选中的内容。</small><input id="files" multiple type="file" hidden>
 <div role="status" id="state"></div><ul id="rows"></ul></section>
 <footer>文件仅在本机读取，不上传。核验依据为本页内的 SHA-256 摘要，请先确认核验页来自可信渠道。内容一致不代表已验证发送者身份。</footer></main>
 <script>
@@ -36,17 +41,25 @@ function row(file,result,bad=false){
 el('state').textContent='待核验 · 共 '+inventory.entries.length+' 个文件';
 for(const [file,size] of inventory.entries)row(file,Math.ceil(size/1024)+' KB');
 el('pick').onclick=()=>el('files').click();
-el('files').onchange=async e=>{
+if('webkitdirectory' in el('folder')){
+ el('pickFolder').hidden=false;
+ el('pickFolder').onclick=()=>el('folder').click();
+ el('scope').textContent='文件夹模式会检查浏览器提供的子目录文件。手动模式只检查所选文件。';
+}
+el('files').onchange=el('folder').onchange=async e=>{
  const files=[...e.target.files];e.target.value='';
  if(!files.length)return;
- el('pick').disabled=true;el('rows').replaceChildren();
+ const folder=e.target===el('folder');
+ const path=f=>folder?f.webkitRelativePath.split('/').slice(1).join('/'):f.name;
+ el('pickFolder').disabled=el('pick').disabled=true;el('rows').replaceChildren();
  let bad=0;
  try{
   if(!crypto.subtle)throw Error();
+  if(folder&&files.some(f=>!path(f)))throw Error();
   const expected=new Set(inventory.entries.map(([file])=>file));
   for(const [file,size,hash] of inventory.entries){
    el('state').textContent='正在核验 '+file;
-   const found=files.filter(f=>f.name===file);
+   const found=files.filter(f=>path(f)===file);
    let result='';
    if(!found.length)result='缺少文件';
    else if(found.length>1)result='重复选择';
@@ -58,10 +71,10 @@ el('files').onchange=async e=>{
    if(result)bad++;
    row(file,result||'一致',!!result);
   }
-  for(const f of files)if(!expected.has(f.name)){bad++;row(f.name,'清单外文件',true)}
-  el('state').textContent=bad?'发现 '+bad+' 项异常，请核对后重试':'核验通过 · '+files.length+' 个文件全部一致';
+  for(const f of files)if(!expected.has(path(f))){bad++;row(path(f),'清单外文件',true)}
+  el('state').textContent=(folder?'文件夹 · ':'所选文件 · ')+(bad?'发现 '+bad+' 项异常，请核对后重试':'核验通过 · '+files.length+' 个文件全部一致');
  }catch{el('state').textContent='无法完成核验，请使用新版浏览器并确认文件可读。'}
- finally{el('pick').disabled=false;el('pick').textContent='重新选择文件'}
+ finally{el('pickFolder').disabled=el('pick').disabled=false}
 };
 }
 </script></html>

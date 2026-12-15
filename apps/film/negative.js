@@ -139,16 +139,46 @@
   activeId=page.id;activeRevision=page.version||page.time;$('neg-store').textContent='更新草稿';
   refresh();$('drawer').close();window.scrollTo({top:0,behavior:'auto'});
  }
+ let catalog=[];
+ const query=$('reel-query'),format=$('reel-format'),order=$('reel-sort');
+ const meta=({id,version,time,name,count,layout,preview})=>({id,version,time,name,count,layout,preview});
+ async function loadCatalog(){
+  const db=await openDB();
+  if(memory)return Array.from(memory.values(),meta);
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction(bin,'readonly'),cursor=tx.objectStore(bin).openCursor(),rows=[];
+   cursor.onsuccess=()=>{
+    const next=cursor.result;
+    if(next){rows.push(meta(next.value));next.continue()}
+   };
+   tx.oncomplete=()=>resolve(rows);
+   tx.onabort=()=>reject(tx.error);
+  });
+ }
  async function fill(){
   const revision=++requestVersion;
-  $('drawer-msg').textContent='';
   try{
-   const list=await store('getAll');
-   if(!list||revision!==requestVersion||!$('drawer').open)return;
+   const list=await loadCatalog();
+   if(revision!==requestVersion||!$('drawer').open)return;
+   catalog=list;renderCatalog()
+  }catch{if(revision===requestVersion)say('无法读取底片。你仍可排版和保存图片。')}
+ }
+ function renderCatalog(){
+   const term=query.value.trim().normalize('NFKC').toLowerCase();
+   const shown=catalog.filter(v=>(!format.value||v.count===Number(format.value))&&
+    (v.name+' '+(presets[v.layout]?.name||'')).normalize('NFKC').toLowerCase().includes(term));
+   shown.sort((a,b)=>order.value==='name'?a.name.localeCompare(b.name,'zh'):order.value==='old'?a.time-b.time:b.time-a.time);
+   $('reel-total').textContent='底片 '+shown.length+' / '+catalog.length+' 份';
+   $('reel-clear').hidden=!term&&!format.value;
+   $('drawer-msg').textContent='';
    revoke();$('library').replaceChildren();
-   for(const page of list.sort((a,b)=>b.time-a.time)){
+   for(const page of shown){
     const div=document.createElement('article'),img=new Image(),label=document.createElement('strong'),copy=document.createElement('div'),line=document.createElement('p');
     label.textContent=page.name;
+    if(page.id===activeId){
+     div.className='is-current';
+     const current=document.createElement('small');current.textContent='编辑中';label.append(current);
+    }
     img.alt='底片预览';img.src=URL.createObjectURL(jpeg(page.preview));
     line.textContent=new Date(page.time).toLocaleDateString('zh-CN')+' · '+page.count+' 张 · '+presets[page.layout].name;
     copy.append(label,line);
@@ -160,13 +190,23 @@
      if(activeId===page.id){activeId=null;$('neg-store').textContent='保存草稿'}
      await fill();say('底片已删除。')
     });
-    copy.append(open,remove);div.append(img,copy);$('library').append(div);
+    const duplicate=document.createElement('button');
+    duplicate.className='re-copy';duplicate.textContent='另存副本';
+    duplicate.onclick=()=>ask('另存这份底片？','复制已保存的照片和构图，当前编辑页保持不变。','保存副本',page.name.slice(0,16)+' · 副本',async name=>{
+     const original=await store('get',page.id);
+     if(!original||(original.version||original.time)!==(page.version||page.time))throw Error('conflict');
+     const now=Date.now();
+     await commit(null,{...original,name:name.trim()||'底片副本',time:now,id:now+'-'+Math.random().toString(36).slice(2),version:now+'-'+Math.random().toString(36).slice(2)});
+     query.value='';format.value='';order.value='recent';await fill();say('已新增副本，原底片保留。')
+    });
+    copy.append(open,duplicate,remove);div.append(img,copy);$('library').append(div);
    }
-   if(!list.length)$('drawer-msg').textContent='还没有底片。今天排不完，存好就能下次继续。'
-  }catch{say('本机存储目前不可用。你仍可排版和保存图片。')}
+   if(!shown.length)$('drawer-msg').textContent=catalog.length?'没有匹配的底片，请更换关键词或清除筛选。':'还没有底片。点击「保存草稿」留下当前构图。'
  }
+ query.oninput=format.onchange=order.onchange=renderCatalog;
+ $('reel-clear').onclick=()=>{query.value='';format.value='';renderCatalog();query.focus()};
  $('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').close()};
- $('drawer').onclose=()=>{requestVersion++;revoke();$('library').replaceChildren()};
+ $('drawer').onclose=()=>{requestVersion++;catalog=[];revoke();$('library').replaceChildren()};
  $('negative-ok').onclick=async()=>{
   if(pending||!task)return;
   const run=task;task=null;pending=true;$('negative-ok').disabled=$('negative-stop').disabled=true;
@@ -185,7 +225,7 @@
   if(activeId&&(!active||(active.version||active.time)!==activeRevision)){resetSave();say(conflict);return}
   save(active)
  }catch{msg(warning)}};
- $('reels').onclick=()=>{$('drawer').showModal();fill()};
+ $('reels').onclick=()=>{$('drawer').showModal();$('drawer').scrollTop=0;fill()};
  updateCount();
  if(!profile&&location.hash.startsWith('#work=')){
   const id=new URLSearchParams(location.hash.slice(1)).get('work');

@@ -87,3 +87,22 @@ header .solid:hover{background:linear-gradient(180deg,#f0c37f,#e2ab5e);color:#17
 #edit .crop-tools [aria-pressed=true]{background:#254b42;color:#fff7df}
 #edit #zoom-val{font-variant-numeric:tabular-nums;min-width:4em}
 #edit #crop:focus-visible{outline:3px solid #b86128;outline-offset:3px}
+#drawer{width:min(94vw,760px)}
+.reel-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin:16px 0 8px}
+.reel-filters input,.reel-filters select{min-width:0;width:100%;margin:0;border:1px solid #cbb692;background:#fffbf2;border-radius:7px;padding:10px 9px;font:15px system-ui;color:#422e22}
+#reel-total{font:14px/1.5 system-ui;color:#614832}
+#reel-clear{grid-column:3;background:none;color:#884121;min-height:36px;padding:4px}
+#reel-clear[hidden]{display:none}
+#library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:10px}
+#drawer #library article{margin:0;align-items:flex-start}
+#library .is-current{border-color:#337060;background:#f0f3e6}
+#library strong small{margin-left:8px;font-size:12px;color:#275e51}
+#library button{padding-inline:7px;margin-right:4px}
+#library .re-open{background:#244f46;color:#fff9e7}
+#library .re-open:hover{background:#193a33}
+@media(max-width:580px){
+ .reel-filters{grid-template-columns:1fr 1fr}
+ #reel-query{grid-column:1/-1;font-size:16px}
+ #reel-clear{grid-column:2;justify-self:end}
+}
+@media(max-width:370px){#drawer #library article{display:block}#drawer #library img{float:left;margin:0 12px 8px 0}#library .re-open{clear:left}}

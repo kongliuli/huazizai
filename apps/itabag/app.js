@@ -465,12 +465,12 @@ const webOutput = (() => {
     ctx.restore();
   }
 
-  function drawScene(ctx, options) {
-    var bag = BAGS[state.bagIdx];
-    var cloth = CLOTHS[state.clothIdx];
+  function drawScene(ctx, options, model=state) {
+    var bag = BAGS[model.bagIdx];
+    var cloth = CLOTHS[model.clothIdx];
     var showSelection = Boolean(options && options.showSelection);
-    var collection=workingId<0?null:prints[workingId];
-    if(collection&&collection.bag===state.bagIdx)bag={...bag,body:collection.ink[1],dark:collection.ink[0]};
+    var collection=model===state&&workingId>=0?prints[workingId]:null;
+    if(collection&&collection.bag===model.bagIdx)bag={...bag,body:collection.ink[1],dark:collection.ink[0]};
     var body = L.body;
     var win = L.win;
     var handle = L.handle;
@@ -498,7 +498,7 @@ const webOutput = (() => {
     ctx.fillText(collection?collection.name:bag.name, 88, L.titleY,310);
     ctx.fillStyle = '#6E675F';
     ctx.font = '25px ' + FONT_SERIF;
-    ctx.fillText(cloth.name + ' · ' + state.badges.length + ' 个吧唧', 88, L.subY);
+    ctx.fillText(cloth.name + ' · ' + model.badges.length + ' 个吧唧', 88, L.subY);
 
     
     ctx.save();
@@ -546,8 +546,8 @@ const webOutput = (() => {
     ctx.restore();
     strapClasp(ctx,handle.cx-handle.r,body.y,bag);
     strapClasp(ctx,handle.cx+handle.r,body.y,bag);
-    drawCharm(ctx,state.charm%2?body.x-22:body.x+body.w+22,body.y+49,state.charm);
-    drawBow(ctx,handle.cx+(state.bow%2?-1:1)*handle.r,body.y+12,state.bow);
+    drawCharm(ctx,model.charm%2?body.x-22:body.x+body.w+22,body.y+49,model.charm);
+    drawBow(ctx,handle.cx+(model.bow%2?-1:1)*handle.r,body.y+12,model.bow);
 
     
     ctx.save();
@@ -564,10 +564,10 @@ const webOutput = (() => {
       ctx.fillStyle = vinyl;
       ctx.fillRect(win.x, win.y, win.w, win.h);
     }
-    if(collection&&collection.cloth===state.clothIdx)dressWindow(ctx,win,collection);
-    if (state.badges.length) {
-      for (i = 0; i < state.badges.length; i += 1) {
-        drawBadge(ctx, state.badges[i], showSelection && i === state.selected, Boolean(showSelection && state.drag && state.drag.index === i));
+    if(collection&&collection.cloth===model.clothIdx)dressWindow(ctx,win,collection);
+    if (model.badges.length) {
+      for (i = 0; i < model.badges.length; i += 1) {
+        drawBadge(ctx, model.badges[i], showSelection && i === model.selected, Boolean(showSelection && model.drag && model.drag.index === i));
       }
     } else {
       drawEmptyHint(ctx);
@@ -1582,7 +1582,48 @@ function renderArrangement(){
  fill.textContent='复制选中图 '+(MAX_BADGES-n)+' 次，齐列成六枚';
  fill.onclick=()=>applyArrangement(0,true);
 }
+const outfits=[
+ ['午夜星邮',1,3,3,2,1],
+ ['樱桃汽水',0,4,2,3,2],
+ ['青瓷听雨',2,5,5,6,0],
+ ['莓果野餐',2,2,1,4,2],
+ ['黑糖奶霜',1,1,4,1,0],
+ ['晴空来信',0,0,6,5,1]
+];
+let lookIndex=0;
+function outfitModel(){
+ const [,bagIdx,clothIdx,bow,charm,mode]=outfits[lookIndex];
+ const snapshot=captureBag();
+ if(!$('keep-layout').checked){
+  const layout=badgeLayout(snapshot.badges.length,mode);
+  snapshot.badges.forEach((badge,i)=>Object.assign(badge,layout[i]));
+ }
+ return {...snapshot,bagIdx,clothIdx,bow,charm,design:-1};
+}
+function showLook(){
+ if(!state.badges.length)return;
+ const model=outfitModel(),preview=$('look'),ctx=preview.getContext('2d');
+ preview.width=540;
+ ctx.scale(.56,.56);ctx.translate(-58,-110);
+ drawScene(ctx,{},model);
+ $('look-info').textContent=[BAGS[model.bagIdx].name,CLOTHS[model.clothIdx].name,ribbons[Math.ceil(model.bow/2)][0]+'结',charms[Math.ceil(model.charm/2)]].join(' · ');
+ $('wear').textContent='应用「'+outfits[lookIndex][0]+'」';
+ Array.from($('look-options').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===lookIndex)));
+}
+outfits.forEach(([name],i)=>{
+ const b=document.createElement('button');
+ b.textContent=name;b.onclick=()=>{lookIndex=i;showLook()};
+ $('look-options').append(b);
+});
+$('outfit').ontoggle=()=>{if($('outfit').open)showLook()};
+$('keep-layout').onchange=showLook;
+$('wear').onclick=()=>{
+ if(!state.badges.length||state.drag)return;
+ const next=outfitModel();
+ closeDialog(layerPanel);assignBag(next);
+};
 function renderLayers(){
+ $('outfit').open=false;
  renderArrangement();
  $('layer-tone').hidden=!state.badges[state.selected];
  $('layer-tone').style.display=state.badges[state.selected]?'flex':'none';

@@ -627,11 +627,26 @@ body #stage-0{padding-top:5px}
 <dialog id="layer-panel" aria-labelledby="layer-title">
 <header><h2 id="layer-title">排版与图层</h2><button id="layer-done">完成</button></header>
 <section id="arrange-box" aria-label="自动排版">
+<details id="outfit"><summary>整套试搭 · 六款风格</summary>
+<p>保留你的徽章和滤镜。选择一款预览，再决定是否更换排版。</p>
+<canvas id="look" width="540" height="630" aria-label="整套搭配预览"></canvas>
+<div id="look-options"></div><p id="look-info" aria-live="polite"></p>
+<label><input type="checkbox" id="keep-layout"> 保留当前徽章位置和大小</label>
+<button id="wear">应用搭配</button></details>
 <p id="arrange-hint"></p><div id="arrange-options"></div>
 <button id="fill-six">用选中图补满六枚</button>
 </section>
 <style>
 #arrange-box{margin:12px 0;padding:12px 0;border-block:1px solid #decfbd;font:13px/1.55 system-ui}
+#layer-panel #outfit{box-sizing:border-box;width:100%;min-width:0;background:#f4e9df;border-radius:12px;padding:10px;margin-bottom:12px}
+#outfit summary{cursor:pointer;font-size:15px;font-weight:600;line-height:28px}
+#look{width:min(100%,26vh);display:block;margin:auto}
+#layer-panel #look-options{box-sizing:border-box;width:100%;min-width:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#layer-panel #look-options button{font-size:clamp(11px,3.75vw,13px);padding:8px 0;min-height:42px;min-width:0;width:100%;box-sizing:border-box;letter-spacing:0}
+#layer-panel #look-options [aria-pressed=true]{background:#602e42;color:white}
+#outfit label{display:flex;gap:6px;align-items:center;padding:6px 0}
+#outfit input{width:18px;height:18px;accent-color:#602e42}
+#layer-panel #wear{width:100%;background:#602e42;color:white;margin-top:6px}
 #arrange-hint{margin:0 0 9px}
 #arrange-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #arrange-options button{padding:5px 3px;min-height:42px;font-size:13px}

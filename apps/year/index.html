@@ -1460,6 +1460,112 @@ function compareYears(years                    ){
  modal.showModal();pick()
 }
 
+
+function mountLetter(){
+ const record=state
+ const start=btn('写给明年的自己',openLetter)
+ start.id='future-letter'
+ el('annual').after(start)
+ function openLetter(){
+  const year=state.year,next=Number(year)+1
+  const saved=record.letters?.[year]
+  const modal=document.createElement('dialog')
+  modal.id='letter-editor'
+  modal.setAttribute('aria-label','写给明年的自己')
+  modal.innerHTML=`<style>
+  #letter-editor{width:min(94vw,890px);max-height:94dvh;overflow:auto;padding:16px}
+  #letter-editor .layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+  #letter-editor canvas{width:100%;max-height:70vh;object-fit:contain}
+  #letter-editor textarea,#letter-editor input,#letter-editor select{display:block;font:16px/1.6 system-ui;width:100%;padding:8px;border:1px solid #b3ae9e;border-radius:9px;margin:5px 0 10px;box-sizing:border-box}
+  #letter-editor label,#letter-editor small{display:block;margin:8px 0;font-size:14px;line-height:1.6}
+  #letter-editor .row{flex-wrap:wrap;margin:8px 0}
+  @media(max-width:630px){#letter-editor .layout{grid-template-columns:minmax(0,1fr)}#letter-editor canvas{max-height:48vh}}
+  </style>
+  <div class="row"><strong>给 ${next} 年的自己</strong><button id="letter-close">返回</button></div>
+  <div class="layout"><div>
+  <small>每年一封。仅保留在当前存储环境，完整备份包含明文信件。不会自动寄送，也不会进入电子年刊。</small>
+  <label>正文 · <span id="letter-count"></span><textarea id="letter-body" rows="5" maxlength="180" placeholder="明年的今天，希望你还记得……"></textarea></label>
+  <button id="letter-use">带入第八章「留给明年」</button>
+  <label>落款（可选）<input id="letter-sign" maxlength="16" placeholder="此刻的我"></label>
+  <label>信纸<select id="letter-style"><option value="paper">晨光信笺</option><option value="night">星夜来信</option></select></label>
+  <div class="row"><button id="letter-store" class="primary">保存这封信</button><button id="letter-delete">删除此信</button></div>
+  <small id="letter-status" role="status"></small></div>
+  <div><canvas width="1080" height="1440" aria-label="信笺预览"></canvas>
+  <button class="primary" style="width:100%" id="letter-png">下载信笺 PNG</button></div></div>`
+  document.body.append(modal)
+  const body=el('letter-body'),sign=el('letter-sign'),theme=el('letter-style'),status=el('letter-status')
+  const canvas=modal.querySelector('canvas') ,g=canvas.getContext('2d')
+  body.value=saved?.text||'';sign.value=saved?.name||'';theme.value=saved?.style||'paper'
+  const draft=()=>({text:body.value,name:sign.value,style:theme.value})
+  let last=JSON.stringify(draft())
+  function paint(){
+   status.textContent=last===JSON.stringify(draft())?'':'尚未保存'
+   el('letter-count').textContent=body.value.length+' / 180'
+   el('letter-store').disabled=el('letter-png').disabled=!body.value.trim()
+   el('letter-delete').disabled=!record.letters?.[year]
+   el('letter-use').disabled=!state.answers[7]?.trim()||!!body.value.trim()
+   const night=theme.value==='night',ink=night?'#fff0ce':'#42251c',trim=night?'#f0bf74':'#9d4127'
+   g.fillStyle=night?'#111d37':'#fff4db';g.fillRect(0,0,1080,1440)
+   g.strokeStyle=trim;g.lineWidth=2;g.strokeRect(40,40,1000,1360)
+   g.save();g.translate(82,82);g.beginPath();g.rect(0,0,440,242);g.clip()
+   g.scale(440/900,440/900);g.translate(-90,-247);chapterLandscape(g,7,night);g.restore()
+   g.fillStyle=trim;g.textAlign='center';g.font='bold 40px Georgia';g.fillText('FROM  '+year,766,154)
+   g.font='bold 102px Georgia';g.fillText(String(next),766,274)
+   g.textAlign='left';g.fillStyle=ink;g.font='bold 55px STSong,SimSun,serif';g.fillText('亲爱的明年的我，',90,438)
+   const lines         =[]
+   for(const paragraph of body.value.trim().split(/\n/)){
+    const chars=Array.from        (paragraph.trim())
+    do{
+     let n=20
+     while(n<chars.length&&/[，。！？、；：”）]/.test(chars[n]))n++
+     lines.push(chars.splice(0,n).join(''))
+    }while(chars.length)
+   }
+   const count=Math.min(14,Math.max(9,lines.length))
+   const gap=700/count
+   if(lines.length>14){
+    status.textContent='信纸最多容纳 14 行。请减少换行后再下载，正文仍可保存。'
+    el('letter-png').disabled=true
+   }
+   g.font=Math.min(40,Math.floor(gap*.7))+'px STSong,SimSun,serif'
+   for(let i=0;i<count;i++){
+    const y=478+(i+1)*gap
+    g.fillStyle=night?'#354363':'#ddc7a5';g.fillRect(90,y,900,2)
+    g.fillStyle=ink;g.fillText(lines[i]||'',93,y-12,894)
+   }
+   g.textAlign='right';g.font='bold 43px STSong,SimSun,serif'
+   g.fillText(sign.value.trim()||'此刻的我',975,1286,810)
+   g.fillStyle=trim;g.font='30px STSong,SimSun,serif';g.fillText(year+' 年 · 岁末手记',975,1347)
+  }
+  function persist(remove=false){
+   const letters={...record.letters}
+   if(remove)delete letters[year];else letters[year]=draft()
+   try{
+    const key='year-v1',old=JSON.parse(localStorage.getItem(key)||'{}')
+    if(JSON.stringify(old.letters?.[year])!==JSON.stringify(record.letters?.[year]))throw Error()
+    const raw=JSON.stringify({...state,letters})
+    localStorage.setItem(key,raw)
+    if(localStorage.getItem(key)!==raw)throw Error()
+   }catch{status.textContent='未能保存，请检查其他页面及存储空间。可先下载信笺。';return}
+   record.letters=letters
+   if(remove){body.value=sign.value='';theme.value='paper'}
+   last=JSON.stringify(draft());paint()
+   status.textContent=remove?'已删除此信。':'已保存到 '+year+' 年。'+(el('letter-png').disabled?'请减少换行后再下载。':'建议另存备份。')
+  }
+  body.oninput=sign.oninput=theme.onchange=paint
+  el('letter-store').onclick=()=>persist()
+  el('letter-delete').onclick=()=>{if(confirm('删除这一年的信件和当前修改？'))persist(true)}
+  el('letter-use').onclick=()=>{body.value=state.answers[7];paint()}
+  el('letter-png').onclick=()=>download(canvas.toDataURL(),'给'+next+'年的自己.png')
+  const leave=()=>JSON.stringify(draft())===last||confirm('放弃还未保存的修改？')
+  el('letter-close').onclick=()=>{if(leave())modal.close()}
+  modal.oncancel=e=>{if(!leave())e.preventDefault()}
+  modal.onclose=()=>modal.remove()
+  modal.showModal();paint()
+ }
+}
+mountLetter()
+
 function mountCoverStudio(){
  const panel=document.createElement('dialog')
  panel.id='cover-studio'
@@ -1552,7 +1658,7 @@ function mountBackup(){
  const info=el('backup-info'),actions=el('backup-actions')
  const previous=key+'-before-restore'
  function current(){
-  if(Y)return {year:state.year,years:state.years}
+  if(Y)return {year:state.year,years:state.years,letters:(state       ).letters||{}}
   if(P)return {activePet:state.activePet,pets:state.pets}
   if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos}
   return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
@@ -1572,7 +1678,13 @@ function mountBackup(){
    for(const [y,answers] of Object.entries(years)){
     if(!['2023','2024','2025','2026'].includes(y)||!Array.isArray(answers)||answers.length!==8||!answers.every(x=>string(x,60)))throw Error()
    }
-   return {year,years,answers:years[year]}
+   const letters=data.letters===undefined?{}:data.letters
+   if(!letters||typeof letters!=='object'||Array.isArray(letters))throw Error()
+   for(const [y,v] of Object.entries(letters)                  ){
+    if(!Object.hasOwn(years,y)||!v||!string(v.text,180)||!v.text.trim()||!string(v.name,16)||
+       !['paper','night'].includes(v.style)||Object.keys(v).some(k=>!['text','name','style'].includes(k)))throw Error()
+   }
+   return {year,years,answers:years[year],letters}
   }
   if(P){
    const {activePet,pets}=data
@@ -1605,7 +1717,7 @@ function mountBackup(){
   return {items,name,notes,storyPhotos:pictures}
  }
  function summary(d    ){
-  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x       )=>x.trim()).length+' 题').join('、')
+  if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x       )=>x.trim()).length+' 题'+(d.letters?.[y]?' · 含私人信笺':'')).join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
   if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
   return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款，手账 '+(d.meals?.length||0)+' 餐'

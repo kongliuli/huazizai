@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#113d39">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>化自在 · 随身工具箱</title>
+<style>*{box-sizing:border-box;min-width:0}html{background:#f7faf8;color:#173830;font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif}body{margin:0}main,.top,footer{width:min(1100px,92%);margin:auto}a{text-decoration:none;color:#15574a}button,input,textarea,select{font:inherit;color:inherit;max-width:100%}button,a,input,select,textarea{touch-action:manipulation}button{cursor:pointer;border:0;background:#146352;color:white;border-radius:10px;padding:10px 18px;font-weight:600}button:hover{filter:brightness(.94)}button:disabled{opacity:.5;cursor:default}.secondary{color:#165546;background:#e5f1eb}button:focus-visible,a:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid #48ad98;outline-offset:2px}.top,.top a,.bar,.search,.actions,nav{display:flex;align-items:center;gap:10px}.top,.bar{justify-content:space-between}.top{height:78px;color:#59736a;font-size:13px}.top a{font-size:22px;font-weight:800;letter-spacing:1px}.hero{position:relative;background:#113d39;color:white;overflow:hidden;padding:36px 5% 42px;border-radius:26px}.art{position:absolute;right:3%;bottom:0;height:98%;max-width:42%}h1,h2,h3{line-height:1.35}.hero h1{font-size:clamp(29px,3.4vw,42px);margin:0 0 21px;letter-spacing:2px}.search{background:white;color:#41756c;padding:0 18px;border-radius:15px;position:relative;z-index:1;width:min(470px,55%)}.search input{padding:14px 0;margin:0;border:0;background:transparent}.search input:focus{outline:none}.search:focus-within{outline:3px solid #c7f288}nav{flex-wrap:wrap;margin:25px 0;gap:7px}nav button,.star{color:#49675f;background:transparent;font-size:15px;font-weight:500;padding:8px 14px}nav button[aria-pressed=true]{background:#194e44;color:white}nav button:hover,.star:hover{background:#e5efe9}#catalog h2{font-size:20px;margin:26px 0 12px}#catalog small{font-size:13px;color:#617c75;margin-left:10px;font-weight:400}.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e1eae5;border:1px solid #e1eae5;border-radius:18px;overflow:hidden}.item{position:relative;background:white}.item a{display:flex;align-items:center;gap:14px;padding:23px 38px 23px 19px;min-height:105px;color:#15372f;height:100%}.item a:hover{background:#f0f8f3}.item a:focus-visible{outline-offset:-4px}.item b{font-size:17px}.item span{display:block;color:#637771;font-size:13px;margin-top:3px}.icon{flex:none;padding:10px;border-radius:15px;width:48px;height:48px}.star{position:absolute;right:4px;top:5px;font-size:21px;color:#738b82;padding:3px 8px}.star.on{color:#b57505}footer{color:#617770;font-size:13px;text-align:center;padding:44px 0}#detail{max-width:850px}#detail h1{font-size:29px}#tool{background:white;border-radius:20px;padding:clamp(16px,4vw,36px);box-shadow:0 0 0 1px #dfe9e3;overflow-wrap:anywhere;overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.actions{flex-wrap:wrap;margin:18px 0}.muted{color:#5b736b;font-size:14px}.result{padding:18px;background:#eff8f2;border-radius:14px;margin:18px 0;overflow-x:auto}.result:empty{display:none}label{display:block;font-size:15px}input,textarea,select{display:block;border:1px solid #becfc8;padding:10px 11px;border-radius:9px;width:100%;background:#fcfefd;margin:5px 0 12px;font-size:16px}textarea{min-height:95px;resize:vertical}input:is([type=checkbox],[type=radio]){display:inline;width:auto;accent-color:#146352;margin:5px;vertical-align:middle}fieldset{border:1px solid #d8e7df;border-radius:10px;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid #d6e5dd;padding:8px 6px}th{color:#315c50}img,canvas{max-width:100%}summary{cursor:pointer}pre{white-space:pre-wrap}output{display:block}[hidden]{display:none!important}
+@media(max-width:940px){.shelf{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.top{height:62px;font-size:12px}.hero{padding:26px 18px 18px;border-radius:19px}.art{height:87px;right:0;top:0}.search{width:100%;padding:0 12px}.search input{padding:10px 0;font-size:14px}.hero h1{margin-bottom:22px}.shelf,.grid{grid-template-columns:1fr}.grid{gap:4px}.item a{min-height:80px;padding:14px 38px 14px 13px}.item b{font-size:16px}nav{gap:4px;margin:16px 0}nav button{padding:7px 9px;font-size:14px}#detail h1{font-size:24px}#tool{border-radius:14px}.result{padding:12px}}
+@media print{.top,footer,.no-print,button{display:none!important}html,body,#tool,.result{background:white!important;box-shadow:none!important;overflow:visible!important}#detail{width:100%}#tool{padding:0}tr{break-inside:avoid}}
+</style>
+<header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
+<main id="home">
+<section class="hero">
+<h1>随身工具箱</h1>
+<label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="搜索工具，例如报价、分账、计时" id="query" aria-label="搜索工具"></label>
+<svg class="art" aria-hidden="true" viewBox="0 0 360 200" fill="none" stroke="#112f31" stroke-width="3" stroke-linejoin="round">
+<path fill="#287969" stroke="none" d="M14 166Q92 42 179 126T350 57V200H0Z"/>
+<ellipse fill="#0b3933" stroke="none" cx="186" cy="177" rx="134" ry="11"/>
+<path d="M70 83L236 62 298 89 130 116Z" fill="#c1e884"/>
+<g transform="rotate(-20 120 88)"><rect x="87" y="29" width="65" height="102" rx="9" fill="#ffbe60"/><rect x="96" y="39" width="47" height="23" rx="4" fill="#fff9de"/><path stroke-dasharray="1 15" stroke-linecap="round" stroke-width="7" d="M102 76h40M102 90h40M102 104h40"/></g>
+<g transform="rotate(14 212 80)"><rect x="167" y="21" width="86" height="105" rx="5" fill="#f6fff4"/><path d="M185 50h52m-52 12h35m-35 12h45"/><rect x="189" y="14" width="42" height="16" rx="6" fill="#a0b5fc"/></g>
+<path d="M252 112l39-76 15 8-39 77z" fill="#ff9869"/><path d="M291 36l15 8-1-21z" fill="#ffecc3"/>
+<path d="M70 83l62 21 58-5 10 13 43-5 12-16 43-2-11 78-154 15-58-24z" fill="#d4f889"/><path d="M70 83l62 21 1 78-58-24z" fill="#99c95b"/><path d="M194 137q13 17 28-2" stroke-linecap="round"/><path d="M177 132v4m62-9v4" stroke-width="6" stroke-linecap="round"/>
+<path d="M49 37v24m-12-12h24M323 97v18m-9-9h18" stroke="#e1ffb8" stroke-linecap="round"/></svg>
+</section>
+<nav id="filters" aria-label="工具分类"></nav><div id="catalog"></div>
+</main>
+<main id="detail" hidden><div class="bar no-print"><a href="#" id="back">‹ 全部工具</a><button id="pin" class="secondary"></button></div><h1 id="title"></h1><section id="tool"></section></main>
+<footer>化自在　·　记录仅保留在当前浏览器，重要内容请另行保存。 <button class="secondary no-print" id="clearData">清除本机记录</button></footer>
+<script>const titles=["摆摊回本计算器","自由职业报价器","烘焙接单成本","多人旅行分账","背书挖空纸","羽毛球轮转排场","轮班族休息日历","小时工核薪单","装修报价比对","满减反算器","开封日期贴","宠物寄养交接卡","冰箱清菜计划","错题重练纸","面试事例练习卡","口播时长校准","婚宴排桌助手","行李限重规划","电商促销底价","寄件体积重估算","搬家箱号索引","球局计分板","家庭补货清单","家庭食材尝试记录","考试分段计时","报名照体积达标","文件页序助手","会议行动清单","提前还款情境表","桌面饮水打卡纸"];
+</script><script>'use strict';
+const tools=new Map(), $id=id=>document.getElementById(id);
+function register(id,render){if(tools.has(id))throw Error('重复工具 '+id);tools.set(id,render)}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function read(id,fallback){try{return JSON.parse(localStorage.getItem('hzz:'+id))??fallback}catch{return fallback}}
+function save(id,data){try{localStorage.setItem('hzz:'+id,JSON.stringify(data));return true}catch{alert('本机存储不可用或已满，请另存此次结果。');return false}}
+function poster(title,lines){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d'),rows=[];
+ ctx.font='36px "Microsoft YaHei",sans-serif';
+ for(const s of [lines].flat().join('\n').split('\n')){
+   let t='';
+   for(const ch of s){if(ctx.measureText(t+ch).width>920){rows.push(t);t=''}t+=ch;if(rows.length>245)return alert('图片过长，请分段导出。')}
+   rows.push(t);if(rows.length>245)return alert('图片过长，请分段导出。')
+ }
+ c.width=1080;c.height=280+rows.length*58;
+ ctx.fillStyle='#f4faf6';ctx.fillRect(0,0,c.width,c.height);
+ ctx.fillStyle='#12463f';ctx.fillRect(0,0,c.width,155);
+ ctx.fillStyle='#fff';ctx.font='bold 50px "Microsoft YaHei",sans-serif';ctx.fillText(String(title),72,98,930);
+ ctx.fillStyle='#193c33';ctx.font='36px "Microsoft YaHei",sans-serif';
+ rows.forEach((r,i)=>ctx.fillText(r,76,232+i*58));
+ c.toBlob(blob=>{if(!blob)return alert('图片导出失败');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
+}
+const groups=[
+ ['生意与账目',[1,2,3,4,8,9,10,19,29],'#dcf3d9','#23654c','M4 8h16v13H4zM3 8l2-5h14l2 5M9 21v-7h6v7M4 8q2 5 5 0 3 5 6 0 3 5 5 0'],
+ ['生活与家庭',[7,11,12,13,17,21,23,24,30],'#ffebcf','#995521','M3 11l9-8 9 8M5 10v11h14V10M9 21v-7h6v7'],
+ ['学习与办公',[5,14,15,16,25,28],'#e7e6ff','#6252a0','M12 6Q8 3 2 5v15q6-2 10 0 4-2 10 0V5q-6-2-10 1v14'],
+ ['运动与出行',[6,18,20,22],'#d6eff9','#216182','M12 2a10 10 0 1 0 .1 0M17 7l-3 7-7 3 3-7z'],
+ ['图片与文件',[26,27],'#ffe2df','#94443e','M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1v1h-1z']
+];
+const descriptions='算出保本销量和预计盈亏|逐项计价，生成客户报价图|从每炉用料算到单件售价|按参与人分摊，列出转账明细|选字遮盖，打印练习与答案|轮流上场，平衡出场次数|按班次循环查看未来 30 天|核对工时、实收和差额|按项目核对缺项与价差|比较直接买和凑单的花费|生成开封与到期日期标签|整理口粮、作息和照护事项|用现有食材安排三餐|整理错题，分开打印答案|用四个步骤梳理真实经历|按自己的语速估算时长|按组排桌，检查剩余座位|分开核算随身与托运行李|计入运费和抽佣反算售价|比较实重与体积重|按物品查箱号，生成标签|逐局记分，支持撤销|根据每周用量估算补货日|按日期整理尝试记录|分配阅读、作答和检查时间|按尺寸和文件大小导出照片|整理图片顺序与页面方向|从纪要中整理分工与期限|对比两种还款方案的估算|按个人计划记录每天杯数'.split('|');
+function boot(){
+ let selection='全部',pins=read('pins',[]),active=0,cleanup;
+ const q=$id('query'),nav=$id('filters'),catalog=$id('catalog'),pin=$id('pin');
+ function toggle(i){pins=pins.includes(i)?pins.filter(n=>n!==i):[i,...pins];save('pins',pins);draw()}
+ function item(i){
+ const [,,bg,fg,path]=groups.find(g=>g[1].includes(i)),star=pins.includes(i);
+ return '<div class="item"><a href="#'+i+'"><svg class="icon" style="background:'+bg+';color:'+fg+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg><div><b>'+titles[i-1]+'</b><span>'+descriptions[i-1]+'</span></div></a><button aria-label="收藏'+titles[i-1]+'" aria-pressed="'+star+'" class="star '+(star?'on':'')+'" data-id="'+i+'">'+(star?'★':'☆')+'</button></div>'
+ }
+ function draw(){
+ pin.textContent=pins.includes(active)?'★ 已收藏':'☆ 收藏';
+ nav.innerHTML=['全部',...groups.map(g=>g[0]),'收藏','最近'].map(n=>'<button aria-pressed="'+(selection===n)+'">'+n+'</button>').join('');
+ let html='';
+ for(const [name,ids] of [...groups,['收藏',pins],['最近',read('recent',[])]]){
+ if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
+ const matches=ids.filter(i=>(titles[i-1]+descriptions[i-1]).includes(q.value.trim()));
+ if(matches.length)html+='<h2>'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>'
+ }
+ catalog.innerHTML=html||'<p>这里还没有工具。试试切换分类，或搜索其他关键词。</p>'
+ }
+ q.oninput=()=>{selection='全部';draw()};nav.onclick=e=>{if(e.target.tagName==='BUTTON'){selection=e.target.textContent;draw()}};
+ catalog.onclick=e=>{if(e.target.dataset.id)toggle(+e.target.dataset.id)};pin.onclick=()=>toggle(active);
+ let lastY=0;
+ function route(){
+ if(typeof cleanup==='function')cleanup();cleanup=null;
+ if(!active)lastY=scrollY;
+ active=Number(location.hash.slice(1));if(!tools.has(active))active=0;
+ const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
+ $id('home').hidden=!!active;$id('detail').hidden=!active;
+ document.title=active?titles[active-1]+' · 化自在':'化自在 · 随身工具箱';
+ if(active){$id('title').textContent=titles[active-1];save('recent',[active,...read('recent',[]).filter(i=>i!==active)].slice(0,10));cleanup=tools.get(active)(root)}
+ draw();scrollTo(0,active?0:lastY)
+ }
+ addEventListener('hashchange',route);route();
+}
+$id('clearData').onclick=()=>{
+ if(!confirm('清除这个工具箱在当前浏览器保存的全部记录、收藏和历史？此操作不可恢复。'))return;
+ for(const key of Object.keys(localStorage))if(key.startsWith('hzz:'))localStorage.removeItem(key);
+ location.reload();
+};
+</script><script>// 首批六款。金额以分记录，单项食材分摊保留精度至整炉汇总。
+(() => {
+  const cash = n => '¥' + (n / 100).toFixed(2)
+  const field = (name, title, value, type = 'money', attrs = '') =>
+    `<label>${title}<input name="${name}" value="${esc(String(value))}" ${type === 'text' ? 'maxlength="80"' : 'type="number" min="0" max="10000000" step="' + (type === 'int' ? '1' : type === 'money' ? '.01' : 'any') + '"'} required ${attrs}></label>`
+  const lines = str => str.split(/[,，、\n]+/).map(s => s.trim()).filter(Boolean)
+  const requireOk = (condition, message) => { if (!condition) throw new Error(message) }
+  function mount(root, html, action, initial = true) {
+    root.innerHTML = `<form class="no-print">${html}</form><p role="alert" style="color:#b43d29"></p><div class="result" aria-live="polite"></div>`
+    const form = root.querySelector('form'), out = root.querySelector('.result'), err = root.querySelector('[role=alert]')
+    const val = k => form.elements.namedItem(k).value.trim()
+    const run = () => {
+      try {
+        err.textContent = ''
+        action(val, out, form, run)
+      } catch (e) { err.textContent = e.message }
+    }
+    form.onsubmit = e => { e.preventDefault(); run() }
+    form.oninput = () => { err.textContent = ''; out.replaceChildren() }
+    if (initial) run()
+    return {form, out, run, val, err}
+  }
+  const cents = v => Math.round(Number(v) * 100)
+  function amount(v) {
+    requireOk(/^\d+(?:\.\d{1,2})?$/.test(v) && Number(v) <= 10000000, '金额请输入 0 至 1000 万之间的数字，最多两位小数。')
+    return cents(v)
+  }
+  function records(text, n) {
+    return text.split('\n').filter(x => x.trim()).map((x, i) => {
+      const cols = x.split(/[,，]/).map(v => v.trim())
+      requireOk(cols.length === n && cols.every(Boolean), '请检查第 ' + (i+1) + ' 行的格式。')
+      return cols
+    })
+  }
+  register(1, root => {
+    mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}</div><button>计算回本量</button>`, (v, out) => {
+      const f = cents(v('fixed')), p = cents(v('price')), m = p - cents(v('cost')), q = +v('qty')
+      requireOk(Number.isSafeInteger(q*p+f) && Number.isSafeInteger(m*q-f), '总金额过大，请缩小输入范围。')
+      const balance = n => `${n} 份 · ${m*n-f < 0 ? '亏损' : '结余'} ${cash(Math.abs(m*n-f))}`
+      const n = m > 0 ? Math.ceil(f/m) : null
+      out.innerHTML = `<h3>${m <= 0 ? '无法靠增加销量回本' : '保本量 ' + n + ' 份'}</h3><p>预计营业额 ${cash(p*q)}　${balance(q)}</p><p class="muted">每份贡献 ${cash(m)}${n ? '<br>' + balance(n-1) + '　' + balance(n) : ''}</p>`
+    })
+  })
+
+  register(2, root => {
+    const history = read('quotes-v1', [])
+    const ui = mount(root, `${field('title','客户报价抬头','设计服务报价单','text')}
+      <label>交付项目 · 每行填写名称，数量，单价（元）<textarea required name="items" rows="4">设计，2，300</textarea></label>
+      <div class="grid">${field('rev','包含修改次数',2,'int')}${field('rush','加急费（元）',100)}${field('discount','优惠（元）',50)}${field('base','内部底价（不导出）',0)}</div>
+      <label>私人备注（不导出）<textarea name="notes"></textarea></label><button>预览客户报价</button>`, (v,out,form) => {
+      const items = records(v('items'), 3)
+      requireOk(items.length && v('title'), '请填写报价抬头和交付项目。')
+      let total = cents(v('rush')) - cents(v('discount'))
+      const list = items.map(([name,q,price]) => {
+        requireOk(/^\d+$/.test(q) && +q>0 && +q<=100000, '数量须为 1 至 100000 的整数。')
+        const p = amount(price)
+        total += p*q
+        return `${name}　${q} × ${cash(p)} = ${cash(q*p)}`
+      })
+      requireOk(total >= 0 && Number.isSafeInteger(total), '请检查优惠及总额。')
+      list.push('包含修改 ' + v('rev') + ' 次', '加急费 ' + cash(cents(v('rush'))) + '　优惠 ' + cash(cents(v('discount'))), '合计 ' + cash(total))
+      out.innerHTML = `<h3>${esc(v('title'))}</h3>${list.map(l=>'<p>'+esc(l)+'</p>').join('')}<div class="actions no-print"><button>导出客户图</button><button class="secondary">保存为新版本</button></div>`
+      const [download, keep] = out.querySelectorAll('button')
+      download.onclick = () => poster(v('title'),list)
+      keep.onclick = () => {
+        const next = [...history,{data:Object.fromEntries(new FormData(form)),total}]
+        save('quotes-v1',next)
+        history.push(next.at(-1))
+        renderHistory()
+      }
+    },false)
+    const versions = document.createElement('div')
+    versions.className = 'no-print'
+    root.append(versions)
+    function renderHistory(){
+      versions.innerHTML = history.length ? '<h3>本机版本 · 复制后修改，原版保留</h3>' : ''
+      history.forEach(({data,total},i) => {
+        const b = document.createElement('button')
+        b.className = 'secondary'
+        b.textContent = `复制 V${i+1} · ${data.title} · ${cash(total)}`
+        b.onclick = () => {
+          for (const [k,v] of Object.entries(data)) ui.form.elements.namedItem(k).value = v
+          ui.run()
+        }
+        versions.append(b)
+      })
+    }
+    renderHistory()
+    ui.run()
+  })
+
+  register(3, root => {
+    mount(root, `<label>每行填写食材，采购量，采购价（元），本炉用量<textarea name="items" required rows="4">面粉，1kg，12，250g</textarea></label>
+      <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。质量与体积请先自行换算。</p>
+      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}</div><button>核算成本与售价</button>`,(v,out)=>{
+      function unit(s) {
+        const m = s.match(/^(\d+(?:\.\d+)?)\s*(kg|g|千克|克|ml|l|毫升|升|个)$/i)
+        requireOk(m && +m[1]>0 && +m[1]<=1e8, '请检查原料数量与单位。')
+        const u = m[2].toLowerCase()
+        return [u==='个'?'件':/^(g|kg|千克|克)$/.test(u)?'质量':'体积', Number(m[1]) * (/^(kg|千克|l|升)$/.test(u)?1000:1)]
+      }
+      const n = +v('produced'), q = +v('sold'), rate = cents(v('margin'))
+      requireOk(n>0 && q<=n && rate<10000, '出炉件数须大于零，售出件数不能超过出炉件数，毛利率须低于 100%。')
+      let sum = ['other','pack','labor'].reduce((a,k)=>a+cents(v(k)),0)
+      const rows = records(v('items'),4)
+      requireOk(rows.length,'请填写食材。')
+      const parts = rows.map(([name,buy,price,use])=>{
+        const [kind,b] = unit(buy), [type,u] = unit(use)
+        requireOk(kind===type, name+' 的单位类型不同，请先换算。')
+        const cost = amount(price)*u/b
+        sum += cost
+        return esc(name)+' '+cash(cost)
+      })
+      sum = Math.round(sum)
+      requireOk(Number.isSafeInteger(sum*10000),'金额过大，请检查原料用量。')
+      out.innerHTML = `<h3>整炉成本 ${cash(sum)}</h3><p>${parts.join(' · ')}</p><p>出炉每件 ${cash(sum/n)}　按目标毛利定价 ${cash(Math.ceil(sum*10000/(n*(10000-rate))))}</p><p>${q?'按实售分摊每件 '+cash(sum/q)+'　目标售价 '+cash(Math.ceil(sum*10000/(q*(10000-rate)))):'尚未售出，无法分摊。'}</p>`
+    })
+  })
+
+  register(4, root => {
+    const init = read('group-v1', {names:['甲','乙','丙'],bills:[
+      {who:0,participants:[0,1,2],value:12000},
+      {who:1,participants:[1,2],value:6000}
+    ]})
+    let {names,bills}=init
+    root.innerHTML = `<section class="no-print"><label>成员（逗号分隔）<input name="names" value="${esc(names.join('，'))}"></label><button class="secondary" id="restart">用此名单新建空账本</button>
+      <form><div class="grid"><label>付款人 / 退款接收人<select name="who"></select></label>${field('value','金额（元）',100)}</div>
+      <p>分摊人 · 尾分按名单顺序分配</p><div class="actions"></div>
+      <label><input type="checkbox" name="refund" style="width:auto"> 这笔是退款</label>
+      <button>记一笔</button></form></section><p role="alert"></p><div class="ledger"></div><div class="result"></div>`
+    const form=root.querySelector('form'), err=root.querySelector('[role=alert]'), ledger=root.querySelector('.ledger'), out=root.querySelector('.result')
+    function setup(){
+      form.elements.who.innerHTML=names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')
+      form.querySelector('.actions').innerHTML=names.map((n,i)=>`<label><input style="width:auto" type="checkbox" name="people" checked value="${i}"> ${esc(n)}</label>`).join('')
+      render()
+    }
+    function render(){
+      err.textContent=''
+      const net=names.map(()=>0)
+      ledger.innerHTML=bills.map(({who,value,participants},i)=>{
+        net[who]+=value
+        const count=participants.length, a=Math.abs(value)
+        participants.forEach((id,k)=>net[id]-=Math.sign(value)*(Math.floor(a/count)+(k<a%count?1:0)))
+        return `<p>${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map(j=>names[j]).join('、'))} 分摊 <button class="secondary no-print" data-row="${i}">移除</button></p>`
+      }).join('')
+      const balances=net.map((v,i)=>names[i]+' '+(v>=0?'应收':'应付')+cash(Math.abs(v)))
+      const transfers=[]
+      let pos=0
+      net.forEach((v,i)=>{
+        while(net[i]<0){
+          while(net[pos]<=0) pos++
+          const n=Math.min(net[pos],-net[i])
+          transfers.push(names[i]+' 给 '+names[pos]+' '+cash(n))
+          net[i]+=n; net[pos]-=n
+        }
+      })
+      if(!transfers.length) transfers.push('已结清')
+      out.innerHTML='<h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
+      out.querySelector('button').onclick=()=>poster('旅行分账', [...transfers,...balances])
+      save('group-v1',{names,bills})
+    }
+    root.querySelector('#restart').onclick=()=>{
+      const next=lines(root.querySelector('[name=names]').value)
+      if(next.length<2 || next.length>100 || new Set(next).size!==next.length){err.textContent='请填写 2 至 100 个不重复姓名。';return}
+      if(bills.length&&!confirm('新账本将替换当前记录，请先保存结算图。继续吗？'))return
+      names=next;bills=[];setup()
+    }
+    ledger.onclick=e=>{if(e.target.hasAttribute('data-row')){bills.splice(+e.target.dataset.row,1);render()}}
+    form.onsubmit=e=>{
+      e.preventDefault()
+      const participants=new FormData(form).getAll('people').map(Number), value=cents(form.elements.value.value)
+      if(!participants.length||!value){err.textContent='请选择分摊人并填写正数金额。';return}
+      bills.push({who:+form.elements.who.value,participants,value:form.elements.refund.checked?-value:value})
+      render()
+    }
+    setup()
+  })
+
+  register(5,root=>{
+    root.innerHTML=`<div class="no-print"><label>粘贴自己的文字<textarea rows="4" maxlength="4000">春风又绿江南岸，明月何时照我还</textarea></label>
+      <p class="muted">逐字点选要遮盖的部分，连续选中可组成词组。再次点选可取消。</p>
+      <div class="tokens" style="white-space:pre-wrap;line-height:2.8"></div>
+      <div class="actions"><button>显示答案</button><button class="secondary">清空选区</button><button class="secondary">打印练习与答案</button></div></div>
+      <div class="result" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <div class="solution" style="break-before:page;white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <style>@media screen {.solution[data-hidden]{display:none}}</style>`
+    const text=root.querySelector('textarea'), tokens=root.querySelector('.tokens'),out=root.querySelector('.result'), answer=root.querySelector('.solution')
+    const [show,clear,printBtn]=root.querySelectorAll('.actions button')
+    let chars=[], selected=new Set()
+    function update(){
+      answer.setAttribute('data-hidden','');show.textContent='显示答案'
+      out.innerHTML='<h3>练习</h3>'+chars.map((c,i)=>selected.has(i)?'＿':esc(c)).join('')
+      answer.innerHTML='<h3>答案</h3>'+chars.map((c,i)=>selected.has(i)?'<mark>'+esc(c)+'</mark>':esc(c)).join('')
+      tokens.querySelectorAll('button').forEach(b=>{
+        const yes=selected.has(+b.dataset.idx)
+        b.setAttribute('aria-pressed',String(yes));b.className=yes?'':'secondary'
+        b.style.background=yes?'#176253':'#f1f4f1';b.style.color=yes?'#fff':'#23342e'
+      })
+    }
+    function build(){
+      chars=Array.from(text.value);selected.clear()
+      tokens.innerHTML=chars.map((c,i)=>/[\p{L}\p{N}]/u.test(c)?`<button style="display:inline-block;width:auto;min-height:0;padding:5px;margin:1px" data-idx="${i}">${esc(c)}</button>`:esc(c)).join('')
+      update()
+    }
+    text.oninput=build
+    tokens.onclick=e=>{
+      if(e.target.dataset.idx==null)return
+      const i=+e.target.dataset.idx
+      if(selected.has(i))selected.delete(i);else selected.add(i)
+      update()
+    }
+    show.onclick=()=>{show.textContent=answer.toggleAttribute('data-hidden')?'显示答案':'隐藏答案'}
+    clear.onclick=build;printBtn.onclick=()=>window.print()
+    build()
+  })
+
+  register(6,root=>{
+    let schedule=[], totals=[], size=0, courts=0, rounds=0
+    function generate(start,excluded){
+      const ids=Array.from({length:size},(_,i)=>i+1)
+      const active=ids.filter(i=>!excluded.has(i))
+      requireOk(active.length>=4,'剩余人数不足 4 人，无法双打。')
+      const count=Array(size+1).fill(0), pairs=new Map(), last=Array(size+1).fill(0)
+      function pair(a,b){return Math.min(a,b)+':'+Math.max(a,b)}
+      function record(matches,r){
+        for(const m of matches){
+          m.forEach(i=>{count[i]++;last[i]=r+1})
+          for(const k of [0,2]){
+            const key=pair(m[k],m[k+1]);pairs.set(key,(pairs.get(key)||0)+1)
+          }
+        }
+      }
+      schedule=schedule.slice(0,start)
+      schedule.forEach(record)
+      for(let r=start;r<rounds;r++){
+        const pool=active.slice().sort((a,b)=>count[a]-count[b]||last[a]-last[b]||((a+r)%size)-((b+r)%size)).slice(0,4*Math.min(courts,Math.floor(active.length/4)))
+        const teams=[]
+        while(pool.length){
+          const a=pool.shift()
+          let pick=0
+          for(let i=1;i<pool.length;i++)if((pairs.get(pair(a,pool[i]))||0)<(pairs.get(pair(a,pool[pick]))||0))pick=i
+          teams.push([a,pool.splice(pick,1)[0]])
+        }
+        const matches=[]
+        for(let i=0;i<teams.length;i+=2)matches.push([...teams[i],...teams[i+1]])
+        schedule.push(matches);record(matches,r)
+      }
+      totals=ids.map(i=>i+' 号 · 上场 '+count[i]+' 次，轮空 '+(rounds-count[i]-(excluded.has(i)?rounds-start:0))+' 次'+(excluded.has(i)?'（已退赛）':''))
+    }
+    function display(out,locked=0,except=''){
+      const rows=schedule.map((matches,r)=>'第 '+(r+1)+' 轮　'+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+a+'、'+b+' vs '+c+'、'+d).join('　'))
+      out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
+        <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>退赛号码（逗号分隔）<input name="excluded" value="${esc(except)}"></label>
+        <div class="actions"><button>重排未来轮次</button><button class="secondary">保存排场图</button></div></div>`
+      const [change,download]=out.querySelectorAll('button')
+      change.onclick=()=>{
+        const n=out.querySelector('[name=locked]').value, raw=out.querySelector('[name=excluded]').value, ids=lines(raw).map(Number)
+        if(!/^\d+$/.test(n)||+n>=rounds||ids.some(i=>!Number.isInteger(i)||i<1||i>size)){ui.err.textContent='请检查已赛轮数和退赛号码。';return}
+        try{generate(+n,new Set(ids));display(out,+n,raw);ui.err.textContent=''}catch(e){ui.err.textContent=e.message}
+      }
+      download.onclick=()=>poster('羽毛球双打轮转',[...rows,...totals])
+    }
+    const ui=mount(root,`<div class="grid">${field('size','人数（4–100）',8,'int')}${field('courts','场地数',1,'int')}${field('rounds','轮次（1–60）',4,'int')}</div><p class="muted">优先均衡出场，尽量减少重复搭档。人数不足时自动减少启用场地。</p><button>生成排场</button>`,(v,out)=>{
+      size=+v('size');courts=+v('courts');rounds=+v('rounds')
+      requireOk(size>=4&&size<=100&&courts>0&&rounds>=1&&rounds<=60,'请检查人数、场地数与轮次。')
+      generate(0,new Set());display(out)
+    },false)
+    ui.run()
+  })
+})()
+</script><script>// Independent offline forms. Dates use UTC calendar arithmetic, never elapsed local hours.
+(() => {
+  const day = 86400000, now = new Date()
+  const today = new Date(now - now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const date = s => {
+    const t = Date.parse(s+'T00:00:00Z')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !Number.isFinite(t) || iso(t)!==s) throw Error('请检查日期 '+s)
+    return t
+  }
+  function iso(t) { return new Date(t).toISOString().split('T')[0] }
+  const num = (v, min=0,max=1e6) => {
+    const n = Number(v)
+    if (String(v).trim()==='' || !Number.isFinite(n) || n<min || n>max) throw Error('请填写 '+min+' 至 '+max+' 之间的数值')
+    return n
+  }
+  const int = (v,min=1,max=9999) => {
+    const n=num(v,min,max)
+    if (!Number.isInteger(n)) throw Error('数量和天数请填整数')
+    return n
+  }
+  const money = n => '¥'+(n/100).toFixed(2)
+  const cent = v => {
+    if (!/^\d+(\.\d{1,2})?$/.test(v)) throw Error('金额请填非负数，最多两位小数')
+    return Math.round(num(v)*100)
+  }
+  const rows = (s,n) => s.split(/\r?\n/).filter(x=>x.trim()).map((x,i)=>{
+    const a=x.trim().split(/[，,\s]+/)
+    if(a.length!==n||a.includes('')) throw Error('第 '+(i+1)+' 行请填 '+n+' 项，用空格分隔')
+    return a
+  })
+  const list = s => s.split(/[、,，\s]+/).filter(Boolean)
+  function tool(id,title,tip,fields,action,calculate,opts={}) {
+    register(id,root=>{
+      const key='form-'+id, prev=opts.private?{}:read(key,{})
+      root.innerHTML='<form class="no-print"><p class="muted">'+esc(tip)+'</p><div class="grid">'+fields.map(([k,label,value,type='text',optional=false])=>{
+        const v=prev[k]??value
+        const attr='name="'+k+'" '+(optional||type==='checkbox'?'':'required')
+        if (type==='checkbox') return '<label><input type="checkbox" style="width:auto" '+attr+(v?' checked':'')+'> '+esc(label)+'</label>'
+        return '<label '+(type==='area'?'style="grid-column:1/-1"':'')+'>'+esc(label)+
+          (type==='area'?'<textarea rows="4" '+attr+'>'+esc(v)+'</textarea>':'<input type="'+type+'" '+attr+' value="'+esc(v)+'">')+'</label>'
+      }).join('')+'</div><div class="actions"><button type="submit">'+esc(action)+'</button></div></form><section aria-live="polite"></section>'
+      const form=root.querySelector('form'), box=root.querySelector('section')
+      const at=k=>form.elements.namedItem(k)
+      const values=()=>Object.fromEntries(fields.map(([k])=>[k,at(k).type==='checkbox'?at(k).checked:at(k).value.trim()]))
+      const invalidate=()=>box.replaceChildren()
+      form.oninput=invalidate
+      if(opts.setup) opts.setup(form,at,invalidate)
+      form.onsubmit=e=>{
+        e.preventDefault()
+        try {
+          const v=values(), res=calculate(v), lines=Array.isArray(res)?res:res.lines
+          const tasks=res.tasks||[]
+          box.innerHTML='<div class="result"><strong>'+esc(title)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9">'+esc(lines.join('\n'))+'</div>'+
+            tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
+          const buttons=box.querySelectorAll('button')
+          buttons[0].onclick=()=>poster(title,[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)])
+          buttons[1].onclick=()=>window.print()
+          if(!opts.private)save(key,v)
+        } catch(err) { box.innerHTML='<p class="result" role="alert">'+esc(err.message)+'</p>' }
+      }
+    })
+  }
+  tool(7,'30 天轮班表','按首班当天起循环，夜班归开始日。临时调班只覆盖当天，不改变循环。',[
+    ['start','首班日期',today,'date'],['from','从哪天查看',today,'date'],['seq','循环班次（空格分隔，休息写「休」）','早 早 夜 夜 休 休'],['edits','调班（可选，每行如 2026-12-25 休）','','area',true]
+  ],'生成班表',v=>{
+    const t=date(v.start),from=date(v.from),seq=list(v.seq),edits=new Map(rows(v.edits,2).map(([d,s])=>[date(d),s]))
+    if(!seq.length) throw Error('请填写循环班次')
+    let rest=0
+    const lines=Array.from({length:30},(_,i)=>{
+      const d=from+i*day, s=edits.get(d)??seq[(((d-t)/day)%seq.length+seq.length)%seq.length]
+      if(s.startsWith('休')) rest++
+      return iso(d)+' 周'+'日一二三四五六'[new Date(d).getUTCDay()]+'  '+s+(edits.has(d)?'（调班）':'')
+    })
+    return ['休息 '+rest+' 天，出勤 '+(30-rest)+' 天',...lines]
+  })
+  tool(8,'工时核对单','每行依次填写日期、上班时间、下班时间、休息分钟和时薪。下班早于上班算次日，休息从末段扣除；不同费率请分行。',[
+    ['data','班次（空格分隔）',today+' 09:00 18:00 60 25\n'+today+' 22:00 02:00 0 30','area'],['paid','已收金额（元）','200']
+  ],'核对工时',v=>{
+    const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
+    let sum=0,minutes=0
+    const lines=[]
+    for(const [d,a,b,rest,price] of rows(v.data,5)){
+      const t=date(d),start=clock(a),end=clock(b),rate=cent(price)
+      const m=(end-start+1440)%1440-int(rest,0,1439)
+      if(m<=0)throw Error('请核对 '+d+' 的起止时间与休息时长')
+      const first=Math.min(m,1440-start)
+      for(const [dt,duration] of [[t,first],[t+day,m-first]])if(duration){
+        const pay=Math.round(duration*rate/60)
+        sum+=pay;minutes+=duration
+        lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
+      }
+    }
+    const paid=cent(v.paid)
+    return [minutes+' 分钟 · 应收 '+money(sum)+' · 实收 '+money(paid),sum>=paid?'待收 '+money(sum-paid):'多收 '+money(paid-sum),...lines]
+  })
+  tool(9,'装修报价对照','每行填项目、单位、数量、单价（元）。只比较同名同单位项，面积项统一按目标面积计算，其他项用甲方数量。',[
+    ['area','统一面积（㎡）','80'],['a','甲方报价','地板 ㎡ 80 150\n门 扇 3 1000\n灯 盏 5 100','area'],['b','乙方报价','地板 ㎡ 76 160\n门 套 3 900\n窗 扇 4 300','area']
+  ],'对齐报价',v=>{
+    function parse(s){
+      const map=new Map()
+      for(const [name,u,n,p] of rows(s,4)){
+        if(map.has(name)) throw Error('重复项目请合并或改名：'+name)
+        map.set(name,{u:['㎡','平米','平方米','m2','m²'].includes(u)?'㎡':u,n:num(n,0.001),p:cent(p)})
+      }
+      return map
+    }
+    const a=parse(v.a),b=parse(v.b),out=[]
+    let diff=0,count=0
+    for(const name of new Set([...a.keys(),...b.keys()])){
+      const x=a.get(name),y=b.get(name)
+      if(!x||!y){out.push(name+' · '+(!x?'甲':'乙')+'方缺项');continue}
+      if(x.u!==y.u){out.push(name+' · 单位不同（'+x.u+' / '+y.u+'），不比价');continue}
+      const n=x.u==='㎡'?num(v.area,0.001):x.n,pa=Math.round(n*x.p),pb=Math.round(n*y.p)
+      diff+=pb-pa;count++
+      out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
+    }
+    return [count?'可比 '+count+' 项，乙减甲 '+money(diff):'没有同单位可比项目',...out]
+  })
+  tool(10,'凑单支出比较','按单次满减计算，不参加商品只计入实付。凑单金额留空时自动取刚好达标的金额。',[
+    ['goods','参与商品价格（空格分开）','68 19.9'],['other','不参与商品总额','10'],['threshold','满多少元','100'],['off','减多少元','20'],['extra','拟凑单金额（可选）','','text',true]
+  ],'比较两种支出',v=>{
+    const prices=list(v.goods)
+    if(!prices.length)throw Error('请填写参与商品价格')
+    const goods=prices.reduce((a,b)=>a+cent(b),0),other=cent(v.other),t=cent(v.threshold),off=cent(v.off)
+    if(!t||off>t)throw Error('请检查满减门槛和优惠金额')
+    const gap=Math.max(0,t-goods),extra=v.extra?cent(v.extra):gap
+    const pay=n=>n+other-(n>=t?off:0)
+    const a=pay(goods),b=pay(goods+extra)
+    return [gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a)]
+  })
+  tool(11,'开封日期贴','按自然日计，开封当天为第 1 天。仅作日期记录，请以包装说明为准。',[
+    ['name','物品名称','咖啡豆'],['open','开封日',today,'date'],['days','开封后期限（天）','30'],['pack','包装标注截止日（可选）','','date',true]
+  ],'生成标签',v=>{
+    const d=date(v.open)+(int(v.days)-1)*day
+    return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(Math.min(date(v.pack),d))]:[])]
+  })
+  tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
+    ['pet','宠物昵称','小白'],['food','口粮与用量','早晚各一份'],['routine','日常作息','每天早晚出门'],['care','照护及交接事项','带好牵引绳\n交接食盆和玩具','area'],['contact','联系方式（可选）','','text',true],['show','在导出卡片中显示联系方式',false,'checkbox']
+  ],'生成交接清单',v=>({lines:[v.pet,'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}),{private:true})
+  tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
+    ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2']
+  ],'搭配三餐',v=>{
+    const stock=new Set(list(v.stock)),n=int(v.n,1,100)
+    if(!stock.size)throw Error('请填写食材')
+    const meals=[
+      [['鸡蛋吐司',{鸡蛋:1,吐司:2}],['牛奶燕麦',{牛奶:200,燕麦:40}],['青菜蛋面',{青菜:80,鸡蛋:1,面条:100}],['白粥配蛋',{大米:50,鸡蛋:1}]],
+      [['番茄炒蛋饭',{番茄:1,鸡蛋:2,米饭:150}],['青椒肉丝饭',{青椒:1,猪肉:100,米饭:150}],['青菜豆腐面',{青菜:100,豆腐:100,面条:100}],['土豆鸡肉饭',{土豆:1,鸡肉:100,米饭:150}]],
+      [['青菜炒饭',{青菜:100,米饭:150}],['番茄汤面',{番茄:1,面条:100}],['豆腐青菜饭',{豆腐:100,青菜:100,米饭:150}],['土豆炖牛肉',{土豆:1,牛肉:120}],['蛋炒饭',{鸡蛋:1,米饭:150}]]
+    ]
+    const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片'}[k]||'克')
+    const amount=([k,q])=>k+' '+q+unit(k)
+    const missing=new Map()
+    const out=meals.map((choices,i)=>{
+      const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3),0)
+      const [dish,items]=choices.sort((a,b)=>score(b)-score(a))[0]
+      const needs=Object.entries(items).map(([k,q])=>[k,q*n])
+      for(const [k,q] of needs)if(!stock.has(k))missing.set(k,(missing.get(k)||0)+q)
+      return ['早','午','晚'][i]+'餐 · '+dish+'\n'+needs.map(amount).join('、')
+    })
+    return [n+' 人份',...out,'缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量')]
+  })
+  tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
+    ['data','题目 | 答案','16 × 8 = ? | 128\n一千米等于多少米？ | 1000 米','area'],['answers','显示并打印答案对照',false,'checkbox']
+  ],'生成重练纸',v=>{
+    const entries=v.data.split('\n').filter(x=>x.trim()).map((s,i)=>{
+      const p=s.indexOf('|')
+      if(p<1||!s.slice(0,p).trim()||!s.slice(p+1).trim())throw Error('第 '+(i+1)+' 题请按「题目 | 答案」填写')
+      return [s.slice(0,p).trim(),s.slice(p+1).trim()]
+    })
+    return [...entries.flatMap(([q],i)=>[(i+1)+'. '+q,'答：__________________________','']),...(v.answers?['答案对照',...entries.map(([,a],i)=>(i+1)+'. '+a)]:[])]
+  },{private:true})
+  tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
+    ['job','应聘岗位','产品助理'],['hide','要隐藏的名称（顿号分隔）','','text',true],['s','情境 · 当时遇到什么情况？','','area'],['t','任务 · 你负责什么？','','area'],['a','行动 · 你具体采取了什么措施？','','area'],['r','结果 · 有哪些可验证的变化？','','area']
+  ],'整理练习卡',v=>{
+    const hide=v.hide.split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length)
+    const clean=s=>hide.reduce((a,b)=>a.replaceAll(b,'某单位'),s)
+    return [['岗位',v.job],['情境',v.s],['任务',v.t],['行动',v.a],['结果',v.r]].map(([t,s])=>t+' · '+clean(s))
+  },{private:true})
+  const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length
+  tool(16,'口播时长校准','先试读全文开头的一段，结束后可手调秒数和实际字数。默认每个数字、字母按一字算，标点和空白不计。',[
+    ['text','完整文案','今天天气很好。我们沿着海岸线出发，经过三座小镇，终于看到了灯塔。','area'],['sample','试读段落','今天天气很好。','area'],['time','试读秒数（可手填）','3'],['pause','全文额外停顿（秒）','0'],['sampleCount','试读字数修正（可选）','','text',true],['total','全文字数修正（可选）','','text',true]
+  ],'估算总时长',v=>{
+    const sample=int(v.sampleCount||count(v.sample),1,1e6),total=int(v.total||count(v.text),1,1e6),sec=num(v.time,0.01)
+    const estimate=Math.round(total*sec/sample+num(v.pause))
+    return ['试读 '+sample+' 字 · '+(60*sample/sec).toFixed(1)+' 字/分钟','全文 '+total+' 字 · 约 '+Math.floor(estimate/60)+' 分 '+estimate%60+' 秒']
+  },{private:true,setup(form,at,invalidate){
+    const button=document.createElement('button')
+    button.className='secondary';button.type='button';button.textContent='开始试读'
+    const submit=form.querySelector('button')
+    submit.before(button)
+    let start
+    button.onclick=()=>{
+      invalidate()
+      if(start===undefined){
+        start=performance.now()
+        button.textContent='结束试读并填入秒数'
+        submit.disabled=true
+      }else{
+        at('time').value=((performance.now()-start)/1000).toFixed(2)
+        start=undefined
+        submit.disabled=false
+        button.textContent='重新试读'
+      }
+    }
+  }})
+  tool(17,'婚宴桌号表','按人数从大到小试排，整组入座，不自动拆组。仅填写昵称；如有未安排项，可调整桌数、容量或手工拆组后重试。',[
+    ['groups','每行填小组昵称和人数','同学 5\n同事 4\n亲友 6\n邻居 3','area'],['capacity','每桌座位','10'],['limit','可用桌数','2']
+  ],'生成桌号表',v=>{
+    const cap=int(v.capacity,1,1000),limit=int(v.limit,1,1000)
+    const groups=rows(v.groups,2).map(([name,n])=>({name,n:int(n)})).sort((a,b)=>b.n-a.n)
+    const tables=[],overflow=[]
+    for(const g of groups){
+      let table=tables.find(t=>t.n+g.n<=cap)
+      if(!table&&g.n<=cap&&tables.length<limit){table={n:0,guests:[]};tables.push(table)}
+      if(table){table.n+=g.n;table.guests.push(g.name+' '+g.n+'人')}
+      else overflow.push(g)
+    }
+    return ['使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
+  },{private:true})
+  tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
+    ['n','出行人数','2'],['days','出行天数','4'],['checked','每人托运限额（kg）','20'],['carry','每人随身限额（kg）','7'],['data','旅客编号 类别 物品 公斤 数量','1 托运 行李箱 4 1\n1 托运 衣服 0.5 4\n2 随身 背包 1 1','area']
+  ],'检查限重',v=>{
+    const n=int(v.n,1,100),days=int(v.days)
+    const grams=s=>Math.round(num(s,0,10000)*1000)
+    const limits=[grams(v.checked),grams(v.carry)]
+    const people=Array.from({length:n},()=>[0,0]),items=[]
+    for(const [id,type,name,w,q] of rows(v.data,5)){
+      const i=int(id,1,n)-1,kind=['托运','随身'].indexOf(type)
+      if(kind<0)throw Error('类别请填托运或随身')
+      const g=grams(w)*int(q)
+      people[i][kind]+=g
+      items.push(id+' 号 · '+type+' · '+name+' × '+q+' · '+g/1000+' kg')
+    }
+    return [n+' 人 · '+days+' 天',...people.flatMap((p,i)=>p.map((g,k)=>{
+      const diff=limits[k]-g
+      return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'
+    })),...items]
+  })
+})()
+</script><script>/* 化自在 19–30 · 本机离线工具 */
+(() => {
+  const field=(key,label,value='',type='text',attrs='')=>`<label>${label}<input name="${key}" type="${type}" value="${esc(String(value))}" ${type==='number'?((attrs.includes('min=')?'':'min="0" ')+(attrs.includes('step=')?'':'step="any"')):''} ${attrs} required></label>`;
+  const num=(k,l,v,a='')=>field(k,l,v,'number',a);
+  const pick=(key,label,values)=>`<label>${label}<select name="${key}">${values.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  const btn=(id,text)=>`<button type="button" class="secondary" data-op="${id}">${text}</button>`;
+  const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+  const fmt=v=>v.toFixed(2);
+  const hook=(host,fn)=>host.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>fn(...b.dataset.op.split(':')));
+  function form(root,fields,title,action,note=''){
+    root.innerHTML=`<form class="no-print"><div class="grid">${fields}</div><p class="muted">${note}</p><div class="actions"><button>${title}</button></div></form><div class="result" aria-live="polite"></div>`;
+    const f=root.querySelector('form'), out=root.querySelector('.result');
+    f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)); for(const el of f.elements){if(el.type==='number')d[el.name]=el.valueAsNumber; if(el.type==='text'){d[el.name]=el.value.trim();if(el.required&&!d[el.name]){el.focus();return}}}action(d,out,f)};
+    return [f,out];
+  }
+  register(19,root=>{
+    const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49),'重算底价',(d,out)=>{
+      const cost=d.cost+d.pack+d.ship+d.refund-d.subsidy,rate=d.fee/100, fixed=d.base==='fixed';
+      const floor=Math.max(0,Math.ceil(100*(fixed?cost+d.amount*rate:cost/(1-rate))-1e-8)/100);
+      const fee=(fixed?d.amount:d.price)*rate;
+      out.innerHTML=`<h3>保本售价 ¥${fmt(floor)}</h3>计划价每单${d.price>=floor?'结余':'亏损'} ¥${fmt(Math.abs(d.price-fee-cost))}<p>佣金 ¥${fmt(fee)} · 退款损失 ¥${fmt(d.refund)} · 补贴 ¥${fmt(d.subsidy)}</p>`;
+    },'按每单计算，保本价向上取到分。未包含其他税费或平台特殊结算规则。');
+    const change=()=>{f.elements.amount.disabled=f.elements.base.value!=='fixed';f.elements.amount.parentElement.hidden=f.elements.amount.disabled};f.elements.base.onchange=change;change();f.requestSubmit();
+  });
+  register(20,root=>{
+    const [f]=form(root,num('x','长（厘米）',40,'min="0.01"')+num('y','宽（厘米）',30,'min="0.01"')+num('z','高（厘米）',20,'min="0.01"')+num('kg','实际重量（千克）',2)+num('divisor','承运商系数（立方厘米/千克）',6000,'min="0.01"')+pick('step','计费重进位',[['1','向上取整千克'],['0.5','向上取半千克'],['0.1','向上取百克'],['0','不进位']]),'估算计费重',(d,out)=>{
+      const volume=d.x*d.y*d.z/d.divisor, weight=Math.max(volume,d.kg), s=+d.step;
+      out.innerHTML=`<h3>计费重 ${+(s?Math.ceil(weight/s-1e-10)*s:weight).toFixed(6)} 千克</h3>体积重 ${+volume.toFixed(6)} 千克 · 实重 ${d.kg} 千克<p>按两者较大值计算，${s?'向上进位至 '+s+' 千克':'不进位（显示至六位小数）'}。</p>`;
+    },'示例系数仅用于演示。请按承运商实际规则填写，不含首重、续重等费率。');f.requestSubmit();
+  });
+  function records(id,fields,render,note,search=false){
+    register(id,root=>{
+      let items=read('hz'+id,[]);
+      const [f,out]=form(root,fields,'添加记录',(d,_,el)=>{
+        if(id===23&&d.weekly>0&&d.stock/d.weekly<=10000)d.due=day(Math.floor(7*d.stock/d.weekly));items.unshift(d);save('hz'+id,items);el.reset();draw();
+      },note+' 数据仅保存在本机浏览器。');
+      const find=document.createElement('input');find.placeholder='搜索箱号、房间、物品';find.type='search';
+      if(search){out.before(find);find.oninput=draw}
+      function draw(){
+        const rows=items.map((d,i)=>({d,i})).filter(({d})=>Object.values(d).join(' ').toLowerCase().includes(find.value.trim().toLowerCase()));
+        if(id===23)rows.sort((a,b)=>a.d.unit.localeCompare(b.d.unit,'zh'));
+        if(id===24)rows.sort((a,b)=>b.d.date.localeCompare(a.d.date));
+        out.innerHTML=rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}<div class="actions no-print">${id===21?btn('tag:'+i,'下载公开标签'):''}${btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。');
+        hook(out,(op,i)=>{const d=items[i];if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return}
+          if(confirm('删除这条记录？')){items.splice(+i,1);save('hz'+id,items);draw()}});
+      }draw();
+    });
+  }
+  records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p><p class="no-print muted">私密记录　${esc(d.private)}</p>`,'同名箱号保留独立记录，贵重物品请只填私密栏。',true);
+  register(22,root=>{
+    let game=read('hz22',null);
+    const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"'),'开始新比赛',d=>{
+      if(!Number.isInteger(d.goal)){alert('请输入整数目标分');return}
+      if(game&&game.moves.length&&!confirm('替换现有比赛进度？'))return;
+      game={...d,moves:[]};draw();
+    },'达到目标分即赢下一局，无需领先两分。撤销可跨局恢复。');
+    function draw(){
+      if(!game){out.textContent='开始比赛后即可计分。';return}
+      const {a,b,goal,n,moves}=game, wins=[0,0],history=[];let score=[0,0];
+      for(const side of moves){if(++score[side]>=goal){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
+      const winner=wins.findIndex(x=>x>n/2);
+      out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
+      hook(out,op=>{if(op==='undo')moves.pop();else moves.push(+op);draw()});save('hz22',game);
+    }draw();
+  });
+  records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按单位分组，以录入日的库存推算，可用天数向下取整。');
+  records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>家长备注<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.notes)}</p>`,'仅用于记录，不作过敏判断或喂养建议。');
+  register(25,root=>{
+    let state=read('hz25',null);
+    const [f,out]=form(root,['阅读','作答','检查'].map((s,i)=>num('m'+i,s+'（分钟）',[5,45,10][i],'min="0.01" max="1440"')).join(''),'开始计时',d=>{
+      const times=[d.m0,d.m1,d.m2].map(v=>Math.round(v*60000));
+      state={times,end:Date.now()+times.reduce((x,y)=>x+y)};sync();
+    },'开始会覆盖原计时。使用本机时间恢复，调整系统时钟会影响计时。');
+    function sync(){save('hz25',state);draw()}
+    function fmtTime(ms){let s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+    function draw(){
+      if(!state){out.textContent='等待开始';return}
+      let left=state.remaining??(state.end-Date.now()),phase=2;
+      if(left<=0){out.innerHTML='<h3>计时结束</h3>';return}
+      while(phase>0&&left>state.times[phase]){left-=state.times[phase];phase--}
+      const text= ['阅读','作答','检查'][phase]+' · '+fmtTime(left);
+      if(!out.querySelector('h2')||out.dataset.pause!==String(!!state.remaining)){
+        out.dataset.pause=String(!!state.remaining);
+        out.innerHTML='<h2></h2><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
+        hook(out,op=>{if(op==='reset')state=null;else if(state.remaining){state.end=Date.now()+state.remaining;delete state.remaining}else state.remaining=Math.max(0,state.end-Date.now());sync()});
+      }
+      out.querySelector('h2').textContent=text;
+    }draw();const timer=setInterval(()=>out.isConnected?draw():clearInterval(timer),300);
+  });
+  const inputPhoto='<label>本机图片<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>';
+  const decode=async file=>{
+    if(file.size>20*1024*1024||!/^image\/(?:jpeg|png|webp)$/.test(file.type))throw Error('请选择不超过 20 MB 的 JPEG、PNG 或 WebP。');
+    const img=new Image(),url=URL.createObjectURL(file);img.src=url;
+    try{await img.decode();if(img.naturalWidth*img.naturalHeight>40000000)throw Error('尺寸超限');return img}
+    catch{throw Error('无法解码或图片超过 4000 万像素。请缩小尺寸后重试。')}
+    finally{URL.revokeObjectURL(url)}
+  };
+  const jpg=(canvas,q)=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?.type==='image/jpeg'?resolve(blob):reject(Error('当前浏览器无法编码 JPEG。')),'image/jpeg',q));
+  const kb=n=>Math.ceil(n/1024*100)/100;
+  register(26,root=>{
+    let revision=0;
+    const [f,out]=form(root,inputPhoto+num('w','目标宽度（像素）',295,'min="1" step="1" max="4000"')+num('h','目标高度（像素）',413,'min="1" step="1" max="4000"')+num('size','上限（KB，1 KB = 1024 字节）',50,'min="0.01"')+pick('fit','构图方式',[['crop','居中裁剪'],['pad','等比留白']]),'生成预览',async(d,res)=>{
+      const rev=++revision;
+      if(!Number.isInteger(d.w)||!Number.isInteger(d.h)){res.textContent='像素须为正整数';return}
+      res.textContent='正在本机处理…';
+      try{
+        const img=await decode(d.photo), c=document.createElement('canvas');
+        if(rev!==revision)return;
+        c.width=d.w;c.height=d.h;
+        const ctx=c.getContext('2d'), scale=(d.fit==='crop'?Math.max:Math.min)(d.w/img.naturalWidth,d.h/img.naturalHeight);
+        const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+        ctx.fillStyle='white';ctx.fillRect(0,0,d.w,d.h);ctx.drawImage(img,(d.w-w)/2,(d.h-h)/2,w,h);
+        const limit=Math.floor(d.size*1024);
+        let best=await jpg(c,0.01),lo=.01,hi=1;
+        for(let i=0;i<9&&best.size<=limit;i++){
+          if(rev!==revision)return;
+          const mid=(lo+hi)/2,test=await jpg(c,mid);
+          if(test.size<=limit){best=test;lo=mid}else hi=mid;
+        }
+        if(rev!==revision)return;
+        const ok=best.size<=limit;
+        res.innerHTML=`<h3>${ok?'已达标':'未达标，请调大上限或减少像素'}</h3><p>JPEG · ${d.w} × ${d.h} 像素 · ${best.size} 字节（${kb(best.size)} KB）</p><img alt="处理结果" style="display:block;max-width:100%;max-height:360px;margin:1em auto">${ok?btn('download','下载 JPEG'):''}`;
+        const preview=res.querySelector('img'),url=URL.createObjectURL(best);
+        preview.onload=preview.onerror=()=>URL.revokeObjectURL(url);preview.src=url;
+        hook(res,()=>{const link=document.createElement('a');link.href=URL.createObjectURL(best);link.download='报名照-'+d.w+'x'+d.h+'.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)});
+      }catch(e){if(rev===revision)res.textContent=e.message}
+    },'保留原图，另存为 JPEG。仅验证文件上限与像素，请自行核对背景及构图。');
+    f.oninput=()=>{revision++;out.replaceChildren()};
+  });
+  register(27,root=>{
+    let pages=[];
+    root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('clear','清空')+'</div><p role="status"></p></div><div data-pages></div>';
+    const files=root.querySelector('input'),list=root.querySelector('[data-pages]'),status=root.querySelector('[role=status]');
+    hook(root,op=>{if(files.disabled)return;if(op==='print'){if(pages.length)window.print();else status.textContent='请先选择图片。'}else{pages=[];status.textContent='';draw()}});
+    function draw(){
+      list.innerHTML='<style>@media print{[data-pages] section{break-inside:avoid;break-after:page}[data-pages] section:last-child{break-after:auto}[data-pages] canvas{max-height:82vh!important;width:auto!important}}</style>';
+      pages.forEach(({c,name},i)=>{
+        const section=document.createElement('section');
+        section.innerHTML=`<h3>第 ${i+1} 页 · ${c.width>c.height?'横向':c.width<c.height?'纵向':'方形'}</h3><p class="no-print" style="overflow-wrap:anywhere">${esc(name)}</p><div class="actions no-print">${i?btn('up','前移'):''}${i+1<pages.length?btn('down','后移'):''}${btn('rotate','顺时针旋转')}${btn('drop','移除')}</div>`;
+        c.style.cssText='display:block;max-width:100%;max-height:360px;margin:auto';section.append(c);list.append(section);
+        hook(section,op=>{
+          if(files.disabled)return;
+          if(op==='drop')pages.splice(i,1);
+          else if(op==='rotate'){
+            const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
+            const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);pages[i].c=rotated;
+          }else{const j=i+(op==='up'?-1:1);[pages[i],pages[j]]=[pages[j],pages[i]]}
+          draw();
+        });
+      });
+    }
+    files.onchange=async()=>{
+      files.disabled=true;let skipped=0;
+      for(const file of files.files){
+        if(!list.isConnected)break;
+        if(pages.length>=24){skipped++;continue}
+        status.textContent='正在读取第 '+(pages.length+1)+' 页…';
+        try{
+          const im=await decode(file),c=document.createElement('canvas'),ratio=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight));
+          c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));
+          if(c.width*c.height+pages.reduce((n,p)=>n+p.c.width*p.c.height,0)>24000000){skipped++;continue}
+          c.getContext('2d').drawImage(im,0,0,c.width,c.height);pages.push({c,name:file.name});
+        }catch{skipped++}
+      }
+      files.disabled=false;files.value='';status.textContent=skipped?'跳过 '+skipped+' 张，格式、单张 20 MB、页数或总预览 2400 万像素超限。':'';draw();
+    };
+  });
+  register(28,root=>{
+    const [f,out]=form(root,'<label style="grid-column:1/-1">会议原文<textarea name="text" rows="6" required placeholder="张三负责提交预算，截止周五&#10;更新排期，负责人：小林，明天前"></textarea></label>','提取待确认条目',d=>{
+      const rows=d.text.split(/[\n。；;]+/).map(t=>t.trim()).filter(Boolean).map(t=>{
+        let who='',due='';
+        const owner=t.match(/(?:负责人|指派给|交给)\s*[:：]?\s*([\u4e00-\u9fa5a-zA-Z0-9_-]{1,12})(?=[，,\s]|$)/)||t.match(/@([\u4e00-\u9fa5a-zA-Z0-9_-]{1,12})/)||t.match(/^(?:[-*\d.、\s]*)(?:由)?([\u4e00-\u9fa5a-zA-Z_-]{1,8})\s*负责(?!人)/);
+        if(owner){who=owner[1];t=t.replace(owner[0],'')}
+        const time=t.match(/(?:截止到?|期限|最晚|于)?\s*[:：]?\s*((?:\d{4}[-/.年])?\d{1,2}[-/.月]\d{1,2}日?|今天|明天|后天|本周末|月底|(?:下|本)?(?:周|星期)[一二三四五六日天])(?:上午|下午|晚上)?(?:\s*\d{1,2}[:点时]\d{0,2}分?)?前?/);
+        if(time){due=time[0].replace(/^\s*(截止到?|期限|最晚|于)?\s*[:：]?\s*/,'');t=t.replace(time[0],'')}
+        return {task:t.replace(/^[，,：:\s]+|[，,：:\s]+$/g,''),who,due};
+      });draw(rows);
+    },'每行或每句生成一条候选。可识别“张三负责”“负责人：张三”“@张三”、常见日期和周几。未识别的字段留空，逐条核对。');
+    function draw(rows){
+      out.innerHTML=rows.map((r,i)=>`<section><h3>行动 ${i+1}</h3>${field('task','任务',r.task)}<div class="grid">${field('who','负责人',r.who)}${field('due','期限',r.due)}</div><label><input style="width:auto" type="checkbox" ${r.done?'checked':''}> 已核对</label></section>`).join('')+'<div class="actions">'+btn('save','保存核对结果')+btn('export','导出已核对项')+'</div><p role="status"></p>';
+      out.querySelectorAll('section').forEach(s=>s.oninput=e=>{if(e.target.type!=='checkbox')s.querySelector('[type=checkbox]').checked=false});
+      hook(out,op=>{
+        const current=Array.from(out.querySelectorAll('section'),s=>({task:s.querySelector('[name=task]').value.trim(),who:s.querySelector('[name=who]').value,due:s.querySelector('[name=due]').value,done:s.querySelector('[type=checkbox]').checked}));
+        const lines=current.filter(r=>r.done&&r.task).map(r=>[r.task,r.who,r.due].filter(Boolean).join(' · '));
+        if(op==='save')save('hz28',current);
+        else if(lines.length)poster('会议行动清单',lines);
+        out.querySelector('[role=status]').textContent=(op==='save'?'已保存。':'')+'已核对且有任务内容 '+lines.length+' 条。';
+      });
+    }
+    const old=read('hz28',[]);if(old.length)draw(old);
+  });
+  register(29,root=>{
+    const [f]=form(root,num('p','剩余本金（元）',300000,'min="0.01" max="10000000000"')+num('rate','年利率（%）',3.5,'max="100"')+num('n','剩余期限（月）',180,'min="1" step="1" max="600"')+num('extra','立即提前还款（元）',50000),'比较情境',(d,out)=>{
+      const {p,n,extra}=d,r=d.rate/1200;
+      if(!Number.isInteger(n)||extra>p){out.textContent='请填写整数月，提前还款不能超过本金。';return}
+      const pay=b=>r===0?b/n:b*r/-Math.expm1(-n*Math.log1p(r));
+      function scenario(title,b,monthly){
+        let interest=0,last=0,months=0;
+        while(b>1e-8&&months<n){
+          const fee=b*r;interest+=fee;last=(months===n-1||b+fee<=monthly+1e-7)?b+fee:monthly;b+=fee-last;months++;
+        }
+        return `<section><h3>${title}</h3><p>剩余 ${months} 期 · 总利息 ¥${fmt(interest)}</p><p>常规月供 ¥${fmt(months>1?monthly:last)} · 末期 ¥${fmt(last)}</p></section>`;
+      }
+      out.innerHTML=scenario('原计划',p,pay(p))+scenario('A · 维持期限，降低月供',p-extra,pay(p-extra))+scenario('B · 维持月供，缩短期限',p-extra,pay(p));
+    },'按固定利率、等额本息、月末还款，提前款在下期计息前冲减本金。逐期计算不做分位舍入，展示到分。未计违约金、重定价和日息差异。仅作情境比较，以银行账单为准。');f.requestSubmit();
+  });
+  register(30,root=>{
+    const data=read('hz30',{entries:{},target:'',cup:''});
+    const [f,out]=form(root,field('date','记录日期',day(),'date','max="'+day()+'"')+num('target','本人计划（毫升）',data.target,'min="1" max="1000000"')+num('cup','本杯容量（毫升）',data.cup,'min="1" max="1000000"'),'记一杯',d=>{
+      const row=data.entries[d.date]??={cups:[]};row.target=data.target;row.cups.push(d.cup);data.cup=d.cup;data.target=d.target;save('hz30',data);draw();
+    },'按个人计划自主填写，记录保存在本机。切换日期回看，或下载空白打卡纸。');
+    f.elements.date.onchange=()=>{f.elements.target.value=data.entries[f.elements.date.value]?.target??data.target;draw()};
+    function draw(){
+      const date=f.elements.date.value,row=data.entries[date],cups=row?.cups||[],total=cups.reduce((n,x)=>n+x,0);
+      out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p><p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>`;
+      hook(out,op=>{
+        if(op==='undo'){cups.pop();save('hz30',data);draw();return}
+        if(!f.reportValidity())return;
+        const target=+f.elements.target.value,cup=+f.elements.cup.value,n=Math.ceil(target/cup);
+        poster('饮水打卡纸',[date,'个人计划 '+target+' 毫升 · 杯量 '+cup+' 毫升',...Array.from({length:Math.min(12,Math.ceil(n/5))},(_,i)=>'□　'.repeat(Math.min(5,n-i*5))),...(n>60?['本页 60 格，可另印续页。']:[])]);
+      });
+    }draw();
+  });
+})();
+</script><script>boot()</script>
+</html>

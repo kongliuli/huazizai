@@ -1,3 +1,7 @@
+#toolbox{display:inline-flex;white-space:nowrap;color:#194737}
+@media(max-width:1050px){header nav{gap:14px}}
+@media(max-width:480px){header nav>a[href="#cinema"]{display:none}}
+@media(max-width:360px){#toolbox{font-size:13px}}
 #my-pocket{display:inline-flex;align-items:center;gap:7px;color:#194737}
 #my-pocket svg{flex-shrink:0}
 @media(max-width:900px){header nav{gap:15px}header nav #about{display:none}}

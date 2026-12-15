@@ -28,25 +28,55 @@
       out.innerHTML=`<h3>计费重 ${+(s?Math.ceil(weight/s-1e-10)*s:weight).toFixed(6)} 千克</h3>体积重 ${+volume.toFixed(6)} 千克 · 实重 ${d.kg} 千克<p>按两者较大值计算，${s?'向上进位至 '+s+' 千克':'不进位（显示至六位小数）'}。</p>`;
     },'示例系数仅用于演示。请按承运商实际规则填写，不含首重、续重等费率。');f.requestSubmit();
   });
-  function records(id,fields,render,note,search=false){
+  function records(id,fields,render,note){
     register(id,root=>{
-      let items=read('hz'+id,[]);
-      const [f,out]=form(root,fields,'添加记录',(d,_,el)=>{
-        if(id===23&&d.weekly>0&&d.stock/d.weekly<=10000)d.due=day(Math.floor(7*d.stock/d.weekly));items.unshift(d);save('hz'+id,items);el.reset();draw();
+      const key='hz'+id;
+      let items=read(key,[]),editing=null;
+      const [f,out]=form(root,fields,'添加记录',d=>{
+        if(id===23&&d.weekly>0&&d.stock/d.weekly<=10000){
+          const unchanged=editing&&editing.stock===d.stock&&editing.weekly===d.weekly&&editing.unit===d.unit;
+          d.due=unchanged&&editing.due?editing.due:day(Math.floor(7*d.stock/d.weekly));
+        }
+        const next=editing?items.map(row=>row===editing?d:row):[d,...items];
+        if(!save(key,next))return;
+        items=next;
+        find.value='';
+        finish();
       },note+' 数据仅保存在本机浏览器。');
-      const find=document.createElement('input');find.placeholder='搜索箱号、房间、物品';find.type='search';
-      if(search){out.before(find);find.oninput=draw}
+      const submit=f.querySelector('button'),cancel=document.createElement('button');
+      cancel.type='button';cancel.className='secondary';cancel.textContent='取消编辑';cancel.hidden=true;
+      cancel.onclick=finish;submit.after(cancel);
+      const find=document.createElement('input');
+      find.type='search';find.className='no-print';
+      find.placeholder={21:'搜索箱号、房间、物品',23:'搜索物品、单位、补货日期',24:'搜索食材、日期、备注'}[id];
+      find.setAttribute('aria-label',find.placeholder);
+      out.before(find);find.oninput=draw;
+      function finish(){
+        editing=null;f.reset();cancel.hidden=true;submit.textContent='添加记录';draw();
+      }
       function draw(){
-        const rows=items.map((d,i)=>({d,i})).filter(({d})=>Object.values(d).join(' ').toLowerCase().includes(find.value.trim().toLowerCase()));
+        const query=find.value.trim().toLowerCase();
+        const rows=items.map((d,i)=>({d,i})).filter(({d})=>Object.values(d).join(' ').toLowerCase().includes(query));
         if(id===23)rows.sort((a,b)=>a.d.unit.localeCompare(b.d.unit,'zh'));
         if(id===24)rows.sort((a,b)=>b.d.date.localeCompare(a.d.date));
-        out.innerHTML=rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}<div class="actions no-print">${id===21?btn('tag:'+i,'下载公开标签'):''}${btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。');
-        hook(out,(op,i)=>{const d=items[i];if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return}
-          if(confirm('删除这条记录？')){items.splice(+i,1);save('hz'+id,items);draw()}});
+        out.innerHTML=rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}<div class="actions no-print">${id===21?btn('tag:'+i,'下载公开标签'):''}${editing?(editing===d?'正在编辑':''):btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。');
+        hook(out,(op,i)=>{
+          const d=items[i];
+          if(op==='tag'){poster(d.name,[d.room,...d.list.split(/[、,，\n]/).filter(Boolean)]);return}
+          if(op==='edit'){
+            editing=d;
+            for(const el of f.elements)if(el.name)el.value=d[el.name]??'';
+            submit.textContent='保存修改';cancel.hidden=false;draw();f.elements.namedItem('name').focus();return;
+          }
+          if(op==='del'&&confirm('删除这条记录？')){
+            const next=items.filter(row=>row!==d);
+            if(save(key,next)){items=next;draw()}
+          }
+        });
       }draw();
     });
   }
-  records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p><p class="no-print muted">私密记录　${esc(d.private)}</p>`,'同名箱号保留独立记录，贵重物品请只填私密栏。',true);
+  records(21,field('name','箱号','')+field('room','房间','')+'<label>公开物品<textarea name="list" placeholder="用顿号或换行分隔"></textarea></label><label>贵重物品（不导出）<textarea name="private"></textarea></label>',d=>`<p>${esc(d.room)} · ${esc(d.list)}</p><p class="no-print muted">私密记录　${esc(d.private)}</p>`,'同名箱号保留独立记录，贵重物品请只填私密栏。');
   register(22,root=>{
     let game=read('hz22',null);
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"'),'开始新比赛',d=>{
@@ -63,29 +93,35 @@
       hook(out,op=>{if(op==='undo')moves.pop();else moves.push(+op);draw()});save('hz22',game);
     }draw();
   });
-  records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按单位分组，以录入日的库存推算，可用天数向下取整。');
+  records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'预计补货日 '+esc(d.due??'请重录库存')}`,'按单位分组，修改库存、单位或用量时从当天重新推算，可用天数向下取整。');
   records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>家长备注<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.notes)}</p>`,'仅用于记录，不作过敏判断或喂养建议。');
   register(25,root=>{
     let state=read('hz25',null);
     const [f,out]=form(root,['阅读','作答','检查'].map((s,i)=>num('m'+i,s+'（分钟）',[5,45,10][i],'min="0.01" max="1440"')).join(''),'开始计时',d=>{
+      if(state&&(state.remaining??state.end-Date.now())>0&&!confirm('重新开始将替换当前计时，确定继续？'))return;
       const times=[d.m0,d.m1,d.m2].map(v=>Math.round(v*60000));
       state={times,end:Date.now()+times.reduce((x,y)=>x+y)};sync();
     },'开始会覆盖原计时。使用本机时间恢复，调整系统时钟会影响计时。');
+    if(state)state.times.forEach((ms,i)=>f.elements.namedItem('m'+i).value=ms/60000);
     function sync(){save('hz25',state);draw()}
     function fmtTime(ms){let s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
     function draw(){
       if(!state){out.textContent='等待开始';return}
       let left=state.remaining??(state.end-Date.now()),phase=2;
       if(left<=0){out.innerHTML='<h3>计时结束</h3>';return}
+      const totalLeft=left;
       while(phase>0&&left>state.times[phase]){left-=state.times[phase];phase--}
       const text= ['阅读','作答','检查'][phase]+' · '+fmtTime(left);
       if(!out.querySelector('h2')||out.dataset.pause!==String(!!state.remaining)){
         out.dataset.pause=String(!!state.remaining);
-        out.innerHTML='<h2></h2><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
+        out.innerHTML='<h2></h2><p class="remaining"></p><div class="actions">'+btn('toggle',state.remaining?'继续':'暂停')+btn('reset','重置')+'</div>';
         hook(out,op=>{if(op==='reset')state=null;else if(state.remaining){state.end=Date.now()+state.remaining;delete state.remaining}else state.remaining=Math.max(0,state.end-Date.now());sync()});
       }
-      out.querySelector('h2').textContent=text;
-    }draw();const timer=setInterval(()=>out.isConnected?draw():clearInterval(timer),300);
+      const heading=out.querySelector('h2');
+      if(heading.textContent!==text)heading.textContent=text;
+      const total=out.querySelector('.remaining'),summary=(state.remaining?'已暂停 · ':'')+'全程剩余 '+fmtTime(totalLeft);
+      if(total.textContent!==summary)total.textContent=summary;
+    }draw();const timer=setInterval(draw,300);return ()=>clearInterval(timer);
   });
   const inputPhoto='<label>本机图片<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>';
   const decode=async file=>{
@@ -182,7 +218,7 @@
       hook(out,op=>{
         const current=Array.from(out.querySelectorAll('section'),s=>({task:s.querySelector('[name=task]').value.trim(),who:s.querySelector('[name=who]').value,due:s.querySelector('[name=due]').value,done:s.querySelector('[type=checkbox]').checked}));
         const lines=current.filter(r=>r.done&&r.task).map(r=>[r.task,r.who,r.due].filter(Boolean).join(' · '));
-        if(op==='save')save('hz28',current);
+        if(op==='save'){if(!save('hz28',current)){out.querySelector('[role=status]').textContent='保存失败，请另存本次结果。';return}}
         else if(lines.length)poster('会议行动清单',lines);
         out.querySelector('[role=status]').textContent=(op==='save'?'已保存。':'')+'已核对且有任务内容 '+lines.length+' 条。';
       });

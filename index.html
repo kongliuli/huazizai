@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f9f7f1">
 <meta name="description" content="在化自在，染一把漆扇，做一张小卡，和朋友玩三道默契题，或写下吃货图鉴、年度总结与家庭回忆录。十四款打开就能玩的作品，十二支有声短片，还有三十款实用工具。">
-<meta property="og:title" content="化自在 · 作品与短片">
+<meta property="og:title" content="化自在 · 作品、短片与工具">
 <meta property="og:description" content="在浏览器里做点喜欢的小东西。">
 <meta property="og:image" content="https://kongliuli.github.io/huazizai/images/lacquer.webp">
 <meta name="referrer" content="no-referrer">
-<title>化自在 · 作品与短片</title>
+<title>化自在 · 作品、短片与工具</title>
 <link rel="icon" href="./icon.svg">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./cinema.css"><link rel="stylesheet" href="./exhibition.css"><script src="./water.js" defer></script><script src="./exhibition.js" defer></script>
@@ -35,6 +35,16 @@
   </div>
   <div class="water-tools"><button id="drop" aria-label="在扇面落一滴水">落一滴水</button><button id="water" aria-pressed="true">水纹已开</button></div>
   <div class="pages"><button id="prev" aria-label="上一件作品">←</button><div id="steps" aria-label="推荐轮播"></div><button id="next" aria-label="下一件作品">→</button></div>
+ </section>
+ <section class="quick-tools" aria-labelledby="quick-title">
+  <h2 id="quick-title">随身工具箱<sup>30</sup></h2>
+  <div class="quick-list">
+   <a href="./tools/index.html#4" aria-label="多人旅行分账"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 7l3 3 3-3m-6 4h6m-6 3h6m-3-4v7"/></svg>旅行分账</a>
+   <a href="./tools/index.html#7" aria-label="轮班族休息日历"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>轮班日历</a>
+   <a href="./tools/index.html#16" aria-label="口播时长校准"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg>口播计时</a>
+   <a href="./tools/index.html#26" aria-label="报名照体积达标"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg>报名照压缩</a>
+  </div>
+  <a class="quick-all" href="./tools/index.html">全部工具 <span aria-hidden="true">↗</span></a>
  </section>
  <section id="showroom" aria-labelledby="salon-title">
  <div class="rail-top"><div class="salon-head"><h2 id="salon-title">成品展<sup>10</sup></h2><div class="view-tabs" aria-label="展示内容"><button aria-pressed="true" id="recent">本期新作</button><button id="classic" aria-pressed="false">往期精选</button></div></div><div class="rail-tools">
@@ -70,7 +80,7 @@
   </div>
   <div id="posters" tabindex="0" aria-label="短片列表，可横向滚动"></div>
  </section>
- <section id="keepsakes" aria-labelledby="keepsakes-title"><div class="ks-head"><h2 id="keepsakes-title">生活纪念册<sup>4</sup></h2><a class="ks-hub" href="./keepsakes/">单独打开 4 款合集页 ↗</a></div><div class="keepsake-grid"><a class="ks-card" href="./apps/food/"><div class="ks-art"><img src="./exhibit/food-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>吃货图鉴</strong><span>百道风味口味码 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/year/"><div class="ks-art"><img src="./exhibit/year-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>年度总结</strong><span>八段岁末好回答 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/pet/"><div class="ks-art"><img src="./exhibit/pet-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>毛孩子成就</strong><span>收藏相伴的日子 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/book/"><div class="ks-art"><img src="./exhibit/book-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>家庭回忆录</strong><span>和家人接着写故事 <i aria-hidden="true">↗</i></span></div></a></div></section>
+ <section id="keepsakes" aria-labelledby="keepsakes-title"><div class="ks-head"><h2 id="keepsakes-title">生活纪念册<sup>4</sup></h2><a class="ks-hub" href="./keepsakes/">查看合集 ↗</a></div><div class="keepsake-grid"><a class="ks-card" href="./apps/food/"><div class="ks-art"><img src="./exhibit/food-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>吃货图鉴</strong><span>百道风味口味码 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/year/"><div class="ks-art"><img src="./exhibit/year-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>年度总结</strong><span>八段岁末好回答 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/pet/"><div class="ks-art"><img src="./exhibit/pet-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>毛孩子成就</strong><span>收藏相伴的日子 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/book/"><div class="ks-art"><img src="./exhibit/book-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>家庭回忆录</strong><span>和家人接着写故事 <i aria-hidden="true">↗</i></span></div></a></div></section>
  <section id="works">
    <div class="toolbar"><h2>经典作品<sup>10</sup></h2>
     <button hidden id="random-small">随便玩玩 ↗</button><div class="filters" aria-label="作品分类"><button aria-pressed="true">全部</button><button aria-pressed="false">动手做</button><button aria-pressed="false">一起玩</button><button aria-pressed="false">看看自己</button></div>
@@ -111,6 +121,7 @@
  <form method="dialog"><button aria-label="关闭说明">×</button></form>
  <h2>关于化自在</h2>
  <p>这里收集了十四款可以直接在浏览器里玩的作品（十款经典作品与四款生活纪念册）。你可以用一张照片做小卡，把手机递给朋友，记录一年的回答或家庭故事，也可以一个人慢慢读一张牌。</p>
+ <p><a href="./tools/index.html">随身工具箱</a>收录了 30 款工具，可以分账、安排轮班、压缩报名照。收藏和部分工具记录保存在当前浏览器，重要结果请另存。</p>
  <h3>你的内容留在哪里？</h3>
  <p>无需注册。照片、衣橱、答题和日记在浏览器里处理。播放短片时会从本站加载所选视频。随身作品夹可以按需下载离线网页，只缓存作品程序和配图。移除离线包不会删除个人作品。部分作品会在当前浏览器保存记录，清除网站数据或更换设备可能会丢失。想留下的成品，请下载到本机。底片与小卡需主动确认后才会保存照片。书签、复搭色夹、回看夹和下次话题不随原有备份导出。</p>
  <p>打开网页时由 GitHub Pages 提供文件。穿搭签的可选天气查询会向 Open-Meteo 请求所选城市的天气。异地同玩使用含口令的链接，请只发给对方。分享前请核对图片和文字中是否含有个人信息。</p>

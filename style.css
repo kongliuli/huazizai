@@ -130,3 +130,39 @@ dialog a{text-decoration:underline;color:var(--accent)}
 #keepsakes .ks-card:active{transform:translateY(0)}
 @media(max-width:930px){#keepsakes .keepsake-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
 @media(max-width:680px){#keepsakes{margin:34px 0 8px}#keepsakes .keepsake-grid{gap:12px;margin-top:14px}#keepsakes .ks-copy{padding:12px 12px 14px}#keepsakes strong{font-size:18px}#keepsakes span{font-size:12.5px}}
+
+/* 首页工具直达 */
+.quick-tools{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:16px;margin-top:20px;padding:15px 24px;background:#efeee3;border-radius:12px}
+.quick-tools h2{font-size:23px}
+.quick-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.quick-tools a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:15px}
+.quick-list a{border-radius:8px}
+.quick-list svg{width:21px;height:21px;fill:none;stroke:#326357;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.quick-all{color:var(--accent)}
+.quick-list a:hover,.quick-list a:focus-visible{background:#fffaf0;color:var(--accent)}
+.quick-all:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:940px){
+ .quick-tools{grid-template-columns:1fr auto;gap:4px 8px;padding:8px 16px 12px}
+ .quick-tools h2{font-size:21px}
+ .quick-all{grid-area:1/2}
+ .quick-list{grid-column:1/-1;border-top:1px solid #1d302d21;padding-top:6px}
+ .quick-tools a{font-size:14px}
+}
+@media(max-width:600px){
+ .quick-tools{margin-top:14px;padding:5px 12px 10px;gap:2px}
+ .quick-list{padding-top:10px}
+ .quick-list a{flex-direction:column;gap:4px;font-size:13px;line-height:1.6}
+}
+@media(max-width:358px){
+ .quick-list{grid-template-columns:repeat(2,1fr);padding-top:3px}
+ .quick-list a{flex-direction:row}
+}
+@media(min-width:681px) and (max-width:880px){
+ header nav #random{display:none}
+ header nav{gap:12px;font-size:14px}
+}
+@media(min-width:681px) and (max-width:880px){
+ #works .toolbar{gap:12px}
+ #works .filters{gap:16px;font-size:14px}
+ #random-small{display:inline-flex!important;margin-right:auto;padding:6px 10px;background:#eceade;border-radius:18px;font-size:13px}
+}

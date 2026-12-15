@@ -1779,6 +1779,7 @@ const webOutput = (() => {
       paintExhibit(state.dyedTexture);
       document.getElementById('step5-title').textContent = state.title || '水拓成扇';
       const seal=byId('step5-tiny-seal');
+      seal.dataset.mode=state.sealMode;
       seal.textContent=state.sealText||'印';
       seal.classList.toggle('double',seal.textContent.length>2);
       const placardTitle = document.getElementById('placard-title');
@@ -1866,17 +1867,24 @@ const webOutput = (() => {
       ctx.restore();
     }
 
+    let draftMode=state.sealMode;
     function updateSealPreview() {
+      document.querySelectorAll('.seal-mode-pill').forEach(pill=>{
+        const active=pill.dataset.sealMode===draftMode;
+        pill.classList.toggle('is-active',active);
+        pill.setAttribute('aria-pressed',String(active));
+      });
       const canvas = document.getElementById('seal-preview-canvas');
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawSealOnContext(ctx, 28, 28, 240, state.sealText, state.sealMode);
+      drawSealOnContext(ctx, 28, 28, 240, document.getElementById('seal-text-input').value, draftMode);
     }
 
     const sealSubpage = document.getElementById('seal-subpage');
     let sealTriggerEl = null;
     document.getElementById('btn-open-seal').addEventListener('click', (event) => {
       sealTriggerEl = event.currentTarget;
+      draftMode=state.sealMode;
       document.getElementById('seal-text-input').value = state.sealText;
       updateSealPreview();
       sealSubpage.classList.add('is-open');
@@ -1903,6 +1911,7 @@ const webOutput = (() => {
     document.getElementById('btn-close-seal').addEventListener('click', closeSealSubpage);
     document.getElementById('btn-confirm-seal').addEventListener('click', () => {
       const val = document.getElementById('seal-text-input').value.trim();
+      state.sealMode=draftMode;
       state.sealText = val.slice(0, 4) || '漆';
       closeSealSubpage();
       renderShowcaseFan();
@@ -1910,19 +1919,10 @@ const webOutput = (() => {
       showToast('已钤印「' + state.sealText + '」');
     });
 
-    document.getElementById('seal-text-input').addEventListener('input', event => {
-      state.sealText = event.target.value.trim().slice(0, 4) || '漆';
-      updateSealPreview();
-    });
-
+    document.getElementById('seal-text-input').addEventListener('input', updateSealPreview);
     document.querySelectorAll('.seal-mode-pill').forEach(pill => {
       pill.addEventListener('click', () => {
-        state.sealMode = pill.dataset.sealMode;
-        document.querySelectorAll('.seal-mode-pill').forEach(p => {
-          const active = p.dataset.sealMode === state.sealMode;
-          p.classList.toggle('is-active', active);
-          p.setAttribute('aria-pressed', String(active));
-        });
+        draftMode=pill.dataset.sealMode;
         updateSealPreview();
         
       });
@@ -2178,8 +2178,6 @@ const webOutput = (() => {
     
 
     basinEngine.clearWater();
-    renderPaletteControls();
-    updateSealPreview();
     loadFanBox();
   
  function shareNote(text){
@@ -2492,7 +2490,9 @@ let currentFolio=0,phase=2;
 let variation=0,pattern=0;
 function applyLayers(e,index,limit,palette=folios[index].colors){
   // Four compositions: open space, full field, streaming bands and clustered motifs.
-  const n=e.size,mode=variation%4;
+  // Sample the narrow gold veins at four subpixel centres, once at creation.
+  const scale=index===3&&limit===2?2:1;
+  const size=e.size,n=size*scale,mode=variation%4;
   const colors=palette.map(hex=>e.packRGBA(...e.hexToRGB(hex)));
   const angle=[-.09,.27,-.44,.12][mode]+.16*Math.sin(variation*2.11);
   const cs=Math.cos(angle),sn=Math.sin(angle),seed=variation*1.77+index;
@@ -2500,12 +2500,17 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
   const sx=[.16,.03,0,-.14][mode],sy=[-.15,0,.04,.06][mode];
   const sin=Math.sin,cos=Math.cos,abs=Math.abs;
   e.clearWater();
+  const samples=scale===1?e.pixels:new Uint32Array(n*n);
+  const metals=scale===1?e.material:new Uint8Array(n*n);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-    const a=i/n-.5+sx,b=j/n-.5+sy;
+    const delta=scale===2?-.5:0;
+    const a=(i+delta)/n-.5+sx,b=(j+delta)/n-.5+sy;
     let x=(a*cs-b*sn)*zoom,y=(b*cs+a*sn)*zoom;
     // Fold a narrow band of coordinates back across the local flow, like a comb.
     const fold=x*.68+y*.73+.066*sin(x*8+seed)+.025*sin(16*y+seed);
-    const curl=.017*sin(85*fold+3*sin(13*x+seed))+.005*sin(193*fold);
+    const curl=index===3
+      ? .011*sin(68*fold+2*sin(11*x+seed))+.0013*sin(132*fold)
+      : .017*sin(85*fold+3*sin(13*x+seed))+.005*sin(193*fold);
     x+=curl*.76;
     y-=curl*.49;
     const warp=sin(8*y+seed+sin(7*x))*.034+sin(18*x-16*y+seed)*.012;
@@ -2513,7 +2518,10 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
     x+=.052*sin(7*wave+seed)+.009*sin(20*wave+8*x);
     y+=warp+(mode===2?.075*sin(x*9):0);
     const fine=sin(23*x+sin(y*16)+seed)*.004+sin(60*x+seed)*.0016;
-    const grain=(Math.imul((j*n+i)^((j*n+i)>>>8),1597334677)>>>24)/255;
+    // Keep flakes fixed across preview steps without a repeating row pattern.
+    let hash=Math.imul(Math.floor(i/scale)+Math.floor(j/scale)*size,0x9e3779b1);
+    hash=Math.imul(hash^(hash>>>16),0x85ebca6b);
+    const grain=(hash>>>24)/255;
     const k=j*n+i;
     let col=0,m=0;
     if(index===0){
@@ -2583,22 +2591,31 @@ function applyLayers(e,index,limit,palette=folios[index].colors){
       }
       if(!m&&width>.092&&width<.115&&taper>.48)col=col===1?0:1;
     }
-    e.pixels[k]=colors[col];e.material[k]=m;
+    samples[k]=colors[col];metals[k]=m;
+  }
+  if(scale===2){
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const i=2*(y*n+x),dst=y*size+x;
+      const a=samples[i],b=samples[i+1],c=samples[i+n],d=samples[i+n+1];
+      const channel=shift=>((a>>>shift&255)+(b>>>shift&255)+(c>>>shift&255)+(d>>>shift&255)+2)>>2;
+      e.pixels[dst]=e.packRGBA(channel(0),channel(8),channel(16));
+      e.material[dst]=metals[i]+metals[i+1]+metals[i+n]+metals[i+n+1]>=2?1:0;
+    }
   }
   e.dropCount=1;e.usedColors=palette.slice();
   if(limit===2){
     for(let h=0;h<5;h++){
-      const x=n*(.15+h*.17),y=n*(.48+.24*sin(seed+h*1.84));
+      const x=size*(.15+h*.17),y=size*(.48+.24*sin(seed+h*1.84));
       const tilt=[0,-.71,1.32,-.62,.35,1.14,-.26,.73][index]+angle;
       if(index===0&&y<n*.44)continue;
-      e.swirlStroke(x,y,x+n*.12*cos(tilt),y+n*.12*sin(tilt),.16,true);
+      e.swirlStroke(x,y,x+size*.12*cos(tilt),y+size*.12*sin(tilt),.16,true);
     }
     if([1,4,5].includes(index))e.vortexStir(index===5?1.52:.69,true);
     // Several fine pulls, driven by the existing inverse coordinate map.
     for(let j=0;j<10;j++){
-      const x=n*(.14+.72*(j%5)/4),y=n*(.24+.5*(j%2)+.13*noise(j,19+variation));
+      const x=size*(.14+.72*(j%5)/4),y=size*(.24+.5*(j%2)+.13*noise(j,19+variation));
       const a=angle+seed*.3+j*.56;
-      e.swirlStroke(x,y,x+n*.09*cos(a),y+n*.09*sin(a),.11,true);
+      e.swirlStroke(x,y,x+size*.09*cos(a),y+size*.09*sin(a),.11,true);
     }
   }
   e.render();
@@ -2627,10 +2644,10 @@ function renderFolio(){
  byId('folio-index').querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',String(i===currentFolio)));
  applyLayers(folioPreview,currentFolio,phase)
 }
-function openFolio(i=Math.max(0,state.paletteIndex-basicCount)){
+function openFolio(){
  byId('palette-details').open=false;
  [...colorsPanel.children].forEach((button,j)=>button.setAttribute('aria-pressed',String(state.paletteIndex===j)));
- currentFolio=i;phase=2;byId('folio-labels').checked=false;renderFolio();webOutput.open(library);library.scrollTop=0
+ currentFolio=pattern;phase=2;byId('folio-labels').checked=false;renderFolio();webOutput.open(library);library.scrollTop=0
 }
 folios.forEach((f,i)=>{
  const b=control('',()=>{currentFolio=i;phase=2;renderFolio();library.scrollTop=0});
@@ -2654,7 +2671,7 @@ function acceptFolio(chooseShape){
  library.close();spawnRipple(basinEngine.size/2,basinEngine.size/2,105);
  if(chooseShape)goToStep(2);else showToast('「'+f.name+'」 · 第 '+(phase+1)+' 步')
 }
-byId('open-folio').onclick=()=>openFolio(Math.max(0,state.paletteIndex-basicCount));
+byId('open-folio').onclick=openFolio;
 byId('folio-edit').onclick=()=>acceptFolio(false);
 byId('folio-apply').onclick=()=>acceptFolio(true);
 library.querySelector('.close-studio').onclick=()=>library.close();
@@ -2979,7 +2996,13 @@ function mountWorkshop(){
   }
   byId('pearl-row').addEventListener('click',restTools);
 
-  applyLayers(basinEngine,0,2,PALETTES[0].colors);
+  const first=folios[pattern];
+  state.paletteIndex=basicCount+pattern;
+  state.activeColor=first.colors[0];
+  state.title=first.name;
+  [state.line1,state.line2]=first.couplet;
+  renderPaletteControls();
+  applyLayers(basinEngine,pattern,2);
   setAct('水拓漆扇');
 }
 function followObject(from,to){

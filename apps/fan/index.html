@@ -1189,9 +1189,8 @@ body{background:#e5dfcf}
 #stage-1 .hairline-circle{width:44px;height:44px}
 #stage-1 .porcelain-basin{width:min(75vw,50vh,362px);height:min(75vw,50vh,362px);box-shadow:inset 7px 9px 17px #ffffffbf,inset -9px -10px 20px #86754940,0 19px 28px #46351b38}
 #stage-1 .basin-stage-wrap{padding-bottom:126px}
-#stage-1 .basin-gesture-hint{font-size:13px;letter-spacing:.09em;margin-top:19px;color:#685937}#stage-6 #collect-fan{border:1px solid #b8a57f;border-radius:24px;color:#15493e;background:#fffbf0;padding:9px 16px;font-size:14px;min-height:40px}
-#stage-6 .poster-buttons{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:center}
-#stage-6 .poster-buttons .ink-launch{font-size:13px;padding:10px 12px}
+#stage-1 .basin-gesture-hint{font-size:13px;letter-spacing:.09em;margin-top:19px;color:#685937}
+#stage-6 .poster-buttons{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
 #stage-6 .poster-frame-wrap{flex:1}
 #stage-6 .step6-actions{gap:30px}
 .recipe-detail{display:flex;align-items:center;gap:15px;margin:6px 0 14px}
@@ -1429,23 +1428,21 @@ body{background:#e5dfcf}
 }
 .next-fab:active{
   transform:scale(.93);
-}#stage-6 #collect-fan{
-  border-radius:4px;
-  border:1px solid rgba(176,152,108,.68);
-  background:rgba(252,248,240,.94);
-  color:var(--lacquer-green);
-  font-family:var(--font-serif);
-  letter-spacing:.1em;
-  min-height:44px;
-  box-shadow:0 2px 8px rgba(35,32,29,.06);
-  transition:transform .2s var(--ease-craft),border-color .2s ease,background-color .2s ease,box-shadow .2s ease;
-}#stage-6 #collect-fan:hover{
-  border-color:var(--lacquer-green);
-  background:#FFFDF8;
-  transform:translateY(-1px);
-}#stage-6 #collect-fan:active{
-  transform:scale(.96);
 }
+#stage-6 .poster-buttons button{
+  border-radius:999px;
+  border:1px solid #95794380;
+  background:rgba(255,252,241,.46);
+  color:var(--lacquer-green);
+  font:14px/1.4 var(--font-serif);
+  letter-spacing:.09em;
+  padding:8px 17px;
+  min-height:42px;
+  box-shadow:none;
+  transition:border-color .2s,background-color .2s;
+}
+#stage-6 .poster-buttons button:hover{border-color:#527166;background:#fffaf0;filter:none}
+#stage-6 .poster-buttons button:active{background:#e8e6d5}
 .hz-action{
   border-radius:4px;
   background:linear-gradient(180deg,#1B564A 0%,#144138 100%);
@@ -2054,6 +2051,9 @@ dialog.sheet-dialog::backdrop{
 #app #stage-1 .top-right-tools button[disabled]{opacity:.3}
 #workbench .choices button{min-height:44px}
 #app #stage-5 .ink-launch{font-family:var(--font-serif)}
+#app #step5-tiny-seal[data-mode="yin"]{color:#f6f2ea;background:#a93b2f}
+#app #step5-tiny-seal[data-mode="yang"]{color:#a93b2f;background:#f6f2ea;border:2px solid #a93b2f;box-shadow:none}
+#app:has(#stage-1.is-active) .toast-pill{top:calc(77px + var(--host-top) + var(--safe-top));max-width:68%}
 #app .toast-pill{max-width:80%;white-space:normal;pointer-events:none}
 @media(max-width:359px){#lacquer-folio #folio-index{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .studio footer button.primary,.studio .actions button.primary{background:#214f43;color:#fff9e8}

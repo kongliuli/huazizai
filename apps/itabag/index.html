@@ -556,7 +556,7 @@ body #stage-0{padding-top:5px}
 <details id="purchase-details" class="budget-opts"><summary>补购清单 · 算运费与预算</summary>
  <div class="grid"><label>运费（元）<input id="shipping" type="number" min="0" step=".01" value="0"></label><label>本次预算（元）<input id="ceiling" type="number" min="0" step=".01" placeholder="可留空"></label></div><div id="buy-delta" role="status"></div>
  <label>给清单取名<input id="plan-name" maxlength="24" placeholder="例如：春展粉包"></label>
- <p>主动保存后可继续重算，最多 12 份。只保存在本机，记录尺寸、预算、包型与痛布，不保存照片。</p>
+ <p>主动保存后可继续重算，最多 12 份。<span id="plan-scope"></span>记录尺寸、预算、包型与痛布，不保存照片。</p>
  <div class="bar"><button id="save-plan">存为新清单</button><button id="update-plan" hidden>更新此清单</button></div>
  <p id="plan-status" role="status"></p><div id="saved-plans"></div></details><p id="plan-error" class="err" role="alert"></p>
 <p>示意图按照片顺序循环排图。留白和间隔只影响测算，不改变自由试摆。圆角、拉链和弧边请再核对实物。</p>
@@ -585,6 +585,17 @@ body #stage-0{padding-top:5px}
 #bag-transfer button{margin:4px 0}
 #bag-transfer #bag-confirm{background:#643b30;color:white}
 #bag-transfer canvas{display:block;max-width:100%;margin:12px auto}
+#bag-library{border-top:1px solid #dbc9b5;margin-top:16px;padding-top:16px}
+#bag-count{font-weight:400;font-size:13px}
+#bag-title{display:block;width:100%;box-sizing:border-box;padding:10px;margin:5px 0;border:1px solid #dbc9b5;border-radius:10px;font:16px system-ui}
+#bag-records article{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;border-top:1px solid #e5d9cf;padding:10px 0}
+#bag-records img{width:60px;height:60px;border-radius:50%;object-fit:cover}
+#bag-records small{display:block;color:#755a45}
+#bag-records b{overflow-wrap:anywhere}
+#bag-records button{padding:7px 10px}
+#bag-records .remove-record{display:inline}
+#bag-records .dangerous{color:#a02727}
+#bag-transfer #bag-keep{background:#673b2b;color:white}
 #layer-panel{margin:auto;width:min(94vw,420px);padding:18px;color:#493329;background:#fffaf2;max-height:88dvh;border:0;border-radius:20px;overflow:auto}
 #layer-panel::backdrop{background:#261d1999}
 #layer-panel header,#layer-list button{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -614,6 +625,13 @@ body #stage-0{padding-top:5px}
 <input type="file" hidden id="bag-file" accept=".json">
 <p role="status" id="bag-message"></p>
 <div id="bag-review" hidden><canvas width="312" height="242" id="bag-sample"></canvas><button id="bag-confirm">打开副本</button></div>
+<section id="bag-library">
+<h3>我的痛包 <small id="bag-count"></small></h3>
+<p id="bag-scope"></p>
+<div id="bag-new"><label>作品名称<input maxlength="24" id="bag-title" placeholder="给这套搭配起个名字"></label>
+<button id="bag-keep">保存新作品</button></div>
+<div id="bag-records"></div>
+</section>
 <button id="bag-dismiss">关闭</button>
 </dialog>
 <script src="../../shared/runtime.js"></script>

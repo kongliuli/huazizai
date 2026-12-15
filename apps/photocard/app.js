@@ -459,35 +459,6 @@ if(cardStorage.mode!=='local'){
  field('consent-series').parentNode.lastChild.textContent='保存四张缩略图和题字到'+cardStorage.label;
  field('card-ledger').querySelector('.inner p').textContent=temporary?'最多 6 组。仅本页暂存，刷新或关闭后消失，请另存成品。':'最多 6 组。缩略图和题字由宿主保存。';
 }
-function recordStore(key,capacity,valid){
- function read(){
-  const raw=cardStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
-  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('收藏记录异常，未覆盖已有内容。');
-  return list
- }
- function save(data,old){
-  const prior=read();
-  if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
-  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
-  const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
-  if(!valid(v))throw Error('当前内容无效，没有保存。');
-  cardStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
- }
- function remove(old){
-  const rows=read();
-  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('收藏内容已更新，请重开后再试。');
-  cardStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
- }
- function append(rows,expected){
-  const current=read();
-  if(JSON.stringify(current)!==expected)throw Error('收藏已变化，请重新选择备份核对。');
-  const merged=[...rows,...current];
-  if(merged.length>capacity||!rows.every(valid)||new Set(merged.map(v=>v.id)).size!==merged.length)
-   throw Error('不能合并，请检查剩余容量和记录。');
-  cardStorage.setItem(key,JSON.stringify(merged));
- }
- return {read,save,remove,append};
-}
 const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'收藏存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
 const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
@@ -523,7 +494,7 @@ const filmImages=Array.from(document.querySelectorAll('#stage-0 img.art-source')
 let selectedSaved=null;
 const validSet=s=>!!s&&typeof s.name==='string'&&s.name.length<=12&&['night','red','warm'].includes(s.paper)&&Array.isArray(s.frames)&&s.frames.length===4&&s.frames.every(q=>
  q&&typeof q.title==='string'&&typeof q.sub==='string'&&typeof q.seal==='string'&&q.title.length<=12&&q.sub.length<=20&&q.seal.length<=2&&Number.isInteger(q.layout)&&!!LAYOUTS[q.layout]&&Number.isFinite(q.zoom)&&q.zoom>=100&&q.zoom<=220&&Number.isFinite(q.x)&&Math.abs(q.x)<=100&&Number.isFinite(q.y)&&Math.abs(q.y)<=100&&typeof q.mirror==='boolean'&&(q.picture===null||(typeof q.picture==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(q.picture))))&&typeof s.cover==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover);
-const cardBook=recordStore('huazizai:photocard:sets:v1',6,validSet);
+const cardBook=HZZ.recordStore(cardStorage,'huazizai:photocard:sets:v1',6,validSet);
 const archiveCodec=HZZ.projectFile('photocard-collection',1,rows=>Array.isArray(rows)&&rows.length>0&&rows.length<=6&&
  rows.every(v=>validSet(v)&&Number.isSafeInteger(v.time)&&v.time>=0&&v.time<=8640000000000000),16*1024*1024);
 const archiveReview=field('archive-review'),archiveStatus=field('collection-status');

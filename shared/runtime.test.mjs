@@ -122,3 +122,20 @@ test('移动图层或页面只改变顺序，保留原快照与对象',()=>{
  assert.deepEqual(reorder(moved,3,0),rows);
  for(const bad of [-1,4,1.5,NaN])assert.throws(()=>reorder(rows,1,bad));
 });
+test('作品集保留旧键，拦截过期覆盖、损坏记录和重复编号',()=>{
+ const localStorage=store(),api=load({},{localStorage});
+ const legacy={id:'old',time:1,name:'旧作品'};
+ localStorage.setItem('book',JSON.stringify([legacy]));
+ const book=api.recordStore(api.storage('test'),'book',2,v=>typeof v.name==='string');
+ const previous=book.read()[0];
+ book.save({name:'新版本'},previous);
+ assert.throws(()=>book.save({name:'过期'},previous));
+ assert.throws(()=>book.remove(previous));
+ assert.throws(()=>book.append([legacy],JSON.stringify(book.read())));
+ assert.equal(book.read()[0].name,'新版本');
+ book.save({name:'第二份'});
+ assert.throws(()=>book.save({name:'第三份'}));
+ localStorage.setItem('book','{');
+ assert.throws(()=>book.save({name:'损坏'}));
+ assert.equal(localStorage.getItem('book'),'{');
+});

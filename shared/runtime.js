@@ -149,5 +149,34 @@
     next.splice(to,0,next.splice(from,1)[0]);
     return next;
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history,reorder});
+  function recordStore(driver,key,capacity,valid){
+   function read(){
+    const raw=driver.getItem(key),list=raw===null?[]:JSON.parse(raw);
+    if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('收藏记录异常，未覆盖已有内容。');
+    return list
+   }
+   function save(data,old){
+    const prior=read();
+    if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
+    if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
+    const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
+    if(!valid(v))throw Error('当前内容无效，没有保存。');
+    driver.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
+   }
+   function remove(old){
+    const rows=read();
+    if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('收藏内容已更新，请重开后再试。');
+    driver.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
+   }
+   function append(rows,expected){
+    const current=read();
+    if(JSON.stringify(current)!==expected)throw Error('收藏已变化，请重新选择备份核对。');
+    const merged=[...rows,...current];
+    if(merged.length>capacity||rows.some(v=>!v||typeof v.id!=='string'||!Number.isFinite(v.time)||!valid(v))||new Set(merged.map(v=>v.id)).size!==merged.length)
+     throw Error('不能合并，请检查剩余容量和记录。');
+    driver.setItem(key,JSON.stringify(merged));
+   }
+   return {read,save,remove,append};
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history,reorder,recordStore});
 })();

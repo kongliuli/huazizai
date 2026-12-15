@@ -1094,28 +1094,7 @@ $('export-plan').onclick=()=>{
 };
 
 /* Only runs on deliberate save, never during a visit or share. */
-function recordStore(key,capacity,valid){
- function read(){
-  const raw=localStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
-  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('本机记录异常，未覆盖已有内容。');
-  return list
- }
- function save(data,old){
-  const prior=read();
-  if(old&&JSON.stringify(prior.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('另一页面已更新本条，请重新打开核对。');
-  if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
-  const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
-  if(!valid(v))throw Error('当前内容无效，没有保存。');
-  localStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
- }
- function remove(old){
-  const rows=read();
-  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('本机内容已更新，请重开后再试。');
-  localStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
- }
- return {read,save,remove};
-}
-const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'本机存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
+const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
 const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
 function control(text,fn,cls=''){
@@ -1151,7 +1130,9 @@ synchronizeHidden();
 const shell=document.querySelector('.theater-root'),entry=$('stage-0');
 function headerMode(){shell.classList.toggle('show-entry',entry.classList.contains('is-active'))}
 new MutationObserver(headerMode).observe(entry,{attributes:true,attributeFilter:['class']});headerMode();
-const shopping=recordStore('huazizai:bag:shopping:v1',12,r=>typeof r.name==='string'&&r.name.length<=24&&Number.isInteger(r.bag)&&!!BAGS[r.bag]&&Number.isInteger(r.cloth)&&!!CLOTHS[r.cloth]&&Array.isArray(r.values)&&r.values.length===7&&r.values.every(v=>typeof v==='string'&&v.length<=16)&&typeof r.cap==='number'&&typeof r.limit==='string'&&typeof r.extra==='string');
+const planStorage=HZZ.storage('itabag.plans');
+$('plan-scope').textContent=planStorage.mode==='memory'?'清单仅在本页保留，刷新后消失。':'清单保存到'+planStorage.label+'。';
+const shopping=HZZ.recordStore(planStorage,'huazizai:bag:shopping:v1',12,r=>typeof r.name==='string'&&r.name.length<=24&&Number.isInteger(r.bag)&&!!BAGS[r.bag]&&Number.isInteger(r.cloth)&&!!CLOTHS[r.cloth]&&Array.isArray(r.values)&&r.values.length===7&&r.values.every(v=>typeof v==='string'&&v.length<=16)&&typeof r.cap==='number'&&typeof r.limit==='string'&&typeof r.extra==='string');
 let linkedPlan=null;
 let inProgress=false;
 const notifyPlan=s=>$('plan-status').textContent=s;
@@ -1208,7 +1189,7 @@ function listPlans(){
      notifyPlan('与「'+row.name+'」相比，'+(diff===0?'可放数量相同。':'当前'+(diff<0?'少放 ':'多放 ')+Math.abs(diff)+' 枚。')+money);
     }catch(e){notifyPlan(e.message)}
    },'compare-plan'));
-   deliberateDelete(a,()=>{try{shopping.remove(row);if(linkedPlan?.id===row.id){linkedPlan=null;$('update-plan').hidden=true}listPlans();notifyPlan('本机清单已删除。')}catch(e){notifyPlan(problem(e))}});
+   deliberateDelete(a,()=>{try{shopping.remove(row);if(linkedPlan?.id===row.id){linkedPlan=null;$('update-plan').hidden=true}listPlans();notifyPlan('清单已删除。')}catch(e){notifyPlan(problem(e))}});
    c.append(d,a);list.append(c)
   });
  }catch(e){notifyPlan(problem(e))}
@@ -1337,7 +1318,11 @@ function travel(direction){
 function openTransfer(){
  message.textContent='';
  $('bag-export').disabled=!state.badges.length;
+ $('bag-new').hidden=!state.badges.length;
+ $('bag-title').value='';
+ listBags();
  openDialog(transfer);
+ transfer.scrollTop=0;
 }
 const layerPanel=$('layer-panel'),layerActions=Array.from($('layer-actions').children);
 function renderLayers(){
@@ -1384,24 +1369,59 @@ for(const step of [2,3]){
 refreshEdits();
 const entryButton=document.createElement('button');
 entryButton.className='hz-action';entryButton.id='resume-bag';
-entryButton.textContent='打开已下载的痛包工程';
+entryButton.textContent='我的痛包 · 打开工程';
 entryButton.onclick=openTransfer;
 $('open-club').after(entryButton);
 const validIndex=(v,list)=>Number.isInteger(v)&&v>=0&&v<list.length;
-const codec=HZZ.projectFile('itabag',1,v=>v&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
+const validBag=v=>v&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
  (v.design===-1||validIndex(v.design,prints))&&Array.isArray(v.badges)&&v.badges.length>=1&&v.badges.length<=MAX_BADGES&&
  v.badges.every(b=>b&&[b.x,b.y,b.r,b.rot].every(Number.isFinite)&&b.x>=0&&b.x<=CARD_W&&b.y>=0&&b.y<=CARD_H&&
- b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png)),16*1024*1024);
-function badgeCopy({img,x,y,r,rot}){
+ b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png));
+const codec=HZZ.projectFile('itabag',1,validBag,16*1024*1024);
+const bagStorage=HZZ.storage('itabag.designs');
+const library=HZZ.recordStore(bagStorage,'huazizai:bag:designs:v1',6,row=>typeof row.name==='string'&&row.name.length<=24&&validBag(row));
+$('bag-scope').textContent=(bagStorage.mode==='memory'?'仅本页保留，刷新前请下载工程。':'保存到'+bagStorage.label+'。')+'最多 6 套，徽章为压缩副本。';
+function listBags(){
+ const list=$('bag-records');
+ list.replaceChildren();
+ try{
+  const rows=library.read();
+  $('bag-count').textContent=rows.length+' / 6';
+  $('bag-keep').disabled=rows.length>=6;
+  for(const row of rows){
+   const entry=element('article',''),desc=element('div',''),img=new Image();
+   img.alt='';img.src=row.badges.at(-1).png;
+   desc.append(element('b',row.name),element('small',row.badges.length+' 枚 · '+when(row.time)));
+   desc.append(control('打开副本',()=>{
+    clearReview();message.scrollIntoView({block:'nearest'});
+    reviewBag(row,requestId);
+   }));
+   deliberateDelete(desc,()=>{
+    try{library.remove(row);clearReview();listBags();message.textContent='已删除这套收藏，当前编辑内容不变。'}
+    catch(e){message.textContent=problem(e)}
+   });
+   entry.append(img,desc);list.append(entry);
+  }
+ }catch(e){$('bag-keep').disabled=true;message.textContent=problem(e)}
+}
+$('bag-keep').onclick=()=>{
+ try{
+  const {bagIdx,clothIdx,design,badges}=captureBag();
+  const name=$('bag-title').value.trim()||BAGS[bagIdx].name;
+  library.save({name,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
+  listBags();message.textContent='已保存到'+bagStorage.label+'。';
+ }catch(e){message.textContent=problem(e)}
+};
+function badgeCopy({img,x,y,r,rot},limit=640){
  const square=document.createElement('canvas');
- square.width=square.height=Math.min(640,img.width,img.height);
+ square.width=square.height=Math.min(limit,img.width,img.height);
  HZZ.drawImageFrame(square.getContext('2d'),img,0,0,square.width,square.height);
  return {x,y,r,rot,png:square.toDataURL('image/png')};
 }
 $('bag-export').onclick=async()=>{
  try{
   const {bagIdx,clothIdx,design,badges}=captureBag();
-  const file=await codec.encode({bagIdx,clothIdx,design,badges:badges.map(badgeCopy)});
+  const file=await codec.encode({bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b))});
   HZZ.download(file,BAGS[bagIdx].name+'.itabag.json');
   message.textContent='已请求下载工程。图片仅保留方形副本，请保管原图。';
  }catch(e){message.textContent=e.message}
@@ -1420,7 +1440,12 @@ $('bag-file').onchange=async event=>{
  clearReview();const token=requestId;
  message.textContent='正在校验工程…';
  try{
-  const {bagIdx,clothIdx,design,badges}=await codec.decode(file);
+  const data=await codec.decode(file);
+  if(token===requestId)await reviewBag(data,token);
+ }catch(e){if(token===requestId)message.textContent=e.message}
+};
+async function reviewBag({bagIdx,clothIdx,design,badges},token){
+ try{
   const layers=[];
   for(const {x,y,r,rot,png} of badges){
    const head=atob(png.slice(22,54));
@@ -1439,6 +1464,7 @@ $('bag-file').onchange=async event=>{
   pending={bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};
   message.textContent=BAGS[bagIdx].name+' · '+CLOTHS[clothIdx].name+' · '+layers.length+' 枚徽章。打开后可撤销。';
   $('bag-review').hidden=false;
+  $('bag-confirm').focus();
  }catch(e){if(token===requestId)message.textContent=e.message}
 };
 $('bag-confirm').onclick=()=>{

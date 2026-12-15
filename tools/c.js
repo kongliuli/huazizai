@@ -122,6 +122,19 @@
     },
     sort:(a,b)=>(a.d.due||'9999-12-31').localeCompare(b.d.due||'9999-12-31')||a.d.unit.localeCompare(b.d.unit,'zh'),
     header:items=>'7 天内需补货（含到期） '+items.filter(d=>d.due&&d.due<=day(7)).length+' 项',
+    exportRows(rows,category){
+      const groups=new Map()
+      for(const {d} of rows){
+        const label=category(d)
+        if(!groups.has(label))groups.set(label,[])
+        const need=+Math.max(0,2*d.weekly-d.stock).toFixed(3)
+        groups.get(label).push({left:d.name+' · 库存 '+d.stock+' '+d.unit+'\n'+(d.due?'预计补货 '+d.due:'未推算日期'),
+          right:!d.weekly?'未设用量':need?'补 '+need+' '+d.unit:'库存足够'})
+      }
+      poster('家庭补货单',[],{kind:'pantry',summary:day()+' · 已选 '+rows.length+' 项',
+        sections:[...[...groups].map(([title,rows])=>({title,rows,checks:true})),
+          {rows:['补货量按录入库存和两周用量计算。']}]})
+    },
     detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>',
     action:(d,i)=>btn('adjust:'+i,'补货或领用'),
     handle(op,d,replace){
@@ -208,6 +221,13 @@
         const header=policy.header(items,rows,category);
         out.innerHTML='<p>'+header+'</p>'+(rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}
           ${policy.detail?.(d,category)||''}<div class="actions no-print">${policy.tag?.(i)||''}${editing?(editing===d?'正在编辑':''):(policy.action?.(d,i)||'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。'));
+        if(policy.exportRows&&rows.length){
+          const download=document.createElement('button')
+          download.type='button';download.className='secondary no-print'
+          download.textContent='导出当前清单（'+rows.length+' 项）'
+          download.onclick=()=>policy.exportRows(rows,category)
+          out.querySelector('p').after(download)
+        }
         hook(out,(op,i)=>{
           const d=items[i];
           if(policy.handle?.(op,d,value=>{
@@ -256,6 +276,17 @@
       const winner=wins.findIndex(x=>x>n/2);
       out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分${+game.lead===2?' · 需领先两分':''}</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
       const delta=Math.abs(score[0]-score[1])
+      const saveResult=document.createElement('button')
+      saveResult.className='secondary no-print'
+      saveResult.textContent=winner<0?'保存实时比分图':'保存赛果图'
+      saveResult.onclick=()=>poster(winner<0?'比赛进行中':'比赛成绩单',[],{kind:'score',
+        score:{teams:[a,b],totals:wins},
+        summary:winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):[a,b][winner]+' 获胜',
+        sections:[
+          {title:'逐局比分 · '+a+' / '+b,rows:history.map((s,i)=>({left:'第 '+(i+1)+' 局',right:s}))},
+          {title:'赛制',rows:[n+' 局制 · 每局 '+goal+' 分'+(+game.lead===2?' · 需领先两分':'')]}
+        ]})
+      out.append(saveResult)
       if(winner<0&&+game.lead===2&&Math.min(...score)>=goal-1){
         const note=document.createElement('p')
         note.textContent=delta===0?'平分 · 需连得两分胜局':(score[0]>score[1]?a:b)+' 占先 · 再得一分胜局'

@@ -55,10 +55,18 @@
       const pace = needed === null ? '' : ' · 达标平均每小时需售 '+(Math.ceil(needed*10/hours)/10)+' 份'
       const shift = '出摊 '+hours+' 小时 · 平均每小时净收益 '+cash((m*q-f)/hours)+pace
       out.insertAdjacentHTML('beforeend',`<h3>出摊计划</h3><p>${shift}</p>${scenarios.map(s=>'<p>'+s+'</p>').join('')}<button class="secondary no-print">保存出摊计划图</button>`)
-      out.querySelector('button').onclick=()=>poster('出摊计划',[
-        '固定费用 '+cash(f)+' · 单价 '+cash(p)+' · 单份成本 '+cash(p-m),
-        n===null?'增加销量无法回本':'保本量 '+n+' 份','利润目标 '+cash(goal-f)+' · '+target,shift,...scenarios
-      ])
+      out.querySelector('button').onclick=()=>poster('出摊计划',[],{kind:'stall',
+        summary:'预计 '+balance(q),sections:[
+          {title:'成本与定价',rows:[
+            {left:'固定费用',right:cash(f)},
+            {left:'单价 '+cash(p)+' · 单份成本 '+cash(p-m),right:'每份贡献 '+cash(m)},
+            {left:'预计营业额',right:cash(p*q)}]},
+          {title:'销量情境 · 条长表示份数',rows:[70,100,130].map(percent=>{
+            const units=Math.round(q*percent/100),net=m*units-f
+            return {left:percent+'%　'+units+' 份',right:(net<0?'亏损 ':'结余 ')+cash(Math.abs(net)),bar:units/Math.max(1,Math.round(q*1.3))}
+          })},
+          {title:'回本与目标',rows:[n===null?'增加销量无法回本':'保本量 '+n+' 份','利润目标 '+cash(goal-f)+' · '+target,shift]}
+        ]})
     })
   })
 

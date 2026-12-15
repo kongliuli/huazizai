@@ -403,6 +403,10 @@ function poster(title,lines,options={}){
   seating:['#782934','#9a5027','#fcf0dc','婚宴席位','BANQUET'],
   work:['#243446','#2f6476','#e4f0f1','行动清单','FOLLOW UP'],
   date:['#314d3e','#8c4626','#f7ebce','开封日期贴','DATE LABEL'],
+  score:['#112d44','#136857','#dcf2e7','球局记录','SCOREBOARD'],
+  pantry:['#334630','#765022','#f3efdb','家庭补货','SHOPPING LIST'],
+  stall:['#512b23','#984629','#fbe7d3','经营测算','MARKET DAY'],
+  interview:['#383452','#6c4d80','#eeeaf5','面试练习','STAR'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -454,6 +458,19 @@ function poster(title,lines,options={}){
   headings.forEach((line,i)=>text(line,72,124+78*i,56,'#ffffff',true))
   }
   header()
+  if(options.score){
+   const {teams,totals}=options.score
+   const labels=teams.map(name=>wrap(name,370,36,true))
+   const h=204+Math.max(...labels.map(lines=>lines.length))*50
+   rect(0,y,1080,h,tint)
+   labels.forEach((lines,i)=>{
+    const x=i?780:300
+    text(String(totals[i]),x,y+24,124,ink,true,'center')
+    lines.forEach((s,j)=>text(s,x,y+165+j*50,36,ink,true,'center'))
+   })
+   text(':',540,y+38,84,accent,true,'center')
+   y+=h
+  }
   if(summary){
    const values=wrap(summary,880,45,true)
    rect(0,y,1080,76+values.length*62,tint)
@@ -476,9 +493,10 @@ function poster(title,lines,options={}){
     const right=pair?entry.right:''
     const body=pair?entry.left:entry
     ctx.font=font(34,true)
-    const reserved=right?Math.ceil(ctx.measureText(right).width)+40:0
+    const wide=right&&ctx.measureText(right).width>450
+    const reserved=right&&!wide?Math.ceil(ctx.measureText(right).width)+40:0
     const left=section.numbered||section.checks?154:72
-    const rows=wrap(body,1000-left-reserved,34)
+    const rows=wrap(wide?body+'\n'+right:body,1000-left-reserved,34)
     for(let offset=0;offset<rows.length;offset+=28){
      const group=rows.slice(offset,offset+28)
      if(y+group.length*52+36+(fresh?100:0)>2520){
@@ -490,8 +508,13 @@ function poster(title,lines,options={}){
      }
      if(!offset&&section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
      group.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
-     if(!offset&&right)text(right,1008,y+14,34,ink,true,'right')
+     if(!offset&&right&&!wide)text(right,1008,y+14,34,ink,true,'right')
      y+=group.length*52+32
+     if(pair&&entry.bar!==undefined&&offset===0){
+       rect(72,y,936,10,tint)
+       rect(72,y,936*Math.max(0,Math.min(1,entry.bar)),10,accent)
+       y+=24
+     }
      rect(72,y,936,2,'#dbe3df')
      y+=4
     }
@@ -722,10 +745,18 @@ $id('clearData').onclick=()=>{
       const pace = needed === null ? '' : ' · 达标平均每小时需售 '+(Math.ceil(needed*10/hours)/10)+' 份'
       const shift = '出摊 '+hours+' 小时 · 平均每小时净收益 '+cash((m*q-f)/hours)+pace
       out.insertAdjacentHTML('beforeend',`<h3>出摊计划</h3><p>${shift}</p>${scenarios.map(s=>'<p>'+s+'</p>').join('')}<button class="secondary no-print">保存出摊计划图</button>`)
-      out.querySelector('button').onclick=()=>poster('出摊计划',[
-        '固定费用 '+cash(f)+' · 单价 '+cash(p)+' · 单份成本 '+cash(p-m),
-        n===null?'增加销量无法回本':'保本量 '+n+' 份','利润目标 '+cash(goal-f)+' · '+target,shift,...scenarios
-      ])
+      out.querySelector('button').onclick=()=>poster('出摊计划',[],{kind:'stall',
+        summary:'预计 '+balance(q),sections:[
+          {title:'成本与定价',rows:[
+            {left:'固定费用',right:cash(f)},
+            {left:'单价 '+cash(p)+' · 单份成本 '+cash(p-m),right:'每份贡献 '+cash(m)},
+            {left:'预计营业额',right:cash(p*q)}]},
+          {title:'销量情境 · 条长表示份数',rows:[70,100,130].map(percent=>{
+            const units=Math.round(q*percent/100),net=m*units-f
+            return {left:percent+'%　'+units+' 份',right:(net<0?'亏损 ':'结余 ')+cash(Math.abs(net)),bar:units/Math.max(1,Math.round(q*1.3))}
+          })},
+          {title:'回本与目标',rows:[n===null?'增加销量无法回本':'保本量 '+n+' 份','利润目标 '+cash(goal-f)+' · '+target,shift]}
+        ]})
     })
   })
 
@@ -1737,9 +1768,13 @@ $id('clearData').onclick=()=>{
     if(chars[0]+chars[1]>chars[2]+chars[3])focus.push('背景和任务占了大半篇幅。能否用一句话介绍背景，把时间留给关键决策？')
     if(!/\d|[一二三四五六七八九十百千万]/.test(parts[3]))focus.push('结果没有数字。可以用验收反馈、前后对比或可复核的记录说明变化，不必编造数据。')
     if(/我们|团队|大家/.test(parts[2]))focus.push('行动中提到团队。你亲自完成了哪一步？同伴负责什么？')
-    return ['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
+    const lines=['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
       ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
       ...focus,'追问练习 · 当时还考虑过哪个方案？为什么放弃？','复盘 · 如果时间缩短一半，你会保留哪一步？如何验证结果？']
+    return {lines,artwork:()=>({kind:'interview',title:lines[0],summary:lines[1],sections:[
+      ...['S　情境','T　任务','A　行动','R　结果'].map((title,i)=>({title,rows:[parts[i]]})),
+      {title:'回答反馈',rows:focus},{title:'下一轮练习',rows:lines.slice(-2)}
+    ]})}
   },{private:true})
   const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length
   tool(16,'口播时长校准','先试读全文开头的一段，结束后可手调秒数和实际字数。默认每个数字、字母按一字算，标点和空白不计。',[
@@ -1991,6 +2026,19 @@ $id('clearData').onclick=()=>{
     },
     sort:(a,b)=>(a.d.due||'9999-12-31').localeCompare(b.d.due||'9999-12-31')||a.d.unit.localeCompare(b.d.unit,'zh'),
     header:items=>'7 天内需补货（含到期） '+items.filter(d=>d.due&&d.due<=day(7)).length+' 项',
+    exportRows(rows,category){
+      const groups=new Map()
+      for(const {d} of rows){
+        const label=category(d)
+        if(!groups.has(label))groups.set(label,[])
+        const need=+Math.max(0,2*d.weekly-d.stock).toFixed(3)
+        groups.get(label).push({left:d.name+' · 库存 '+d.stock+' '+d.unit+'\n'+(d.due?'预计补货 '+d.due:'未推算日期'),
+          right:!d.weekly?'未设用量':need?'补 '+need+' '+d.unit:'库存足够'})
+      }
+      poster('家庭补货单',[],{kind:'pantry',summary:day()+' · 已选 '+rows.length+' 项',
+        sections:[...[...groups].map(([title,rows])=>({title,rows,checks:true})),
+          {rows:['补货量按录入库存和两周用量计算。']}]})
+    },
     detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>',
     action:(d,i)=>btn('adjust:'+i,'补货或领用'),
     handle(op,d,replace){
@@ -2075,6 +2123,13 @@ $id('clearData').onclick=()=>{
         const header=policy.header(items,rows,category);
         out.innerHTML='<p>'+header+'</p>'+(rows.map(({d,i})=>`<section style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}
           ${policy.detail?.(d,category)||''}<div class="actions no-print">${policy.tag?.(i)||''}${editing?(editing===d?'正在编辑':''):(policy.action?.(d,i)||'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。'));
+        if(policy.exportRows&&rows.length){
+          const download=document.createElement('button')
+          download.type='button';download.className='secondary no-print'
+          download.textContent='导出当前清单（'+rows.length+' 项）'
+          download.onclick=()=>policy.exportRows(rows,category)
+          out.querySelector('p').after(download)
+        }
         hook(out,(op,i)=>{
           const d=items[i];
           if(policy.handle?.(op,d,value=>{
@@ -2121,6 +2176,17 @@ $id('clearData').onclick=()=>{
       const winner=wins.findIndex(x=>x>n/2);
       out.innerHTML=`<h3>${esc(a)}　${wins.join(' : ')}　${esc(b)}</h3><p>${n} 局制 · 每局 ${goal} 分${+game.lead===2?' · 需领先两分':''}</p><h2>${winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):esc([a,b][winner])+' 获胜'}</h2><div class="actions">${winner<0?btn('0',esc(a)+' +1')+btn('1',esc(b)+' +1'):''}${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div><p>${history.map((s,i)=>'第 '+(i+1)+' 局 '+s).join('　')}</p>`;
       const delta=Math.abs(score[0]-score[1])
+      const saveResult=document.createElement('button')
+      saveResult.className='secondary no-print'
+      saveResult.textContent=winner<0?'保存实时比分图':'保存赛果图'
+      saveResult.onclick=()=>poster(winner<0?'比赛进行中':'比赛成绩单',[],{kind:'score',
+        score:{teams:[a,b],totals:wins},
+        summary:winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):[a,b][winner]+' 获胜',
+        sections:[
+          {title:'逐局比分 · '+a+' / '+b,rows:history.map((s,i)=>({left:'第 '+(i+1)+' 局',right:s}))},
+          {title:'赛制',rows:[n+' 局制 · 每局 '+goal+' 分'+(+game.lead===2?' · 需领先两分':'')]}
+        ]})
+      out.append(saveResult)
       if(winner<0&&+game.lead===2&&Math.min(...score)>=goal-1){
         const note=document.createElement('p')
         note.textContent=delta===0?'平分 · 需连得两分胜局':(score[0]>score[1]?a:b)+' 占先 · 再得一分胜局'

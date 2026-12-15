@@ -1,0 +1,62 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from PIL import Image
+import sys,tempfile
+dest=Path(sys.argv[1]) if len(sys.argv)>1 else Path(tempfile.mkdtemp())
+dest.mkdir(exist_ok=True)
+with sync_playwright() as p:
+ b=p.chromium.launch(channel='msedge')
+ for source in ['tools/index.html','tools/化自在工具箱.html']:
+  t=b.new_page(offline=True,viewport={'width':375,'height':800})
+  t.set_default_timeout(20000)
+  errors=[];t.on('pageerror',lambda e:errors.append(str(e)));t.on('dialog',lambda d:(print(d.message),d.accept()))
+  t.add_init_script("""window.ink=[];const proto=CanvasRenderingContext2D.prototype,paint=proto.fillText;
+   proto.fillText=function(text,x,y,...more){
+    const width=this.measureText(text).width;
+    window.ink.push([text,this.textAlign==='right'?x-width:x,this.textAlign==='right'?x:x+width,y]);
+    return paint.call(this,text,x,y,...more)
+   }""")
+  def go(i):
+   t.goto(Path(source).resolve().as_uri()+'#'+str(i))
+   t.wait_for_function("i=>document.querySelector('#title').textContent===titles[i-1]",arg=i)
+  def submit(**fields):
+   for k,v in fields.items():t.fill('#tool form [name='+k+']',str(v))
+   t.locator('#tool form button:not([type=button])').first.click()
+  def export(label,name):
+   t.evaluate('window.ink=[]')
+   with t.expect_download() as d:t.get_by_text(label,exact=True).first.click()
+   out=dest/(name+'.png')
+   d.value.save_as(out)
+   im=Image.open(out);im.load()
+   assert im.width==1080
+   ink=t.evaluate('window.ink')
+   for text,x,r,y in ink:assert x>=60 and r<=1020 and y<im.height-40,(text,x,r,y)
+   return ''.join(q[0] for q in ink)
+  go(1);submit(profit=480)
+  text=export('保存出摊计划图','出摊计划')
+  assert '¥380.00' in text and '目标销量 95 份' in text
+  go(15);submit(job='PRIVATE项目助理',hide='PRIVATE',s='PRIVATE门店的新品交付延期。',t='我负责找出延期原因并调整排期。',a='我对照三家门店的交接记录，和团队一起合并了重复审批。',r='第二轮交付由 7 天缩短到 5 天。')
+  text=export('下载图片','面试练习卡')
+  assert 'PRIVATE' not in text and '某单位' in text and '亲自' in text
+  go(22);submit(goal=2)
+  def point(op):t.click('[data-op="'+op+'"]')
+  for side in '001100':point(side)
+  text=export('保存赛果图','球局成绩单')
+  assert '青队 获胜' in text and '第 3 局' in text
+  point('undo')
+  text=export('保存实时比分图','实时比分')
+  assert '获胜' not in text and '第 3 局　1 : 0' in text
+  go(23)
+  for name,unit,stock,weekly in [('厨房纸','卷',1,2),('洗衣液','瓶',0,1),('咖啡豆','袋',4,1),('PRIVATE','份',1,1)]:
+   submit(name=name,unit=unit,stock=stock,weekly=weekly)
+  t.fill('#tool input[type=search]','厨')
+  text=export('导出当前清单（1 项）','筛选补货单')
+  assert '厨房纸' in text and '补 3 卷' in text and 'PRIVATE' not in text
+  t.fill('#tool input[type=search]','')
+  t.click('[data-op="del:0"]')
+  text=export('导出当前清单（3 项）','家庭补货单')
+  assert '库存足够' in text and 'PRIVATE' not in text
+  assert not errors,errors
+  print(source,'PASS',flush=True)
+  t.close()
+ b.close()

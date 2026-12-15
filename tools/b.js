@@ -541,9 +541,13 @@
     if(chars[0]+chars[1]>chars[2]+chars[3])focus.push('背景和任务占了大半篇幅。能否用一句话介绍背景，把时间留给关键决策？')
     if(!/\d|[一二三四五六七八九十百千万]/.test(parts[3]))focus.push('结果没有数字。可以用验收反馈、前后对比或可复核的记录说明变化，不必编造数据。')
     if(/我们|团队|大家/.test(parts[2]))focus.push('行动中提到团队。你亲自完成了哪一步？同伴负责什么？')
-    return ['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
+    const lines=['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
       ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
       ...focus,'追问练习 · 当时还考虑过哪个方案？为什么放弃？','复盘 · 如果时间缩短一半，你会保留哪一步？如何验证结果？']
+    return {lines,artwork:()=>({kind:'interview',title:lines[0],summary:lines[1],sections:[
+      ...['S　情境','T　任务','A　行动','R　结果'].map((title,i)=>({title,rows:[parts[i]]})),
+      {title:'回答反馈',rows:focus},{title:'下一轮练习',rows:lines.slice(-2)}
+    ]})}
   },{private:true})
   // @include 15,16
   const count=s=>Array.from(s.replace(/[\s\p{P}]/gu,'')).length

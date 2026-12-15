@@ -57,6 +57,10 @@ function poster(title,lines,options={}){
   seating:['#782934','#9a5027','#fcf0dc','婚宴席位','BANQUET'],
   work:['#243446','#2f6476','#e4f0f1','行动清单','FOLLOW UP'],
   date:['#314d3e','#8c4626','#f7ebce','开封日期贴','DATE LABEL'],
+  score:['#112d44','#136857','#dcf2e7','球局记录','SCOREBOARD'],
+  pantry:['#334630','#765022','#f3efdb','家庭补货','SHOPPING LIST'],
+  stall:['#512b23','#984629','#fbe7d3','经营测算','MARKET DAY'],
+  interview:['#383452','#6c4d80','#eeeaf5','面试练习','STAR'],
   note:['#154a43','#a66834','#edf4ef','随身记录','NOTES']
  }
  const [ink,accent,tint,label,en]=themes[kind]
@@ -108,6 +112,19 @@ function poster(title,lines,options={}){
   headings.forEach((line,i)=>text(line,72,124+78*i,56,'#ffffff',true))
   }
   header()
+  if(options.score){
+   const {teams,totals}=options.score
+   const labels=teams.map(name=>wrap(name,370,36,true))
+   const h=204+Math.max(...labels.map(lines=>lines.length))*50
+   rect(0,y,1080,h,tint)
+   labels.forEach((lines,i)=>{
+    const x=i?780:300
+    text(String(totals[i]),x,y+24,124,ink,true,'center')
+    lines.forEach((s,j)=>text(s,x,y+165+j*50,36,ink,true,'center'))
+   })
+   text(':',540,y+38,84,accent,true,'center')
+   y+=h
+  }
   if(summary){
    const values=wrap(summary,880,45,true)
    rect(0,y,1080,76+values.length*62,tint)
@@ -130,9 +147,10 @@ function poster(title,lines,options={}){
     const right=pair?entry.right:''
     const body=pair?entry.left:entry
     ctx.font=font(34,true)
-    const reserved=right?Math.ceil(ctx.measureText(right).width)+40:0
+    const wide=right&&ctx.measureText(right).width>450
+    const reserved=right&&!wide?Math.ceil(ctx.measureText(right).width)+40:0
     const left=section.numbered||section.checks?154:72
-    const rows=wrap(body,1000-left-reserved,34)
+    const rows=wrap(wide?body+'\n'+right:body,1000-left-reserved,34)
     for(let offset=0;offset<rows.length;offset+=28){
      const group=rows.slice(offset,offset+28)
      if(y+group.length*52+36+(fresh?100:0)>2520){
@@ -144,8 +162,13 @@ function poster(title,lines,options={}){
      }
      if(!offset&&section.numbered)text(String(i+1).padStart(2,'0'),72,y+17,28,accent,true)
      group.forEach((line,j)=>text(line,left,y+14+j*52,34,'#243b3b'))
-     if(!offset&&right)text(right,1008,y+14,34,ink,true,'right')
+     if(!offset&&right&&!wide)text(right,1008,y+14,34,ink,true,'right')
      y+=group.length*52+32
+     if(pair&&entry.bar!==undefined&&offset===0){
+       rect(72,y,936,10,tint)
+       rect(72,y,936*Math.max(0,Math.min(1,entry.bar)),10,accent)
+       y+=24
+     }
      rect(72,y,936,2,'#dbe3df')
      y+=4
     }

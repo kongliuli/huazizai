@@ -43,8 +43,8 @@ function drawCard(){
   picture(90,250,900,775)
   rect(ink,45,988,990,380)
   words(name,540,1120,100,'#ffce28')
-  const medals=['开罐短跑冠军','夜间拉力车手','飞盘捕手']
-  const list=[...earned].map(i=>medals[i])
+  const medals=window.medalTitles
+  const list=[...earned].slice(-3).map(i=>medals[i])
   words(list.join('   /   '),540,1230,48,paper,undefined,'center',890)
   words('★ '.repeat(list.length)+'   MVP    /    0'+list.length,540,1320,50,'#ffce28',mono)
   rect('#f03c20',80,935,325,84)
@@ -56,8 +56,9 @@ function drawCard(){
   ctx.save();ctx.translate(795,310);ctx.rotate(.095)
   rect('#f8d0b7',-195,-195,390,390);picture(-195,-195,390,390);ctx.restore()
   for(let j=0;j<6;j++)rect('#eacac0',92,635+j*101,895,2)
-  const msg=bond()[2].split('　——')[0]
-  paragraph(msg,108,610,16,53,'#623633',101)
+  const msg=window.letterText().replace(/\s+/g,'')
+  const columns=Math.max(16,Math.ceil([...msg].length/6))
+  paragraph(msg,108,610,columns,Math.min(53,Math.floor(860/columns)),'#623633',101)
   words('—— '+name,973,1280,56,red,'@px KaiTi,serif','right',820)
   words('♥',135,1310,72,red)
  }else if(slot===2){
@@ -74,20 +75,20 @@ function drawCard(){
   }
   ctx.save();ctx.beginPath();ctx.arc(540,680,395,0,2*Math.PI);ctx.clip()
   picture(145,285,790,790);ctx.restore()
-  words(galaxy()[1],540,1210,78,'white')
+  words(window.orbitTitle(),540,1210,78,'white')
   words('主演  /  '+name,540,1324,38,glow)
  }else{
   rect('#fff4d9')
-  picture(0,0,1080,766,page!==1)
+  picture(0,0,1080,766,bookPage().full)
   rect('#36564b',66,703,112,130)
-  words(['壹','贰','叁'][page],122,791,60,paper)
-  words(story()[1],80,945,74,'#383428','bold @px KaiTi,serif','left')
-  paragraph(story()[2],85,1050,19,47,'#47382e',78)
+  words(chapterNums[page],122,791,60,paper)
+  words(bookPage().title,80,945,74,'#383428','bold @px KaiTi,serif','left')
+  paragraph(bookPage().body,85,1050,19,47,'#47382e',78)
   rect('#966b47',82,1318,912,2)
   words('《'+name+'住下来》',80,1390,36,'#36564b',undefined,'left',760)
   words('0'+(page+1),990,1390,38,'#36564b',mono,'right')
  }
- field('save').download=name+'-'+[names[0],names[1],galaxy()[1],story()[1]][slot]+'.png'
+ field('save').download=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:names[slot])+'.png'
  field('save').href=canvas.toDataURL('image/png')
 }
 async function makePrint(i){
@@ -100,8 +101,10 @@ async function makePrint(i){
  sheet.querySelector('h2').textContent=['我的荣誉卡','我的来信','我的电影海报','我的绘本单页'][i]
  sheet.showModal()
  const img=new Image()
- const key=$('.stage img').getAttribute('src').split('/').pop().split('.')[0]
- const svg=$('.stage svg').cloneNode(true)
+ const art=document.createElement('div')
+ art.innerHTML=i===3?bookPicture():poster(i)
+ const key=art.querySelector('img')?.getAttribute('src').split('/').pop().split('.')[0]
+ const svg=art.querySelector('svg').cloneNode(true)
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
  svg.setAttribute('width',720);svg.setAttribute('height',840)
  img.src=window.petArt?.[key]||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML)

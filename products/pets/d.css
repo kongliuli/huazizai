@@ -1,0 +1,51 @@
+body.d{background:radial-gradient(ellipse at top,#496759,#1e3935);min-height:100vh}
+.d .shelf,.d .bookTools,.d .turns,.d .pageLine,.d .contents{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.d .shelf{justify-content:space-between;margin:0 0 16px}
+.d .shelf button,.d .bookTools button,.d .contents button{border:0;padding:6px 10px;font-size:14px}
+.d .shelf button:last-child{background:#8d3826;color:#fff3d9;border-radius:2px}
+.d .contents{margin-bottom:20px}
+.d .spread{display:grid;grid-template-columns:48% 52%;background:#fff6df;color:#413623;box-shadow:0 3px #bcab83,0 6px #e7d8b6,0 9px #958567,0 16px 40px #162b2c;border-radius:12px;overflow:hidden}
+.d .leafArt{position:relative;min-height:clamp(460px,41vw,630px);background:#fff0cf}
+.d .leafArt :is(img,svg){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.d .leafArt svg{object-fit:contain}
+.d .leaf1 img{object-fit:contain;object-position:bottom}
+.d .leafArt:after{content:"";position:absolute;inset:0;box-shadow:inset -24px 0 30px -18px #271f1261}
+.d .leafText{display:flex;flex-direction:column;justify-content:center;padding:8% 10%;background:linear-gradient(90deg,#5e411226,transparent 6%)}
+.d .leafText small{color:#97482c;letter-spacing:.24em}
+.d .leafText h1{font-size:clamp(28px,3vw,55px);margin:24px 0 0}
+.d .leafText p,.d #paperBook p{font:clamp(20px,1.6vw,27px)/2 KaiTi,serif;text-align:justify}
+.d .turns{margin-top:18px;gap:6px}
+.d .turns button{padding:8px 13px;border-radius:3px;font-size:15px}
+.d .turns button:last-child{background:#325344;color:white}
+.d .pageLine{margin-top:30px;font:italic 15px Georgia}
+.d progress{height:5px;flex:1;accent-color:#9e432a}
+.d .bookTools{margin-top:32px;justify-content:center}
+.d .bookTools button:first-child{border:1px solid;border-radius:3px}
+#paperBook{display:none}
+@media(max-width:850px){
+.d .spread{display:block}
+.d .leafArt{min-height:0;height:32vh}
+.d .leafArt:after{box-shadow:inset 0 -10px 20px -12px #6f391777}
+.d .leafText{padding:24px;background:none}
+.d .leafText h1{margin:10px 0 0}
+.d .leafText p{font-size:19px;line-height:1.8}
+.d .shelf,.d .turns,.d .bookTools{gap:5px}
+.d .shelf b{font-size:14px}
+.d .turns button{padding:8px;font-size:14px}
+.d .pageLine{margin-top:20px}
+}
+@media print{
+ @page{size:A5;margin:12mm}
+ body.d{background:white;color:#32281d}
+ .d main{display:none}
+ .d #paperBook{display:block}
+ .d #paperBook article{break-after:page}
+ .d #paperBook article:last-child{break-after:auto}
+ .d #paperBook .leafArt{height:96mm;min-height:0;margin-bottom:7mm}
+ .d #paperBook h2{font:700 20pt KaiTi;margin:4mm 0}
+ .d #paperBook p{font:14pt/1.7 KaiTi;margin:0}
+}
+.d .leafArt:is(.awake,.curl,.gaze,.sleep) img{object-fit:contain;object-position:bottom}
+.d .leafArt.awake{background:linear-gradient(140deg,#e3f1dc,#d1d9b6)}
+.d .leafArt.curl{background:linear-gradient(140deg,#c0c5cf,#627b87)}
+.d .leafArt.gaze{background:linear-gradient(140deg,#f9dcab,#d69c6c)}

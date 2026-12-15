@@ -1,0 +1,51 @@
+body.c .orbit{--beam:#a8dbff;--mist:#28478a;--edge:#a1beee45}
+body.c .trip1{--beam:#ffbee6;--mist:#8e4175}
+body.c .trip2{--beam:#89ffea;--mist:#0b6866}
+body.c .flight,body.c .trail,body.c .trail button,body.c .fork button,body.c .paths{display:flex;align-items:center;justify-content:space-between}
+body.c .flight{margin:1rem 0 1.6rem}
+body.c .flight h1{font-size:clamp(23px,3vw,48px);letter-spacing:.065em;font-weight:500}
+body.c .flight span,body.c .signal,body.c .trail span{font:14px/1.4 monospace;color:var(--beam);letter-spacing:.14em}
+body.c .trail{gap:1rem}
+body.c .trail button{flex:1;gap:12px;position:relative;justify-content:flex-start;border-radius:0;border:0;border-block:1px solid var(--edge);padding:15px;color:#b1c1db}
+body.c .trail button span{color:inherit}
+body.c .trail button[aria-pressed=true],body.c .trail button:hover{color:var(--beam);border-color:var(--beam);background:linear-gradient(90deg,var(--mist),transparent)}
+body.c .trail i{width:21px;height:21px;border-radius:100%;background:radial-gradient(circle at 25% 20%,#fff,#7292b8 37%,#131c37 76%);box-shadow:0 0 10px #8be1fa66}
+body.c .trail button:nth-child(2) i{filter:hue-rotate(100deg)}
+body.c .trail button:nth-child(3) i{filter:hue-rotate(-50deg)}
+body.c .trail small{font:13px monospace;margin-left:auto}
+body.c .orbit .stage{min-height:0;margin-top:2vw;grid-template-columns:42% 54%;gap:4%}
+body.c .orbit .stage .poster{grid-area:1/2;aspect-ratio:1.1;mask-image:radial-gradient(ellipse closest-side,black 72%,transparent 125%)}
+body.c .orbit .poster strong{font-size:15cqw;top:6%}
+body.c .orbit .poster:after{z-index:-1}
+body.c .orbit .poster img{height:75%}
+body.c .orbit-copy{grid-area:1/1;min-width:0}
+body.c .orbit-copy h2{font-size:clamp(30px,4.2vw,66px);color:#f1f7ff;font-family:STSong,SimSun,serif;margin:18px 0}
+body.c .orbit-copy p{color:#c6d4ec;line-height:1.9;font-size:clamp(16px,1.28vw,20px);max-width:27em}
+body.c .fork,body.c .paths{margin:24px 0}
+body.c .fork button,body.c .paths button{border:1px solid var(--edge);border-radius:3px;color:var(--beam);padding:12px 16px}
+body.c .paths{gap:8px}
+body.c .paths button{flex:1;padding:13px 0}
+body.c .fork button{width:100%;justify-content:flex-start;gap:18px;margin-top:10px}
+body.c .fork span{margin-left:auto}
+body.c .fork b{font:18px Georgia;border-right:1px solid var(--edge);padding-right:16px}
+body.c .fork button:hover,body.c .paths button:hover{background:var(--mist);border-color:var(--beam)}
+body.c .orbit .gifts .on{background:var(--beam)}
+body.c .orbit .gifts .on:hover{background:#fff}
+body.c .orbit .offer{font-size:13px;border:0}
+@media(max-width:850px){
+ body.c .flight{margin:4px 0 14px;flex-wrap:wrap;gap:6px}
+ body.c .flight span{font-size:12px;letter-spacing:0}
+ body.c .trail{gap:6px}
+ body.c .trail button{padding:9px 6px;gap:6px;font-size:14px}
+ body.c .trail span{display:none}
+ body.c .trail small{font-size:11px;letter-spacing:-.5px}
+ body.c .trail i{width:14px;height:14px}
+ body.c .orbit .stage{gap:0;margin-top:0}
+ body.c .orbit .stage .poster{aspect-ratio:1.12;height:clamp(185px,29dvh,300px);max-width:100%}
+ body.c .orbit-copy{max-width:500px;width:100%}
+ body.c .orbit-copy p{margin:10px 0;line-height:1.65;max-width:none}
+ body.c .orbit-copy h2{margin:7px 0}
+ body.c .fork,body.c .paths{margin:15px 0}
+ body.c .signal{font-size:12px}
+ body.c .orbit .gifts{gap:12px}
+}

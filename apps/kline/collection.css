@@ -457,3 +457,11 @@ dialog.life-path{max-height:94dvh;width:min(94vw,620px);background:#fff9ed;color
 .life-path canvas{display:block;width:min(100%,34vh);margin:12px auto;box-shadow:0 4px 12px #35241b33}
 .node-copy{white-space:pre-wrap;overflow-wrap:anywhere}
 .life-path small{display:block;margin:5px 0}
+
+.node-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.life-path [data-node-add]{background:#25493d;color:#fff4d7}
+.node-batch{border-top:1px solid #cdb594;margin-top:14px;padding-top:12px}
+.node-batch ol{list-style:none;padding:0;margin:8px 0}
+.node-batch li{display:flex;justify-content:space-between;gap:6px;margin-bottom:5px}
+.node-batch li button:first-child{flex:1;min-width:0}
+dialog.life-path>header{position:static}.life-path .node-batch[hidden]{display:none}

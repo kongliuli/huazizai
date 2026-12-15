@@ -335,17 +335,64 @@ window.addEventListener('life:timeline',event=>{
  <div class="node-privacy"><label><input type="checkbox" data-words>展示经历</label><label><input type="checkbox" data-score>显示自评</label></div>
  <select aria-label="选择经历"></select><p class="node-copy"></p>
  <canvas width="1080" height="1440" aria-label="节点卡预览"></canvas>
- <button class="node-launch" data-node-save>保存节点卡 PNG</button>
+ <div class="node-buttons"><button class="node-launch" data-node-save>保存本张</button><button class="node-launch" data-node-add>加入套卡</button></div>
+ <div class="node-batch" hidden><strong>已选年份 · 每年一张</strong><ol></ol>
+ <button class="node-launch" data-node-pack>下载套卡 ZIP</button></div>
  <small role="status"></small></div></main>`;
  document.body.append(panel);
  const select=$('select',panel),words=$('[data-words]',panel),score=$('[data-score]',panel);
  const canvas=$('canvas',panel),g=canvas.getContext('2d',{willReadFrequently:true});
  const list=$('.node-list',panel),save=$('[data-node-save]',panel),status=$('small',panel);
  let active=rows.length-1;
+ const cards=new Map(),addCard=$('[data-node-add]',panel),batch=$('.node-batch',panel),pack=$('[data-node-pack]',panel);
+ function refreshBatch(){
+  const ol=$('ol',batch);
+  ol.replaceChildren();
+  batch.hidden=!cards.size;
+  addCard.textContent=cards.has(active)?'更新本张':'加入套卡';
+  pack.textContent='打包 '+cards.size+' 张 · ZIP';
+  for(const [index,card] of [...cards].sort(([a],[b])=>a-b)){
+   const li=document.createElement('li'),view=document.createElement('button'),remove=document.createElement('button');
+   view.textContent=rows[index].year+' · '+[card.words?'经历 '+(card.choice+1):'',card.score?'自评':''].filter(Boolean).join(' + ');
+   view.onclick=()=>{
+    if(changed()&&!confirm('放弃当前预览修改，查看已加入的卡片？'))return;
+    choose(index);words.checked=card.words;score.checked=card.score;select.selectedIndex=card.choice;paint();
+    canvas.scrollIntoView({block:'center'})
+   };
+   remove.textContent='移出';remove.onclick=()=>{cards.delete(index);refreshBatch();paint()};
+   li.append(view,remove);ol.append(li)
+  }
+ }
+ function changed(){
+  const card=cards.get(active);
+  return card&&(card.words!==words.checked||card.score!==score.checked||(card.words&&card.choice!==select.selectedIndex))
+ }
+ addCard.onclick=()=>{
+  cards.set(active,{words:words.checked,score:score.checked,choice:select.selectedIndex,url:canvas.toDataURL()});
+  refreshBatch();status.textContent='已收录当前画面，点击年份可复查。';
+  pack.scrollIntoView({block:'nearest'})
+ };
+ pack.onclick=()=>{
+  if(changed()){status.textContent='当前预览与套卡不同，请更新本张或移出旧卡。';return}
+  try{
+   const files=new Map();
+   for(const [index,card] of [...cards].sort(([a],[b])=>a-b)){
+    const data=atob(card.url.split(',')[1]);
+    files.set('year-'+rows[index].year+'.png',Uint8Array.from(data,c=>c.charCodeAt(0)));
+   }
+   const url=URL.createObjectURL(window.HZZArchive.zip(files));
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   const a=document.createElement('a');a.href=url;a.download='人生节点-'+files.size+'张.zip';a.click();
+   status.textContent='已请求下载，解压后按年份查看。'
+  }catch{status.textContent='未能打包，可减少张数或单独保存。'}
+ };
  const tabs=rows.map((row,i)=>{
   const button=document.createElement('button');
   button.textContent=row.year+' 年 · '+(row.notes.length?row.notes.length+' 条':'仅自评');
-  button.onclick=()=>choose(i);list.append(button);return button
+  button.onclick=()=>{
+   if(changed()&&!confirm('当前年份的预览已改变。放弃这次修改并保留已加入的卡片？'))return;
+   choose(i)
+  };list.append(button);return button
  });
  function choose(i){
   active=i;
@@ -394,14 +441,17 @@ window.addEventListener('life:timeline',event=>{
   }
   rect(86,1324+extra,908,2,'#cda77b');
   write('化 自 在    ·    经 历 时 间 轴',90,1383+extra,26,rust);
-  save.disabled=!value&&!score.checked;
-  status.textContent=save.disabled?'请先选择要放进卡片的内容。':'仅导出当前预览，保存前请核对隐私。'
+  save.disabled=addCard.disabled=!value&&!score.checked;
+  addCard.textContent=cards.has(active)?'更新本张':'加入套卡';
+  status.textContent=changed()?'已选套卡保留上次画面，请更新或移出。':save.disabled?'请先选择要放进卡片的内容。':'仅导出当前预览，保存前请核对隐私。'
  }
  score.onchange=words.onchange=select.onchange=paint;
  save.onclick=()=>{
   const a=document.createElement('a');a.download=rows[active].year+'-经历节点.png';a.href=canvas.toDataURL();a.click()
  };
- $('header button',panel).onclick=()=>panel.close();
+ const leave=()=>!cards.size||confirm('返回将清空临时套卡，原始经历不受影响。');
+ $('header button',panel).onclick=()=>{if(leave())panel.close()};
+ panel.oncancel=e=>{if(!leave())e.preventDefault()};
  panel.onclose=()=>panel.remove();
  panel.showModal();choose(active);panel.scrollTop=0
 });

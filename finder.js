@@ -3,9 +3,9 @@
  const field=modal.querySelector('input'),list=modal.querySelector('.find-list')
  const tabs=Array.from(modal.querySelectorAll('.find-filters button'))
  const more=[
-  ['food','吃货图鉴','生活纪念册','收集百道美食，比较两个人的口味。'],
-  ['year','年度总结','生活纪念册','八个回答，写一封寄给未来的信。'],
-  ['book','家庭回忆录','生活纪念册','整理家人的照片和故事。'],
+  ['food','吃货图鉴','生活纪念册','收集百道风味，记一餐，做美食月报。'],
+  ['year','年度总结','生活纪念册','制作年度回忆卡、跨年对照和未来信。'],
+  ['book','家庭回忆录','生活纪念册','记录长辈口述，编排人物小传和家庭影集。'],
   ['pet','毛孩子成就','生活纪念册','记录猫狗和其他宠物的成长。'],
   ['quiz','同频默契','一起玩','好友猜题，看看你有多了解对方。'],
   ['pair','同频一下','一起玩','在两台设备上交换答题口令。']
@@ -13,9 +13,18 @@
  const works=[...items,...more].map(([id,title,category,description])=>({
   title,category,description,href:'./apps/'+id+'/',type:1,
   image:'./exhibit/'+(['pair','quiz'].includes(id)?'tongpin':id)+'-small.'+(['book','pet','food','year'].includes(id)?'jpg':'webp'),
-  aliases:({fan:'水拓 漆扇 非遗',film:'相册 胶片 照片 摄影',shijing:'历史 人物 性格 测试',wardrobe:'天气 色彩 衣橱',stars:'塔罗 牌',photocard:'照片 打印 套卡',kline:'人生K线 经历 复盘'})[id]||''
+  aliases:({
+   food:'美食手账 美食日记 美食收藏 想再吃 店铺搜索 口味分析 口味码 菜单码 双人菜单 两个人的口味 一餐一记 单餐卡 照片墙 早餐 早市烟火 夜宵 深夜食堂 地方小吃 童年零食 风味勋章',
+   year:'年度回顾 年终总结 年度手记 年刊 年度关键词 跨年对比 两年的我 写给明年的自己 给未来的信 信笺 批量回忆卡',
+   book:'家书 家庭故事卡 家庭照片墙 老照片 家庭纪念册 家庭时间轴 家庭年表 口述史 大字访谈 父母 外婆 爷爷 人物档案 家庭接力 家庭相册 家族史',
+   itabag:'吧唧 徽章 痛布 蝴蝶结 挂件 试搭 自动排版 容量 补购预算 星夜展台 落日海岸',
+   fan:'水拓 漆扇 非遗',film:'相册 胶片 照片 摄影 底片 四格照片 胶卷纪念册 胶卷相机',shijing:'历史 人物 性格 测试',wardrobe:'天气 色彩 衣橱',stars:'塔罗 牌',photocard:'照片 打印 套卡 小卡工作室 四格小卡 单张小卡',kline:'人生K线 经历 复盘'})[id]||''
  }))
  const entries=[...works,...toolCatalog.map(t=>({...t,type:2,category:'工具',href:'./tools/index.html#'+t.id}))]
+ const suggestions=document.createElement('div')
+ suggestions.className='find-suggestions'
+ suggestions.setAttribute('aria-label','快捷搜索')
+ modal.querySelector('.find-filters').after(suggestions)
  const fold=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'')
  let group=0
  function draw(){
@@ -23,8 +32,18 @@
   const found=entries.filter(row=>(!group||row.type===group)&&words.every(w=>
     [row.title,row.description,row.category,row.aliases].some(v=>fold(v).includes(w))))
   found.sort((a,b)=>Number(fold(b.title).includes(words[0]))-Number(fold(a.title).includes(words[0])))
+  suggestions.replaceChildren()
+  if(!words[0]||!found.length){
+   const terms=group===2?['证件照','分账','报价','计时']:group===1?['人物小传','美食月报','未来信','徽章']:['人物小传','美食月报','未来信','证件照','分账']
+   for(const term of terms){
+    const chip=document.createElement('button')
+    chip.type='button';chip.textContent=term
+    chip.onclick=()=>{field.value=term;draw();field.focus()}
+    suggestions.append(chip)
+   }
+  }
   list.replaceChildren()
-  modal.querySelector('p').textContent=found.length?'共 '+found.length+' 项'+(words[0]?'':' · 试试“证件照”“分账”或“历史”'):'没有匹配项，请缩短关键词或切换分类。'
+  modal.querySelector('p').textContent=found.length?'共 '+found.length+' 项':'没有匹配项，请缩短关键词或切换分类。'
   for(const row of found){
    const link=document.createElement('a'),span=document.createElement('span'),name=document.createElement('strong'),desc=document.createElement('small')
    link.href=row.href;name.textContent=row.title;desc.textContent=row.description

@@ -1082,7 +1082,9 @@ function mountMemoir(){
  <label>人物简介（可选）<textarea rows="3" maxlength="180" id="bio-intro" placeholder="写下这个人的经历、习惯或你记得的一个细节"></textarea></label>
  <label>家人寄语（可选）<input id="bio-message" maxlength="60"></label>
  <small id="bio-count" role="status"></small>
- <small>简介与寄语仅在本页保留。正文和照片可能提及其他人，请逐篇核对。</small>
+ <div class="row" style="margin:10px 0;flex-wrap:wrap"><button class="primary" id="bio-store">保存人物档案</button><button id="bio-revert">撤回修改</button><button id="bio-drop">删除档案</button></div>
+ <small id="bio-state" role="status" style="display:block;color:#813d20"></small>
+ <small>按讲述人称呼保存，同名共用一份。完整备份含明文档案，接力文件不含档案。导出前请核对简介和寄语。</small>
  </div>
  <details id="binding"><summary>封面装帧 · 书名、编者与寄语</summary>
  <style>
@@ -1132,26 +1134,104 @@ function mountMemoir(){
  new MutationObserver(updateLauncher).observe(el('notes'),{childList:true})
  updateLauncher()
  const person=el('bio-person'),intro=el('bio-intro'),greeting=el('bio-message')
+ const data=state
  const drafts=new Map                        ()
+ const manage=btn('管理已保存的人物档案',()=>{
+  const panel=document.createElement('dialog')
+  panel.id='profile-manager'
+  panel.style.cssText='width:min(94vw,560px);padding:18px;max-height:90dvh;overflow:auto'
+  panel.innerHTML='<div class="row"><strong>人物档案</strong><button id="profiles-close">返回</button></div><p>改名只调整档案对应的称呼，不会改动原故事。可填写已有讲述人的称呼。</p><div id="profiles-list"></div><p id="profiles-result" role="status"></p>'
+  document.body.append(panel)
+  const list=el('profiles-list'),status=el('profiles-result')
+  function drawProfiles(){
+   list.replaceChildren()
+   for(const profile of data.profiles||[]){
+    const row=document.createElement('details')
+    row.style.cssText='border-top:1px solid #cdb89b;padding:12px 0;overflow-wrap:anywhere'
+    const title=document.createElement('summary'),description=document.createElement('p')
+    const total=state.notes.filter(n=>storyParts(n).speaker===profile.name).length
+    title.textContent=profile.name+' · '+(total?total+' 则故事':'暂无对应故事')
+    description.textContent=[profile.intro,profile.message].filter(Boolean).join(' ／ ')
+    const input=document.createElement('input')
+    input.maxLength=12;input.value=profile.name;input.setAttribute('aria-label','档案称呼')
+    input.style.cssText='width:100%;font-size:16px;padding:9px;box-sizing:border-box'
+    function change(drop        ){
+     const name=input.value.trim()
+     if(!drop&&(!name||data.profiles .some(p=>p.name===name)||drafts.has(name))){
+      status.textContent='请使用尚未保存档案或草稿的新称呼。';return
+     }
+     if(!confirm(drop?'删除此档案？原故事会保留。':'将「'+profile.name+'」的档案转到「'+name+'」？'))return
+     const next=drop?data.profiles .filter(p=>p!==profile):data.profiles .map(p=>p===profile?{...p,name}:p)
+     if(!saveProfiles(next,status))return
+     drafts.delete(profile.name)
+     drawProfiles();updateManage()
+     status.textContent=drop?'已删除档案。':'已更新称呼。'
+    }
+    const actions=document.createElement('div');actions.className='row'
+    actions.append(btn('更新称呼',()=>change(false)),btn('删除档案',()=>change(true)))
+    row.append(title,description,input,actions);list.append(row)
+   }
+  }
+  el('profiles-close').onclick=()=>panel.close()
+  panel.onclose=()=>panel.remove()
+  drawProfiles();panel.showModal()
+ })
+ manage.id='manage-profiles';launcher.after(manage)
+ function updateManage(){manage.style.display=data.profiles?.length?'':'none'}
+ updateManage()
+ function saveProfiles(profiles                ,info            ){
+  try{
+   const key=kind+'-v1'
+   if(localStorage.getItem(key)!==JSON.stringify(state)){info.textContent='记录已变化，请先复制输入内容，刷新后再试。';return false}
+   const raw=JSON.stringify({...state,profiles})
+   localStorage.setItem(key,raw)
+   if(localStorage.getItem(key)!==raw)throw Error()
+   data.profiles=profiles;updateManage();return true
+  }catch{info.textContent='无法保存，请检查可用空间。本次输入仍保留。';return false}
+ }
+ const saved=()=>data.profiles?.find(p=>p.name===who())
+ function statusProfile(){
+  const old=saved()
+  const changed=(old?.intro||'')!==intro.value||(old?.message||'')!==greeting.value
+  el('bio-revert').disabled=!changed
+  el('bio-drop').hidden=!old
+  el('bio-store').disabled=!who()||!changed||!(intro.value.trim()||greeting.value.trim())
+  el('bio-state').textContent=!who()?'请先给故事填写讲述人，再保存档案。':changed?'修改尚未保存，刷新后会丢失。':old?'已载入保存的档案。':'尚未保存人物档案。'
+ }
+ function persistProfile(remove=false){
+  const name=who()
+  const profiles=(data.profiles||[]).filter(p=>p.name!==name)
+  if(!remove)profiles.push({name,intro:intro.value,message:greeting.value})
+  const info=el('bio-state')
+  if(!saveProfiles(profiles,info))return
+  drafts.delete(name)
+  switchProfile(false)
+  info.textContent=remove?'档案已删除，原故事和照片仍保留。':(localStorage       ).mode==='memory'?'本页暂存，刷新前请完整备份。':'已保存「'+name+'」的人物档案。'
+ }
+ el('bio-store').onclick=()=>persistProfile()
+ el('bio-revert').onclick=()=>{drafts.delete(who());switchProfile(false)}
+ el('bio-drop').onclick=()=>{if(confirm('删除「'+who()+'」的简介和寄语？原故事及照片将保留。'))persistProfile(true)}
  let names         =[]
  const isBio=()=>el('edition-order').value==='bio'
  const who=()=>names[person.selectedIndex]
- function switchProfile(){
-  const [text,message]=drafts.get(who())||['','']
+ function switchProfile(reset=true){
+  const [text,message]=drafts.get(who())||[saved()?.intro||'',saved()?.message||'']
   intro.value=text;greeting.value=message
-  selectedCover=undefined;wall.checked=false
+  statusProfile()
+  if(reset){selectedCover=undefined;wall.checked=false}
   preview()
  }
- person.onchange=switchProfile
- intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);preview()}
+ person.onchange=()=>switchProfile()
+ intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);statusProfile();preview()}
  function openEdition(){
   const previous=who()
   names=[...new Set(state.notes.map(note=>storyParts(note).speaker))]
   person.replaceChildren()
   names.forEach((name,i)=>person.add(new Option(name||'未署名',String(i))))
   person.selectedIndex=Math.max(0,names.indexOf(previous))
-  const draft=drafts.get(who())
+  const draft=drafts.get(who())||[saved()?.intro,saved()?.message]
   intro.value=draft?.[0]||'';greeting.value=draft?.[1]||''
+  statusProfile()
   const box=el('edition-list')
   box.replaceChildren()
   state.notes.forEach((note,i)=>{
@@ -1236,7 +1316,7 @@ function mountMemoir(){
   modal.scrollTop=0
   preview()
  }
- el('edition-order').onchange=switchProfile
+ el('edition-order').onchange=()=>switchProfile()
  for(const field of ['binding-style','binding-title','binding-editor','binding-line'])el(field).oninput=preview
  let selectedCover
  const wall=el('wall-add')
@@ -1954,6 +2034,21 @@ function storyDateField(id       ){
  return label
 }
 
+
+function validateProfiles(value    )                {
+ if(value===undefined)return []
+ if(!Array.isArray(value))throw Error()
+ const names=new Set        ()
+ return value.map(row=>{
+  const {name,intro,message}=row
+  if(typeof name!=='string'||!name.trim()||name.length>12||names.has(name)||
+   typeof intro!=='string'||intro.length>180||typeof message!=='string'||message.length>60||
+   !(intro.trim()||message.trim()))throw Error()
+  names.add(name)
+  return {name,intro,message}
+ })
+}
+
 function mountBackup(){
  const key=kind+'-v1'
  const area=document.createElement('details')
@@ -1977,7 +2072,7 @@ function mountBackup(){
  function current(){
   if(Y)return {year:state.year,years:state.years,letters:(state       ).letters||{}}
   if(P)return {activePet:state.activePet,pets:state.pets}
-  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos,storyDates:storyDates()}
+  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos,storyDates:storyDates(),profiles:(state       ).profiles||[]}
   return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
  }
  function pack(){
@@ -2032,12 +2127,12 @@ function mountBackup(){
    return {note,src,caption}
   })
   if(!validStoryDates(data.storyDates,notes))throw Error()
-  return {items,name,notes,storyPhotos:pictures,storyDates:data.storyDates??notes.map(()=> '')}
+  return {items,name,notes,storyPhotos:pictures,profiles:validateProfiles(data.profiles),storyDates:data.storyDates??notes.map(()=> '')}
  }
  function summary(d    ){
   if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x       )=>x.trim()).length+' 题'+(d.letters?.[y]?' · 含私人信笺':'')).join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
-  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
+  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+(d.profiles?.length||0)+' 份人物档案，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
   return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款，手账 '+(d.meals?.length||0)+' 餐'
  }
  let pending='',snapshot='',stored            =null,generation=0

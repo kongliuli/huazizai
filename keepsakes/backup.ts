@@ -21,7 +21,7 @@ function mountBackup(){
  function current(){
   if(Y)return {year:state.year,years:state.years,letters:(state as any).letters||{}}
   if(P)return {activePet:state.activePet,pets:state.pets}
-  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos,storyDates:storyDates()}
+  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos,storyDates:storyDates(),profiles:(state as any).profiles||[]}
   return {items:state.items,collection:shelfState.collection||[],...(mealState.meals?.length?{meals:mealState.meals}:{})}
  }
  function pack(){
@@ -76,12 +76,12 @@ function mountBackup(){
    return {note,src,caption}
   })
   if(!validStoryDates(data.storyDates,notes))throw Error()
-  return {items,name,notes,storyPhotos:pictures,storyDates:data.storyDates??notes.map(()=> '')}
+  return {items,name,notes,storyPhotos:pictures,profiles:validateProfiles(data.profiles),storyDates:data.storyDates??notes.map(()=> '')}
  }
  function summary(d:any){
   if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x:string)=>x.trim()).length+' 题'+(d.letters?.[y]?' · 含私人信笺':'')).join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
-  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
+  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+(d.profiles?.length||0)+' 份人物档案，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
   return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款，手账 '+(d.meals?.length||0)+' 餐'
  }
  let pending='',snapshot='',stored:string|null=null,generation=0

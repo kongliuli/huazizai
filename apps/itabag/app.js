@@ -465,6 +465,51 @@ const webOutput = (() => {
     ctx.restore();
   }
 
+  let backdrop=0;
+  function drawBackdrop(c,night){
+    c.save();
+    const wash=c.createLinearGradient(0,0,0,1210);
+    const colors=night?['#11142e','#2a295b','#7863a1','#241e46']:['#ffead4','#ffa884','#ffdd99','#65b6b5'];
+    [0,.42,.65,1].forEach((v,i)=>wash.addColorStop(v,colors[i]));
+    c.fillStyle=wash;c.fillRect(0,0,1080,1440);
+    function ellipse(x,y,rx,ry,ink){
+      c.fillStyle=ink;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
+    }
+    if(night){
+      for(let i=0;i<240;i++){
+        const x=(i*359.43)%1080,y=(i*i*37.8+31)%1030;
+        if(x<465&&y<270)continue;
+        ellipse(x,y,1+i%3*.52,1+i%3*.52,i%2?'#ffe9b9bb':'#dedfffa8');
+      }
+      c.strokeStyle='#efd7a588';c.lineWidth=2;
+      for(let i=0;i<3;i++){
+        c.beginPath();c.ellipse(548,640,655+i*28,324+i*12,-.85,0,Math.PI*2);c.stroke();
+      }
+      for(const [x,y,r] of [[870,148,39],[972,326,19],[144,380,31],[81,812,16],[966,976,27]]){
+        c.save();c.translate(x,y);c.fillStyle='#ffe8ae';c.beginPath();c.moveTo(0,-r);
+        for(let i=0;i<4;i++){c.quadraticCurveTo(0,0,r,0);c.rotate(Math.PI/2)}
+        c.fill();c.restore();
+      }
+      ellipse(540,1155,521,96,'#c6b1e1');
+      ellipse(540,1146,521,96,'#e9dcff');
+      ellipse(540,1146,510,88,'#a694c6');
+    }else{
+      ellipse(861,191,98,98,'#fffad5');
+      for(const [x,y,k] of [[686,128,1],[756,99,.65],[936,298,.8]]){
+        c.beginPath();c.moveTo(x-34*k,y-10*k);c.quadraticCurveTo(x-10*k,y-9*k,x,y+8*k);c.quadraticCurveTo(x+12*k,y-10*k,x+33*k,y-14*k);c.strokeStyle='#973f42';c.lineWidth=4;c.stroke();
+      }
+      const sea=c.createLinearGradient(0,580,0,1170);
+      sea.addColorStop(0,'#4e8f98');sea.addColorStop(.7,'#8acdc3');sea.addColorStop(1,'#fff1cb');
+      c.fillStyle=sea;c.fillRect(0,580,1080,620);
+      for(let i=0;i<210;i++){
+        const y=589+(i*83.12)%507;
+        ellipse((i*267.34)%1080,y,8+i%24,1+i%3,'#fffae6a6');
+      }
+      c.fillStyle='#f4cd9c';c.beginPath();c.moveTo(0,1032);c.bezierCurveTo(340,900,650,1200,1080,1000);c.lineTo(1080,1230);c.lineTo(0,1230);c.fill();
+    }
+    c.fillStyle=night?'#1d193a':'#fff0d9';c.fillRect(0,1210,1080,230);
+    c.restore();
+  }
   function drawScene(ctx, options, model=state) {
     var bag = BAGS[model.bagIdx];
     var cloth = CLOTHS[model.clothIdx];
@@ -482,7 +527,9 @@ const webOutput = (() => {
     
     ctx.fillStyle = '#F6F2EA';
     ctx.fillRect(0, 0, CARD_W, CARD_H);
-    ctx.strokeStyle = '#B8AF9F';
+    const scene=options?.backdrop||0,night=scene===2;
+    if(scene)drawBackdrop(ctx,night);
+    ctx.strokeStyle = scene?'#fff7df99':'#B8AF9F';
     ctx.lineWidth = 2;
     ctx.strokeRect(L.borderOuter, L.borderOuter, CARD_W - L.borderOuter * 2, CARD_H - L.borderOuter * 2);
     ctx.strokeStyle = '#CFC8BC';
@@ -490,19 +537,25 @@ const webOutput = (() => {
     ctx.strokeRect(L.borderInner, L.borderInner, CARD_W - L.borderInner * 2, CARD_H - L.borderInner * 2);
 
     
-    ctx.fillStyle = '#9C9489';
+    ctx.fillStyle = night?'#dacde7':scene?'#804940':'#9C9489';
     ctx.font = '22px ' + FONT_SERIF;
-    ctx.fillText('痛 包 搭 版 · 3 : 4', 88, L.eyebrowY);
-    ctx.fillStyle = '#23201D';
+    ctx.fillText(['痛 包 搭 版 · 3 : 4','海 岸 日 记 · 夕 照','星 夜 展 台 · 夜 游'][scene], 88, L.eyebrowY);
+    ctx.fillStyle = night?'#fff3d4':'#23201D';
     ctx.font = '58px ' + FONT_CALL;
     ctx.fillText(collection?collection.name:bag.name, 88, L.titleY,310);
-    ctx.fillStyle = '#6E675F';
+    ctx.fillStyle = night?'#f6e9ec':scene?'#683638':'#6E675F';
     ctx.font = '25px ' + FONT_SERIF;
     ctx.fillText(cloth.name + ' · ' + model.badges.length + ' 个吧唧', 88, L.subY);
 
     
     ctx.save();
     ctx.lineCap = 'round';
+    if(night&&bag.id==='black'){
+      const rim=ctx.createLinearGradient(0,handle.cy-handle.r,0,handle.cy);
+      rim.addColorStop(0,'#f5d6ff');rim.addColorStop(1,'#c5b4ff44');
+      ctx.strokeStyle=rim;ctx.lineWidth=handle.w+6;
+      ctx.beginPath();ctx.arc(handle.cx,handle.cy,handle.r,Math.PI,Math.PI*2);ctx.stroke();
+    }
     ctx.strokeStyle = bag.dark;
     ctx.lineWidth = handle.w;
     ctx.beginPath();
@@ -608,9 +661,9 @@ const webOutput = (() => {
     ctx.lineTo(992, L.ruleY);
     ctx.stroke();
 
-    ctx.fillStyle = '#6E675F';
+    ctx.fillStyle = night?'#f6e9ec':scene?'#683638':'#6E675F';
     ctx.font = '31px ' + FONT_SERIF;
-    ctx.fillText(collection?collection.saying:'先搭一版 · 再决定买不买',88,L.lineY,818);decorateBag(ctx,collection);
+    ctx.fillText(collection?collection.saying:['先搭一版 · 再决定买不买','带着喜欢的你，等海面亮起最后一道金光。','今夜的展台，只为我的收藏亮灯。'][scene],88,L.lineY,818);decorateBag(ctx,collection);
 
     ctx.fillStyle = '#A93B2F';
     ctx.fillRect(L.seal.x, L.seal.y, L.seal.s, L.seal.s);
@@ -622,7 +675,7 @@ const webOutput = (() => {
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#9C9489';
+    ctx.fillStyle = night?'#dacde7':scene?'#804940':'#9C9489';
     ctx.font = '20px ' + FONT_SERIF;
     ctx.fillText('电子痛包 · 个人收藏', 88, L.footY);
   }
@@ -799,12 +852,18 @@ const webOutput = (() => {
     el.hint3.classList.toggle('is-selected-hint', Boolean(selected));
   }
 
+  const scenes=document.querySelectorAll('#backdrops button');
+  scenes.forEach((button,i)=>button.onclick=()=>{
+    backdrop=i;
+    scenes.forEach((item,j)=>item.setAttribute('aria-pressed',String(j===i)));
+    buildCard();
+  });
   function buildCard() {
     var card = document.createElement('canvas');
     card.width = CARD_W;
     card.height = CARD_H;
     var ctx = card.getContext('2d');
-    drawScene(ctx, { showSelection: false });
+    drawScene(ctx, { showSelection: false,backdrop });
     state.card = card;
     el.cardImg.classList.remove('is-revealed');
     el.cardImg.src = card.toDataURL('image/png');

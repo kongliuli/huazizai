@@ -15,7 +15,7 @@ with sync_playwright() as pw:
  p.locator('#editor section button').first.click()
  code=p.input_value('#myMenu')
  p.click('#food-books summary')
- for i,name in enumerate(['童年零食','地方小吃']):
+ for i,name in enumerate(['童年零食','地方小吃','早市烟火','深夜食堂']):
   p.locator('#book-tabs button').nth(i).click()
   assert p.is_disabled('#book-share')
   for j in range(16):
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  p.click('#backup summary')
  with p.expect_download() as dl:p.click('#backup-save')
  data=json.loads(dl.value.path().read_bytes())
- assert len(set(data['data']['collection']))==48
+ assert len(set(data['data']['collection']))==96
  def restore():
   p.set_input_files('#backup-load',{'name':'menu.json','mimeType':'application/json','buffer':json.dumps(data).encode()})
   with p.expect_navigation():p.click('#backup-apply')
@@ -43,12 +43,12 @@ with sync_playwright() as pw:
   assert p.input_value('#myMenu')==code
  restore()
  p.click('#food-books summary')
- assert p.inner_text('#book-tabs').count('24/24')==2
+ assert p.inner_text('#book-tabs').count('24/24')==4
  assert p.locator('#book-grid .on').count()==24
  del data['data']['collection']
  restore()
  p.click('#food-books summary')
- assert p.inner_text('#book-tabs').count('0/24')==2
+ assert p.inner_text('#book-tabs').count('0/24')==4
  assert p.locator('#book-grid .on').count()==0
  assert not errors,errors
  print('COLLECTIONS PASS')

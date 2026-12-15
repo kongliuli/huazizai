@@ -8,7 +8,7 @@ el('intro').textContent=desc
 
 
 let photoRevision=0
-let state={pets:[] as {name:string,date:string,items:string[],custom:string[],milestones:{date:string,text:string}[]}[],activePet:0,milestones:[] as {date:string,text:string}[],date:'',years:{} as Record<string,string[]>,name:'',items:[] as string[],custom:[] as string[],answers:Array(8).fill(''),notes:[] as string[],year:2026}
+let state={storyPhotos:[] as {note:string,src:string,caption:string}[],pets:[] as {name:string,date:string,items:string[],custom:string[],milestones:{date:string,text:string}[]}[],activePet:0,milestones:[] as {date:string,text:string}[],date:'',years:{} as Record<string,string[]>,name:'',items:[] as string[],custom:[] as string[],answers:Array(8).fill(''),notes:[] as string[],year:2026}
 try{Object.assign(state,JSON.parse(localStorage.getItem(kind+'-v1')||'{}'))}catch{}
 if(P){
  state.milestones=Array.isArray(state.milestones)?state.milestones:[]
@@ -390,16 +390,18 @@ function file(name:string,text:string){download('data:text/plain;charset=utf-8,'
 
 if(B){
  el('more-card').hidden=false
- add('more','<h2>一家人接着写</h2><p class="desc">写下一段口述往事留在书页里；也可以把明文接力文件发给家人轮流补写。</p><div class="story-inputs"><div class="story-meta"><input type="text" id="author" maxlength="12" aria-label="讲述人" placeholder="讲述人（如：外婆、爸爸）"><input type="text" id="place" maxlength="18" aria-label="地点" placeholder="地点（如：老家堂屋）"></div><textarea id="note" rows="3" maxlength="500" aria-label="家庭故事" placeholder="那时候，家里第一台黑白电视摆在堂屋……"></textarea><div class="row"><button type="button" id="put" class="primary">写进家书</button></div></div><div id="notes"></div><details class="fold"><summary>家人接力（导出 / 合并文件）</summary><p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">导出 JSON 发给家人，对方导入补写后再发回即可自动去重合并。文件为明文，请仅私下传递。</p><div class="relay-tools"><button type="button" id="send" class="ghost-btn">导出接力文件</button><label class="upload">合并家人文件<input hidden type="file" id="read" accept=".json"></label></div></details>')
+ add('more','<h2>一家人接着写</h2><p class="desc">写下一段口述往事留在书页里；点击「编排家庭纪念册」给每则故事配图。接力文件只传文字，完整备份包含照片。</p><div class="story-inputs"><div class="story-meta"><input type="text" id="author" maxlength="12" aria-label="讲述人" placeholder="讲述人（如：外婆、爸爸）"><input type="text" id="place" maxlength="18" aria-label="地点" placeholder="地点（如：老家堂屋）"></div><textarea id="note" rows="3" maxlength="500" aria-label="家庭故事" placeholder="那时候，家里第一台黑白电视摆在堂屋……"></textarea><div class="row"><button type="button" id="put" class="primary">写进家书</button></div></div><div id="notes"></div><details class="fold"><summary>家人接力（导出 / 合并文件）</summary><p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">导出 JSON 发给家人，对方导入补写后再发回即可自动去重合并。文件为明文，请仅私下传递。</p><div class="relay-tools"><button type="button" id="send" class="ghost-btn">导出接力文件</button><label class="upload">合并家人文件<input hidden type="file" id="read" accept=".json"></label></div></details>')
  function renderNotes(){
   el('notes').replaceChildren()
   state.notes.forEach((x,i)=>{
    const p=document.createElement('p')
    const span=document.createElement('span');span.textContent=x
    const rm=btn('移除',()=>{
+    const photo=state.storyPhotos.find(entry=>entry.note===x)
+    state.storyPhotos=state.storyPhotos.filter(entry=>entry.note!==x)
     lastRemovedNote={idx:i,text:x};state.notes.splice(i,1);renderNotes()
     notify('已移除这段故事。','撤销',()=>{
-     if(lastRemovedNote){state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
+     if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
     })
    })
    p.append(span,rm);el('notes').append(p)

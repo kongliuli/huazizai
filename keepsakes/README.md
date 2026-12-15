@@ -40,3 +40,4 @@
 在 920px 及以下优先显示填写区和底部生成按钮。运行 python keepsakes/test_mobile.py 验证 320、360、375、768 和 1280px 的布局及预览入口。
 风味勋章馆根据当前勾选计算，五个分类各以 10 道为门槛，另有两本主题满册、每类至少 5 道和百味全收集。运行 python keepsakes/test_medals.py 验证变更、重载和导出。
 年度封面可在问答完成前单独制作，默认使用内嵌图，自拟标题与裁切仅用于当前 PNG。运行 python keepsakes/test_cover.py 验证照片隔离、裁切和跨年清空。
+在家庭纪念册编排页为每则故事添加或替换一张 JPG、PNG 或 WebP，题注最多 60 字。长边缩至最多 1280 像素后存为 JPEG。完整明文备份含配图与题注，接力文件仅含文字记录。浏览器存储有限，请另存原图。运行 python keepsakes/test_story_photos.py 验证双图选编、隐私、迁移和写入失败保护。

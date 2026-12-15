@@ -21,7 +21,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
  add('不公开','秘密地址','绝不能出现在文件里')
  add('妈妈','老槐树下','我记得的是那碗绿豆汤。井水里冰过，端上桌的时候，碗外头全是小水珠。\n后来搬家，竹椅留在了老屋。每到夏天，我还是会在冰箱里给你留一碗。')
  p.click('#edition')
- checks=p.locator('#edition-list input')
+ checks=p.locator('#edition-list input[type=checkbox]')
  for check in checks.all():check.uncheck()
  assert p.is_disabled('#edition-save') and p.is_disabled('#edition-print')
  checks.first.check();checks.last.check()
@@ -46,7 +46,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
  p.click('#edition-close')
  add('爷爷','湖畔','<script>alert(1)</script>\n'+'灯火\n'*148+'最后一句')
  p.click('#edition')
- p.locator('#edition-list input').nth(1).uncheck()
+ p.locator('#edition-list input[type=checkbox]').nth(1).uncheck()
  with pymupdf.open(stream=save(),filetype='pdf') as doc:
   assert len(doc)>4 and '最后一句' in doc[-1].get_text()
   assert all(pg.get_text().strip() for pg in doc)

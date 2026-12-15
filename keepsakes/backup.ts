@@ -10,13 +10,14 @@ function mountBackup(){
  <div id="backup-actions" hidden><p>恢复将替换本页记录并重新载入，临时照片和未提交的草稿会清空。系统会在本机保留恢复前的最后一份记录。</p>
  <div class="row"><button id="backup-apply">确认替换</button><button id="backup-cancel">取消</button></div></div>
  <button hidden id="backup-undo">查看恢复前的记录</button>`
+ if(B)area.querySelector('p')!.textContent='完整备份含家庭故事、压缩照片和题注，文件为明文。家人接力文件不含照片或题注。'
  el('more-card').after(area)
  const info=el('backup-info'),actions=el('backup-actions')
  const previous=key+'-before-restore'
  function current(){
   if(Y)return {year:state.year,years:state.years}
   if(P)return {activePet:state.activePet,pets:state.pets}
-  if(B)return {items:state.items,name:state.name,notes:state.notes}
+  if(B)return {items:state.items,name:state.name,notes:state.notes,storyPhotos:state.storyPhotos}
   return {items:state.items,collection:shelfState.collection||[]}
  }
  function pack(){
@@ -54,27 +55,43 @@ function mountBackup(){
    return {items,collection}
   }
   if(!string(name,12)||!Array.isArray(notes)||!notes.every(x=>string(x,535)))throw Error()
-  return {items,name,notes}
+  const {storyPhotos=[]}=data
+  if(!Array.isArray(storyPhotos)||storyPhotos.length>notes.length)throw Error()
+  const seen=new Set()
+  const pictures=storyPhotos.map(({note,src,caption})=>{
+   if(!notes.includes(note)||seen.has(note)||!string(caption,60)||typeof src!=='string'||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(src))throw Error()
+   seen.add(note)
+   return {note,src,caption}
+  })
+  return {items,name,notes,storyPhotos:pictures}
  }
  function summary(d:any){
   if(Y)return Object.keys(d.years).map(y=>y+' 年 '+d.years[y].filter((x:string)=>x.trim()).length+' 题').join('、')
   if(P)return d.pets.length+' 份档案，当前为 '+(d.pets[d.activePet].name||'未命名')
-  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.items.length+' 段记忆'
+  if(B)return (d.name||'我们家')+'，'+d.notes.length+' 则故事，'+d.storyPhotos.length+' 张照片，'+d.items.length+' 段记忆'
   return d.items.length+' 道美食，主题收藏 '+d.collection.length+' 款'
  }
  let pending='',snapshot='',stored:string|null=null,generation=0
  function clear(message=''){
   generation++;pending='';actions.hidden=true;info.textContent=message
  }
- function preview(raw:string){
+ async function preview(raw:string){
+  const token=generation
   try{
    const d=validate(raw)
+   if(B)for(const photo of d.storyPhotos){
+    const image=new Image()
+    image.src=photo.src
+    await image.decode()
+    if(token!==generation)return
+    if(Math.max(image.naturalWidth,image.naturalHeight)>1280)throw Error()
+   }
    snapshot=pack()
    stored=localStorage.getItem(key)
    pending=JSON.stringify(d)
    info.textContent='当前为 '+summary(current())+'。恢复后为 '+summary(d)+'。'
    actions.hidden=false
-  }catch{clear('无法读取，请选择「'+title+'」导出的完整备份文件。')}
+  }catch{if(token===generation)clear('无法读取，请选择「'+title+'」导出的完整备份文件。')}
  }
  el('backup-save').onclick=()=>{
   const url=URL.createObjectURL(new Blob([pack()],{type:'application/json'}))

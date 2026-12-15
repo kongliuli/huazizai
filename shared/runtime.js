@@ -126,5 +126,22 @@
       }
     });
   }
-  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile});
+  function history(limit=30){
+    if(!Number.isSafeInteger(limit)||limit<1)throw RangeError('无效的历史容量');
+    const past=[],future=[];
+    function move(from,to,current){
+      if(!from.length)return;
+      to.push(current);
+      return from.pop();
+    }
+    return Object.freeze({
+      get canUndo(){return past.length>0},
+      get canRedo(){return future.length>0},
+      record(before){past.push(before);if(past.length>limit)past.shift();future.length=0},
+      undo:current=>move(past,future,current),
+      redo:current=>move(future,past,current),
+      clear(){past.length=future.length=0}
+    });
+  }
+  globalThis.HZZ = Object.freeze({storage,download,registry,drawImageFrame,projectFile,history});
 })();

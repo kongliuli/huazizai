@@ -575,6 +575,27 @@ body #stage-0{padding-top:5px}
  <footer><button id="club-turn">换个排列</button><button id="club-use" class="primary">用这套试摆</button></footer>
 </dialog>
 
+<style>
+.bag-edit{position:absolute;top:calc(var(--host-top) + var(--safe-top) + 60px);right:14px;display:flex;gap:4px;pointer-events:auto;z-index:12}
+.bag-edit button,#bag-transfer button{background:#fffaf1;color:#543828;border:1px solid #dbc9b5;font:600 14px system-ui;border-radius:18px;padding:9px 12px;cursor:pointer}
+.bag-edit button:disabled{color:#998e83;background:#eee7de}
+#bag-transfer{margin:auto;width:min(92vw,390px);max-height:88vh;padding:22px;background:#fffaf2;color:#422c22;border:none;border-radius:22px;overflow:auto}
+#bag-transfer::backdrop{background:#20191291}
+#bag-transfer p{margin:12px 0;font-size:14px;line-height:1.6}
+#bag-transfer button{margin:4px 0}
+#bag-transfer #bag-confirm{background:#643b30;color:white}
+#bag-transfer canvas{display:block;max-width:100%;margin:12px auto}
+</style>
+<dialog id="bag-transfer" aria-labelledby="bag-file-title">
+<h2 id="bag-file-title">我的痛包工程</h2>
+<p>工程含徽章图片副本、位置、层次、包型和痛布，未加密。只想分享效果时，请导出成品卡。</p>
+<button id="bag-export">下载工程</button> <button id="bag-open">选择工程文件</button>
+<input type="file" hidden id="bag-file" accept=".json">
+<p role="status" id="bag-message"></p>
+<div id="bag-review" hidden><canvas width="312" height="242" id="bag-sample"></canvas><button id="bag-confirm">打开副本</button></div>
+<button id="bag-dismiss">关闭</button>
+</dialog>
+<script src="../../shared/runtime.js"></script>
 <script src="../../shared/editions.js"></script>
 <script src="./app.js"></script>
 </body>

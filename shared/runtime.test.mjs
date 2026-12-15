@@ -101,3 +101,15 @@ test('小卡与痛包共享同一套插画，作品夹内每个包都能独立�
     assert.ok(bundle(id).includes('window.HZZEditions='));
   }
 });
+test('撤销容量、重做分支及清空',()=>{
+  const h=load().history(2);
+  h.record('A');h.record('B');h.record('C');
+  assert.equal(h.undo('D'),'C');
+  assert.equal(h.undo('C'),'B');
+  assert.equal(h.canUndo,false);
+  assert.equal(h.redo('B'),'C');
+  h.record('C');
+  assert.equal(h.canRedo,false);
+  h.clear();
+  assert.equal(h.canUndo,false);
+});

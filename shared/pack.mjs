@@ -8,7 +8,7 @@ const read=url=>readFileSync(url,'utf8').replaceAll('\r\n','\n');
 const allowed={
   tools:['../shared/runtime.js','catalog.js','app.js','a.js','b.js','c.js'],
   photocard:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js'],
-  itabag:['../../support.js','../../shared/editions.js','./app.js']
+  itabag:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js']
 };
 export function bundle(id,storage={}){
   const base=new URL(id==='tools'?'tools/':'apps/'+id+'/',root);

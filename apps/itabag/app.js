@@ -555,6 +555,7 @@ const webOutput = (() => {
     button.appendChild(swatch);
     button.appendChild(label);
     button.addEventListener('click', function () {
+      if(state.badges.length)checkpoint();
       if (isBag) state.bagIdx = index;
       else state.clothIdx = index;
       workingId = -1;
@@ -683,6 +684,7 @@ const webOutput = (() => {
       toast('最多 6 个吧唧，先删一个再加');
       return;
     }
+    checkpoint();
     var center = slotCenter(pickFreeSlot());
     state.badges.push({ img: image, x: center.x, y: center.y, r: BASE_R, rot: 0 });
     state.selected = state.badges.length - 1;
@@ -704,6 +706,7 @@ const webOutput = (() => {
       }
       readImageFile(file, function (image) {
         if (fileMode === 'replace' && state.selected >= 0 && state.badges[state.selected]) {
+          checkpoint();
           state.badges[state.selected].img = image;
           paintPreview();
           syncUI();
@@ -736,6 +739,7 @@ const webOutput = (() => {
   function adjustSize(delta) {
     var badge = state.badges[state.selected];
     if (!badge) return;
+    checkpoint();
     badge.r = clamp(badge.r + delta, MIN_R, MAX_R);
     clampBadge(badge);
     paintPreview();
@@ -745,6 +749,7 @@ const webOutput = (() => {
   function adjustRotation(delta) {
     var badge = state.badges[state.selected];
     if (!badge) return;
+    checkpoint();
     badge.rot = clamp(badge.rot + delta, -14, 14);
     paintPreview();
     syncUI();
@@ -752,6 +757,7 @@ const webOutput = (() => {
 
   function removeSelected() {
     if (state.selected < 0) return;
+    checkpoint();
     state.badges.splice(state.selected, 1);
     state.selected = state.badges.length ? Math.min(state.selected, state.badges.length - 1) : -1;
     paintPreview();
@@ -793,8 +799,11 @@ const webOutput = (() => {
         paintPreview();
         return;
       }
+      if(state.drag)return;
+      const before=captureBag();
       state.selected = bringToFront(index);
       state.drag = {
+        before,pointer:event.pointerId,
         index: state.selected,
         dx: point.x - state.badges[state.selected].x,
         dy: point.y - state.badges[state.selected].y
@@ -814,6 +823,7 @@ const webOutput = (() => {
         }
         return;
       }
+      if(event.pointerId!==drag.pointer)return;
       var badge = state.badges[drag.index];
       if (!badge) return;
       var point = pointToDesign(event);
@@ -831,6 +841,8 @@ const webOutput = (() => {
     function endDrag(event) {
       if (!state.drag) return;
       var drag = state.drag;
+      if(event.pointerId!==drag.pointer)return;
+      if(drag.before.badges.some((b,i)=>b.x!==state.badges[i]?.x||b.y!==state.badges[i]?.y||b.img!==state.badges[i]?.img))checkpoint(drag.before);
       state.drag = null;
       canvas.classList.remove('is-dragging');
       try { canvas.releasePointerCapture(event.pointerId); } catch (error) {  }
@@ -842,6 +854,7 @@ const webOutput = (() => {
 
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
   }
 
   
@@ -1241,7 +1254,10 @@ function captureBag(){
  return {bagIdx:state.bagIdx,clothIdx:state.clothIdx,badges:state.badges.map(b=>({...b})),selected:state.selected,design:workingId};
 }
 function rememberCurrent(){if(state.badges.length)clubShelf.set(workingId,captureBag())}
-function assignBag(v){
+function assignBag(v,record=true){
+ if(record)checkpoint();
+ imageReadSeq++;
+ canvas.classList.remove('is-dragging');
  state.bagIdx=v.bagIdx;state.clothIdx=v.clothIdx;state.badges=v.badges;state.selected=v.selected;workingId=v.design;state.card=null;state.drag=null;
  renderChoices();$('badge-themes').close();goStep(v.badges.length?3:2); $('back-original').hidden=!clubShelf.has(-1)||workingId===-1;
 }
@@ -1306,5 +1322,101 @@ $('club-use').onclick=()=>{
 };
 $('return-mine').onclick=$('back-original').onclick=restorePersonal;
 $('badge-themes').querySelector('.close-studio').onclick=()=>$('badge-themes').close();
+
+const edits=HZZ.history(24),transfer=$('bag-transfer'),message=$('bag-message');
+const controls=[];
+function refreshEdits(){
+ for(const bar of controls){
+  bar.children[0].disabled=!edits.canUndo;
+  bar.children[1].disabled=!edits.canRedo;
+ }
+}
+function checkpoint(before=captureBag()){
+ edits.record(before);refreshEdits();
+}
+function travel(direction){
+ if(state.drag)return;
+ const next=edits[direction](captureBag());
+ if(next)assignBag(next,false);
+ refreshEdits();
+}
+function openTransfer(){
+ message.textContent='';
+ $('bag-export').disabled=!state.badges.length;
+ openDialog(transfer);
+}
+for(const step of [2,3]){
+ const bar=document.createElement('div');
+ bar.className='bag-edit';
+ bar.innerHTML='<button>撤销</button><button>重做</button><button>工程</button>';
+ bar.children[0].onclick=()=>travel('undo');
+ bar.children[1].onclick=()=>travel('redo');
+ bar.children[2].onclick=openTransfer;
+ $('stage-'+step).append(bar);controls.push(bar);
+}
+refreshEdits();
+const entryButton=document.createElement('button');
+entryButton.className='hz-action';entryButton.id='resume-bag';
+entryButton.textContent='打开已下载的痛包工程';
+entryButton.onclick=openTransfer;
+$('open-club').after(entryButton);
+const validIndex=(v,list)=>Number.isInteger(v)&&v>=0&&v<list.length;
+const codec=HZZ.projectFile('itabag',1,v=>v&&validIndex(v.bagIdx,BAGS)&&validIndex(v.clothIdx,CLOTHS)&&
+ (v.design===-1||validIndex(v.design,prints))&&Array.isArray(v.badges)&&v.badges.length>=1&&v.badges.length<=MAX_BADGES&&
+ v.badges.every(b=>b&&[b.x,b.y,b.r,b.rot].every(Number.isFinite)&&b.x>=0&&b.x<=CARD_W&&b.y>=0&&b.y<=CARD_H&&
+ b.r>=MIN_R&&b.r<=MAX_R&&Math.abs(b.rot)<=14&&typeof b.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(b.png)),16*1024*1024);
+function badgeCopy({img,x,y,r,rot}){
+ const square=document.createElement('canvas');
+ square.width=square.height=Math.min(640,img.width,img.height);
+ HZZ.drawImageFrame(square.getContext('2d'),img,0,0,square.width,square.height);
+ return {x,y,r,rot,png:square.toDataURL('image/png')};
+}
+$('bag-export').onclick=async()=>{
+ try{
+  const {bagIdx,clothIdx,design,badges}=captureBag();
+  const file=await codec.encode({bagIdx,clothIdx,design,badges:badges.map(badgeCopy)});
+  HZZ.download(file,BAGS[bagIdx].name+'.itabag.json');
+  message.textContent='已请求下载工程。图片仅保留方形副本，请保管原图。';
+ }catch(e){message.textContent=e.message}
+};
+let pending,requestId=0;
+function clearReview(){
+ requestId++;pending=null;$('bag-review').hidden=true;
+ $('bag-sample').width=312;
+}
+transfer.addEventListener('close',clearReview);
+$('bag-dismiss').onclick=()=>transfer.close();
+$('bag-open').onclick=()=>{clearReview();message.textContent='';$('bag-file').value='';$('bag-file').click()};
+$('bag-file').onchange=async event=>{
+ const file=event.target.files[0];
+ if(!file)return;
+ clearReview();const token=requestId;
+ message.textContent='正在校验工程…';
+ try{
+  const {bagIdx,clothIdx,design,badges}=await codec.decode(file);
+  const layers=[];
+  for(const {x,y,r,rot,png} of badges){
+   const head=atob(png.slice(22,54));
+   const dims=new DataView(Uint8Array.from(head,c=>c.charCodeAt(0)).buffer);
+   const size=dims.getUint32(16);
+   if(!size||size>640||size!==dims.getUint32(20))throw Error('图片尺寸不符合工程要求。');
+   const img=new Image();img.src=png;await img.decode();
+   if(token!==requestId)return;
+   if(img.width!==size||img.height!==size)throw Error('徽章图片无效。');
+   layers.push({img,x,y,r,rot});
+  }
+  const ctx=$('bag-sample').getContext('2d');
+  ctx.fillStyle=CLOTHS[clothIdx].fill;ctx.fillRect(0,0,312,242);
+  ctx.translate(156,121);ctx.scale(.39,.39);ctx.translate(-540,-785);
+  layers.forEach(layer=>drawBadge(ctx,layer,false,false));
+  pending={bagIdx,clothIdx,design,badges:layers,selected:layers.length-1};
+  message.textContent=BAGS[bagIdx].name+' · '+CLOTHS[clothIdx].name+' · '+layers.length+' 枚徽章。打开后可撤销。';
+  $('bag-review').hidden=false;
+ }catch(e){if(token===requestId)message.textContent=e.message}
+};
+$('bag-confirm').onclick=()=>{
+ if(!pending)return;
+ const next=pending;rememberCurrent();transfer.close();assignBag(next);
+};
 
 })();

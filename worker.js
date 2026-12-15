@@ -24,12 +24,18 @@ async function fallback(path,req,clientId){
    if(exact)return exact
   }
  }
- if(path==='shared/runtime.js'||path==='shared/editions.js'){
+ if(path.startsWith('shared/')){
   const client=clientId&&await self.clients.get(clientId);
-  const caller=client?.url||req.referrer||'';
-  const pack=await readPack(caller.startsWith(addr('apps/itabag/'))?'itabag':'photocard');
-  const runtime=pack&&await pack.match(addr(path));
-  if(runtime)return runtime;
+  // Keep shared dependencies on the same installed revision as their caller.
+  for(const caller of [client?.url,req.referrer]){
+   if(!caller?.startsWith(addr('apps/')))continue;
+   const id=caller.slice(addr('apps/').length).split('/')[0];
+   if(!/^[a-z0-9-]+$/.test(id))continue;
+   const pack=await readPack(id);
+   const asset=pack&&await pack.match(addr(path));
+   if(asset)return asset;
+   break;
+  }
  }
  const local=await meta.match(addr(path));
  if(local)return local;

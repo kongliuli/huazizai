@@ -19,6 +19,13 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   p.fill('textarea',text)
  p.set_input_files('#photo',[root/'exhibit'/f'{s}-small.jpg' for s in ['food','year','book']])
  expect(p.locator('#pics img')).to_have_count(3)
+ p.locator('#steps button').nth(1).click()
+ original=p.input_value('textarea')
+ hints=set()
+ for _ in range(3):
+  hints.add(p.inner_text('.year-hint'))
+  p.click('#year-angle')
+ assert len(hints)==3 and p.input_value('textarea')==original
  p.click('#annual')
  assert p.is_disabled('#annual-save')
  for i in [0,1,3,5,6,7]:

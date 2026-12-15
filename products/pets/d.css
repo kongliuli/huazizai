@@ -63,3 +63,7 @@ body.d[data-book="2"]{background:#522942}
 #dedicate input{font:inherit;border:0;border-bottom:1px solid;padding:6px;color:inherit;background:transparent;max-width:65%}
 #dedicate button{border-radius:4px;margin:4px}
 .d .shelf>div{display:flex;align-items:center;flex-wrap:wrap}
+@media print{
+ body.d[data-book]{background:#fff;color:#32281d}
+ #paperBook article{background:white;color:#32281d}
+}

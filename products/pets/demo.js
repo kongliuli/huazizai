@@ -15,14 +15,7 @@ const offers=[
  ['¥6　典藏勋章包','三款珐琅徽章与一张颁奖海报。'],
  ['¥12　大橘的长信','按相处片段创作的信件和一张纪念卡。'],
  ['¥18　主题海报套装','同一主题下三处场景的个性化肖像。'],
- ['¥19.9　完整电子绘本','两条故事线和可打印的六页 PDF。']]
-function offer(i){
- $('dialog h2').textContent=offers[i][0]
- $('dialog p').textContent=offers[i][1]+' 这是商品预览，不会扣款或生成订单。'
- $('dialog figure').innerHTML=i===2?$('.collection canvas').outerHTML:i<2?document.querySelector(".stage .poster").outerHTML:bookPicture()
- if(i===2)fillCovers()
- $('dialog').showModal()
-}
+ ['¥19.9　典藏绘本','两条故事线和可打印的六页 PDF。']]
 const slogans=['ROOKIE  /  07','Dear you,','ORBIT  01','炭团住下来']
 function poster(i,cover=false){
  const k=ids[i],n=cover?0:[Math.min(3,earned.size),Math.min(3,answers.length),world,page%3][i]

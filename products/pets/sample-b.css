@@ -1,0 +1,18 @@
+#sample .sampleLetter{--paper:#fff6e8;--tint:#efd0bf;--ink:#842e30;--text:#4f2f29;position:relative;width:100%;height:100%;box-sizing:border-box;padding:8cqw;background:var(--paper);color:var(--ink);font:4.7cqw/1.75 KaiTi,STKaiti,serif;text-align:left;isolation:isolate;overflow-wrap:anywhere}
+#sample .sampleLetter.leaf1{--paper:#ffefd0;--tint:#eebf87;--ink:#953038;--text:#572b3b}
+#sample .sampleLetter.leaf2{--paper:#eff4e9;--tint:#adc5bd;--ink:#164b57;--text:#243f40}
+#sample .sampleLetter.leaf3{--paper:#faf2cd;--tint:#e5c987;--ink:#465527;--text:#404528}
+#sample .sampleLetter:before{content:'';position:absolute;inset:3cqw;border:1px solid var(--tint);pointer-events:none}
+#sample .sampleLetter:after{content:'';position:absolute;inset:0 0 auto;height:1.45cqw;background:repeating-linear-gradient(120deg,var(--ink) 0 5cqw,var(--paper) 5cqw 8cqw,var(--tint) 8cqw 13cqw,var(--paper) 13cqw 16cqw)}
+#sample .sampleLetter .postline,#sample .sampleLetter .postfoot{display:flex;align-items:center;justify-content:space-between;font:600 3.25cqw/1.6 sans-serif;letter-spacing:.06em}
+#sample .sampleLetter .postline{border-bottom:1px solid var(--tint);padding-bottom:3cqw}
+#sample .sampleLetter .postfoot{position:absolute;bottom:7cqw;left:8cqw;right:8cqw;font-size:3cqw;border-top:1px solid var(--tint);padding-top:2cqw}
+#sample .sampleLetter .postfoot span{font:italic 3.6cqw Georgia,serif;letter-spacing:0}
+#sample .sampleLetter .posthead{font:bold 7.1cqw/1.3 KaiTi,STKaiti,serif;margin-top:7cqw}
+#sample .sampleLetter .postbody{color:var(--text);line-height:8.1cqw;margin-top:6cqw;background:repeating-linear-gradient(transparent 0 calc(8.1cqw - 1px),var(--tint) calc(8.1cqw - 1px) 8.1cqw)}
+#sample .sampleLetter .signature{text-align:right;font-size:5.5cqw;margin:3cqw 0}
+#sample .sampleLetter .postnote{white-space:pre-wrap;border-left:1cqw solid var(--tint);padding-left:3cqw;font-size:4.4cqw}
+#sample .sampleLetter .postportrait{margin:5cqw auto;width:57cqw;height:57cqw;background:var(--tint);border-radius:50% 50% 6% 6%;box-shadow:0 0 0 1cqw var(--paper),0 0 0 1.25cqw var(--tint);overflow:hidden}
+#sample .sampleLetter .postportrait img,#sample .sampleLetter .postportrait svg{display:block;object-fit:contain;width:100%;height:100%;object-position:center bottom}
+#sample .sampleLetter .postquote{font:bold 5.1cqw/1.4 KaiTi,STKaiti,serif;text-align:center;margin:6cqw 0 2cqw}
+#sample .sampleLetter .postcaption{font-size:4.2cqw;color:var(--text);text-align:center;white-space:pre-wrap}

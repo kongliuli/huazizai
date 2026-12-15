@@ -1,0 +1,41 @@
+#sample{width:min(840px,95vw);max-height:93dvh;padding:0;background:#faf8f1;color:#252d2b;border-radius:18px;overscroll-behavior:contain}
+#sample .packBar,#sample .switchSample,#sample .dots{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#sample .packBar{padding:12px 22px;border-bottom:1px solid #8884;font-size:14px;position:sticky;top:0;z-index:5;background:#faf8f1}
+#sample .packBar button{border:0;padding:6px 8px}
+#sample .showcase{display:grid;grid-template-columns:52% 1fr;gap:5%;padding:24px;align-items:center}
+#sample .canvasBox,.extraPage{container-type:inline-size;position:relative;isolation:isolate;aspect-ratio:3/4;overflow:hidden}
+#sample .canvasBox{box-shadow:0 7px 18px #241f151f;touch-action:pan-y;user-select:none}
+#sample .switchSample{margin-top:20px}
+#sample .switchSample button{min-width:35px;min-height:35px;padding:3px 8px}
+#sample .switchSample button[aria-pressed=true],#sample button:hover{background:#223e35;color:white}
+#sample .details h2{font-size:clamp(22px,2vw,30px);margin:0 0 24px}
+#sample .caption{font-size:19px}
+#sample .blurb{margin:8px 0;color:#585f56}
+#sample dl{padding:15px 0;border-block:1px solid #8885}
+#sample dt{color:#795127;font-weight:bold;font-size:14px}
+#sample dd{margin:4px 0 12px}
+#sample .details small{margin-top:16px;color:#62635a}
+.keepsake{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9cqw 7cqw;overflow:hidden;--cover:#224639;--foil:#ffe0a6;box-shadow:inset 4cqw 0 3cqw #0002;background:var(--cover);color:var(--foil);text-align:center;font-family:KaiTi,serif;print-color-adjust:exact}
+.keepsake.vol1{--cover:#184669;--foil:#ffdf95}
+.keepsake.vol2{--cover:#753c56;--foil:#ffe4c4}
+.keepsake:after{content:'';position:absolute;inset:4cqw;border:1px solid;pointer-events:none}
+.keepsake strong{font-size:8cqw;line-height:1.3;overflow-wrap:anywhere}
+.keepsake :is(small,em){font:4cqw/1.4 KaiTi,serif;letter-spacing:.08em}
+.d .keepsake .leafArt,#paperBook .keepsake .leafArt{width:68cqw;height:65cqw;min-height:0;border-radius:50% 50% 5% 5%;border:1cqw solid var(--foil);overflow:hidden;margin:0}
+.keepsake.dedication,.keepsake.afterword{background:#fff4dd;color:var(--cover);padding:13cqw}
+.keepsake.dedication i{font-size:12cqw}
+.keepsake.afterword strong{font:5.3cqw/1.65 KaiTi,serif;text-align:left}
+.keepsake.afterword svg{position:absolute;inset:18% 10% auto;width:80%;height:auto;opacity:.9}
+.keepsake.afterword small{margin-bottom:23cqw}
+@media(max-width:680px){
+ #sample .showcase{display:block;padding:14px 18px}
+ #sample .showcase>div:first-child{width:min(100%,38dvh);margin:auto}
+ #sample .packBar{padding:8px 14px}
+ #sample .switchSample{margin:14px 0;gap:3px}
+ #sample .dots{gap:4px}
+ #sample .details h2{margin:20px 0 12px}
+}
+@media print{
+ #sample{display:none}
+ .extraPage{width:100%;break-inside:avoid}
+}

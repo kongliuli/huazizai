@@ -71,10 +71,16 @@ function saveMark(){
  try{localStorage.setItem(marker(volume),JSON.stringify(bookmark))}catch{}
  render()
 }
-function printBook(){
+function printBook(deluxe=false){
  const pages=document.createElement('aside')
  pages.id='paperBook'
  pages.innerHTML=chapterNums.map((t,n)=>`<article>${bookPicture(n)}<small>${bookEscape(personalize(reading().title))}　 · 　${t}</small><h2>${bookPage(n).title}</h2><p>${bookEscape(personalize(bookPage(n).body))}</p></article>`).join('')
+ if(deluxe){
+  const set=samples.d()
+  const leaf=i=>'<article class="extraPage">'+set[i].html+'</article>'
+  pages.insertAdjacentHTML('afterbegin',leaf(0)+leaf(1))
+  pages.insertAdjacentHTML('beforeend',leaf(route+2))
+ }
  document.body.append(pages)
  Promise.allSettled([...pages.querySelectorAll('img')].map(x=>x.decode())).then(()=>{
   window.addEventListener('afterprint',()=>pages.remove(),{once:true})

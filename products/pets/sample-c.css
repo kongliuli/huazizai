@@ -1,0 +1,22 @@
+#sample .tripSample{height:100%;display:grid;grid-template-rows:14cqw 74cqw 12cqw 1fr;background:var(--paper);color:var(--print);font:3.4cqw/1.3 "Microsoft YaHei",sans-serif;text-align:left}
+#sample .tripSample .ticketTop,#sample .tripSample .ticketTrack,#sample .tripSample .ticketStub{display:flex;align-items:center;justify-content:space-between;padding:0 5cqw}
+#sample .tripSample .ticketTop b{font-size:4.5cqw;letter-spacing:.14em}
+#sample .tripSample .ticketTop span{font:3.6cqw monospace}
+#sample .tripSample .ticketBody{margin:0 5cqw;display:grid;grid-template-columns:70% 30%;border:.45cqw solid;overflow:hidden}
+#sample .tripSample .ticketImage{position:relative;overflow:hidden}
+#sample .tripSample canvas{position:absolute;top:-10cqw;left:0;width:100%;height:auto;max-width:none;max-height:none;box-shadow:none;border-radius:0}
+#sample .tripSample .ticketSide{background:var(--print);color:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+#sample .tripSample .ticketSide strong{font:italic bold 16cqw/1 Georgia,serif}
+#sample .tripSample .ticketSide b{font:700 7cqw/1.15 KaiTi,serif;writing-mode:vertical-rl;letter-spacing:.13em}
+#sample .tripSample .ticketSide span{font:700 3cqw monospace}
+#sample .tripSample .ticketTrack{font-size:3.55cqw}
+#sample .tripSample .ticketTrack span{display:flex;align-items:center;gap:1cqw}
+#sample .tripSample .ticketTrack span:before{content:'';display:block;width:2cqw;height:2cqw;border:.4cqw solid;border-radius:50%}
+#sample .tripSample .ticketTrack .here:before{background:currentColor}
+#sample .tripSample .ticketTrack .here{font-weight:800}
+#sample .tripSample .ticketStub{background:#fff3d7;color:#282333;border-top:.6cqw dashed var(--paper);gap:4cqw}
+#sample .tripSample .ticketStub b{font-size:3.7cqw;letter-spacing:.02em}
+#sample .tripSample .ticketStub p{margin:2cqw 0 0;color:inherit;font:4.4cqw/1.45 KaiTi,serif;letter-spacing:0}
+#sample .tripSample .ticketStub span{flex:none;text-align:center;font:3.9cqw monospace}
+#sample .tripSample .ticketStub i{display:block;width:18cqw;height:13cqw;margin-bottom:1cqw;background:repeating-linear-gradient(90deg,currentColor 0 .7cqw,transparent .7cqw 1.6cqw,currentColor 1.6cqw 2cqw,transparent 2cqw 2.4cqw,currentColor 2.4cqw 3.9cqw,transparent 3.9cqw 4.6cqw)}
+#sample .tripSample .ticketImage:after{content:"";position:absolute;inset:0 0 auto;height:3.4cqw;background:var(--paper)}

@@ -16,6 +16,7 @@ function offer(i){
  samplePart('.plus').textContent=extra
  samplePart('.printDeluxe').textContent=i===3?'试印当前路线 · 9 页':'试印整套 · '+pieces.length+' 页'
  samplePart('#dedication').hidden=i!==3
+ samplePart('.tryBonus').textContent='体验领取 · '+['冠军门票','时光明信片','探索护照','私人书票'][i]
  samplePart('#packStatus').textContent=''
  if(i===3)samplePart('#dedication input').value=inscriptions.get(volume)||''
  samplePart('.dots').innerHTML=pieces.map((item,j)=>`<button aria-label="查看第 ${j+1} 件" onclick="showSlide(${j})">${j+1}</button>`).join('')

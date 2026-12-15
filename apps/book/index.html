@@ -707,9 +707,10 @@ function sync(){
   }
  }
  try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
- el('tag').textContent=rank()
+ el('tag').textContent=B?'年代清单 · '+state.items.length+' 项':rank()
  const n=state.items.length+(P?state.custom.length:0),j=state.answers.filter(x=>x.trim()).length
- el('count').textContent=F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
+ el('count').textContent=B?'清单 '+n+' 项 · 故事 '+state.notes.length+' 则':F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
+ if(B)el('make').textContent='清单海报'
  el('make').disabled=Y?j<8:!n
  renderPoster(el('preview-canvas'))
 }
@@ -1273,9 +1274,9 @@ function mountMemoir(){
   persistProjects(old?list.map(p=>p===old?item:p):[item,...list])
  }
  el('project-save').onclick=()=>storeProject()
- function loadProject(p            ){
+ function loadProject(p            ,confirmed=false){
   if(busy.size){projectMsg.textContent='请等待照片处理完成。';return}
-  if(!confirm('打开「'+p.name+'」并替换当前编排？未保存的版式和选篇会丢失。'))return
+  if(!confirmed&&!confirm('打开「'+p.name+'」并替换当前编排？未保存的版式和选篇会丢失。'))return false
   projectName.value=p.name
   el('edition-order').value=p.mode;el('binding-style').value=p.style
   if(p.mode==='bio'){
@@ -1290,12 +1291,82 @@ function mountMemoir(){
   selectedCover=state.storyPhotos.find(photo=>photo.note===state.notes[p.cover])
   preview()
   projectMsg.textContent='已打开「'+p.name+'」。请核对当前故事、配图和封面。'
+  return true
  }
+ const hub=document.createElement('section')
+ hub.id='family-home'
+ hub.setAttribute('aria-label','家庭记忆概览')
+ hub.innerHTML=`<style>
+ #family-home{margin-top:14px}
+ #family-home nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #family-home nav button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;min-width:0;padding:11px 0;border:1px solid #ddcfb5;border-radius:12px;background:#f7edd9;color:#594127;font:600 14px/1.3 system-ui}
+ #family-home nav button:first-child{color:#fff5da;background:#17483d;border-color:#17483d}
+ #family-home svg{width:23px;height:23px}
+ #family-home small{display:block;color:#685035;font:14px/1.6 system-ui;margin:10px 0 0}
+ #family-resume{display:flex;align-items:center;gap:8px;border-top:1px dashed #cdb395;padding-top:11px;margin-top:10px}
+ #family-resume[hidden]{display:none}
+ #family-resume select{width:0;flex:1;min-width:0;font:15px system-ui;color:#19453e;background:#fffefa;border:1px solid #bfae96;border-radius:9px;padding:10px 4px;min-height:44px}
+ #family-resume button{min-height:44px}
+ </style><nav aria-label="家庭回忆录快捷入口"></nav>
+ <small id="family-tally" aria-live="polite"></small>
+ <div id="family-resume" hidden><select id="resume-pick" aria-label="选择已保存的工程"></select><button class="primary" id="resume-go">继续编排</button></div>`
+ el('extra').after(hub)
+ function action(id       ,title       ,path       ,run         ){
+  const b=btn('',run);b.id='family-'+id
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+  b.append(title);hub.querySelector('nav') .append(b)
+ }
+ function jumpToStory(){
+  el('more').scrollIntoView({block:'start'})
+  el('note').focus({preventScroll:true})
+ }
+ action('talk','访谈','M3 4h18v13H10l-6 4v-4H3ZM7 9h10M7 13h6',()=>el('interview').click())
+ action('write','写故事','M13 4H4v17h16v-9M9 15l1-4 9-9 3 3-9 9Z',jumpToStory)
+ action('people','人物','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 7 0 0 1 16 0',()=>{
+  if(!state.notes.length){if(data.profiles?.length)manage.click();else{jumpToStory();notify('填写讲述人并写进家书后，就能按人找故事。')}return}
+  el('family-cards').click()
+ })
+ action('make','成册','M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14',()=>{
+  if(!state.notes.length){jumpToStory();notify('先写进一段家书，就可以选照片、编排纪念册。');return}
+  openEdition()
+ })
+ const pickProject=el('resume-pick')
+ function available(p            ){
+  return p.ids.filter(i=>state.notes[i]&&(p.mode!=='bio'||storyParts(state.notes[i]).speaker===p.speaker)).length
+ }
+ function updateHome(){
+  const count=state.notes.length
+  const speakers=new Set(state.notes.map(n=>storyParts(n).speaker).filter(Boolean))
+  const dates=storyDates().filter(Boolean).sort((a,b)=>dateOrder(a)-dateOrder(b))
+  const range=dates.length?' · '+dates[0]+(dates[0]===dates.at(-1)?'':' 至 '+dates.at(-1)):''
+  el('family-tally').textContent=count?count+' 则故事 · '+speakers.size+' 位署名讲述人 · '+state.storyPhotos.length+' 张照片'+range:
+    '从一次访谈开始，写下第一段家书。'
+  const previous=pickProject.value
+  pickProject.replaceChildren()
+  for(const p of projectData.projects||[]){
+   const n=available(p)
+   if(n)pickProject.add(new Option(p.name+' · '+n+' 则',p.name))
+  }
+  if([...pickProject.options].some(o=>o.value===previous))pickProject.value=previous
+  el('family-resume').hidden=!pickProject.options.length
+ }
+ el('resume-go').onclick=()=>{
+  const p=projectData.projects?.find(p=>p.name===pickProject.value)
+  if(!p||!available(p))return
+  if(!confirm('继续编排「'+p.name+'」？将替换未保存的版式和选篇。'))return
+  openEdition()
+  if(!loadProject(p,true)){modal.close();return}
+  el('ed-project').open=true
+  modal.scrollTop=0
+ }
+ new MutationObserver(updateHome).observe(el('notes'),{childList:true})
+ modal.addEventListener('close',updateHome)
+ updateHome()
  function renderProjects(){
   const box=el('project-list');box.replaceChildren()
   for(const p of projectData.projects||[]){
    const row=document.createElement('article'),title=document.createElement('strong'),actions=document.createElement('div')
-   const count=p.ids.filter(i=>p.mode!=='bio'||storyParts(state.notes[i]).speaker===p.speaker).length
+   const count=available(p)
    title.textContent=p.name+' · '+count+' 则 · '+({bio:'人物小传',time:'时间轴',speaker:'按讲述人',original:'收录顺序'}                         )[p.mode]
    actions.className='row'
    const open=btn('打开',()=>loadProject(p));open.disabled=!count

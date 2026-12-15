@@ -317,9 +317,10 @@ function sync(){
   }
  }
  try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
- el('tag').textContent=rank()
+ el('tag').textContent=B?'年代清单 · '+state.items.length+' 项':rank()
  const n=state.items.length+(P?state.custom.length:0),j=state.answers.filter(x=>x.trim()).length
- el('count').textContent=F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
+ el('count').textContent=B?'清单 '+n+' 项 · 故事 '+state.notes.length+' 则':F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
+ if(B)el('make').textContent='清单海报'
  el('make').disabled=Y?j<8:!n
  renderPoster(el('preview-canvas'))
 }

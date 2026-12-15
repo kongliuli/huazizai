@@ -324,4 +324,85 @@ document.addEventListener('click',e=>{
 });
 d.addEventListener('input',e=>{if(e.target.dataset.write!=null){savedDraft()[Number(e.target.dataset.write)]=e.target.value;describe()}})
 
+window.addEventListener('life:timeline',event=>{
+ const rows=event.detail.slice().reverse();
+ const panel=document.createElement('dialog');
+ panel.className='edition life-path';panel.setAttribute('aria-label','经历时间轴');
+ panel.innerHTML=`<header><h2>我的经历时间轴</h2><button>返回</button></header>
+ <main><p>只看有记录的年份。文字与自评分默认隐藏，按需选择一条经历制作卡片。</p>
+ <div class="node-list"></div>
+ <div class="node-page">
+ <div class="node-privacy"><label><input type="checkbox" data-words>展示经历</label><label><input type="checkbox" data-score>显示自评</label></div>
+ <select aria-label="选择经历"></select><p class="node-copy"></p>
+ <canvas width="1080" height="1440" aria-label="节点卡预览"></canvas>
+ <button class="node-launch" data-node-save>保存节点卡 PNG</button>
+ <small role="status"></small></div></main>`;
+ document.body.append(panel);
+ const select=$('select',panel),words=$('[data-words]',panel),score=$('[data-score]',panel);
+ const canvas=$('canvas',panel),g=canvas.getContext('2d',{willReadFrequently:true});
+ const list=$('.node-list',panel),save=$('[data-node-save]',panel),status=$('small',panel);
+ let active=rows.length-1;
+ const tabs=rows.map((row,i)=>{
+  const button=document.createElement('button');
+  button.textContent=row.year+' 年 · '+(row.notes.length?row.notes.length+' 条':'仅自评');
+  button.onclick=()=>choose(i);list.append(button);return button
+ });
+ function choose(i){
+  active=i;
+  tabs.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+  tabs[i].scrollIntoView({block:'nearest',inline:'nearest'});
+  const row=rows[i];words.checked=score.checked=false;
+  words.disabled=!row.notes.length;score.disabled=row.score==null;
+  select.replaceChildren();row.notes.forEach((_,j)=>select.add(new Option('经历 '+(j+1),String(j))));
+  paint()
+ }
+ function paint(){
+  const row=rows[active],value=words.checked?row.notes[select.selectedIndex]:'';
+  select.hidden=!words.checked||row.notes.length<2;
+  $('.node-copy',panel).textContent=value;
+  const ink='#183f39',paper='#fff4d9',gold='#f2bb6b',rust='#9a4326';
+  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+  function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  function write(str,x,y,size,color,align='left'){
+   g.fillStyle=color;g.textAlign=align;g.font='bold '+size+'px '+font;g.fillText(str,x,y,894)
+  }
+  rect(0,0,1080,1440,paper);rect(0,0,1080,722,ink);
+  write('人 生 手 记   /   一 年 一 页',80,110,33,paper);
+  write(String(row.year),74,326,210,gold);
+  dot(822,238,95,gold);
+  for(let j=0;j<4;j++){
+   g.beginPath();g.moveTo(0,722);
+   for(let x=0;x<=1080;x+=6)g.lineTo(x,432+j*73+57*Math.sin(x/165+j+row.year*.2)+24*Math.sin(x/52+j));
+   g.lineTo(1080,722);g.fillStyle=['#b9b98a','#71957e','#416e60','#102f30'][j];g.fill()
+  }
+  g.fillStyle=paper;g.beginPath();g.moveTo(382,722);g.bezierCurveTo(860,570,425,544,615,469);g.bezierCurveTo(490,542,960,594,618,722);g.fill();
+  write('那一年',85,842,58,rust);
+  if(score.checked)write('我的自评  '+row.score+' / 100',990,836,34,ink,'right');
+  rect(86,878,908,2,'#cda77b');
+  const chars=Array.from(value.trim().replace(/\s+/g,' ')||'这一页，留给当时的自己。');
+  const size=chars.length>154?33:chars.length>80?39:46;
+  const cols=Math.floor(886/size),lines=Math.ceil(chars.length/cols);
+  const extra=Math.max(0,lines-9)*44;
+  if(extra&&canvas.height!==1440+extra){canvas.height=1440+extra;paint();return}
+  if(!extra&&canvas.height!==1440){canvas.height=1440;paint();return}
+  rect(0,1440,1080,extra,paper);
+  for(let i=0;i<lines;i++){
+   let n=Math.ceil(chars.length/(lines-i));
+   while(n<chars.length&&/[，。！？、；：”）]/.test(chars[n]))n++;
+   const gap=lines>7?44:60;
+   write(chars.splice(0,n).join(''),90,1110+extra/2+(i-(lines-1)/2)*gap,size,ink)
+  }
+  rect(86,1324+extra,908,2,'#cda77b');
+  write('化 自 在    ·    经 历 时 间 轴',90,1383+extra,26,rust);
+  save.disabled=!value&&!score.checked;
+  status.textContent=save.disabled?'请先选择要放进卡片的内容。':'仅导出当前预览，保存前请核对隐私。'
+ }
+ score.onchange=words.onchange=select.onchange=paint;
+ save.onclick=()=>{
+  const a=document.createElement('a');a.download=rows[active].year+'-经历节点.png';a.href=canvas.toDataURL();a.click()
+ };
+ $('header button',panel).onclick=()=>panel.close();
+ panel.onclose=()=>panel.remove();
+ panel.showModal();choose(active);panel.scrollTop=0
+});
 })();

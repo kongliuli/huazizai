@@ -443,3 +443,17 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
 [data-draft-state]{display:block;font-size:13px;color:#77532e}
 
 @media(max-width:400px){.memory-guide header button{padding:6px 4px;white-space:nowrap;flex:none;font-size:14px}.memory-guide header h2{font-size:15px;letter-spacing:0}}
+.node-launch{width:100%;padding:12px 6px;border:1px solid #be985e;border-radius:12px;background:#23493f;color:#fff3d8;min-height:44px;font:600 15px system-ui}
+.node-launch:disabled{opacity:.55}
+dialog.life-path{max-height:94dvh;width:min(94vw,620px);background:#fff9ed;color:#234338;overflow:auto;padding:16px;border-radius:16px}
+.life-path header,.node-privacy,.node-list{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.life-path header h2{font:600 20px system-ui}
+.life-path main{display:block;padding:0;margin:10px 0}
+.life-path button:not(.node-launch),.life-path select{font:14px system-ui;min-height:42px;background:#f2e6ce;color:#54372a;border:1px solid #c7ad81;border-radius:10px;padding:7px 10px;flex:none}
+.node-list{overflow:auto;justify-content:flex-start;padding:9px 0}
+.node-list button[aria-pressed=true]{background:#23493f;color:white}
+.node-privacy label{display:flex;gap:5px;align-items:center;min-height:42px}
+.node-privacy input{width:19px;height:19px;accent-color:#23493f}
+.life-path canvas{display:block;width:min(100%,34vh);margin:12px auto;box-shadow:0 4px 12px #35241b33}
+.node-copy{white-space:pre-wrap;overflow-wrap:anywhere}
+.life-path small{display:block;margin:5px 0}

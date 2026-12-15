@@ -723,7 +723,23 @@ dialog.studio{
       <button type="button" class="back-fab" id="btn-back-s1" style="top:calc(18px + var(--host-top) + var(--safe-top));left:18px;bottom:auto;" aria-label="换版式"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button>
     </section>
 
-    <dialog class="sheet-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="edit-dialog-title">小卡题字</h3><button type="button" class="dialog-close" data-close="edit-dialog" aria-label="关闭">×</button></div><label class="edit-field" for="in-title"><span class="edit-field-head"><span>主标题</span><span class="char-count tabular-nums" id="in-title-count">4 / 10</span></span><input type="text" id="in-title" class="line-input" maxlength="10" value="春日来信" placeholder="输入主标题（最多 10 字）" /></label><label class="edit-field" for="in-sub"><span class="edit-field-head"><span>副题 · 边注</span><span class="char-count tabular-nums" id="in-sub-count">9 / 16</span></span><input type="text" id="in-sub" class="line-input is-sub" maxlength="16" value="风轻云淡 · 见字如面" placeholder="输入副标题（最多 16 字）" /></label><div class="sheet-actions"><button type="button" class="sheet-secondary-btn" data-close="edit-dialog">取消</button><button type="button" class="seal-primary-btn" id="btn-confirm-edit">应用题字</button></div></div></dialog>
+    <style>
+#card-proof{width:min(92vw,490px);padding:16px;box-sizing:border-box;background:#faf5e9;color:#392f24;border:1px solid #baa88a;border-radius:16px;margin:auto;max-height:96dvh;overflow:auto}
+#card-proof[open]{display:grid;gap:12px}
+#card-proof::backdrop{background:#211b16bc}
+#card-proof header,#card-proof footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0;position:static}
+#card-proof button{font:600 14px sans-serif;padding:10px 12px;min-height:42px;border:1px solid #cdbfa9;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+#card-proof #save-proof{background:#753c2e;color:white;flex:1}
+#proof-art{width:min(100%,46dvh);height:auto;margin:auto;display:block;box-shadow:0 6px 14px #40270c24}
+#proof-note{text-align:center;font-size:12px;overflow-wrap:anywhere}
+</style>
+<dialog id="card-proof" aria-label="单张小卡预览">
+<header><button id="proof-prev">上一张</button><strong id="proof-count" aria-live="polite"></strong><button id="proof-next">下一张</button></header>
+<canvas id="proof-art" width="1260" height="1760" aria-label="高清小卡"></canvas>
+<div id="proof-note" role="status"></div>
+<footer><button id="proof-close">返回编辑</button><button id="save-proof">保存单张 PNG</button></footer>
+</dialog>
+<dialog class="sheet-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="edit-dialog-title">小卡题字</h3><button type="button" class="dialog-close" data-close="edit-dialog" aria-label="关闭">×</button></div><label class="edit-field" for="in-title"><span class="edit-field-head"><span>主标题</span><span class="char-count tabular-nums" id="in-title-count">4 / 10</span></span><input type="text" id="in-title" class="line-input" maxlength="10" value="春日来信" placeholder="输入主标题（最多 10 字）" /></label><label class="edit-field" for="in-sub"><span class="edit-field-head"><span>副题 · 边注</span><span class="char-count tabular-nums" id="in-sub-count">9 / 16</span></span><input type="text" id="in-sub" class="line-input is-sub" maxlength="16" value="风轻云淡 · 见字如面" placeholder="输入副标题（最多 16 字）" /></label><div class="sheet-actions"><button type="button" class="sheet-secondary-btn" data-close="edit-dialog">取消</button><button type="button" class="seal-primary-btn" id="btn-confirm-edit">应用题字</button></div></div></dialog>
     <dialog class="sheet-dialog" id="share-dialog" aria-labelledby="share-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="share-dialog-title">分享我的小卡</h3><button type="button" class="dialog-close" data-close="share-dialog" aria-label="关闭">×</button></div><div class="comment-box" id="comment-text"></div><button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button><button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button></div></dialog>
     <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
   </div>
@@ -749,6 +765,7 @@ dialog.studio{
 <div class="desk-sec-head"><span class="desk-sec-title">打样合页</span><span class="desk-sec-meta" id="series-active-meta">正在编辑第 01 / 04 枚</span></div>
 <div class="proof-tray"><canvas id="series-preview" aria-label="四张小卡合页" width="1440" height="1920"></canvas></div>
 <div id="series-pick" role="group" aria-label="选中要编辑的小卡"><button data-id="0">01</button><button data-id="1">02</button><button data-id="2">03</button><button data-id="3">04</button></div>
+<button type="button" id="inspect-card" style="width:100%;margin-top:10px">单张预览与保存</button>
 </section>
 <section class="desk-section" aria-label="单卡题字与取景">
 <div class="desk-sec-head"><span class="desk-sec-title">题字与取景微调</span><span class="desk-sec-meta">实时打样</span></div>

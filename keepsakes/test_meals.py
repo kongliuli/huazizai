@@ -1,0 +1,55 @@
+from pathlib import Path
+import json,sys
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+url=sys.argv[1] if len(sys.argv)>1 else (root/'apps/food/index.html').as_uri()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel='msedge')
+ t=b.new_page(offline=url.startswith('file:'),viewport={'width':320,'height':820})
+ t.set_default_timeout(5000)
+ errors=[]
+ t.on('pageerror',lambda e:errors.append(str(e)))
+ t.goto(url,timeout=60000)
+ t.locator('#editor section button').first.click()
+ code=t.input_value('#myMenu')
+ t.click('#meals summary')
+ t.select_option('#meal-dish','牛肉锅贴')
+ t.fill('#meal-date','2026-12-14')
+ t.fill('#meal-place','老街口')
+ t.fill('#meal-note','底特别脆，配一碗咸豆浆。')
+ t.set_input_files('#meal-file',root/'exhibit/food-small.jpg')
+ t.click('#meal-add')
+ assert '老街口' in t.inner_text('#meal-list'),errors
+ assert t.input_value('#myMenu')==code
+ t.click('#meal-list button:first-child')
+ src=t.get_attribute('#meal-photo','src')
+ assert src.startswith('data:image/jpeg;base64,')
+ t.set_input_files('#meal-file',{'name':'bad.jpg','mimeType':'image/jpeg','buffer':b'bad'})
+ t.locator('#meal-msg').filter(has_text='原内容').wait_for()
+ assert src==t.get_attribute('#meal-photo','src')
+ t.fill('#meal-place','老街口早餐铺')
+ t.click('#meal-add')
+ t.click('#backup summary')
+ with t.expect_download() as dl:t.click('#backup-save')
+ raw=dl.value.path().read_bytes()
+ assert json.loads(raw)['data']['meals'][0]['photo']==src
+ bad=json.loads(raw)
+ bad['data']['meals'][0]['photo']='data:image/jpeg;base64,/9j/AAAA'
+ t.set_input_files('#backup-load',{'name':'bad.json','mimeType':'application/json','buffer':json.dumps(bad).encode()})
+ t.locator('#backup-info').filter(has_text='无法读取').wait_for()
+ assert t.is_hidden('#backup-apply')
+ t.on('dialog',lambda d:d.accept())
+ t.locator('#meal-list button').last.click()
+ assert t.inner_text('#meal-list')==''
+ t.set_input_files('#backup-load',{'name':'menu.json','mimeType':'application/json','buffer':raw})
+ with t.expect_navigation():t.click('#backup-apply')
+ t.click('#meals summary')
+ assert '老街口早餐铺' in t.inner_text('#meal-list')
+ assert t.get_attribute('#meal-list img','src')==src
+ for w in [320,1366]:
+  t.set_viewport_size({'width':w,'height':820})
+  t.locator('#meals').evaluate('e=>e.scrollIntoView()')
+  assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  if len(sys.argv)>2:t.screenshot(path=str(Path(sys.argv[2])/f'meals{w}.png'))
+ assert not errors,errors
+ print('MEALS PASS')

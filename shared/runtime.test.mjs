@@ -259,3 +259,22 @@ test('四张小卡 ZIP 的文件名、目录偏移、CRC 和二进制内容一�
  assert.equal(pos,end);
  assert.throws(()=>window.HZZArchive.zip(new Map([['../bad',new Uint8Array()]])));
 });
+
+test('痛包自动排版覆盖一至六枚，金属边不相交且所有构图可区分',()=>{
+ const source=readFileSync(new URL('../apps/itabag/app.js',import.meta.url),'utf8');
+ const layout=runInNewContext(source.slice(source.indexOf('function badgeLayout('),source.indexOf('function applyArrangement('))+';badgeLayout',{L:{win:{x:204,y:500,w:672,h:570}},MIN_R:62,MAX_R:142});
+ for(let n=1;n<=6;n++){
+  const variants=new Set();
+  for(let mode=0;mode<(n===1?1:3);mode++){
+   const points=layout(n,mode);
+   assert.equal(points.length,n);
+   variants.add(JSON.stringify(points));
+   for(const a of points){
+    assert.ok(a.r>=62&&a.r<=142);
+    assert.ok(Math.min(a.x-204,876-a.x,a.y-500,1070-a.y)>a.r*1.04);
+    for(const b of points)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>(a.r+b.r)*1.04);
+   }
+  }
+  assert.equal(variants.size,n===1?1:3);
+ }
+});

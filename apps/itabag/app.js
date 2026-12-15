@@ -1519,7 +1519,71 @@ const syncTone=HZZ.toneControl($('layer-tone'),tone=>{
  if(!badge)return;
  checkpoint();badge.tone=tone;state.card=null;paintPreview();renderLayers();
 });
+// Fit the full metal rim in the display window, including on rounded corners.
+function badgeLayout(count,mode){
+ const {x,y,w,h}=L.win;
+ const points=[];
+ for(let i=0;i<count;i++){
+  let dx=0,dy=0;
+  if(mode===1&&count>1){
+   const angle=2*Math.PI*i/count-(count===2?.65:Math.PI/2);
+   dx=209*Math.cos(angle);dy=177*Math.sin(angle);
+  }else if(mode===2){
+   const cols=Math.ceil(count/2);
+   const col=Math.floor(i/2);
+   dx=(col-(cols-1)/2)*215;
+   dy=(col-(cols-1)/2)*-57+(2*col+1<count?(i%2?108:-108):0);
+  }else{
+   const cols=count<=3?count:Math.ceil(count/2);
+   const row=i<cols?0:1;
+   dx=(i-row*cols-((row?count-cols:cols)-1)/2)*(cols===2?284:211);
+   dy=count<=3?0:row?121:-121;
+  }
+  points.push({x:Math.round(x+w/2+dx),y:Math.round(y+h/2+dy)});
+ }
+ let radius=MAX_R;
+ for(const a of points){
+  radius=Math.min(radius,a.x-x,x+w-a.x,a.y-y,y+h-a.y);
+  for(const b of points)if(a!==b)radius=Math.min(radius,Math.hypot(a.x-b.x,a.y-b.y)/2);
+ }
+ const r=Math.max(MIN_R,Math.floor((radius-9)/1.04));
+ return points.map(item=>({...item,r}));
+}
+function applyArrangement(mode,fill){
+ if(!state.badges.length||state.drag)return;
+ const seed=state.badges[state.selected];
+ if(fill&&!seed)return;
+ checkpoint();
+ if(fill)while(state.badges.length<MAX_BADGES)state.badges.push({...seed});
+ badgeLayout(state.badges.length,mode).forEach((pos,i)=>Object.assign(state.badges[i],pos));
+ state.card=null;
+ closeDialog(layerPanel);syncUI();schedulePaint();
+}
+function renderArrangement(){
+ const n=state.badges.length,box=$('arrange-options');
+ $('arrange-box').hidden=!n;
+ if(!n)return;
+ $('arrange-hint').textContent=n===1?'单枚可居中放大，也可以复制选中的图铺满六枚。':n+' 枚徽章 · 点选构图调整大小和位置，保留角度与滤镜。';
+ box.replaceChildren();
+ const cloth=CLOTHS[state.clothIdx];
+ (n===1?['居中']:['齐列',n===2?'对角':'环绕',n===2?'竖排':'阶梯']).forEach((label,mode)=>{
+  const button=document.createElement('button'),sample=document.createElement('canvas');
+  sample.width=224;sample.height=190;
+  const c=sample.getContext('2d');
+  c.scale(1/3,1/3);c.fillStyle=cloth.tile?c.createPattern(cloth.tile,'repeat'):cloth.fill;
+  c.fillRect(0,0,L.win.w,L.win.h);
+  if(cloth.plaid)drawPlaid(c,{x:0,y:0,w:L.win.w,h:L.win.h});
+  c.translate(-L.win.x,-L.win.y);
+  badgeLayout(n,mode).forEach((pos,i)=>drawBadge(c,{...state.badges[i],...pos},false,false));
+  button.append(sample,label);button.onclick=()=>applyArrangement(mode,false);box.append(button);
+ });
+ const fill=$('fill-six');
+ fill.hidden=n>=MAX_BADGES||!state.badges[state.selected];
+ fill.textContent='复制选中图 '+(MAX_BADGES-n)+' 次，齐列成六枚';
+ fill.onclick=()=>applyArrangement(0,true);
+}
 function renderLayers(){
+ renderArrangement();
  $('layer-tone').hidden=!state.badges[state.selected];
  $('layer-tone').style.display=state.badges[state.selected]?'flex':'none';
  syncTone(state.badges[state.selected]?.tone);
@@ -1559,11 +1623,11 @@ $('layer-done').onclick=()=>closeDialog(layerPanel);
 for(const step of [2,3]){
  const bar=document.createElement('div');
  bar.className='bag-edit';
- bar.innerHTML='<button>撤销</button><button>重做</button><button>工程</button><button>图层</button>';
+ bar.innerHTML='<button>撤销</button><button>重做</button><button>工程</button><button>排版</button>';
  bar.children[0].onclick=()=>travel('undo');
  bar.children[1].onclick=()=>travel('redo');
  bar.children[2].onclick=openTransfer;
- bar.children[3].onclick=()=>{if(!state.drag){renderLayers();openDialog(layerPanel)}};
+ bar.children[3].onclick=()=>{if(!state.drag){renderLayers();openDialog(layerPanel);layerPanel.scrollTop=0}};
  $('stage-'+step).append(bar);controls.push(bar);
 }
 refreshEdits();

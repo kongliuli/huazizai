@@ -625,9 +625,23 @@ body #stage-0{padding-top:5px}
 @media(max-width:380px){.bag-edit button{padding:9px 8px}}
 </style>
 <dialog id="layer-panel" aria-labelledby="layer-title">
-<header><h2 id="layer-title">徽章图层</h2><button id="layer-done">完成</button></header>
+<header><h2 id="layer-title">排版与图层</h2><button id="layer-done">完成</button></header>
+<section id="arrange-box" aria-label="自动排版">
+<p id="arrange-hint"></p><div id="arrange-options"></div>
+<button id="fill-six">用选中图补满六枚</button>
+</section>
+<style>
+#arrange-box{margin:12px 0;padding:12px 0;border-block:1px solid #decfbd;font:13px/1.55 system-ui}
+#arrange-hint{margin:0 0 9px}
+#arrange-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#arrange-options button{padding:5px 3px;min-height:42px;font-size:13px}
+#arrange-options canvas{display:block;width:100%;height:auto;margin-bottom:5px;border-radius:7px}
+#arrange-options button:hover,#arrange-options button:focus-visible{border-color:#923546;background:#f9e8e2}
+#layer-panel #fill-six{margin-top:9px;width:100%;background:#693348;color:white;min-height:42px}
+</style>
+
 <p>上面的徽章遮住下面的徽章。点缩略图选中，顺序保持不变。</p>
-<div class="ribbon-picker"></div><div class="charm-picker"></div><div id="layer-list"></div>
+<div id="layer-list"></div><div class="ribbon-picker"></div><div class="charm-picker"></div>
 <div id="layer-actions"><button>置顶</button><button>上移</button><button>下移</button><button>置底</button></div>
 <div id="layer-tone" style="grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0"><label>调色 <select aria-label="调色预设"></select></label><label style="flex:1;min-width:110px">强度 <output></output><input style="display:block;width:100%" aria-label="调色强度" type="range" min="0" max="100" step="5"></label></div>
 <p id="layer-state" role="status"></p>

@@ -188,3 +188,17 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 #print #keep{background:#173f35;color:white;margin:10px 8px 10px 0}
 #print #keep:disabled{opacity:.5}
 @media(max-width:800px){.prints{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.prints a{font-size:13px}.prints article div{gap:0}.album .tabs button{padding:5px 9px;font-size:14px}header{flex-wrap:wrap}header nav a{padding:4px 8px}}
+#print canvas.movable{touch-action:none;cursor:grab}
+#print canvas.movable:active{cursor:grabbing}
+#print #framing label{display:flex;align-items:center;gap:10px;font-size:14px;margin:6px 0}
+#print #framing input[type=range]{flex:1;width:0;min-width:0;accent-color:currentColor;padding:0}
+#print #framing{margin-bottom:10px}
+#print #framing output{min-width:40px;font-size:13px}
+@media(max-width:680px){
+ #print:has(.movable){width:96vw}
+ #print canvas.movable{max-height:34dvh}
+ #print #framing label{margin:3px 0}
+ #print #framing:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+ #print #framing label:first-child,#print #framing button{grid-column:1/-1}
+ #print #framing button{padding:4px}
+}

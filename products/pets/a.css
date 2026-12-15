@@ -28,7 +28,17 @@ body.a .a-coin{display:grid;place-items:center;width:43px;height:43px;background
 body.a .a-coin svg{width:55%}
 body.a .a-medal[aria-pressed=true] .a-coin{color:white;background:#d7391e;box-shadow:0 3px #13203a,inset 0 0 0 2px #ffd533;border-color:#18203b}
 body.a .a-next{width:100%;background:#2444ac;color:white;border-radius:6px;margin-top:14px;font-weight:bold}
-body.a .a-shelf{margin-top:18px}
+body.a .a-picker{margin-top:18px;padding:14px 0 0;border-top:1px dashed #1b294b55}
+body.a .a-mode{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+body.a .a-mode b{margin-right:auto;font-size:15px}
+body.a .a-mode button{padding:5px 9px;font-size:13px}
+body.a .a-mode button[aria-pressed=true]{background:var(--club,#19203b);color:white;cursor:default}
+body.a .a-slots{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;margin:10px 0;padding:0;gap:6px}
+body.a .a-slots li{display:grid;justify-items:center;text-align:center;gap:4px;background:#ffffff99;border:1px solid #242b4538;border-radius:6px;padding:6px 2px;font-size:13px;font-weight:bold}
+body.a .a-slots i{font:italic bold 14px Arial;color:var(--club,#19203b)}
+body.a .a-picker small{font-size:13px}
+body.a .a-shelf{margin-top:6px}
+body.a .a-shelf button:disabled,body.a .a-arena .gifts button:disabled,body.a .a-finale button:disabled{background:#edece5;color:#77746e;border-color:#bbb9b1;cursor:not-allowed;box-shadow:none}
 body.a .a-shelf button{padding:3px 8px;font-size:13px;margin:5px 5px 0 0}
 body.a .a-shelf button[aria-pressed=true]{background:#18203b;color:white}
 body.a .a-arena .gifts{margin-top:18px}

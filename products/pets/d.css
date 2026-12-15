@@ -60,3 +60,6 @@ body.d[data-book="2"]{background:#522942}
 .d .leafArt:is(.art1,.art2):nth-child(1){print-color-adjust:exact}
 .d .art1:is(.leaf3,.leaf4){background:radial-gradient(circle at 25% 60%,#ffbf57 16%,transparent 16.2%),linear-gradient(#374467,#f38c76 65%,#3b7184 65%)}
 @media(max-width:700px){.volumes{gap:6px;font-size:14px}.volumes a{padding:6px 3px}}
+#dedicate input{font:inherit;border:0;border-bottom:1px solid;padding:6px;color:inherit;background:transparent;max-width:65%}
+#dedicate button{border-radius:4px;margin:4px}
+.d .shelf>div{display:flex;align-items:center;flex-wrap:wrap}

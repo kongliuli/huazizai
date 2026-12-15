@@ -79,15 +79,18 @@
   {title:'慢慢变老',art:'orange',tag:'暖阳家书',note:'替大橘写给家里的长辈，记下老搭档的好日子。',stops:['晨光','午后','约定'],greeting:['亲爱的老朋友，','老搭档，听我说！'],titles:['膝上的晨报','阳台有新芽','我们的老唱片'],questions:()=>['家里的长辈和它，早上爱做什么？','午后闲下来，最常见的是哪一幕？','这对老搭档，想约好哪件小事？'],lines:()=>golden}
  ]
  const storageKey=i=>'petLetterV6.'+i
+ const hints=['明天也要一起晒太阳。','新的一岁，记得多给自己放假。','回到你身边，我就到家了。','明年春天，还去看那棵树吧。']
+ const limitNote=value=>typeof value==='string'?Array.from(value.replace(/[\r\n]/g,'')).slice(0,20).join(''):''
+ const attribute=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  let writable=true
  const drafts=papers.map((_,i)=>{
   try{
    const data=JSON.parse(localStorage.getItem(storageKey(i)))
    if(Array.isArray(data?.answers)&&data.answers.length<=3&&data.answers.every(v=>[0,1,2].includes(v))){
-    return {answers:data.answers,playful:data.playful===true}
+    return {answers:data.answers,playful:data.playful===true,note:limitNote(data.note)}
    }
   }catch{writable=false}
-  return {answers:[],playful:false}
+  return {answers:[],playful:false,note:''}
  })
  let selected=0,playful=false
  const lines=()=>papers[selected].lines(answers[0]??0)
@@ -98,18 +101,31 @@
   render()
   document.querySelector('.mail h2')?.focus({preventScroll:true})
  }
- window.mailStep=(choice)=>{
-  if(choice==='tone')playful=!playful
-  else if(choice==='back')answers.pop()
-  else if(choice==='reset'){answers.length=0;playful=false}
-  else if(answers.length<3)answers.push(choice)
+ window.mailPostscript=()=>drafts[selected].note
+ function persist(){
   const draft=drafts[selected]
   draft.playful=playful
   try{
-   if(!answers.length)localStorage.removeItem(storageKey(selected))
+   if(!answers.length&&!draft.note)localStorage.removeItem(storageKey(selected))
    else localStorage.setItem(storageKey(selected),JSON.stringify(draft))
    writable=true
   }catch{writable=false}
+ }
+ const storageMessage=()=>writable?(answers.length||window.mailPostscript()?'此信已在本机保存，可随时续写。':'每封信的选择都会单独保存在本机。'):'当前浏览器无法存储，刷新后进度可能丢失。'
+ window.saveMailNote=field=>{
+  const note=limitNote(field.value)
+  if(field.value!==note)field.value=note
+  drafts[selected].note=note
+  field.parentElement.querySelector('output').textContent=Array.from(note).length+'/20'
+  persist()
+  document.querySelector('.mail-status').textContent=storageMessage()
+ }
+ window.mailStep=(choice)=>{
+  if(choice==='tone')playful=!playful
+  else if(choice==='back')answers.pop()
+  else if(choice==='reset'){answers.length=0;playful=false;drafts[selected].note=''}
+  else if(answers.length<3)answers.push(choice)
+  persist()
   update()
  }
  window.petViews.b=()=>{
@@ -122,8 +138,12 @@
   const phase=paper.stops[n]||'来信'
   const stops=paper.stops.map((label,i)=>`<span class="${i<n?'past':i===n?'now':''}">${i<n?'✓':'0'+(i+1)} ${label}</span>`).join('')
   const tabs=window.petCatalog.b().map(({title,id,progress})=>`<a href="#b/${id}" ${selected===+id?'aria-current="page"':''}>${title}<small>${progress}</small></a>`).join('')
+  const note=window.mailPostscript()
   const body=done?`
     <div class="letter"><p>${window.letterText()}</p><p>—— 大橘</p></div>
+    <div class="mail-note"><label for="mail-note-text">附言 · 选填</label><output for="mail-note-text">${Array.from(note).length}/20</output>
+      <input id="mail-note-text" type="text" autocomplete="off" placeholder="${hints[selected]}" value="${attribute(note)}" oninput="if(!event.isComposing)saveMailNote(this)" oncompositionend="saveMailNote(this)">
+    </div>
     <div class="gifts">${btn('收藏这封信','makePrint(1)',true)}${btn(playful?'换成温柔口吻':'换成俏皮口吻',"mailStep('tone')")}</div>
     <button class="offer" onclick="offer(1)">预览　${offers[1][0]}　↗</button>
    `:`
@@ -136,8 +156,8 @@
     <aside>${cover}<div class="postmark" aria-hidden="true">大橘邮戳<b>✦ ${phase} ✦</b>私 人 信 件</div></aside>
     <div class="mail-body"><div class="stops">${stops}</div>
      <h2 tabindex="-1">${title}</h2>${body}
-     <div class="mail-edit">${n?btn('← 上一幕',"mailStep('back')"):''}${n?btn('清空此信',"mailStep('reset')"):''}</div>
-     <small class="mail-status">${writable?(n?'此信已在本机保存，可随时续写。':'每封信的选择都会单独保存在本机。'):'当前浏览器无法存储，刷新后进度可能丢失。'}</small>
+     <div class="mail-edit">${n?btn('← 上一幕',"mailStep('back')"):''}${n||note?btn('清空此信',"mailStep('reset')"):''}</div>
+     <small class="mail-status">${storageMessage()}</small>
     </div></div>`
  }
 })()

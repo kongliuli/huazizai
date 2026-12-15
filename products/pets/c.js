@@ -87,7 +87,37 @@
     history.replaceState(null,'','#c/'+active.id+'/'+i)
     render()
   }
+  let query='', suggested=''
+  const norm=s=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase()
   window.themeFilter=tag=>{category=tag;render()}
+  window.filterWorlds=value=>{
+    query=value
+    const results=document.querySelector('.hall .covers')
+    results.innerHTML=hallCards()
+    document.querySelector('.hall .matchCount').textContent=matchCount()
+    fillCovers()
+  }
+  window.clearWorlds=()=>{
+    category='全部'
+    query=''
+    render()
+    document.querySelector('#worldSearch').focus()
+  }
+  window.randomWorld=()=>{
+    const options=[]
+    for(const t of petThemes){
+      const {log}=records.get(t)
+      for(let j=0;j<total(t);j++)if(!log.has(j))options.push([t,j])
+    }
+    if(!options.length){query='';return themeFilter('身份收藏册')}
+    const [t,j]=options[Math.floor(Math.random()*options.length)]
+    active=t
+    suggested=t.id+'/'+j
+    const n=Math.floor(j/2)
+    history.pushState(null,'','#c/'+t.id+'/'+n)
+    orbitGo(n,-1)
+    scrollTo(0,0)
+  }
   window.openCollected=(id,j)=>{
     active=petThemes.find(t=>t.id===id)
     history.pushState(null,'','#c/'+id+'/'+Math.floor(j/2))
@@ -95,22 +125,50 @@
     scrollTo(0,0)
   }
   const cover=(t,n,title,sub)=>`<canvas width="540" height="720" data-theme="${t.id}" data-scene="${n}" data-title="${title}" data-sub="${sub}" aria-label="${title}"></canvas>`
-  function hall(){
-    const filters=['全部','东方','生活','幻想','探索中','已集齐','身份收藏册']
-    const tally=petThemes.reduce((a,t)=>a+records.get(t).log.size,0)
-    const max=petThemes.reduce((a,t)=>a+total(t),0)
+  let count=0
+  const matchCount=()=>count+(category==='身份收藏册'?' 个身份':' 个主题')
+  function hallCards(){
+    const q=norm(query)
+    const matches=s=>norm(s).includes(q)
+    count=0
     const cards=petThemes.map(t=>{
       const {log}=records.get(t)
-      if(category==='身份收藏册')return [...log].reverse().map(j=>{
+      const themeMatch=matches(t.name)||matches(t.mark)
+      const routeMatch=r=>matches(r.place)||matches(r.role)
+      const saved=[...log].reverse().filter(j=>{
+        const r=t.routes[Math.floor(j/2)]
+        return themeMatch||routeMatch(r)||matches(r.choices[j%2][1])
+      })
+      if(category==='身份收藏册')return saved.map(j=>{
+        count++
         const n=Math.floor(j/2),route=t.routes[n],role=route.choices[j%2][1]
         return `<button class="savedRole" onclick="openCollected('${t.id}',${j})">${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${route.place}</small></button>`
       }).join('')
       if(!(category==='全部'||category===t.tag||category==='探索中'&&log.size>0&&log.size<total(t)||category==='已集齐'&&log.size===total(t)))return ''
-      return `<a href="#c/${t.id}/${scene(t)}">${cover(t,0,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
+      const match=t.routes.findIndex(routeMatch)
+      if(!themeMatch&&match<0&&!saved.length)return ''
+      count++
+      if(!themeMatch&&match<0){
+        const j=saved[0],n=Math.floor(j/2),role=t.routes[n].choices[j%2][1]
+        return `<button class="savedRole" onclick="openCollected('${t.id}',${j})">${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${t.routes[n].place}</small></button>`
+      }
+      const n=themeMatch?scene(t):match
+      return `<a href="#c/${t.id}/${n}">${cover(t,n,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
     }).join('')
+    const hint=q?'没有匹配项。试试场景名，或搜已获得的称号。':category==='身份收藏册'?'还没有收藏，完成一次选择就能点亮第一个身份。':'这个分类暂时空着，换个题材看看吧。'
+    return cards||`<div class="noWorld"><p>${hint}</p><button onclick="clearWorlds()">查看全部主题</button></div>`
+  }
+  function hall(){
+    suggested=''
+    const filters=['全部','东方','生活','幻想','探索中','已集齐','身份收藏册']
+    const tally=petThemes.reduce((a,t)=>a+records.get(t).log.size,0)
+    const max=petThemes.reduce((a,t)=>a+total(t),0)
+    const cards=hallCards()
     const previous=petThemes.find(p=>p.id===last.id)
     const resume=previous?`<div class="waypoints"><a href="#c/${previous.id}"><small>继续上次的旅程</small><b>${previous.name} · ${previous.routes[scene(previous)].place}　→</b></a>${nextStop(previous)}</div>`:''
-    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p>${resume}<div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}</div><div class="covers">${cards||'<p>这里还没有主题。先去「全部」里选一张喜欢的海报吧。</p>'}</div></div>`
+    const random=tally===max?'<button onclick="randomWorld()">全部集齐 · 查看收藏</button>':'<button onclick="randomWorld()">全馆随机 · 未收集路线 ↗</button>'
+    const escaped=query.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+    return `<div class="hall"><small>毛孩子平行世界　 /　 已收藏 ${tally} 个身份</small><h1>今天，去哪一个世界？</h1><p>${petThemes.length} 个主题，${max} 种身份。选一张海报，走进它的故事。</p>${resume}<div class="worldSearch"><input id="worldSearch" type="search" autocomplete="off" aria-label="搜索主题、场景或已获得称号" placeholder="搜主题、场景或已获得称号" value="${escaped}" oninput="filterWorlds(this.value)">${random}</div><div class="filters">${filters.map(tag=>btn(tag,"themeFilter('"+tag+"')",tag===category)).join('')}<small class="matchCount" role="status">${matchCount()}</small></div><div class="covers">${cards}</div></div>`
   }
   window.petViews.c=()=>{
     const [,id,index]=location.hash.split('/')
@@ -121,7 +179,7 @@
     const {log}=records.get(active),routes=active.routes,route=routes[world],end=current()
     const tally=i=>Number(log.has(i*2))+Number(log.has(i*2+1))
     const next=[1,2].map(k=>(world+k)%3).find(i=>tally(i)<2)??(world+1)%3
-    const branches=route.choices.map(([action],j)=>`<button onclick="orbitGo(${world},${j})"><b>${j?'B':'A'}</b>${action}<span>${log.has(world*2+j)?'✓':'↗'}</span></button>`).join('')
+    const branches=route.choices.map(([action],j)=>`<button onclick="orbitGo(${world},${j})"><b>${j?'B':'A'}</b>${action}<span>${log.has(world*2+j)?'✓':suggested===active.id+'/'+(world*2+j)?'推荐':'↗'}</span></button>`).join('')
     const trail=routes.map((r,i)=>`<button aria-pressed="${world===i}" onclick="orbitGo(${i})"><span>${r.mark}</span>${r.place}<small>${tally(i)}/2</small></button>`).join('')
     const [bg,fg,accent]=palettes[active.skin]
     return `<div class="orbit collection" style="--mist:${bg};--beam:${fg};--accent:${accent}">

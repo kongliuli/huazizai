@@ -45,6 +45,10 @@ body.b .mail-tabs a{flex:1;display:flex;align-items:center;justify-content:cente
 body.b .mail-tabs a[aria-current],body.b .mail-tabs a:hover{background:#743029;color:#fff9eb}
 body.b .mail-tabs small{font:12px monospace}
 body.b .mail .mail-status{font-size:12px;opacity:.83}
+body.b .mail-note{font-size:14px;margin:0 0 18px}
+body.b .mail-note output{float:right;font-variant-numeric:tabular-nums}
+body.b .mail .mail-note input{display:block;width:100%;min-width:0;color:inherit;background:#fffdf6;border:1px solid currentColor;border-radius:6px;margin-top:5px;font:16px/1.5 KaiTi,serif;padding:9px 10px}
+body.b .mail-note input::placeholder{color:#776a60}
 body.b:has(.paper1){background:#f9cf67;color:#58254c}
 body.b .mail.paper1{background:#fff5d5;border-radius:28px;box-shadow:0 8px #cc5643;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr)}
 body.b .mail.paper1:before{top:7px;background:radial-gradient(circle at center,#dc675c 3px,transparent 3.5px) center/22px 7px}

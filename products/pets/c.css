@@ -121,3 +121,19 @@ body.c .collection .trail button{min-height:46px}
  body.c .waypoints{flex-direction:column}
  body.c .waypoints a{flex-direction:row;align-items:center}
 }
+body.c .worldSearch{display:flex;gap:10px;align-items:stretch}
+body.c .worldSearch input{min-width:0;flex:1;font:inherit;color:#fff;background:#101d38;border:1px solid #647d9e;border-radius:7px;padding:11px 14px}
+body.c .worldSearch input::placeholder{color:#b1c8e7}
+body.c .worldSearch button{border-radius:7px;background:#b2ecff;color:#14243d;font-weight:bold;border-color:#b2ecff}
+body.c .worldSearch button:hover{background:white}
+body.c .hall .filters button,body.c .noWorld button,body.c .worldSearch button{min-height:44px;touch-action:manipulation}
+body.c .hall .filters{align-items:center}
+body.c .hall .matchCount{margin-left:auto}
+body.c .noWorld{grid-column:1/-1;padding:30px 10px;text-align:center;background:#14243d}
+body.c .fork button span{flex-shrink:0}
+body.c .hall :focus-visible{outline:3px solid #ffc685;outline-offset:3px}
+@media(max-width:620px){
+ body.c .worldSearch{display:grid;grid-template-columns:1fr}
+ body.c .hall .filters button{padding:7px 12px}
+ body.c .worldSearch input{width:100%;font-size:16px}
+}

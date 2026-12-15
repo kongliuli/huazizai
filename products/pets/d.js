@@ -24,6 +24,27 @@ function readPoint(key){
  }catch{}
 }
 window.petCatalog.d=()=>bookshelf.map(({title,note,art},i)=>({id:String(i),title,note,art,progress:((readPoint(marker(i)+'.auto')?.page??-1)+1)+'/6'}))
+const bookNames=new Map()
+function bookPet(){return bookNames.get(volume)||reading().pet}
+function personalize(text,name=bookPet()){return text.replaceAll(reading().pet,()=>name)}
+function bookEscape(text){
+ const node=document.createElement('span')
+ node.textContent=text
+ return node.innerHTML
+}
+function nameBook(){
+ const dlg=document.querySelector('#dedicate')
+ const input=dlg.querySelector('input')
+ input.value=bookPet()
+ dlg.showModal()
+ input.select()
+}
+function signBook(event){
+ event.preventDefault()
+ const dlg=document.querySelector('#dedicate')
+ bookNames.set(volume,dlg.querySelector('input').value.trim()||reading().pet)
+ dlg.close();render()
+}
 function bookPage(n=page){
  if(volume>0){
   const {pages,art}=reading()
@@ -53,7 +74,7 @@ function saveMark(){
 function printBook(){
  const pages=document.createElement('aside')
  pages.id='paperBook'
- pages.innerHTML=chapterNums.map((t,n)=>`<article>${bookPicture(n)}<small>${reading().title}　 · 　${t}</small><h2>${bookPage(n).title}</h2><p>${bookPage(n).body}</p></article>`).join('')
+ pages.innerHTML=chapterNums.map((t,n)=>`<article>${bookPicture(n)}<small>${bookEscape(personalize(reading().title))}　 · 　${t}</small><h2>${bookPage(n).title}</h2><p>${bookEscape(personalize(bookPage(n).body))}</p></article>`).join('')
  document.body.append(pages)
  Promise.allSettled([...pages.querySelectorAll('img')].map(x=>x.decode())).then(()=>{
   window.addEventListener('afterprint',()=>pages.remove(),{once:true})
@@ -75,10 +96,10 @@ window.petViews.d=()=>{
  const marked=bookmark&&page===bookmark.page&&route===bookmark.route
  const link=(n,label,r=route)=>btn(label,'turnBook('+n+','+r+')')
  const next=page===1?link(2,book.options[0],0)+link(2,book.options[1],1):page===5?link(1,'换个结局'):link(page+1,'下一页　→')
- return `<div class="volumes">${bookshelf.map((v,j)=>`<a class="${j===volume?"selected":""}" href="#d/${j}">${v.title}</a>`).join("")}</div><div class="shelf"><b>毛孩子故事馆　/　${book.title}</b><div>${btn(toc?'收起目录':'目录','toc=!toc;render()')}${bookmark&&!marked?link(bookmark.page,'回书签 '+(bookmark.page+1),bookmark.route):btn(marked?'已夹书签':'夹书签','saveMark()')}</div></div>
+ return `<div class="volumes">${bookshelf.map((v,j)=>`<a class="${j===volume?"selected":""}" href="#d/${j}">${v.title}</a>`).join("")}</div><div class="shelf"><b>毛孩子故事馆　/　${bookEscape(personalize(book.title))}</b><div>${btn(toc?'收起目录':'目录','toc=!toc;render()')}${bookmark&&!marked?link(bookmark.page,'回书签 '+(bookmark.page+1),bookmark.route):btn(marked?'已夹书签':'夹书签','saveMark()')}${btn("主角改名","nameBook()")}</div></div>
  ${toc?`<div class="contents">${chapterNums.map((t,n)=>link(n,t+'　'+bookPage(n).title)).join('')}</div>`:''}
  <div class="spread">${bookPicture()}<div class="leafText"><small>第 ${chapterNums[page]} 章　 /　 ${book.parts[page<2?0:route+1]}</small>
- <h1>${title}</h1><p>${body}</p>
+ <h1>${title}</h1><p>${bookEscape(personalize(body))}</p>
  ${page===1?'<b>'+book.question+'</b>':''}
  <div class="turns">${page?link(page-1,'← 上一页'):''}${next}</div>
  <div class="pageLine">0${page+1}<progress value="${page+1}" max="6"></progress>06</div></div></div>

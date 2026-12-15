@@ -3,7 +3,7 @@ const sheet=document.querySelector('#print')
 const canvas=sheet.querySelector('canvas'), ctx=canvas.getContext('2d')
 const field=id=>sheet.querySelector('#'+id)
 function petName(i){
- if(i===3)return reading().pet
+ if(i===3)return bookPet()
  if(i===1)return '大橘'
  const key=i===2?themeImage(currentTheme(),world):document.querySelector('.a-athlete img').getAttribute('src').split('/').pop().split('.')[0]
  if(key==='corgi')return '芝士'
@@ -46,6 +46,8 @@ function printVariant(){
 function drawCard(){
  const variant=printVariant()
  if(!original)return
+ ctx.setTransform(1,0,0,1,0,0)
+ ctx.clearRect(0,0,canvas.width,canvas.height)
  const name=field('nickname').value.trim()||petName(slot)
  const ink='#181e38',paper='#fff7df',red='#b33227'
  const serif='@px Georgia, serif',mono='bold @px monospace'
@@ -57,7 +59,7 @@ function drawCard(){
   rect(ink,45,988,990,380)
   words(name,540,1120,100,'#ffce28')
   const medals=window.medalTitles
-  const list=[...earned].slice(-3).map(i=>medals[i])
+  const list=window.cardMedals().map(i=>medals[i])
   words(list.join('   /   '),540,1230,48,paper,undefined,'center',890)
   words('★ '.repeat(list.length)+'   MVP    /    0'+list.length,540,1320,50,'#ffce28',mono)
   rect('#f03c20',80,935,325,84)
@@ -72,7 +74,9 @@ function drawCard(){
   const msg=window.letterText().replace(/\s+/g,'')
   const columns=Math.max(16,Math.ceil([...msg].length/6))
   paragraph(msg,108,610,columns,Math.min(53,Math.floor(860/columns)),'#623633',101)
-  words('—— '+name,973,1280,56,red,'@px KaiTi,serif','right',820)
+  const note=window.mailPostscript()
+  if(note)words('附言　'+note,108,1208,36,red,'@px KaiTi,serif','left',850)
+  words('—— '+name,973,1300,56,red,'@px KaiTi,serif','right',820)
   words('♥',135,1310,72,red)
  }else if(slot===2){
   paintTheme(ctx,currentTheme(),world,photo||original,orbitTitle(),currentTheme().name+'   /   主演 '+name,!!photo)
@@ -83,11 +87,14 @@ function drawCard(){
   rect('#36564b',66,703,112,130)
   words(chapterNums[page],122,791,60,paper)
   words(bookPage().title,80,945,74,'#383428','bold @px KaiTi,serif','left')
-  paragraph(bookPage().body,85,1050,19,47,'#47382e',78)
+  const body=personalize(bookPage().body,name)
+  const cols=Math.max(19,Math.ceil([...body].length/4))
+  paragraph(body,85,1050,cols,Math.floor(893/cols),'#47382e',78)
   rect('#966b47',82,1318,912,2)
-  words('《'+reading().title.replace(reading().pet,name)+'》',80,1390,36,'#36564b',undefined,'left',760)
+  words('《'+personalize(reading().title,name)+'》',80,1390,36,'#36564b',undefined,'left',760)
   words('0'+(page+1),990,1390,38,'#36564b',mono,'right')
  }
+ if(drag)return
  field('save').download=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:slot===1?petCatalog.b()[variant].title:petCatalog.a()[variant].title)+'.png'
  field('save').href=canvas.toDataURL('image/png')
  field('keep').disabled=false
@@ -127,23 +134,6 @@ async function makePrint(i){
  }catch{field('status').textContent='插画加载失败，请关闭后重试。'}
 }
 field('nickname').oninput=drawCard
-field('photo').onchange=async e=>{
- const file=e.target.files[0]
- if(!file)return
- e.target.value=''
- const request=revision
- const url=URL.createObjectURL(file)
- try{
-  const img=new Image()
-  img.src=url
-  await img.decode()
-  if(request!==revision)return
-  photo=img;drawCard()
-  field('status').textContent='已居中裁切，加入作品夹会保留含照片的成品。'
- }catch{field('status').textContent='无法读取照片，请尝试 JPG、PNG 或 WebP。'}
- finally{URL.revokeObjectURL(url)}
-}
-field('restore').onclick=()=>{photo=null;drawCard();field('status').textContent='已恢复示例插画。'}
 field('exit').onclick=()=>sheet.close()
 sheet.onclose=()=>{
  revision++;original=photo=null

@@ -324,6 +324,63 @@ document.addEventListener('click',e=>{
 });
 d.addEventListener('input',e=>{if(e.target.dataset.write!=null){savedDraft()[Number(e.target.dataset.write)]=e.target.value;describe()}})
 
+function openLifeBook(pages){
+ const d=document.createElement('dialog');
+ d.className='life-volume edition';d.setAttribute('aria-label','人生回顾册');
+ d.innerHTML=`<header><h2>人生回顾册</h2><button data-exit>返回</button></header>
+ <p>只收录已加入的 ${pages.length} 张节点卡。封面和正文会随文件分享，请先核对。</p>
+ <div class="volume-fields"><label>书名<input maxlength="26" placeholder="走过的这些年"></label>
+ <label>阶段寄语<input maxlength="70" placeholder="留一句话给自己（可选）"></label></div>
+ <iframe title="回顾册预览"></iframe>
+ <div class="node-buttons"><button class="node-launch" data-book-save>保存离线书</button><button class="node-launch" data-book-print>打印 / PDF</button></div>`;
+ document.body.append(d);
+ const [title,message]=all('input',d),frame=$('iframe',d),print=$('[data-book-print]',d);
+ const period=pages.length===1?String(pages[0].year):pages[0].year+' — '+pages[pages.length-1].year;
+ let html='',rev=0;
+ function update(){
+  const name=esc(title.value.trim()||'走过的这些年'),version=++rev;
+  const toc=pages.map(({year,words,score},i)=>`<a href="#year-${year}"><span>${String(i+1).padStart(2,'0')}</span><b>${year}</b><small>${[words?'经历':'',score!==null?'自评':''].filter(Boolean).join(' · ')}　↗</small></a>`).join('');
+  const chapters=pages.map(({year,words,score,image})=>`<article id="year-${year}"><img alt="${year} 年 · ${esc(words)}${score===null?'':' 自评 '+score+' / 100'}" src="${image}"><a href="#contents">↑ 返回年表</a></article>`).join('');
+  html=`<!doctype html><html lang="zh-CN" data-rev="${version}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name}</title>
+  <style>
+  *{box-sizing:border-box}body{margin:0;background:#dcd8ca;color:#193f38;font-family:Georgia,STSong,SimSun,serif}main{max-width:700px;margin:auto}
+  article,section{background:#fff4d9;margin:12px 0;overflow-wrap:anywhere}section{padding:8%}
+  .cover{background:#183f39;color:#fff3d6;padding:12% 8% 0;overflow:hidden}
+  .cover b{color:#f5c77d;letter-spacing:.04em;font-size:clamp(12px,3vw,18px)}.cover b span{white-space:nowrap}.cover p{line-height:1.8;font-size:clamp(16px,3vw,22px)}
+  h1{font-size:clamp(32px,7vw,64px);line-height:1.32;margin:1em 0;text-wrap:balance}
+  svg{display:block;width:120%;margin:8% -10% 0}
+  a{color:inherit;text-decoration:none}section a{display:flex;align-items:center;gap:16px;border-top:1px solid #ba9875;padding:18px 0;break-inside:avoid}
+  section a:hover{color:#af4623}section a b{font-size:26px}#contents span,#contents small{color:#8d4029}small{margin-left:auto}
+  article img{display:block;width:100%}article a{display:block;padding:14px;text-align:center}
+  @page{size:A4;margin:16mm 16mm 20mm;@bottom-center{content:counter(page)}}
+  @media print{body{background:white}section,article{margin:0;break-after:page}article:last-child{break-after:auto}article a{display:none}
+  main{max-width:none}article img{height:251mm;object-fit:contain}.cover{print-color-adjust:exact;-webkit-print-color-adjust:exact;height:253mm;display:flex;flex-direction:column;padding-top:20mm}.cover svg{margin-top:auto;flex-shrink:0}.cover p{margin:0 0 4mm}.cover h1{margin:12mm 0}#contents{min-height:253mm}h1{font-size:30pt}.cover p{font-size:14pt}section a{padding:3mm 0}}
+  </style><main><section class="cover"><b>人生手记　/　<span>${period}</span></b>
+  <h1>${name}</h1><p>${esc(message.value.trim())}</p>
+  <svg viewBox="0 0 720 370" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="521" cy="96" r="73" fill="#f4bc6b"/>
+  <path fill="#babb8c" d="M0 200Q176 -20 389 191T720 162V370H0Z"/><path fill="#739785" d="M0 235Q160 340 379 168T720 191V370H0Z"/>
+  <path fill="#3c6c5d" d="M0 192Q256 93 462 233T720 200V370H0Z"/><path fill="#102f30" d="M0 315Q206 379 479 253T720 262V370H0Z"/>
+  <path fill="#fff4d9" d="M290 370C623 263 187 273 440 166C241 268 720 267 446 370Z"/></svg></section>
+  <section id="contents"><h2>我的年表</h2><p>${period}　·　共 ${pages.length} 个节点</p>${toc}</section>${chapters}</main></html>`;
+  print.disabled=true;
+  frame.onload=async()=>{
+   const doc=frame.contentDocument;
+   if(doc?.documentElement.dataset.rev!==String(version))return;
+   await Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
+   if(rev===version&&[...doc.images].every(im=>im.naturalWidth))print.disabled=false
+  };
+  frame.srcdoc=html;
+ }
+ title.oninput=message.oninput=update;
+ $('[data-exit]',d).onclick=()=>d.close();
+ d.onclose=()=>d.remove();
+ $('[data-book-save]',d).onclick=()=>{
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='人生回顾册-'+period+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ };
+ print.onclick=()=>frame.contentWindow.print();
+ d.showModal();update()
+}
 window.addEventListener('life:timeline',event=>{
  const rows=event.detail.slice().reverse();
  const panel=document.createElement('dialog');
@@ -337,7 +394,8 @@ window.addEventListener('life:timeline',event=>{
  <canvas width="1080" height="1440" aria-label="节点卡预览"></canvas>
  <div class="node-buttons"><button class="node-launch" data-node-save>保存本张</button><button class="node-launch" data-node-add>加入套卡</button></div>
  <div class="node-batch" hidden><strong>已选年份 · 每年一张</strong><ol></ol>
- <button class="node-launch" data-node-pack>下载套卡 ZIP</button></div>
+ <button class="node-launch" data-node-pack>下载套卡 ZIP</button>
+ <button class="node-launch" data-volume>编排人生回顾册</button></div>
  <small role="status"></small></div></main>`;
  document.body.append(panel);
  const select=$('select',panel),words=$('[data-words]',panel),score=$('[data-score]',panel);
@@ -371,6 +429,13 @@ window.addEventListener('life:timeline',event=>{
   cards.set(active,{words:words.checked,score:score.checked,choice:select.selectedIndex,url:canvas.toDataURL()});
   refreshBatch();status.textContent='已收录当前画面，点击年份可复查。';
   pack.scrollIntoView({block:'nearest'})
+ };
+ $('[data-volume]',panel).onclick=()=>{
+  if(changed()){status.textContent='请先更新或移出与预览不同的卡片。';return}
+  const selected=[...cards].sort(([a],[b])=>a-b).map(([i,card])=>({
+   year:rows[i].year,words:card.words?rows[i].notes[card.choice]:'',score:card.score?rows[i].score:null,image:card.url
+  }));
+  openLifeBook(selected)
  };
  pack.onclick=()=>{
   if(changed()){status.textContent='当前预览与套卡不同，请更新本张或移出旧卡。';return}

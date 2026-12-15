@@ -29,6 +29,70 @@
     return a
   })
   const list = s => s.split(/[、,，\s]+/).filter(Boolean)
+  const offset=n=>iso(date(today)+n*day)
+  // Examples run through the same calculators, but never use the draft as input.
+  const examples={
+    7:[
+      ['做二休二',{seq:'白 夜 休 休',length:'28'}],
+      ['早中晚三班轮转',{seq:'早 早 中 中 夜 夜 休 休',length:'32'}],
+      ['周末双休与临时换班',{start:iso(date(today)-((new Date(date(today)).getUTCDay()+6)%7)*day),seq:'白 白 白 白 白 休 休',edits:offset(3)+' 休\n'+offset(5)+' 中',length:'14'}]
+    ],
+    8:[
+      ['咖啡店早晚班',{data:offset(-2)+' 07:30 12:30 15 24\n'+offset(-1)+' 14:00 21:30 30 26\n'+today+' 08:00 12:00 0 24',paid:'200'}],
+      ['展会搭建跨夜结算',{data:offset(-1)+' 18:00 22:00 30 32\n'+offset(-1)+' 22:00 02:30 0 42\n'+today+' 10:00 14:00 0 32',paid:'0'}],
+      ['家政上门按次核薪',{data:offset(-7)+' 09:00 12:00 0 55\n'+offset(-3)+' 14:30 17:00 0 55\n'+today+' 08:30 11:30 0 60',paid:'500'}]
+    ],
+    9:[
+      ['旧房墙面翻新',{area:'126',a:'铲墙 平米 120 10\n底漆 ㎡ 120 9\n面漆 ㎡ 120 26\n成品保护 项 1 300',b:'铲墙 m2 126 8\n底漆 ㎡ 126 12\n面漆 ㎡ 126 23\n清运 车 2 160'}],
+      ['厨房橱柜与五金',{area:'6',a:'地柜 米 4.2 980\n吊柜 米 2 610\n拉篮 套 2 280\n台面 米 4.2 520',b:'地柜 米 4 1050\n吊柜 米 2.2 590\n拉篮 个 2 260\n台面 米 4 480'}],
+      ['客厅地板铺装',{area:'32',a:'地板 ㎡ 34 169\n地垫 ㎡ 34 8\n踢脚线 米 23 22\n收边条 根 3 35',b:'地板 平方米 33 158\n地垫 ㎡ 33 12\n踢脚线 米 24 25\n安装费 项 1 300'}]
+    ],
+    10:[
+      ['超市生鲜满百减十五',{goods:'39.9 27.8 23',other:'5',threshold:'100',off:'15',extra:'9.9'}],
+      ['文具加购仍差门槛',{goods:'18.5 9.9',other:'0',threshold:'50',off:'8',extra:'12'}],
+      ['服饰已达标',{goods:'129 179',other:'12',threshold:'300',off:'40',extra:'29'}]
+    ],
+    11:[
+      ['手作颜料分装标签',{name:'水粉颜料 · 湖蓝 01',open:offset(-5),days:'30',pack:offset(15)}],
+      ['冲印工作室批次贴',{name:'样片盒 · B 批',open:offset(-6),days:'7'}],
+      ['手帐胶水期限核对',{name:'拼贴胶 · 透明款',open:offset(-32),days:'30',pack:offset(100)}]
+    ],
+    12:[
+      ['猫咪上门照看',{pet:'布丁',start:today,end:offset(3),food:'按分装袋早晚各一袋，清洗碗后换水',routine:'晚间陪玩十五分钟，离开前核对门窗',care:'核对备用钥匙\n确认猫咪所在位置\n清理猫砂盆并补砂\n拍照反馈进食和饮水情况\n确认门窗关闭并归还钥匙'}],
+      ['小狗周末寄养',{pet:'年糕',start:today,end:offset(2),food:'两天份口粮已按餐编号，零食单独收好',routine:'早晚各散步一次，出门前检查胸背扣',care:'核对牵引绳和胸背\n交接便袋、水壶与睡垫\n确认散步路线和接回时间\n接回时核对剩余用品'}],
+      ['半天临时托管',{pet:'栗子',start:today,end:today,food:'携带平时使用的水碗和分装口粮',routine:'下午三点接回，午间安静休息',care:'登记接回人昵称\n核对随身包和玩具数量\n确认可联系的备用联系人\n接回前清点随身物品'}]
+    ],
+    13:[
+      ['一人早餐剩料',{stock:'鸡蛋 吐司 青菜 米饭 土豆 牛肉 番茄',n:'1'}],
+      ['双人素食备餐',{stock:'大米 鸡蛋 青菜 豆腐 面条 米饭',n:'2'}],
+      ['四口之家清库存',{stock:'牛奶 燕麦 青椒 猪肉 米饭 番茄 面条 香菇',n:'4'}]
+    ],
+    14:[
+      ['分数与百分数',{data:'把 3/8 写成小数 | 0.375\n80 的 15% 是多少？ | 12\n一件商品打八折后售 96 元，原价多少？ | 120 元\n2/3 加 1/6 等于多少？ | 5/6',space:'2'}],
+      ['英语动词过去式',{data:'She ___ (go) home yesterday. | went\nWe ___ (buy) some bread. | bought\nHe ___ (write) a letter last night. | wrote\nI ___ (take) the bus yesterday. | took',space:'1'}],
+      ['几何应用题选练',{data:'长方形长 8 厘米、宽 5 厘米，周长是多少？ | 26 厘米\n三角形底 12 厘米、高 7 厘米，面积是多少？ | 42 平方厘米\n正方形面积为 81 平方厘米，边长是多少？ | 9 厘米',space:'3',pick:'1 3'}]
+    ],
+    15:[
+      ['产品助理 · 需求复盘',{job:'产品助理（模拟练习）',s:'星河工作室收到多名用户反馈，找不到导出入口。',t:'确认用户在哪一步停下，并提出一项可验证的改动。',a:'我复看操作记录，把入口前移到结果页，邀请原反馈者复测。',r:'复测记录显示，参与者可以在结果页直接找到导出按钮。',hide:'星河工作室'}],
+      ['门店运营 · 高峰交接',{job:'门店运营（模拟练习）',s:'周末换班时反复出现订单漏交接。',t:'我负责梳理高峰期的订单流转。',a:'我把待取、已取和异常单分栏，安排交班双方共同核对。',r:'次周交班表保留了每一笔异常单的跟进人和处理时间。'}],
+      ['前端开发 · 兼容排查',{job:'前端开发（模拟练习）',s:'窄屏设备上表单提交按钮被遮挡。',t:'复现问题并补齐回归检查。',a:'我对比不同宽度截图，定位固定宽度容器，改用换行布局并增加浏览器测试。',r:'复测截图中按钮完整可见，自动化脚本也能完成提交。'}]
+    ],
+    16:[
+      ['15 秒开场',{text:'下班回家，冰箱里还剩什么？把手边的食材填进清单，选好人数，就能看到明天三餐的搭配和要补的菜。',sample:'下班回家，冰箱里还剩什么？',time:'3',pause:'1',target:'15'}],
+      ['30 秒活动预告',{text:'周六下午，带一张喜欢的照片来旧物小集。我们准备了彩纸、剪刀和印章，陪你把照片做成一张手写明信片。现场还可以交换故事，给明年的自己写封信。两点开始，记得提前十分钟到场。',sample:'周六下午，带一张喜欢的照片来旧物小集。',time:'5',pause:'3',target:'30'}],
+      ['10 秒闭幕提醒',{text:'感谢今天的陪伴。离场前，请带好随身物品，别忘了取走刚做好的小卡。',sample:'感谢今天的陪伴。',time:'2',pause:'2',target:'10'}]
+    ],
+    17:[
+      ['家宴两桌',{groups:'长辈 5\n表亲 5\n堂亲 4\n邻里 4',capacity:'10',limit:'2'}],
+      ['草坪婚礼八人桌',{groups:'新郎亲友 6\n新娘亲友 6\n大学同学 4\n同事 4\n摄影团队 2\n伴郎伴娘 2',capacity:'8',limit:'3'}],
+      ['临时加宾复排',{groups:'家人 8\n同学 7\n同事 6\n邻居 3\n临时来宾 2',capacity:'8',limit:'3'}]
+    ],
+    18:[
+      ['两天轻装出差',{n:'1',days:'2',checked:'0',carry:'7',data:'1 随身 背包 0.85 1\n1 随身 笔记本电脑 1.45 1\n1 随身 衬衫 0.25 2\n1 随身 洗漱包 0.35 1\n1 随身 文件夹 0.4 1'}],
+      ['双人海边五日',{n:'2',days:'5',checked:'20',carry:'5',data:'1 托运 行李箱 3.9 1\n1 托运 衣物 0.45 6\n1 随身 背包 1.1 1\n2 托运 行李箱 3.5 1\n2 托运 沙滩巾 0.42 2\n2 随身 摄影包 3.2 1'}],
+      ['返程伴手礼超重核对',{n:'1',days:'7',checked:'15',carry:'5',data:'1 托运 行李箱 4.2 1\n1 托运 换洗衣物 5.5 1\n1 托运 伴手礼 0.95 6\n1 随身 背包 2.1 1'}]
+    ]
+  }
   function tool(id,title,tip,fields,action,calculate,opts={}) {
     register(id,root=>{
       const key='form-'+id, prev=opts.private?{}:read(key,{})
@@ -45,6 +109,57 @@
       const invalidate=()=>box.replaceChildren()
       form.oninput=invalidate
       if(opts.setup) opts.setup(form,at,invalidate)
+      const demos=examples[id]
+      const panel=document.createElement('div')
+      panel.className='no-print'
+      panel.innerHTML='<label>场景模板<select><option value="">选一个场景，先看示例结果</option>'+
+        demos.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+
+        '</select></label><div hidden><p class="muted">示例数据仅供练习。预览不会修改下方内容。</p>'+
+        '<div class="result" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto" tabindex="0" aria-live="polite"></div>'+
+        '<div class="actions"><button type="button" class="secondary">填入这份模板</button></div></div>'+
+        '<button type="button" class="secondary" hidden>恢复填入前的内容</button>'
+      form.before(panel)
+      const picker=panel.querySelector('select'),preview=panel.querySelector('div')
+      const [apply,undo]=panel.querySelectorAll('button')
+      const defaults=Object.fromEntries(fields.map(([k,,v])=>[k,v]))
+      let draft,example
+      picker.onchange=()=>{
+        preview.hidden=picker.value===''
+        if(preview.hidden)return
+        example={...defaults,...demos[+picker.value][1]}
+        const result=calculate(example),lines=Array.isArray(result)?result:result.lines
+        const output=preview.querySelector('.result')
+        output.textContent=[...lines,...(result.tasks||[]).map(x=>'☐ '+x)].join('\n')
+        output.scrollTop=0
+      }
+      const fill=data=>{
+        for(const [key,v] of Object.entries(data)){
+          const input=at(key)
+          if(input.type==='checkbox')input.checked=v
+          else input.value=v
+        }
+        picker.value=''
+        preview.hidden=true
+        invalidate()
+      }
+      // Keep an exact in-memory snapshot, including whitespace and checked tasks.
+      const snapshot=()=>Object.fromEntries(fields.map(([k])=>[k,at(k).type==='checkbox'?at(k).checked:at(k).value]))
+      const trialActive=()=>form.querySelector('button[type=submit]').disabled
+      apply.onclick=()=>{
+        if(trialActive())return alert('请先结束当前试读')
+        if(!confirm(draft?'替换正在编辑的模板？模板上的修改将丢失，仍可恢复最初输入。':'用示例替换本页表单？可在离开本页前恢复刚才的内容。'))return
+        draft??={fields:snapshot(),result:[...box.childNodes]}
+        fill(example)
+        undo.hidden=false
+      }
+      undo.onclick=()=>{
+        if(trialActive())return alert('请先结束当前试读')
+        if(!confirm('恢复填入模板前的内容？模板上的修改将被替换。'))return
+        fill(draft.fields)
+        box.replaceChildren(...draft.result)
+        draft=null
+        undo.hidden=true
+      }
       form.onsubmit=e=>{
         e.preventDefault()
         try {
@@ -59,7 +174,21 @@
           const buttons=box.querySelectorAll('button')
           buttons[0].onclick=()=>poster(title,[...lines,...tasks.map((t,i)=>(box.querySelectorAll('input')[i].checked?'☑ ':'☐ ')+t)])
           buttons[1].onclick=()=>window.print()
-          if(!opts.private)save(key,v)
+          if(!opts.private){
+            if(!draft)save(key,v)
+            else{
+              const keep=document.createElement('button')
+              keep.type='button';keep.className='secondary'
+              keep.textContent='将本次输入保存到'+storageLabel(key)
+              keep.onclick=()=>{
+                if(confirm('覆盖'+storageLabel(key)+'保存的上一次输入？')&&save(key,v)){
+                  keep.disabled=true
+                  keep.textContent='已保存到'+storageLabel(key)
+                }
+              }
+              box.querySelector('.actions').append(keep)
+            }
+          }
         } catch(err) { box.innerHTML='<p class="result" role="alert">'+esc(err.message)+'</p>' }
       }
     })

@@ -9,9 +9,7 @@ const webOutput = (() => {
    throw Error('请先生成作品。');
  }
  function save(source, name) {
-   const a=document.createElement('a');
-   a.href=urlOf(source);a.download=fileName(name);a.rel='noopener';
-   document.body.appendChild(a);a.click();a.remove();
+   HZZ.download(urlOf(source),fileName(name));
    return '已请求下载 PNG。若没有下载，请长按作品图保存。';
  }
  async function copy(text,el){
@@ -361,14 +359,13 @@ a4.onclick=async()=>{
  keepNote.textContent='正在生成 A4 打印版（300 dpi）…';
  try{
   await new Promise(r=>requestAnimationFrame(r));
-  const url=URL.createObjectURL(png300(printCards()));
+  const image=png300(printCards());
   const title=(field('series').value.trim()||'一日光影').replace(/[\\/:*?"<>|\n]/g,'-');
-  localDownload(url,`四格套印-${title}-A4-300dpi.png`);
+  HZZ.download(image,`四格套印-${title}-A4-300dpi.png`);
   keepNote.textContent='已请求下载 A4 打印版（300 dpi，含 50 mm 校准线）。';
-  toast('已导出 A4 打印版（300 dpi）');
-  a4.textContent='已导出 A4';
+  toast('已请求下载 A4 打印版（300 dpi）');
+  a4.textContent='已请求下载 A4';
   setTimeout(()=>{if(!a4.disabled)a4.textContent=idleLabel},1600);
-  setTimeout(()=>URL.revokeObjectURL(url),25000);
  }catch(e){
   keepNote.textContent=e&&e.message?e.message:'A4 打印版生成失败，请稍后重试。';
   a4.textContent=idleLabel;
@@ -385,7 +382,7 @@ field('save-set').onclick=()=>{
   const msg=webOutput.save(field('series-preview'),`四格套印-${title}.png`);
   keepNote.textContent=msg;
   toast(msg);
-  saveSetBtn.textContent='已保存合页';
+  saveSetBtn.textContent='已请求下载';
   setTimeout(()=>{saveSetBtn.textContent='保存四格合页'},1400);
  }catch(e){
   const msg=e&&e.message?e.message:'保存未完成，请稍后重试。';
@@ -418,10 +415,16 @@ field('series-photo').onchange=async e=>{
 };
 
 /* Only runs on deliberate save, never during a visit or share. */
+const cardStorage=HZZ.storage('photocard.sets');
+if(cardStorage.mode!=='local'){
+ const temporary=cardStorage.mode==='memory';
+ field('consent-series').parentNode.lastChild.textContent='保存四张缩略图和题字到'+cardStorage.label;
+ field('card-ledger').querySelector('.inner p').textContent=temporary?'最多 6 组。仅本页暂存，刷新或关闭后消失，请另存成品。':'最多 6 组。缩略图和题字由宿主保存。';
+}
 function recordStore(key,capacity,valid){
  function read(){
-  const raw=localStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
-  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('本机记录异常，未覆盖已有内容。');
+  const raw=cardStorage.getItem(key),list=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(list)||list.length>capacity||list.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.time)||!valid(x))||new Set(list.map(v=>v.id)).size!==list.length)throw Error('收藏记录异常，未覆盖已有内容。');
   return list
  }
  function save(data,old){
@@ -430,16 +433,16 @@ function recordStore(key,capacity,valid){
   if(!old&&prior.length>=capacity)throw Error('已存满 '+capacity+' 份，先删除不需要的记录，再保存。');
   const now=Date.now(),v=Object.assign({},data,{id:old?old.id:now+'-'+Math.random().toString(36).slice(2),time:now});
   if(!valid(v))throw Error('当前内容无效，没有保存。');
-  localStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
+  cardStorage.setItem(key,JSON.stringify([v,...prior.filter(x=>x.id!==v.id)]));return v;
  }
  function remove(old){
   const rows=read();
-  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('本机内容已更新，请重开后再试。');
-  localStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
+  if(JSON.stringify(rows.find(x=>x.id===old.id))!==JSON.stringify(old))throw Error('收藏内容已更新，请重开后再试。');
+  cardStorage.setItem(key,JSON.stringify(rows.filter(x=>x.id!==old.id)));
  }
  return {read,save,remove};
 }
-const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'本机存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
+const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'收藏存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
 const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
 function control(text,fn,cls=''){
@@ -455,9 +458,7 @@ function deliberateDelete(parent,action){
 function loadImageFrom(url){
  return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('这张图片无法读取，原记录已保留。'));img.src=url})
 }
-function localDownload(link,name){
- const a=document.createElement('a');a.href=link;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove()
-}
+
 function synchronizeHidden(){
  document.querySelectorAll('.stage').forEach(s=>{
    const hide=!s.classList.contains('is-active');
@@ -493,7 +494,7 @@ function rememberSeries(update){
   const model={name:field('series').value.trim()||'一日光影',paper:field('stock').value,frames,cover:reducedPhoto(field('series-preview'),220)};
   if(update&&!selectedSaved)return;
   selectedSaved=cardBook.save(model,update?selectedSaved:null);
-  keepNote.textContent='已存到本机小卡集。打印请优先使用本次的原图。';field('update-set').hidden=false;field('consent-series').checked=false;
+  keepNote.textContent='已存到'+cardStorage.label+'。'+(cardStorage.mode==='memory'?'刷新或关闭后消失。':'')+'打印请优先使用本次的原图。';field('update-set').hidden=false;field('consent-series').checked=false;
  }catch(e){keepNote.textContent=problem(e)}
 }
 function showSerial(){
@@ -521,7 +522,7 @@ function viewCollection(){
    img.src=v.cover;img.className='cover-card';img.alt=v.name;meta.append(element('b',v.name),element('small',when(v.time)+' · '+({warm:'奶油纸',red:'朱砂红',night:'暗房蓝'})[v.paper]));
    line.append(img,meta);row.append(line,actions);list.append(row);
    actions.append(control('继续编辑',()=>useSeries(v,false),'edit-set'),control('复制为续作',()=>useSeries(v,true),'duplicate-set'));
-   deliberateDelete(actions,()=>{try{cardBook.remove(v);if(selectedSaved?.id===v.id){selectedSaved=null;field('update-set').hidden=true}viewCollection();status.textContent='这组本机收藏已删除。'}catch(e){status.textContent=problem(e)}})
+   deliberateDelete(actions,()=>{try{cardBook.remove(v);if(selectedSaved?.id===v.id){selectedSaved=null;field('update-set').hidden=true}viewCollection();status.textContent='这组收藏已删除。'}catch(e){status.textContent=problem(e)}})
   });
  }catch(e){status.textContent=problem(e)}
 }
@@ -727,7 +728,7 @@ function startEdition(justText){
  activeSet=justText?-1:setId;selectedSaved=null;which=0;readToken++;
  field('series').value=f.name;if(!justText)field('stock').value=f.paper;
  showSerial();field('switch-set').hidden=!activeBefore;
- keepNote.textContent=justText?'已沿用原图与取景，换成这套题字。':'本页可以随时换照片和改字，收藏后才能跨次续作。'
+ keepNote.textContent=justText?'已沿用原图与取景，换成这套题字。':'本页可以随时换照片和改字，请及时保存成品。'
 }
 field('switch-set').onclick=turnProject;
 field('back-project').onclick=()=>{setsDialog.close();turnProject()};

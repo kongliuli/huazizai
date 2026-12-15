@@ -2,6 +2,8 @@
 @media(max-width:940px){.shelf{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.top{height:62px;font-size:12px}.hero{padding:26px 18px 18px;border-radius:19px}.art{height:87px;right:0;top:0}.search{width:100%;padding:0 12px}.search input{padding:10px 0;font-size:14px}.hero h1{margin-bottom:22px}.shelf,.grid{grid-template-columns:1fr}.grid{gap:4px}.item a{min-height:80px;padding:14px 38px 14px 13px}.item b{font-size:16px}nav{gap:4px;margin:16px 0}nav button{padding:7px 9px;font-size:14px}#detail h1{font-size:24px}#tool{border-radius:14px}.result{padding:12px}}
 @media print{.top,footer,.no-print,button{display:none!important}html,body,#tool,.result{background:white!important;box-shadow:none!important;overflow:visible!important}#detail{width:100%}#tool{padding:0}tr{break-inside:avoid}}
+.notices{width:min(1100px,92%);margin:auto}
+.notices p{margin:0 0 12px;padding:10px 16px;border-radius:12px;background:#fff2d6;color:#674415;font-size:14px}
 .eyebrow{margin:0 0 5px;color:#d4f889;letter-spacing:1px;font-size:14px}
 .summary,.offline,.detail-heading,#related a{display:flex;align-items:center;gap:14px}
 .summary,.offline{justify-content:space-between}

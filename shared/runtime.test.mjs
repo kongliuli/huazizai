@@ -1,0 +1,61 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {bundle} from './pack.mjs';
+
+const script=readFileSync(new URL('./runtime.js',import.meta.url),'utf8');
+function load(storage={},context={}){
+  context.HZZ_PROFILE={storage};
+  runInNewContext(script,context);
+  return context.HZZ;
+}
+function store(){
+  const data=new Map();
+  return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>{data.delete(k)}};
+}
+test('每项独立选择。临时数据不触碰同名本机记录',()=>{
+  const localStorage=store(),bridge=store();
+  const api=load({'tools.pins':'host','tools.recent':'memory'},{localStorage,HZZ_HOST:{storage:()=>bridge}});
+  localStorage.setItem('hzz:recent','[7]');
+  api.storage('tools.recent').setItem('hzz:recent','[4]');
+  api.storage('tools.pins').setItem('hzz:pins','[8]');
+  api.storage('tools.2').setItem('hzz:quotes-v1','[]');
+  assert.equal(api.storage('tools.recent').getItem('hzz:recent'),'[4]');
+  assert.equal(localStorage.getItem('hzz:recent'),'[7]');
+  assert.equal(bridge.getItem('hzz:pins'),'[8]');
+  assert.equal(localStorage.getItem('hzz:quotes-v1'),'[]');
+});
+test('禁用本地存储时隔离会话，配额耗尽时报告写入失败',()=>{
+  const context={get localStorage(){throw Error('blocked')}};
+  const api=load({},context);
+  assert.equal(api.storage('tools.pins').mode,'memory');
+  const localStorage=store();
+  localStorage.setItem('key','original');
+  localStorage.setItem=()=>{throw Error('quota')};
+  const db=load({},{localStorage}).storage('tools.2');
+  assert.throws(()=>db.setItem('key','new'),/quota/);
+  assert.equal(db.getItem('key'),'original');
+});
+test('宿主禁止写入时不把内容切换至本机',()=>{
+  const localStorage=store(),driver=store();
+  driver.setItem=()=>false;
+  const api=load({a:'host'},{localStorage,HZZ_HOST:{storage:()=>driver}});
+  assert.throws(()=>api.storage('a').setItem('key','secret'));
+  assert.equal(localStorage.getItem('key'),null);
+});
+test('离开时资源只回收一次，入口不能重复注册',()=>{
+  const reg=load().registry();
+  let calls=0;
+  reg.register(1,()=>()=>calls++);
+  assert.throws(()=>reg.register(1,()=>{}));
+  reg.open(1,{});reg.leave();reg.leave();
+  assert.equal(calls,1);
+});
+test('两类单文件不依赖外部脚本，标准工具箱与源码一致',()=>{
+  for(const id of ['tools','photocard']){
+    const html=bundle(id);
+    assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+stylesheet/i);
+    if(id==='tools')assert.equal(html,readFileSync(new URL('../tools/化自在工具箱.html',import.meta.url),'utf8').replaceAll('\r\n','\n'));
+  }
+});

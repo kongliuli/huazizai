@@ -1,9 +1,48 @@
 'use strict';
-const tools=new Map(), $id=id=>document.getElementById(id);
-function register(id,render){if(tools.has(id))throw Error('重复工具 '+id);tools.set(id,render)}
+const tools=HZZ.registry(), $id=id=>document.getElementById(id);
+function register(id,render){tools.register(id,render)}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function read(id,fallback){try{return JSON.parse(localStorage.getItem('hzz:'+id))??fallback}catch{return fallback}}
-function save(id,data){try{localStorage.setItem('hzz:'+id,JSON.stringify(data));return true}catch{alert('本机存储不可用或已满，请另存此次结果。');return false}}
+// Feature identifiers stay independent from the existing on-disk keys.
+const recordKeys={
+ 2:'quotes-v1',4:'group-v1',...Object.fromEntries([7,8,9,10,11,13,18].map(i=>[i,'form-'+i])),
+ ...Object.fromEntries([21,22,23,24,25,28,30].map(i=>[i,'hz'+i]))
+};
+const features=new Map([['pins','tools.pins'],['recent','tools.recent'],
+ ...Object.entries(recordKeys).map(([i,key])=>[key,'tools.'+i])]);
+const blocked=new Set();
+function backend(key){
+ if(!features.has(key))throw Error('记录未注册');
+ return HZZ.storage(features.get(key));
+}
+function storageLabel(key){return backend(key).label}
+function notifyStorage(message){
+ const el=$id('storageStatus');
+ el.textContent=message;el.hidden=false;
+}
+function read(key,fallback){
+ try {
+  const raw=backend(key).getItem('hzz:'+key);
+  if(raw===null)return fallback;
+  const value=JSON.parse(raw);
+  if(fallback!==null && (!value || typeof value!=='object' || Array.isArray(value)!==Array.isArray(fallback)))throw Error();
+  return value??fallback;
+ }catch{
+  blocked.add(key);notifyStorage('有记录无法读取，已暂停写入该项，原记录未覆盖。');return fallback
+ }
+}
+function save(key,data){
+ if(blocked.has(key)){notifyStorage('这项记录无法读取，未覆盖原内容。');return false}
+ try{backend(key).setItem('hzz:'+key,JSON.stringify(data));return true}
+ catch{notifyStorage(key==='recent'?'未能更新最近使用，仍可继续使用工具。':'记录未保存，请保留当前页面并另存结果。');return false}
+}
+function showScope(active){
+ const keys=['pins','recent',recordKeys[active]].filter(Boolean);
+ const names=['收藏','最近使用','当前工具记录'];
+ const temporary=keys.flatMap((key,i)=>backend(key).mode==='memory'?[names[i]]:[]);
+ const el=$id('storageScope');
+ el.hidden=!temporary.length;
+ el.textContent=temporary.length?temporary.join('、')+'仅在本页保留，刷新或关闭后消失。':'';
+}
 function poster(title,lines){
  const c=document.createElement('canvas'),ctx=c.getContext('2d'),rows=[];
  ctx.font='36px "Microsoft YaHei",sans-serif';
@@ -18,7 +57,10 @@ function poster(title,lines){
  ctx.fillStyle='#fff';ctx.font='bold 50px "Microsoft YaHei",sans-serif';ctx.fillText(String(title),72,98,930);
  ctx.fillStyle='#193c33';ctx.font='36px "Microsoft YaHei",sans-serif';
  rows.forEach((r,i)=>ctx.fillText(r,76,232+i*58));
- c.toBlob(blob=>{if(!blob)return alert('图片导出失败');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
+ c.toBlob(blob=>{
+  try{if(!blob)throw Error();HZZ.download(blob,title+'.png')}
+  catch{alert('图片导出失败，请检查设备是否允许下载。')}
+ })
 }
 const groups=[
  ['生意与账目',[1,2,3,4,8,9,10,19,29],'#dcf3d9','#23654c'],
@@ -27,7 +69,7 @@ const groups=[
  ['运动与出行',[6,18,20,22],'#d6eff9','#216182'],
  ['图片与文件',[26,27],'#ffe2df','#94443e']
 ];
-const descriptions='算出保本销量和预计盈亏|逐项计价，生成客户报价图|从每炉用料算到单件售价|按参与人分摊，列出转账明细|选字遮盖，打印练习与答案|轮流上场，平衡出场次数|按班次循环查看未来 30 天|核对工时、实收和差额|按项目核对缺项与价差|比较直接买和凑单的花费|生成开封与到期日期标签|整理口粮、作息和照护事项|用现有食材安排三餐|整理错题，分开打印答案|用四个步骤梳理真实经历|按自己的语速估算时长|按组排桌，检查剩余座位|分开核算随身与托运行李|计入运费和抽佣反算售价|比较实重与体积重|按物品查箱号，生成标签|逐局记分，支持撤销|根据每周用量估算补货日|按日期整理尝试记录|分配阅读、作答和检查时间|按尺寸和文件大小导出照片|整理图片顺序与页面方向|从纪要中整理分工与期限|对比两种还款方案的估算|按个人计划记录每天杯数'.split('|');
+const descriptions='算出保本销量和预计盈亏|逐项计价，生成客户报价图|从每炉用料算到单件售价|按参与人分摊，列出转账明细|选字遮盖，打印练习与答案|轮流上场，平衡出场次数|排 1 至 90 天班表，查最长连休|核对工时、实收和差额|按项目核对缺项与价差|比较直接买和凑单的花费|生成开封与到期日期标签|整理口粮、作息和照护事项|用现有食材安排三餐|整理错题，分开打印答案|用四个步骤梳理真实经历|按自己的语速估算时长|按组排桌，检查剩余座位|分开核算随身与托运行李|计入运费和抽佣反算售价|比较实重与体积重|按物品查箱号，生成标签|逐局记分，支持撤销|根据每周用量估算补货日|按日期整理尝试记录|分配阅读、作答和检查时间|按尺寸和文件大小导出照片|整理图片顺序与页面方向|从纪要中整理分工与期限|对比两种还款方案的估算|按个人计划记录每天杯数'.split('|');
 const aliases=[
  '摆摊 成本 盈亏 利润','报价单 客户 接单 设计费','蛋糕 甜点 配方','AA 聚餐 平摊 记账','填空 默写 记忆 复习','羽球 分组 排班',
  '倒班 排班 班表','工资 薪水 时薪','装潢 预算','凑单 折扣 优惠券','保质期 过期 日期','猫 狗 喂养',
@@ -76,7 +118,7 @@ function boot(){
   const ids=read(key,[]);
   return Array.isArray(ids)?[...new Set(ids.filter(i=>tools.has(i)))]:[];
  };
- let selection='全部',pins=idsFor('pins'),active=0,cleanup;
+ let selection='全部',pins=idsFor('pins'),active=0;
  const q=$id('query'),nav=$id('filters'),catalog=$id('catalog'),pin=$id('pin');
  function toggle(i){
   const next=pins.includes(i)?pins.filter(n=>n!==i):[i,...pins];
@@ -126,7 +168,7 @@ function boot(){
  pin.onclick=()=>toggle(active);
  let lastY=0;
  function route(){
- if(typeof cleanup==='function')cleanup();cleanup=null;
+ tools.leave();
  if(!active)lastY=scrollY;
  active=Number(location.hash.slice(1));if(!tools.has(active))active=0;
  const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
@@ -140,15 +182,19 @@ function boot(){
   const next=[...ids.slice(index+1),...ids.slice(0,index)].slice(0,3);
   $id('related').innerHTML='<h2>相关工具</h2>'+next.map(i=>'<a href="#'+i+'">'+icon(i)+titles[i-1]+'</a>').join('');
   save('recent',[active,...idsFor('recent').filter(i=>i!==active)].slice(0,10));
-  cleanup=tools.get(active)(root);
+  tools.open(active,root);
   $id('title').focus({preventScroll:true});
  }
- draw();scrollTo(0,active?0:lastY)
+ showScope(active);draw();scrollTo(0,active?0:lastY)
  }
  addEventListener('hashchange',route);route();
 }
 $id('clearData').onclick=()=>{
- if(!confirm('清除这个工具箱在当前浏览器保存的全部记录、收藏和历史？此操作不可恢复。'))return;
- for(const key of Object.keys(localStorage))if(key.startsWith('hzz:'))localStorage.removeItem(key);
+ if(!confirm('清除当前配置下的工具箱记录、收藏和历史？此操作不可恢复。'))return;
+ let failures=0;
+ for(const key of features.keys()){
+  try{backend(key).removeItem('hzz:'+key)}catch{failures++}
+ }
+ if(failures){notifyStorage('部分记录未能清除，请检查存储权限后重试。');return}
  location.reload();
 };

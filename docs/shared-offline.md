@@ -1,6 +1,33 @@
 # 化自在公共模块与供应商断网交付设计
 
-设计稿 v1 · 2026-12-15 · 现状基线 a1eebb2
+2026-12-15 · 基线 a1eebb2 · 下方实施说明优先于初版设计
+
+## 已实施的按功能适配
+
+公开站继续正常使用浏览器。仅在指定功能需要替代时，通过启动脚本在 shared/runtime.js 前提供 HZZ_PROFILE。网络、存储和下载单独选择，断网本身不关闭本机存储。小红书等平台应按实际宿主能力接入，当前没有原生 SDK 或跨平台存档同步。
+
+| 功能 ID | 用途 |
+|---|---|
+| tools.pins、tools.recent | 分别控制收藏和最近使用 |
+| tools.2、tools.4、tools.7～11、tools.13、tools.18 | 报价版本、分账、已允许记忆的表单 |
+| tools.21～25、tools.28、tools.30 | 清单、计分、计时、会议及饮水记录 |
+| photocard.sets | 用户主动收藏的小卡集，独立于成品下载 |
+
+示例可在加载公共脚本前注入。各产品只读取自己的配置。
+
+```js
+globalThis.HZZ_PROFILE = {
+  storage: { "tools.recent": "memory", "photocard.sets": "host" }
+};
+```
+
+默认 auto 在浏览器存储无法访问时使用本页内存。local 强制本机，memory 只在本页有效，host 由 HZZ_HOST.storage(feature) 返回同步 getItem、setItem、removeItem。未命中返回 null，其他值为字符串，失败抛错或写入返回 false。宿主适配器须在启动前就绪，异步平台需另行实现异步接入。既有数据键保持不变，配额用尽不会悄悄改为临时保存。工具箱清除操作只处理已注册键的当前存储位置。切换配置不会删除此前其他存储位置的数据。
+
+工具箱海报及小卡 PNG 使用 HZZ.download。默认请求浏览器下载，配置 download 为 host 时要求 HZZ_HOST.download(source,name) 同步确认接收并返回 true。该确认不代表文件已落盘。其他打印、剪贴板及文件控件仍由具体产品处理，当前样例不是安全隔离系统。
+
+- 执行 `node tools/build.mjs` 生成标准工具箱。执行 `node shared/pack.mjs 新目录 tools photocard` 生成两个独立样例及 SHA-256 清单，可只指定其中之一。工具箱样例仅将最近记录设为临时，小卡样例仅将收藏设为临时。预先存在的目录不覆盖。
+- 执行 `node --test shared/runtime.test.mjs` 检查公共接口和构建。Edge 离线测试中，工具箱网页和独立 HTML 在默认和拒绝 localStorage 两组环境下均打开全部 30 项，均无存储弹窗。验证小卡本机版刷新可读、临时版刷新清空，以及独立样例 PNG 下载。
+- 以下为原始方案和历史测试记录。强隔离交付、工程文件迁移、其他产品接入和供应商实机验收仍待实施。
 
 ## 决策
 

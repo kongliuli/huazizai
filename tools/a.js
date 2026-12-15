@@ -33,9 +33,11 @@
     })
   }
   register(1, root => {
-    mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}${field('profit','目标净利润（元）',0)}</div><button>计算回本量</button>`, (v, out) => {
+    mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}${field('profit','目标净利润（元）',0)}${field('hours','出摊时长（小时）',4,'decimal')}</div><button>计算回本量</button>`, (v, out) => {
       const f = cents(v('fixed')), p = cents(v('price')), m = p - cents(v('cost')), q = +v('qty')
       requireOk(Number.isSafeInteger(q*p+f) && Number.isSafeInteger(m*q-f), '总金额过大，请缩小输入范围。')
+      const hours = +v('hours')
+      requireOk(hours>=0.25 && hours<=24,'出摊时长请填写 0.25 至 24 小时。')
       const goal = f + cents(v('profit'))
       const needed = m > 0 ? Math.ceil(goal/m) : null
       const minPrice = q ? p - m + Math.ceil(goal/q) : null
@@ -44,6 +46,18 @@
       const balance = n => `${n} 份 · ${m*n-f < 0 ? '亏损' : '结余'} ${cash(Math.abs(m*n-f))}`
       const n = m > 0 ? Math.ceil(f/m) : null
       out.innerHTML = `<h3>${m <= 0 ? '无法靠增加销量回本' : '保本量 ' + n + ' 份'}</h3><p>预计营业额 ${cash(p*q)}　${balance(q)}</p><p class="muted">每份贡献 ${cash(m)}${n ? '<br>' + balance(n-1) + '　' + balance(n) : ''}</p><h3>目标净利润 ${cash(goal-f)}</h3><p>${target}</p><p>${q ? '按预计销量，每份至少定价 '+cash(minPrice) : '填写预计销量后可反推最低售价。'}</p>`
+      const scenarios = [70,100,130].map(percent=>{
+        const units=Math.round(q*percent/100)
+        requireOk(Number.isSafeInteger(m*units-f),'情境总金额过大，请缩小销量。')
+        return '预计销量的 '+percent+'% · '+balance(units)
+      })
+      const pace = needed === null ? '' : ' · 达标平均每小时需售 '+(Math.ceil(needed*10/hours)/10)+' 份'
+      const shift = '出摊 '+hours+' 小时 · 平均每小时净收益 '+cash((m*q-f)/hours)+pace
+      out.insertAdjacentHTML('beforeend',`<h3>出摊计划</h3><p>${shift}</p>${scenarios.map(s=>'<p>'+s+'</p>').join('')}<button class="secondary no-print">保存出摊计划图</button>`)
+      out.querySelector('button').onclick=()=>poster('出摊计划',[
+        '固定费用 '+cash(f)+' · 单价 '+cash(p)+' · 单份成本 '+cash(p-m),
+        n===null?'增加销量无法回本':'保本量 '+n+' 份','利润目标 '+cash(goal-f)+' · '+target,shift,...scenarios
+      ])
     })
   })
 
@@ -52,6 +66,8 @@
     const ui = mount(root, `${field('title','客户报价抬头','设计服务报价单','text')}
       <label>交付项目 · 每行填写名称，数量，单价（元）<textarea required name="items" rows="4">设计，2，300</textarea></label>
       <div class="grid">${field('rev','包含修改次数',2,'int')}${field('rush','加急费（元）',100)}${field('discount','优惠（元）',50)}${field('base','内部底价（不导出）',0)}</div>
+      <div class="grid">${field('advance','预付款比例（%，0 表示不分期）',0,'int')}<label>交付日期（选填）<input type="date" name="due"></label></div>
+      <label>对客说明（选填，随报价导出）<textarea name="terms" rows="2" maxlength="300" placeholder="例如交付文件格式、验收安排"></textarea></label>
       <label>私人备注（不导出）<textarea name="notes"></textarea></label><button>预览客户报价</button>`, (v,out,form) => {
       const items = records(v('items'), 3)
       requireOk(items.length && v('title'), '请填写报价抬头和交付项目。')
@@ -64,6 +80,14 @@
       })
       requireOk(total >= 0 && Number.isSafeInteger(total), '请检查优惠及总额。')
       list.push('包含修改 ' + v('rev') + ' 次', '加急费 ' + cash(cents(v('rush'))) + '　优惠 ' + cash(cents(v('discount'))), '合计 ' + cash(total))
+      const percent=+v('advance')
+      requireOk(Number.isInteger(percent) && percent>=0 && percent<=100,'预付款比例须为 0 到 100 的整数。')
+      if(percent){
+        const advance=Number((BigInt(total)*BigInt(percent)+50n)/100n)
+        list.push('预付款 '+percent+'% · '+cash(advance),'尾款 '+cash(total-advance))
+      }
+      if(v('due')) list.push('交付日期 '+v('due'))
+      if(v('terms')) list.push('说明 '+v('terms'))
       out.innerHTML = `<h3>${esc(v('title'))}</h3>${list.map(l=>'<p>'+esc(l)+'</p>').join('')}<div class="actions no-print"><button>导出客户图</button><button class="secondary">保存为新版本</button></div>`
       const floor = cents(v('base'))
       if (floor) {
@@ -86,12 +110,13 @@
     versions.className = 'no-print'
     root.append(versions)
     function renderHistory(){
-      versions.innerHTML = history.length ? '<h3>本机版本 · 复制后修改，原版保留</h3>' : ''
+      versions.innerHTML = history.length ? '<h3>'+esc(typeof storageLabel==='function'?storageLabel('quotes-v1'):'本机')+'版本 · 复制后修改，原版保留</h3>' : ''
       history.forEach(({data,total},i) => {
         const b = document.createElement('button')
         b.className = 'secondary'
         b.textContent = `复制 V${i+1} · ${data.title} · ${cash(total)}`
         b.onclick = () => {
+          ui.form.reset()
           for (const [k,v] of Object.entries(data)) ui.form.elements.namedItem(k).value = v
           ui.run()
         }
@@ -105,7 +130,7 @@
   register(3, root => {
     mount(root, `<label>每行填写食材，采购量，采购价（元），本炉用量<textarea name="items" required rows="4">面粉，1kg，12，250g</textarea></label>
       <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。质量与体积请先自行换算。</p>
-      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}${field('actual','实际单价（元）',6)}</div><button>核算成本与售价</button>`,(v,out)=>{
+      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}${field('actual','实际单价（元）',6)}${field('order','下一单需求（件）',24,'int')}</div><button>核算成本与售价</button>`,(v,out)=>{
       function unit(s) {
         const m = s.match(/^(\d+(?:\.\d+)?)\s*(kg|g|千克|克|ml|l|毫升|升|个)$/i)
         requireOk(m && +m[1]>0 && +m[1]<=1e8, '请检查原料数量与单位。')
@@ -117,10 +142,21 @@
       let sum = ['other','pack','labor'].reduce((a,k)=>a+cents(v(k)),0)
       const rows = records(v('items'),4)
       requireOk(rows.length,'请填写食材。')
+      const order=+v('order'), batches=Math.ceil(order/n), purchases=[]
+      let budget=0
       const parts = rows.map(([name,buy,price,use])=>{
         const [kind,b] = unit(buy), [type,u] = unit(use)
         requireOk(kind===type, name+' 的单位类型不同，请先换算。')
         const cost = amount(price)*u/b
+        if (batches) {
+          const demand=u*batches
+          const ratio=demand/b
+          const packs=Math.max(1,Math.ceil(ratio-Number.EPSILON*ratio*4))
+          budget+=packs*amount(price)
+          requireOk(Number.isSafeInteger(packs) && Number.isSafeInteger(budget),'采购数量或金额过大，请检查采购规格。')
+          const measure=kind==='质量'?'g':kind==='体积'?'ml':'个'
+          purchases.push(name+' · 需 '+(+demand.toPrecision(12))+measure+' · '+packs+' 份 × '+buy+' · '+cash(packs*amount(price)))
+        }
         sum += cost
         return esc(name)+' '+cash(cost)
       })
@@ -130,6 +166,12 @@
       requireOk(Number.isSafeInteger(revenue),'销售额过大，请检查单价与件数。')
       const result = revenue - sum
       out.innerHTML = `<h3>整炉成本 ${cash(sum)}</h3><p>${parts.join(' · ')}</p><p>出炉每件 ${cash(sum/n)}　按目标毛利定价 ${cash(Math.ceil(sum*10000/(n*(10000-rate))))}</p><p>${q?'按实售分摊每件 '+cash(sum/q)+'　目标售价 '+cash(Math.ceil(sum*10000/(q*(10000-rate)))):'尚未售出，无法分摊。'}</p><h3>实售收入 ${cash(revenue)}</h3><p>未售 ${n-q} 件 · 扣除整炉成本${result<0?'尚差':'结余'} ${cash(Math.abs(result))}</p><p>${revenue ? '按整炉成本计算毛利率 '+(100*result/revenue).toFixed(2)+'%' : '暂无收入，无法计算毛利率。'}</p>`
+      if(batches){
+        const plan=order+' 件需做 '+batches+' 炉 · 预计多出 '+(batches*n-order)+' 件'
+        const subtotal='列明食材采购预算 '+cash(budget)+'（无库存，按整包买，不含其他费用）'
+        out.insertAdjacentHTML('beforeend',`<h3>下一单备料清单</h3><p>${plan}</p>${purchases.map(x=>'<p>'+esc(x)+'</p>').join('')}<p>${subtotal}</p><button class="secondary no-print">保存备料图</button>`)
+        out.querySelector('button').onclick=()=>poster('烘焙备料清单',[plan,...purchases,subtotal])
+      }
     })
   })
 
@@ -152,17 +194,25 @@
     }
     function render(){
       err.textContent=''
-      const net=names.map(()=>0)
+      const net=names.map(()=>0), advances=names.map(()=>0), statements=names.map(()=>[])
       let paid=0, refunds=0
       ledger.innerHTML=bills.map(({who,value,participants,memo},i)=>{
         if(value<0) refunds-=value
         else paid+=value
         net[who]+=value
+        advances[who]+=value
         const count=participants.length, a=Math.abs(value)
-        participants.forEach((id,k)=>net[id]-=Math.sign(value)*(Math.floor(a/count)+(k<a%count?1:0)))
-        return `<p>${memo?esc(memo)+' · ':''}${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map(j=>names[j]).join('、'))} 分摊 <button class="secondary no-print" data-row="${i}">移除</button></p>`
+        const label=(i+1)+'. '+(memo||'未备注')
+        statements[who].push(label+(value<0?' · 收退款 ':' · 垫付 ')+cash(a))
+        participants.forEach((id,k)=>{
+          const share=Math.sign(value)*(Math.floor(a/count)+(k<a%count?1:0))
+          net[id]-=share
+          statements[id].push(label+(value<0?' · 退回分摊 ':' · 承担 ')+cash(Math.abs(share)))
+        })
+        return `<p>${memo?esc(memo)+' · ':''}${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map(j=>names[j]).join('、'))} 分摊 <button class="secondary no-print" data-copy="${i}">再记同类</button> <button class="secondary no-print" data-row="${i}">移除</button></p>`
       }).join('')
       const balances=net.map((v,i)=>names[i]+' '+(v>=0?'应收':'应付')+cash(Math.abs(v)))
+      const details=net.map((v,i)=>names[i]+' · 净垫付 '+cash(advances[i])+' · 分摊 '+cash(advances[i]-v))
       const transfers=[]
       let pos=0
       net.forEach((v,i)=>{
@@ -177,6 +227,13 @@
       const summary='支出 '+cash(paid)+' · 退款 '+cash(refunds)+' · 净支出 '+cash(paid-refunds)
       out.innerHTML='<p>'+summary+'</p><h3>建议转账</h3>'+transfers.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="muted">'+esc(balances.join(' · '))+'</p><button class="no-print">保存结算图</button>'
       out.querySelector('button').onclick=()=>poster('旅行分账', [summary,...transfers,...balances])
+      out.insertAdjacentHTML('beforeend','<h3>逐人核对</h3>'+details.map((d,i)=>
+        '<details><summary>'+esc(d)+'</summary>'+statements[i].map(row=>'<p>'+esc(row)+'</p>').join('')+
+        '<button class="secondary no-print" data-member="'+i+'">保存个人对账图</button></details>').join(''))
+      out.querySelectorAll('[data-member]').forEach(btn=>{
+        const i=+btn.dataset.member
+        btn.onclick=()=>poster('旅行个人对账',[details[i],balances[i],...statements[i]])
+      })
       if(removed){
         const undo=document.createElement('button')
         undo.className='secondary no-print'
@@ -192,7 +249,23 @@
       if(bills.length&&!confirm('新账本将替换当前记录，请先保存结算图。继续吗？'))return
       names=next;bills=[];removed=null;form.reset();setup()
     }
-    ledger.onclick=e=>{if(e.target.hasAttribute('data-row')){const index=+e.target.dataset.row;removed={index,bill:bills.splice(index,1)[0]};render()}}
+    ledger.onclick=e=>{
+      if(e.target.hasAttribute('data-row')){
+        const index=+e.target.dataset.row
+        removed={index,bill:bills.splice(index,1)[0]}
+        render()
+      }
+      if(e.target.hasAttribute('data-copy')){
+        const bill=bills[+e.target.dataset.copy]
+        form.elements.who.value=bill.who
+        form.elements.value.value=(Math.abs(bill.value)/100).toFixed(2)
+        form.elements.memo.value=bill.memo||''
+        form.elements.refund.checked=bill.value<0
+        form.querySelectorAll('[name=people]').forEach(el=>el.checked=bill.participants.includes(+el.value))
+        form.elements.value.focus()
+        form.elements.value.select()
+      }
+    }
     form.onsubmit=e=>{
       e.preventDefault()
       const participants=new FormData(form).getAll('people').map(Number), value=cents(form.elements.value.value)
@@ -210,7 +283,9 @@
       <p class="muted">逐字点选要遮盖的部分，连续选中可组成词组。再次点选可取消。</p>
       <div class="actions"><label>自动挖空间隔<select name="interval"><option value="2">每 2 字</option><option selected value="3">每 3 字</option><option value="5">每 5 字</option></select></label>
       <button class="secondary" id="auto-blank">按间隔重选</button><span role="status"></span></div>
-      <div class="tokens"  style="white-space:pre-wrap;line-height:2.8"></div>
+      <label>重点词（多个词用逗号隔开）<input name="words" maxlength="300" placeholder="春风，明月"></label>
+      <button class="secondary" id="word-blank">追加遮盖所有匹配词</button><p role="alert"></p>
+      <div class="tokens" style="white-space:pre-wrap;line-height:2.8"></div>
       <div class="actions"><button>显示答案</button><button class="secondary">清空选区</button><button class="secondary">打印练习与答案</button></div></div>
       <div class="result" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <div class="solution" style="break-before:page;white-space:pre-wrap;overflow-wrap:anywhere"></div>
@@ -219,6 +294,7 @@
     const [show,clear,printBtn]=root.querySelectorAll('.actions button:not(#auto-blank)')
     let chars=[], selected=new Set()
     function update(){
+      root.querySelector('[role=alert]').textContent=''
       root.querySelector('[role=status]').textContent='已挖空 '+selected.size+' 字'
       answer.setAttribute('data-hidden','');show.textContent='显示答案'
       out.innerHTML='<h3>练习</h3>'+chars.map((c,i)=>selected.has(i)?'＿':esc(c)).join('')
@@ -240,6 +316,23 @@
       tokens.querySelectorAll('button').forEach((b,i)=>{if((i+1)%step===0) selected.add(+b.dataset.idx)})
       update()
     }
+    root.querySelector('#word-blank').onclick=()=>{
+      const words=[...new Set(lines(root.querySelector('[name=words]').value))]
+      if(!words.length){root.querySelector('[role=alert]').textContent='请先输入需要遮盖的词。';return}
+      const missing=[]
+      for(const word of words){
+        const letters=Array.from(word)
+        let found=false
+        for(let i=0;i<=chars.length-letters.length;i++){
+          if(letters.every((ch,k)=>ch===chars[i+k])){
+            letters.forEach((ch,k)=>{if(/[\p{L}\p{N}]/u.test(ch)){selected.add(i+k);found=true}})
+          }
+        }
+        if(!found) missing.push(word)
+      }
+      update()
+      if(missing.length) root.querySelector('[role=alert]').textContent='未找到可遮盖的文字：'+missing.join('、')
+    }
     text.oninput=build
     tokens.onclick=e=>{
       if(e.target.dataset.idx==null)return
@@ -254,6 +347,12 @@
 
   register(6,root=>{
     let schedule=[], totals=[], size=0, courts=0, rounds=0, departures=new Map()
+    let roster=[],startTime=null,duration=0,gap=0
+    const player=i=>roster.length?i+'号'+roster[i-1]:String(i)
+    function timeLabel(minutes){
+      const clock=[Math.floor(minutes/60)%24,minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+      return (minutes>=1440?'第'+(1+Math.floor(minutes/1440))+'天 ':'')+clock
+    }
     function generate(start,excluded){
       const ids=Array.from({length:size},(_,i)=>i+1)
       const active=ids.filter(i=>!excluded.has(i))
@@ -285,13 +384,15 @@
         for(let i=0;i<teams.length;i+=2)matches.push([...teams[i],...teams[i+1]])
         schedule.push(matches);record(matches,r)
       }
-      totals=ids.map(i=>i+' 号 · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
+      totals=ids.map(i=>(roster.length?player(i):i+' 号')+' · 上场 '+count[i]+' 次，轮空 '+((departures.get(i)??rounds)-count[i])+' 次'+(excluded.has(i)?'（已退赛）':''))
     }
     function display(out,locked=0,except=''){
       const rows=schedule.map((matches,r)=>{
         const playing=new Set(matches.flat()), rests=[]
         for(let i=1;i<=size;i++) if(!playing.has(i) && r<(departures.get(i)??rounds)) rests.push(i)
-        return '第 '+(r+1)+' 轮　'+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+a+'、'+b+' vs '+c+'、'+d).join('　')+(rests.length?'　轮空：'+rests.join('、'):'')
+        const start=startTime+r*(duration+gap)
+        const slot=startTime===null?'':timeLabel(start)+'–'+timeLabel(start+duration)+'　'
+        return '第 '+(r+1)+' 轮　'+slot+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+player(a)+'、'+player(b)+' vs '+player(c)+'、'+player(d)).join('　')+(rests.length?'　轮空：'+rests.map(player).join('、'):'')
       })
       out.innerHTML=`<h3>对阵表</h3>${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
         <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>全部退赛号码（逗号分隔，保留此前退赛者）<input name="excluded" value="${esc(except)}"></label>
@@ -304,9 +405,18 @@
       }
       download.onclick=()=>poster('羽毛球双打轮转',[...rows,...totals])
     }
-    const ui=mount(root,`<div class="grid">${field('size','人数（4–100）',8,'int')}${field('courts','场地数',1,'int')}${field('rounds','轮次（1–60）',4,'int')}</div><p class="muted">优先均衡出场，尽量减少重复搭档。人数不足时自动减少启用场地。</p><button>生成排场</button>`,(v,out)=>{
+    const ui=mount(root,`<div class="grid">${field('size','人数（4–100）',8,'int')}${field('courts','场地数',1,'int')}${field('rounds','轮次（1–60）',4,'int')}</div>
+      <label>球员名单（选填，按号码顺序，用逗号或换行分隔）<textarea name="roster" rows="2" placeholder="小林，小乔，小宋，小陈"></textarea></label>
+      <div class="grid"><label>开场时间（选填）<input type="time" name="begin"></label>${field('duration','每轮时长（分钟）',15,'int')}${field('gap','换场休息（分钟）',3,'int')}</div><p class="muted">优先均衡出场，尽量减少重复搭档。人数不足时自动减少启用场地。</p><button>生成排场</button>`,(v,out)=>{
       size=+v('size');courts=+v('courts');rounds=+v('rounds')
       requireOk(size>=4&&size<=100&&courts>0&&rounds>=1&&rounds<=60,'请检查人数、场地数与轮次。')
+      roster=lines(v('roster'))
+      requireOk(!roster.length || roster.length===size,'名单人数与参赛人数不同，请核对。')
+      requireOk(roster.every(x=>x.length<=20),'球员称呼请控制在 20 字以内。')
+      duration=+v('duration');gap=+v('gap')
+      requireOk(duration>=1 && duration<=180 && gap<=60,'每轮请填 1–180 分钟，换场休息不超过 60 分钟。')
+      const [hour,minute]=v('begin').split(':').map(Number)
+      startTime=v('begin')?60*hour+minute:null
       generate(0,new Set());display(out)
     },false)
     ui.run()

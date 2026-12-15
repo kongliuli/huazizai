@@ -24,6 +24,11 @@ async function fallback(path,req){
    if(exact)return exact
   }
  }
+ if(path==='shared/runtime.js'){
+  const pack=await readPack('photocard');
+  const runtime=pack&&await pack.match(addr(path));
+  if(runtime)return runtime;
+ }
  const local=await meta.match(addr(path));
  if(local)return local;
  if(req.mode==='navigate'){
@@ -40,7 +45,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if((req.cache==='reload'&&req.mode!=='navigate')||req.method!=='GET'||!url.href.startsWith(base)||req.headers.has('range'))return;
  const path=url.href.slice(base.length).split(/[?#]/)[0];
- if(!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
+ if(path!=='shared/runtime.js'&&!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
  event.respondWith(fetch(req).then(async response=>{
   if(!response.ok&&response.status>=500){
    const backup=await fallback(path,req);

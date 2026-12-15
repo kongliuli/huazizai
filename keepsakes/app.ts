@@ -409,7 +409,11 @@ if(B){
      if(lastRemovedNote&&!state.notes.includes(x)){if(photo)state.storyPhotos.push(photo);state.notes.splice(lastRemovedNote.idx,0,lastRemovedNote.text);lastRemovedNote=null;renderNotes()}
     })
    })
-   p.append(span,rm);el('notes').append(p)
+   const edit=btn('编辑',()=>editFamilyStory(i,renderNotes))
+   const actions=document.createElement('span')
+   actions.style.cssText='display:flex;flex-direction:column;gap:6px;flex:none'
+   actions.append(edit,rm)
+   p.append(span,actions);el('notes').append(p)
   })
   sync()
  }

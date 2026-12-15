@@ -117,6 +117,19 @@
           (type==='area'?'<textarea rows="4" '+attr+'>'+esc(v)+'</textarea>':'<input type="'+type+'" '+attr+' value="'+esc(v)+'">')+'</label>'
       }).join('')+'</div><div class="actions"><button type="submit">'+esc(action)+'</button></div></form><section aria-live="polite"></section>'
       const form=root.querySelector('form'), box=root.querySelector('section')
+      root.classList.add('workspace')
+      document.getElementById('detail').classList.add('wide-detail')
+      const exampleTitle=document.createElement('h2')
+      exampleTitle.textContent='填写内容'
+      form.prepend(exampleTitle)
+      box.className='work-output'
+      box.tabIndex=-1
+      box.setAttribute('aria-label','生成结果')
+      const hint=document.createElement('aside')
+      hint.className='work-hint no-print'
+      hint.innerHTML='<strong>生成结果</strong><p>核对输入后，点击「'+esc(action)+'」查看结果。</p><small></small>'
+      hint.querySelector('small').textContent=opts.private?'本页不自动保存输入。':'生成后默认将输入保存到'+storageLabel(key)+'。'
+      box.after(hint)
       const at=k=>form.elements.namedItem(k)
       const values=()=>Object.fromEntries(fields.map(([k])=>[k,at(k).type==='checkbox'?at(k).checked:at(k).value.trim()]))
       const documents=new WeakMap()
@@ -126,7 +139,7 @@
       if(opts.setup) opts.setup(form,at,invalidate)
       const demos=examples[id]
       const panel=document.createElement('div')
-      panel.className='no-print'
+      panel.className='no-print sample-bar'
       panel.innerHTML='<label>场景模板<select><option value="">选一个场景，先看示例结果</option>'+
         demos.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+
         '</select></label><div hidden><p class="muted">示例数据仅供练习。预览不会修改下方内容。</p>'+
@@ -136,9 +149,27 @@
       form.before(panel)
       const picker=panel.querySelector('select'),preview=panel.querySelector('div')
       const [apply,undo]=panel.querySelectorAll('button')
+      const shortcuts=document.createElement('div')
+      shortcuts.className='sample-picks'
+      const close=document.createElement('button')
+      close.type='button';close.className='secondary';close.textContent='关闭预览'
+      close.onclick=()=>{const target=shortcuts.children[+picker.value];cancelPreview();(picker.offsetWidth?picker:target).focus()}
+      apply.after(close)
+      demos.forEach(([name],i)=>{
+        const b=document.createElement('button')
+        b.type='button';b.textContent=name;b.setAttribute('aria-pressed','false')
+        b.onclick=()=>{picker.value=picker.value===String(i)?'':String(i);picker.onchange()}
+        shortcuts.append(b)
+      })
+      panel.querySelector('label').after(shortcuts)
+      const cancelPreview=()=>{
+        picker.value='';preview.hidden=true
+        for(const b of shortcuts.children)b.setAttribute('aria-pressed','false')
+      }
       const defaults=Object.fromEntries(fields.map(([k,,v])=>[k,v]))
       let draft,example
       picker.onchange=()=>{
+        Array.from(shortcuts.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(picker.value===String(i))))
         preview.hidden=picker.value===''
         if(preview.hidden)return
         example={...defaults,...demos[+picker.value][1]}
@@ -153,8 +184,7 @@
           if(input.type==='checkbox')input.checked=v
           else input.value=v
         }
-        picker.value=''
-        preview.hidden=true
+        cancelPreview()
         invalidate()
       }
       // Keep an exact in-memory snapshot, including whitespace and checked tasks.
@@ -164,7 +194,10 @@
         if(trialActive())return alert('请先结束当前试读')
         if(!confirm(draft?'替换正在编辑的模板？模板上的修改将丢失，仍可恢复最初输入。':'用示例替换本页表单？可在离开本页前恢复刚才的内容。'))return
         draft??={fields:snapshot(),result:[...box.childNodes]}
+        const activeExample=demos[+picker.value][0]
         fill(example)
+        exampleTitle.textContent='试用 · '+activeExample
+        hint.querySelector('small').textContent='原输入已暂存，离开本页后无法恢复。'
         undo.hidden=false
       }
       undo.onclick=()=>{
@@ -173,6 +206,8 @@
         fill(draft.fields)
         box.replaceChildren(...draft.result)
         draft=null
+        exampleTitle.textContent='填写内容'
+        hint.querySelector('small').textContent=opts.private?'本页不自动保存输入。':'生成后默认将输入保存到'+storageLabel(key)+'。'
         undo.hidden=true
       }
       form.onsubmit=e=>{
@@ -230,7 +265,15 @@
               box.querySelector('.actions').append(keep)
             }
           }
+          const edit=document.createElement('button')
+          edit.type='button';edit.className='secondary no-print back-edit';edit.textContent='↑ 返回修改'
+          edit.onclick=()=>{form.scrollIntoView({block:'start'});form.querySelector('input,textarea,select').focus({preventScroll:true})}
+          box.querySelector('.actions').append(edit)
         } catch(err) { box.innerHTML='<p class="result" role="alert">'+esc(err.message)+'</p>' }
+        cancelPreview()
+        if(box.getBoundingClientRect().top>innerHeight*.6||box.getBoundingClientRect().top<0){
+          box.focus({preventScroll:true});box.scrollIntoView({block:'start'})
+        }
       }
     })
   }

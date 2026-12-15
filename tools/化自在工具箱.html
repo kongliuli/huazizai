@@ -218,6 +218,51 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .record-search button{grid-row:3}
  .record-desk .result section p{font-size:15px}
 }
+@media screen{
+ #tool.workspace{background:none;box-shadow:none;overflow:visible;padding:0}
+ .workspace form,.workspace .sample-bar,.workspace .work-output:not(:empty),.work-hint{
+   padding:clamp(15px,2.3vw,25px);background:white;border:1px solid #dbe4dd;border-radius:18px;scroll-margin-top:15px}
+ .workspace .sample-bar{background:#eff4e8;margin-bottom:16px;padding-block:14px}
+ .sample-bar>label{display:flex;align-items:center;gap:16px;font-weight:700}
+ .sample-bar select{flex:1;margin:0;max-width:380px;font-weight:400}
+ .sample-picks{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+ .sample-picks button{font-size:14px;background:white;color:#245341;padding:8px 14px;border-radius:24px;border:1px solid #cfdccd}
+ .sample-picks button[aria-pressed=true]{background:#155846;color:white}
+ .sample-bar>button{margin-top:12px}
+ .sample-bar .result{background:#fffef8;margin:8px 0}
+ .workspace form h2{font-size:19px;margin:0 0 6px}
+ .workspace form .muted{font-size:14px;line-height:1.65;margin-bottom:16px}
+ .workspace textarea{line-height:1.7;min-height:124px;resize:vertical}
+ .workspace form .grid{gap:6px 14px}
+ .workspace form label{font-size:14px;color:#375a4f}
+ .workspace form button[type=submit]{flex:1}
+ .work-output:empty,.work-output:not(:empty)+.work-hint,.work-hint{display:none}
+ .workspace .work-output:not(:empty),.work-hint{margin-top:15px;background:linear-gradient(145deg,#e5f1e9,#fafcf6);font-variant-numeric:tabular-nums}
+ .work-output .result{background:none;padding:0;margin:0;overflow-wrap:anywhere}
+ .work-output .result strong{display:block;color:#194737;font-size:21px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #bed7ca}
+ .work-output .result label{padding:8px 0;border-bottom:1px solid #d6e5db}
+ .work-output [role=alert]{color:#9c322a}
+ .work-output .actions{gap:8px;margin:18px 0 0}
+ .work-output button{font-size:14px;padding:10px 13px}
+ .work-output .secondary{background:#fff;border:1px solid #cbdcd3}
+ @media(min-width:960px){
+  .workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .workspace .sample-bar{grid-column:1/-1;margin:0}
+  .workspace .sample-bar>label{display:inline-flex}
+  .sample-bar select{display:none}
+  .workspace .sample-bar>button{margin:4px 0 4px 14px;font-size:14px}
+  .sample-picks{display:inline-flex;margin:4px 0 4px 14px}
+  .workspace .work-output:not(:empty),.work-hint{margin:0;grid-column:2;grid-row:2}
+  .workspace .work-hint{display:block;border-style:dashed}
+  .work-hint small{color:#45685c}
+  .work-output .back-edit{display:none}
+ }
+ @media(max-width:959px){
+  .sample-picks{display:none}
+  .workspace .sample-bar{padding:12px}
+  .sample-bar>label{font-size:14px;gap:8px}
+ }
+}
 </style>
 <header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
@@ -1601,6 +1646,19 @@ $id('clearData').onclick=()=>{
           (type==='area'?'<textarea rows="4" '+attr+'>'+esc(v)+'</textarea>':'<input type="'+type+'" '+attr+' value="'+esc(v)+'">')+'</label>'
       }).join('')+'</div><div class="actions"><button type="submit">'+esc(action)+'</button></div></form><section aria-live="polite"></section>'
       const form=root.querySelector('form'), box=root.querySelector('section')
+      root.classList.add('workspace')
+      document.getElementById('detail').classList.add('wide-detail')
+      const exampleTitle=document.createElement('h2')
+      exampleTitle.textContent='填写内容'
+      form.prepend(exampleTitle)
+      box.className='work-output'
+      box.tabIndex=-1
+      box.setAttribute('aria-label','生成结果')
+      const hint=document.createElement('aside')
+      hint.className='work-hint no-print'
+      hint.innerHTML='<strong>生成结果</strong><p>核对输入后，点击「'+esc(action)+'」查看结果。</p><small></small>'
+      hint.querySelector('small').textContent=opts.private?'本页不自动保存输入。':'生成后默认将输入保存到'+storageLabel(key)+'。'
+      box.after(hint)
       const at=k=>form.elements.namedItem(k)
       const values=()=>Object.fromEntries(fields.map(([k])=>[k,at(k).type==='checkbox'?at(k).checked:at(k).value.trim()]))
       const documents=new WeakMap()
@@ -1610,7 +1668,7 @@ $id('clearData').onclick=()=>{
       if(opts.setup) opts.setup(form,at,invalidate)
       const demos=examples[id]
       const panel=document.createElement('div')
-      panel.className='no-print'
+      panel.className='no-print sample-bar'
       panel.innerHTML='<label>场景模板<select><option value="">选一个场景，先看示例结果</option>'+
         demos.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+
         '</select></label><div hidden><p class="muted">示例数据仅供练习。预览不会修改下方内容。</p>'+
@@ -1620,9 +1678,27 @@ $id('clearData').onclick=()=>{
       form.before(panel)
       const picker=panel.querySelector('select'),preview=panel.querySelector('div')
       const [apply,undo]=panel.querySelectorAll('button')
+      const shortcuts=document.createElement('div')
+      shortcuts.className='sample-picks'
+      const close=document.createElement('button')
+      close.type='button';close.className='secondary';close.textContent='关闭预览'
+      close.onclick=()=>{const target=shortcuts.children[+picker.value];cancelPreview();(picker.offsetWidth?picker:target).focus()}
+      apply.after(close)
+      demos.forEach(([name],i)=>{
+        const b=document.createElement('button')
+        b.type='button';b.textContent=name;b.setAttribute('aria-pressed','false')
+        b.onclick=()=>{picker.value=picker.value===String(i)?'':String(i);picker.onchange()}
+        shortcuts.append(b)
+      })
+      panel.querySelector('label').after(shortcuts)
+      const cancelPreview=()=>{
+        picker.value='';preview.hidden=true
+        for(const b of shortcuts.children)b.setAttribute('aria-pressed','false')
+      }
       const defaults=Object.fromEntries(fields.map(([k,,v])=>[k,v]))
       let draft,example
       picker.onchange=()=>{
+        Array.from(shortcuts.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(picker.value===String(i))))
         preview.hidden=picker.value===''
         if(preview.hidden)return
         example={...defaults,...demos[+picker.value][1]}
@@ -1637,8 +1713,7 @@ $id('clearData').onclick=()=>{
           if(input.type==='checkbox')input.checked=v
           else input.value=v
         }
-        picker.value=''
-        preview.hidden=true
+        cancelPreview()
         invalidate()
       }
       // Keep an exact in-memory snapshot, including whitespace and checked tasks.
@@ -1648,7 +1723,10 @@ $id('clearData').onclick=()=>{
         if(trialActive())return alert('请先结束当前试读')
         if(!confirm(draft?'替换正在编辑的模板？模板上的修改将丢失，仍可恢复最初输入。':'用示例替换本页表单？可在离开本页前恢复刚才的内容。'))return
         draft??={fields:snapshot(),result:[...box.childNodes]}
+        const activeExample=demos[+picker.value][0]
         fill(example)
+        exampleTitle.textContent='试用 · '+activeExample
+        hint.querySelector('small').textContent='原输入已暂存，离开本页后无法恢复。'
         undo.hidden=false
       }
       undo.onclick=()=>{
@@ -1657,6 +1735,8 @@ $id('clearData').onclick=()=>{
         fill(draft.fields)
         box.replaceChildren(...draft.result)
         draft=null
+        exampleTitle.textContent='填写内容'
+        hint.querySelector('small').textContent=opts.private?'本页不自动保存输入。':'生成后默认将输入保存到'+storageLabel(key)+'。'
         undo.hidden=true
       }
       form.onsubmit=e=>{
@@ -1714,7 +1794,15 @@ $id('clearData').onclick=()=>{
               box.querySelector('.actions').append(keep)
             }
           }
+          const edit=document.createElement('button')
+          edit.type='button';edit.className='secondary no-print back-edit';edit.textContent='↑ 返回修改'
+          edit.onclick=()=>{form.scrollIntoView({block:'start'});form.querySelector('input,textarea,select').focus({preventScroll:true})}
+          box.querySelector('.actions').append(edit)
         } catch(err) { box.innerHTML='<p class="result" role="alert">'+esc(err.message)+'</p>' }
+        cancelPreview()
+        if(box.getBoundingClientRect().top>innerHeight*.6||box.getBoundingClientRect().top<0){
+          box.focus({preventScroll:true});box.scrollIntoView({block:'start'})
+        }
       }
     })
   }

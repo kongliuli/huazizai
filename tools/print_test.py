@@ -40,7 +40,7 @@ with sync_playwright() as p:
   for i in [14,*range(7,14),*range(15,19)]:
    go(i)
    for j in range(3):
-    t.select_option('#tool > div.no-print select',str(j))
+    t.locator('.sample-picks button').nth(j).click()
     t.get_by_role('button',name='填入这份模板').click()
     t.click('#tool form button[type=submit]')
     assert t.locator('#tool section .result:not([role=alert])').count()==1,(i,j)

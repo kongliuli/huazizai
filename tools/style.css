@@ -211,3 +211,48 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .record-search button{grid-row:3}
  .record-desk .result section p{font-size:15px}
 }
+@media screen{
+ #tool.workspace{background:none;box-shadow:none;overflow:visible;padding:0}
+ .workspace form,.workspace .sample-bar,.workspace .work-output:not(:empty),.work-hint{
+   padding:clamp(15px,2.3vw,25px);background:white;border:1px solid #dbe4dd;border-radius:18px;scroll-margin-top:15px}
+ .workspace .sample-bar{background:#eff4e8;margin-bottom:16px;padding-block:14px}
+ .sample-bar>label{display:flex;align-items:center;gap:16px;font-weight:700}
+ .sample-bar select{flex:1;margin:0;max-width:380px;font-weight:400}
+ .sample-picks{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+ .sample-picks button{font-size:14px;background:white;color:#245341;padding:8px 14px;border-radius:24px;border:1px solid #cfdccd}
+ .sample-picks button[aria-pressed=true]{background:#155846;color:white}
+ .sample-bar>button{margin-top:12px}
+ .sample-bar .result{background:#fffef8;margin:8px 0}
+ .workspace form h2{font-size:19px;margin:0 0 6px}
+ .workspace form .muted{font-size:14px;line-height:1.65;margin-bottom:16px}
+ .workspace textarea{line-height:1.7;min-height:124px;resize:vertical}
+ .workspace form .grid{gap:6px 14px}
+ .workspace form label{font-size:14px;color:#375a4f}
+ .workspace form button[type=submit]{flex:1}
+ .work-output:empty,.work-output:not(:empty)+.work-hint,.work-hint{display:none}
+ .workspace .work-output:not(:empty),.work-hint{margin-top:15px;background:linear-gradient(145deg,#e5f1e9,#fafcf6);font-variant-numeric:tabular-nums}
+ .work-output .result{background:none;padding:0;margin:0;overflow-wrap:anywhere}
+ .work-output .result strong{display:block;color:#194737;font-size:21px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #bed7ca}
+ .work-output .result label{padding:8px 0;border-bottom:1px solid #d6e5db}
+ .work-output [role=alert]{color:#9c322a}
+ .work-output .actions{gap:8px;margin:18px 0 0}
+ .work-output button{font-size:14px;padding:10px 13px}
+ .work-output .secondary{background:#fff;border:1px solid #cbdcd3}
+ @media(min-width:960px){
+  .workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .workspace .sample-bar{grid-column:1/-1;margin:0}
+  .workspace .sample-bar>label{display:inline-flex}
+  .sample-bar select{display:none}
+  .workspace .sample-bar>button{margin:4px 0 4px 14px;font-size:14px}
+  .sample-picks{display:inline-flex;margin:4px 0 4px 14px}
+  .workspace .work-output:not(:empty),.work-hint{margin:0;grid-column:2;grid-row:2}
+  .workspace .work-hint{display:block;border-style:dashed}
+  .work-hint small{color:#45685c}
+  .work-output .back-edit{display:none}
+ }
+ @media(max-width:959px){
+  .sample-picks{display:none}
+  .workspace .sample-bar{padding:12px}
+  .sample-bar>label{font-size:14px;gap:8px}
+ }
+}

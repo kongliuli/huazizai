@@ -53,6 +53,12 @@
 <dialog id="drawer" aria-labelledby="drawer-title">
   <div class="line"><h2 id="drawer-title">我的底片</h2><button type="button" id="shut">回到暗房</button></div>
   <p class="note">只在当前浏览器保存。底片含这一页的照片、文字、顺序与裁切，不含整本纪念册。公用设备上请及时删除。</p>
+  <div class="reel-filters">
+    <input type="search" id="reel-query" placeholder="搜索底片名称或相纸" aria-label="搜索底片名称或相纸">
+    <select id="reel-format" aria-label="按照片张数筛选"><option value="">全部张数</option><option value="4">4 张</option><option value="6">6 张</option><option value="9">9 张</option></select>
+    <select id="reel-sort" aria-label="底片排序"><option value="recent">最近保存</option><option value="name">按名称</option><option value="old">最早保存</option></select>
+    <small id="reel-total" role="status"></small><button id="reel-clear" hidden>清除筛选</button>
+  </div>
   <div id="library"></div><p id="drawer-msg" role="status"></p>
   <button class="solid full" id="fresh">将这一页存为新底片</button>
  </dialog>

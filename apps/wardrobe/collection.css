@@ -375,3 +375,14 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
  }
  .edition-wardrobe>button:hover{transform:none}
 }
+.fit-studio button.mix-open,.mix-board .mix-controls button{width:100%;min-height:44px;padding:10px 4px;border:1px solid #345248;background:#24463d;color:#fff5de;border-radius:10px;font:600 14px system-ui;margin:10px 0}
+.edition.mix-board{width:min(94vw,680px);max-height:92dvh;overflow:auto;padding:0;background:#faf6eb;color:#312e28}
+.mix-inner{padding:12px clamp(10px,3vw,22px)}
+.mix-grid,.mix-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mix-grid{margin:12px 0}
+.mix-grid button{min-width:0;border:2px solid transparent;background:#fffaf0;padding:5px;border-radius:10px;color:inherit;text-align:left;font:14px/1.5 system-ui}
+.mix-grid button[aria-pressed=true]{border-color:#286252;background:#f1ebd9}
+.mix-grid svg{width:100%;display:block;height:auto}
+.mix-grid b,.mix-grid span{display:block;margin:4px 5px}
+.mix-board button[data-print]{color:#24463d;background:transparent}
+.mix-board .mix-live{font:13px/1.5 system-ui;overflow-wrap:anywhere}

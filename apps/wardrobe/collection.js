@@ -116,6 +116,7 @@ function paint(d,idx){
  d.innerHTML=`<header><h2>四季衣橱 · 16 套</h2><button data-fit-close>关闭</button></header>
  <div class="season-inner"><nav aria-label="选季节">${seasons.map((s,i)=>`<button data-season="${i}" aria-pressed="${tab===i}">${s}</button>`).join('')}</nav>
  <div class="look-scenes">${scenes.map((s,i)=>`<button data-scene="${i}" aria-pressed="${slot===i}">${s}</button>`).join('')}</div>
+ <button type="button" class="mix-open">一衣四穿 · 固定这件上衣试搭 ↗</button>
  <div class="paper-look">${artBox(data,'inside')}<small>${seasons[tab]} · ${scenes[slot]}　/　${String(idx+1).padStart(2,'0')}</small></div>
  <section class="season-sub"><h2>${title}</h2><p>${brief}</p></section>
  <div class="swatch-line">${[main,second,detail].map((hex,k)=>`<div><i style="background:${hex}"></i><strong>${[top,bottom,bag][k]}</strong><small>${hex}</small></div>`).join('')}</div>
@@ -131,13 +132,85 @@ function add(){
  const parent=$('.ws-info'),head=$('.weekstudio');
  if(!parent||!head)return;
  const current=Math.floor(((new Date().getMonth()+10)%12)/3)*4;
- row(head,'wardrobe',`<button type="button" data-fit-enter><div class="fit-mini">${artBox(looks[current],'cover')}</div><span><small>春 · 夏 · 秋 · 冬</small><b>四季衣橱，16 套造型</b><em>选场合、看剪裁，试穿三色　↗</em></span></button>`,$('.ws-nav',head));
+ row(head,'wardrobe',`<button type="button" data-fit-enter><div class="fit-mini">${artBox(looks[current],'cover')}</div><span><small>春 · 夏 · 秋 · 冬</small><b>四季衣橱，16 套造型</b><em>选场合、看剪裁，试试一衣四穿　↗</em></span></button>`,$('.ws-nav',head));
  if(!$('.fit-studio',parent)){
    const d=document.createElement('dialog');d.className='edition fit-studio';d.setAttribute('aria-label','四季造型集');
    d.addEventListener('click',e=>{if(e.target===d)d.close()});
    d.addEventListener('close',()=>{pendingConfirm=false;$('[data-fit-enter]')?.focus({preventScroll:true})});
    parent.append(d);
  }
+}
+function openMix(parent){
+ const base=selected,season=Math.floor(base/4),top=looks[base];
+ const set=looks.slice(season*4,season*4+4).map(row=>{
+  const outfit=top.slice();
+  for(const k of [2,3,5,6,12])outfit[k]=row[k];
+  return outfit;
+ });
+ const tips=[
+  '通勤时让鞋子呼应下装，包色留作唯一亮点。',
+  '外出多走路时配平底鞋，冷暖变化用薄围巾调节。',
+  '赴约时从包上取一个颜色，配同色耳饰或发带。',
+  '日常可把袖口翻一折，鞋袜选上衣的浅色系。'
+ ];
+ const panel=document.createElement('dialog');
+ panel.className='edition mix-board';panel.setAttribute('aria-label','一衣四穿');
+ panel.innerHTML=`<header><h2>一衣四穿 · ${seasons[season]}</h2><button type="button" data-end>返回</button></header>
+ <div class="mix-inner"><p>固定「${top[1]}」，选一组下装与包。试搭只替换草稿三色。</p>
+ <div class="mix-grid">${set.map((row,i)=>`<button type="button" aria-pressed="false" data-mix="${i}">${artBox(row,'mix'+i)}<b>${scenes[i]}</b><span>${row[2]}<br>${row[3]}</span></button>`).join('')}</div>
+ <p class="mix-live" role="status"></p>
+ <div class="mix-controls"><button data-try>试穿这三色</button><button data-print>保存四套对比图</button></div></div>`;
+ document.body.append(panel);
+ let active=base%4,confirming=false;
+ const apply=$('[data-try]',panel),status=$('.mix-live',panel);
+ function choose(i){
+  active=i;confirming=false;apply.textContent='试穿这三色';
+  all('[data-mix]',panel).forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+  status.textContent=tips[i]+' '+set[i].slice(4,7).join(' / ');
+ }
+ Array.from(panel.querySelectorAll('[data-mix]')).forEach((b,i)=>b.onclick=()=>choose(i));
+ $('[data-end]',panel).onclick=()=>panel.close();
+ panel.onclose=()=>panel.remove();
+ apply.onclick=()=>{
+  const undo=all('.ws-info button').find(el=>el.textContent.trim()==='撤销试搭');
+  if(undo&&!undo.disabled&&!confirming){confirming=true;apply.textContent='确认替换试搭';return}
+  const bridge=$('[data-hz-apply]',parent),old=bridge.dataset.colors;
+  const wanted=set[active].slice(4,7).map(s=>s.toUpperCase());
+  bridge.dataset.colors=wanted.join(',');
+  try{bridge.click()}finally{bridge.dataset.colors=old}
+  requestAnimationFrame(()=>{
+   const now=all('.ws-info .ws-tones button').map(t=>t.getAttribute('aria-label')?.match(/#[\da-f]{6}/i)?.[0]?.toUpperCase());
+   if(now.join()===wanted.join()){panel.close();parent.close();$('.ws-tones')?.scrollIntoView({block:'center'})}
+   else status.textContent='试搭没有完成，请重新选择。';
+  });
+ };
+ const print=$('[data-print]',panel);
+ print.onclick=async()=>{
+  print.disabled=true;
+  try{
+   const {g,box,line,text,c,circle}=art(),ink='#2a4039',muted='#745d42';
+   box(0,0,1080,1440,'#fbf5e8');
+   text('四 季 衣 橱    /    '+seasons[season],58,80,32,ink);
+   text('一 衣 四 穿',1020,80,33,ink,font,600,'right');
+   line(58,135,1022,135,'#a99879');
+   text(top[1],58,220,74,ink,font,600);
+   text('01   —   04',1020,227,38,'#936044',font,400,'right');
+   for(const [i,row] of set.entries()){
+    const img=await image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artBox(row,'printMix'+i).replace('viewBox=', 'width="1800" height="1040" viewBox=')));
+    if(!panel.open)return;
+    const x=58+i%2*496,y=308+Math.floor(i/2)*520;
+    g.drawImage(img,x,y,468,270);
+    text('0'+(i+1)+'   /   '+scenes[i],x,y+321,35,ink,font,600);
+    row.slice(4,7).forEach((hex,j)=>circle(x+340+j*48,y+317,18,hex));
+    text(row[2]+'  ·  '+row[3],x,y+387,30,ink,body,400,'left',465);
+    text(tips[i],x,y+435,22,muted,body,400,'left',464);
+    line(x,y+476,x+467,y+476,'#b7a78d');
+   }
+   text('化 自 在     /     今日穿搭签',58,1365,30,ink);
+   preview(c,'一衣四穿-'+top[1],'四套服装示意，不含个人照片或日程。');
+  }catch{status.textContent='对比图未生成，请重试。'}finally{print.disabled=false}
+ };
+ choose(active);panel.showModal();
 }
 async function card(d){
  const id=++serial;
@@ -166,6 +239,7 @@ document.addEventListener('click',e=>{
  if(!d)return;
  if(b.hasAttribute('data-fit-enter')){paint(d,selected);return}
  if(!d.contains(b))return;
+ if(b.classList.contains('mix-open'))openMix(d);
  if(b.hasAttribute('data-fit-close'))d.close();
  if(b.dataset.season!=null)paint(d,Number(b.dataset.season)*4+selected%4);
  if(b.dataset.scene!=null)paint(d,Math.floor(selected/4)*4+Number(b.dataset.scene));

@@ -117,7 +117,20 @@
     },
     sort:(a,b)=>(a.d.due||'9999-12-31').localeCompare(b.d.due||'9999-12-31')||a.d.unit.localeCompare(b.d.unit,'zh'),
     header:items=>'7 天内需补货（含到期） '+items.filter(d=>d.due&&d.due<=day(7)).length+' 项',
-    detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>'
+    detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>',
+    action:(d,i)=>btn('adjust:'+i,'补货或领用'),
+    handle(op,d,replace){
+      if(op!=='adjust')return false;
+      const raw=prompt('请填写实际库存变化（'+d.unit+'）。补货填正数，领用填负数，例：-0.5');
+      if(raw===null)return true;
+      if(!/^[+-]?\d{1,7}(?:\.\d{1,3})?$/.test(raw.trim())||!Number(raw)){
+        alert('请输入非零数量，最多三位小数。');return true
+      }
+      const stock=Number((d.stock+Number(raw)).toFixed(6));
+      if(stock<0){alert('领用量超过库存，未更改。');return true}
+      const next={...d,stock};delete next.due;
+      listPolicies[23].before(next,null);replace(next);return true
+    }
   };
   // @include 24
   listPolicies[24]={
@@ -131,12 +144,19 @@
     const policy=listPolicies[id];
     register(id,root=>{
       const key='hz'+id;
-      let items=read(key,[]),editing=null;
+      let items=read(key,[]),editing=null,removed=null;
+      function commit(next){
+        if(JSON.stringify(read(key,[]))!==JSON.stringify(items)){
+          notifyStorage('其他页面已更新记录，未覆盖。请保留输入后刷新。');return false
+        }
+        if(!save(key,next))return false
+        items=next;return true
+      }
       const [f,out]=form(root,fields,'添加记录',d=>{
         policy.before?.(d,editing);
         const next=editing?items.map(row=>row===editing?d:row):[d,...items];
-        if(!save(key,next))return;
-        items=next;
+        if(!commit(next))return;
+        if(!editing&&removed)removed.index++;
         find.value='';filter.value='';
         finish();
       },note+' 数据保存在'+locationLabel(key)+'。');
@@ -154,6 +174,15 @@
       filter.setAttribute('aria-label','筛选记录');
       filter.onchange=draw;
       find.after(filter);
+      const undo=document.createElement('button');
+      undo.type='button';undo.className='secondary no-print';undo.hidden=true;
+      undo.onclick=()=>{
+        if(!removed||editing)return;
+        const next=items.slice();next.splice(removed.index,0,removed.record);
+        if(!commit(next))return;
+        removed=null;find.value='';filter.value='';draw()
+      };
+      filter.after(undo);
       let draft=null;
       function finish(){
         editing=null;f.reset();
@@ -161,6 +190,8 @@
         cancel.hidden=true;submit.textContent='添加记录';draw();
       }
       function draw(){
+        undo.hidden=!removed||!!editing;
+        undo.textContent=removed?'撤销删除 · '+removed.record.name:'';
         const query=find.value.trim().toLowerCase();
         const options=policy.options(items);
         const prev=filter.value;
@@ -176,7 +207,7 @@
           const d=items[i];
           if(policy.handle?.(op,d,value=>{
             const next=items.map(row=>row===d?value:row);
-            if(save(key,next)){items=next;draw()}
+            if(commit(next))draw()
           }))return;
           if(op==='edit'){
             draft=new FormData(f);editing=d;
@@ -185,7 +216,7 @@
           }
           if(op==='del'&&confirm('删除这条记录？')){
             const next=items.filter(row=>row!==d);
-            if(save(key,next)){items=next;draw()}
+            if(commit(next)){removed={index:Number(i),record:d};draw()}
           }
         });
       }draw();
@@ -511,19 +542,30 @@
   // @include 30
   register(30,root=>{
     let data=read('hz30',{entries:{},target:'',cup:''});
+    if(!data.entries||typeof data.entries!=='object'||Object.values(data.entries).some(row=>
+       !row||!Number.isFinite(row.target)||row.target<=0||!Array.isArray(row.cups)||row.cups.some(c=>!Number.isFinite(c)||c<=0))){
+      root.textContent='记录格式异常，未修改原数据。';return
+    }
+    function commit(next){
+      if(JSON.stringify(read('hz30',{entries:{},target:'',cup:''}))!==JSON.stringify(data)){
+        notifyStorage('其他页面已经更新打卡记录，请刷新后再试。');return
+      }
+      if(save('hz30',next)){data=next;draw()}
+    }
     const [f,out]=form(root,field('date','记录日期',day(),'date','max="'+day()+'"')+num('target','本人计划（毫升）',data.entries[day()]?.target??data.target,'min="1" max="1000000"')+num('cup','本杯容量（毫升）',data.cup,'min="1" max="1000000"'),'记一杯',d=>{
       const row={target:d.target,cups:[...(data.entries[d.date]?.cups||[]),d.cup]};
-      const next={target:d.target,cup:d.cup,entries:{...data.entries,[d.date]:row}};
-      if(save('hz30',next)){data=next;draw()}
+      const next={target:d.date===day()?d.target:data.target,cup:d.cup,entries:{...data.entries,[d.date]:row}};
+      commit(next)
     },'按个人计划自主填写，记录保存在'+locationLabel('hz30')+'。切换日期回看，或下载空白打卡纸。');
     f.elements.date.onchange=()=>{f.elements.target.value=data.entries[f.elements.date.value]?.target??data.target;draw()};
     function draw(){
-      const date=f.elements.date.value,row=data.entries[date],cups=row?.cups||[],total=cups.reduce((n,x)=>n+x,0);
+      const sum=cups=>Number(cups.reduce((n,x)=>n+x,0).toFixed(6));
+      const date=f.elements.date.value,row=data.entries[date],cups=row?.cups||[],total=sum(cups);
       if(!date||!f.elements.date.validity.valid){out.textContent='请选择有效记录日期';return}
       const days=Array.from({length:7},(_,i)=>{
         const current=new Date(date+'T00:00:00Z');current.setUTCDate(current.getUTCDate()+i-6);
         const key=current.toISOString().split('T')[0],entry=data.entries[key];
-        const volume=entry?.cups.reduce((a,b)=>a+b,0)||0;
+        const volume=sum(entry?.cups||[]);
         return {key,volume,logged:!!entry?.cups.length,met:!!entry&&volume>=entry.target};
       });
       out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>
@@ -531,8 +573,11 @@
         <p>记录 ${days.filter(d=>d.logged).length} 天 · 达成个人计划 ${days.filter(d=>d.met).length} 天</p>
         <ul>${days.map(d=>`<li>${esc(d.key)} · ${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</li>`).join('')}</ul></section>`;
       hook(out,op=>{
-        if(op==='undo'){const next={...data,entries:{...data.entries,[date]:{...row,cups:cups.slice(0,-1)}}};
-          if(save('hz30',next)){data=next;draw()}return}
+        if(op==='undo'){
+          const entries={...data.entries};
+          if(cups.length===1)delete entries[date];else entries[date]={...row,cups:cups.slice(0,-1)};
+          commit({...data,entries});return
+        }
         if(!f.reportValidity())return;
         const target=+f.elements.target.value,cup=+f.elements.cup.value,n=Math.ceil(target/cup);
         poster('饮水打卡纸',[date,'个人计划 '+target+' 毫升 · 杯量 '+cup+' 毫升',...Array.from({length:Math.min(12,Math.ceil(n/5))},(_,i)=>'□　'.repeat(Math.min(5,n-i*5))),...(n>60?['本页 60 格，可另印续页。']:[])]);

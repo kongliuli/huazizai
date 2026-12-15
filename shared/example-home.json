@@ -1,0 +1,6 @@
+{
+  "brand":"家事手帖",
+  "accent":"#315b47",
+  "namespace":"home-demo",
+  "products":[{"id":"tools","toolIds":[11,12,13,21,23,24,30]}]
+}

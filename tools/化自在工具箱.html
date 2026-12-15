@@ -1430,12 +1430,16 @@ $id('clearData').onclick=()=>{
     const d=date(v.open)+(int(v.days)-1)*day
     const end=v.pack?Math.min(date(v.pack),d):d
     if(end<date(v.open))throw Error('包装标注截止日早于开封日，请核对两个日期')
-    const left=(end-date(today))/day
+    if(iso(d).length!==10)throw Error('截止日期超出日历范围，请核对期限。')
+    const current=new Date(),check=iso(current.getTime()-current.getTimezoneOffset()*60000)
+    const left=(end-date(check))/day
     return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
-      '核对日 '+today+' · '+(left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天')]
+      '核对日 '+check+' · '+(date(v.open)>date(check)?'计划开封，尚未到开封日':left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天'),
+      ...(end<d?['按包装日期提前 '+(d-end)/day+' 天截止']:[])]
   })
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
     ['start','送达日（可选）','','date',true],['end','接回日（可选）','','date',true],
+    ['daily','每日重复事项（可选，每行一项，最多 31 天）','','area',true],
     ['pet','宠物昵称','小白'],['food','口粮与用量','早晚各一份'],['routine','日常作息','每天早晚出门'],['care','照护及交接事项','带好牵引绳\n交接食盆和玩具','area'],['contact','联系方式（可选）','','text',true],['show','在导出卡片中显示联系方式',false,'checkbox']
   ],'生成交接清单',v=>{
     const period=[]
@@ -1446,24 +1450,41 @@ $id('clearData').onclick=()=>{
       if(nights<0)throw Error('接回日不能早于送达日')
       period.push(nights?nights+' 晚':'当天接回')
     }
-    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}
+    const tasks=v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)
+    if(v.daily){
+      if(!v.start||!v.end)throw Error('生成每日事项需要送达日和接回日')
+      const daily=v.daily.split(/\n/).map(s=>s.trim()).filter(Boolean)
+      const count=(date(v.end)-date(v.start))/day+1
+      if(count>31||daily.length>6)throw Error('请按最多 31 天、每日 6 项分段整理')
+      for(let i=0;i<count;i++)for(const item of daily)tasks.push(iso(date(v.start)+i*day)+' · '+item)
+    }
+    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks}
   },{private:true})
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
-    ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2']
+    ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2'],
+    ['first','想优先用掉的食材（可选）','','text',true],['avoid','不选的食材（可选）','','text',true]
   ],'搭配三餐',v=>{
-    const stock=new Set(list(v.stock)),n=int(v.n,1,100)
+    const norm=k=>({'西红柿':'番茄','土豆块':'土豆','马铃薯':'土豆','白饭':'米饭','鸡胸肉':'鸡肉','鲜奶':'牛奶'}[k]||k)
+    const stock=new Set(list(v.stock).map(norm)),n=int(v.n,1,100)
+    const first=new Set(list(v.first||'').map(norm)),avoid=new Set(list(v.avoid||'').map(norm))
+    for(const k of first)if(!stock.has(k)||avoid.has(k))throw Error('优先食材必须在现有食材内，且不能同时排除')
     if(!stock.size)throw Error('请填写食材')
     const meals=[
       [['鸡蛋吐司',{鸡蛋:1,吐司:2}],['牛奶燕麦',{牛奶:200,燕麦:40}],['青菜蛋面',{青菜:80,鸡蛋:1,面条:100}],['白粥配蛋',{大米:50,鸡蛋:1}]],
       [['番茄炒蛋饭',{番茄:1,鸡蛋:2,米饭:150}],['青椒肉丝饭',{青椒:1,猪肉:100,米饭:150}],['青菜豆腐面',{青菜:100,豆腐:100,面条:100}],['土豆鸡肉饭',{土豆:1,鸡肉:100,米饭:150}]],
       [['青菜炒饭',{青菜:100,米饭:150}],['番茄汤面',{番茄:1,面条:100}],['豆腐青菜饭',{豆腐:100,青菜:100,米饭:150}],['土豆炖牛肉',{土豆:1,牛肉:120}],['蛋炒饭',{鸡蛋:1,米饭:150}]]
     ]
-    const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片'}[k]||'克')
+    meals[0].push(['玉米牛奶',{玉米:1,牛奶:200}],['香蕉燕麦杯',{香蕉:1,燕麦:40,牛奶:150}],['红薯粥',{红薯:100,大米:50}],['南瓜小米粥',{南瓜:100,小米:40}])
+    meals[1].push(['香菇鸡肉饭',{香菇:60,鸡肉:100,米饭:150}],['西兰花牛肉饭',{西兰花:100,牛肉:90,米饭:150}],['豆腐白菜汤面',{豆腐:100,白菜:100,面条:100}],['黄瓜鸡蛋卷饼',{黄瓜:80,鸡蛋:1,薄饼:2}])
+    meals[2].push(['南瓜蒸饭',{南瓜:120,大米:80}],['冬瓜虾仁汤',{冬瓜:150,虾仁:80}],['香菇白菜炒面',{香菇:50,白菜:100,面条:100}],['玉米胡萝卜饭',{玉米:1,胡萝卜:60,米饭:150}])
+    const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片',香蕉:'根',玉米:'根',薄饼:'张'}[k]||'克')
     const amount=([k,q])=>k+' '+q+unit(k)
     const missing=new Map(),used=new Map()
     const out=meals.map((choices,i)=>{
-      const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3),0)
-      const [dish,items]=choices.sort((a,b)=>score(b)-score(a))[0]
+      const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3)+(first.has(k)&&!used.has(k)?6:0),0)
+      const available=choices.filter(([,items])=>Object.keys(items).every(k=>!avoid.has(k)))
+      if(!available.length)return ['早','午','晚'][i]+'餐 · 当前菜例没有符合筛选条件的选项'
+      const [dish,items]=available.sort((a,b)=>score(b)-score(a))[0]
       const needs=Object.entries(items).map(([k,q])=>[k,q*n])
       for(const [k,q] of needs){
         const group=stock.has(k)?used:missing
@@ -1716,7 +1737,20 @@ $id('clearData').onclick=()=>{
     },
     sort:(a,b)=>(a.d.due||'9999-12-31').localeCompare(b.d.due||'9999-12-31')||a.d.unit.localeCompare(b.d.unit,'zh'),
     header:items=>'7 天内需补货（含到期） '+items.filter(d=>d.due&&d.due<=day(7)).length+' 项',
-    detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>'
+    detail:(d,category)=>'<p>'+category(d)+' · 按录入库存备足两周还需 '+ +(Math.max(0,2*d.weekly-d.stock)).toFixed(3)+' '+esc(d.unit)+'</p>',
+    action:(d,i)=>btn('adjust:'+i,'补货或领用'),
+    handle(op,d,replace){
+      if(op!=='adjust')return false;
+      const raw=prompt('请填写实际库存变化（'+d.unit+'）。补货填正数，领用填负数，例：-0.5');
+      if(raw===null)return true;
+      if(!/^[+-]?\d{1,7}(?:\.\d{1,3})?$/.test(raw.trim())||!Number(raw)){
+        alert('请输入非零数量，最多三位小数。');return true
+      }
+      const stock=Number((d.stock+Number(raw)).toFixed(6));
+      if(stock<0){alert('领用量超过库存，未更改。');return true}
+      const next={...d,stock};delete next.due;
+      listPolicies[23].before(next,null);replace(next);return true
+    }
   };
   listPolicies[24]={
     placeholder:'搜索食材、日期、备注',all:'全部食材',
@@ -1728,12 +1762,19 @@ $id('clearData').onclick=()=>{
     const policy=listPolicies[id];
     register(id,root=>{
       const key='hz'+id;
-      let items=read(key,[]),editing=null;
+      let items=read(key,[]),editing=null,removed=null;
+      function commit(next){
+        if(JSON.stringify(read(key,[]))!==JSON.stringify(items)){
+          notifyStorage('其他页面已更新记录，未覆盖。请保留输入后刷新。');return false
+        }
+        if(!save(key,next))return false
+        items=next;return true
+      }
       const [f,out]=form(root,fields,'添加记录',d=>{
         policy.before?.(d,editing);
         const next=editing?items.map(row=>row===editing?d:row):[d,...items];
-        if(!save(key,next))return;
-        items=next;
+        if(!commit(next))return;
+        if(!editing&&removed)removed.index++;
         find.value='';filter.value='';
         finish();
       },note+' 数据保存在'+locationLabel(key)+'。');
@@ -1751,6 +1792,15 @@ $id('clearData').onclick=()=>{
       filter.setAttribute('aria-label','筛选记录');
       filter.onchange=draw;
       find.after(filter);
+      const undo=document.createElement('button');
+      undo.type='button';undo.className='secondary no-print';undo.hidden=true;
+      undo.onclick=()=>{
+        if(!removed||editing)return;
+        const next=items.slice();next.splice(removed.index,0,removed.record);
+        if(!commit(next))return;
+        removed=null;find.value='';filter.value='';draw()
+      };
+      filter.after(undo);
       let draft=null;
       function finish(){
         editing=null;f.reset();
@@ -1758,6 +1808,8 @@ $id('clearData').onclick=()=>{
         cancel.hidden=true;submit.textContent='添加记录';draw();
       }
       function draw(){
+        undo.hidden=!removed||!!editing;
+        undo.textContent=removed?'撤销删除 · '+removed.record.name:'';
         const query=find.value.trim().toLowerCase();
         const options=policy.options(items);
         const prev=filter.value;
@@ -1773,7 +1825,7 @@ $id('clearData').onclick=()=>{
           const d=items[i];
           if(policy.handle?.(op,d,value=>{
             const next=items.map(row=>row===d?value:row);
-            if(save(key,next)){items=next;draw()}
+            if(commit(next))draw()
           }))return;
           if(op==='edit'){
             draft=new FormData(f);editing=d;
@@ -1782,7 +1834,7 @@ $id('clearData').onclick=()=>{
           }
           if(op==='del'&&confirm('删除这条记录？')){
             const next=items.filter(row=>row!==d);
-            if(save(key,next)){items=next;draw()}
+            if(commit(next)){removed={index:Number(i),record:d};draw()}
           }
         });
       }draw();
@@ -2096,19 +2148,30 @@ $id('clearData').onclick=()=>{
   });
   register(30,root=>{
     let data=read('hz30',{entries:{},target:'',cup:''});
+    if(!data.entries||typeof data.entries!=='object'||Object.values(data.entries).some(row=>
+       !row||!Number.isFinite(row.target)||row.target<=0||!Array.isArray(row.cups)||row.cups.some(c=>!Number.isFinite(c)||c<=0))){
+      root.textContent='记录格式异常，未修改原数据。';return
+    }
+    function commit(next){
+      if(JSON.stringify(read('hz30',{entries:{},target:'',cup:''}))!==JSON.stringify(data)){
+        notifyStorage('其他页面已经更新打卡记录，请刷新后再试。');return
+      }
+      if(save('hz30',next)){data=next;draw()}
+    }
     const [f,out]=form(root,field('date','记录日期',day(),'date','max="'+day()+'"')+num('target','本人计划（毫升）',data.entries[day()]?.target??data.target,'min="1" max="1000000"')+num('cup','本杯容量（毫升）',data.cup,'min="1" max="1000000"'),'记一杯',d=>{
       const row={target:d.target,cups:[...(data.entries[d.date]?.cups||[]),d.cup]};
-      const next={target:d.target,cup:d.cup,entries:{...data.entries,[d.date]:row}};
-      if(save('hz30',next)){data=next;draw()}
+      const next={target:d.date===day()?d.target:data.target,cup:d.cup,entries:{...data.entries,[d.date]:row}};
+      commit(next)
     },'按个人计划自主填写，记录保存在'+locationLabel('hz30')+'。切换日期回看，或下载空白打卡纸。');
     f.elements.date.onchange=()=>{f.elements.target.value=data.entries[f.elements.date.value]?.target??data.target;draw()};
     function draw(){
-      const date=f.elements.date.value,row=data.entries[date],cups=row?.cups||[],total=cups.reduce((n,x)=>n+x,0);
+      const sum=cups=>Number(cups.reduce((n,x)=>n+x,0).toFixed(6));
+      const date=f.elements.date.value,row=data.entries[date],cups=row?.cups||[],total=sum(cups);
       if(!date||!f.elements.date.validity.valid){out.textContent='请选择有效记录日期';return}
       const days=Array.from({length:7},(_,i)=>{
         const current=new Date(date+'T00:00:00Z');current.setUTCDate(current.getUTCDate()+i-6);
         const key=current.toISOString().split('T')[0],entry=data.entries[key];
-        const volume=entry?.cups.reduce((a,b)=>a+b,0)||0;
+        const volume=sum(entry?.cups||[]);
         return {key,volume,logged:!!entry?.cups.length,met:!!entry&&volume>=entry.target};
       });
       out.innerHTML=`<h3>${esc(date)} · ${cups.length} 杯</h3><p>已记录 ${+total.toFixed(2)} 毫升${row?' / 计划 '+row.target+' 毫升':''}</p>${row?`<progress aria-label="个人计划进度" max="${row.target}" value="${Math.min(total,row.target)}"></progress><p>${Math.floor(100*total/row.target+1e-9)}% · ${total>=row.target?'已完成个人计划':'距个人计划还差 '+ +(row.target-total).toFixed(2)+' 毫升'}</p>`:''}<p>${cups.join(' + ')}</p><div class="actions">${cups.length?btn('undo','撤销最后一杯'):''}${btn('paper','下载打卡纸')}</div>
@@ -2116,8 +2179,11 @@ $id('clearData').onclick=()=>{
         <p>记录 ${days.filter(d=>d.logged).length} 天 · 达成个人计划 ${days.filter(d=>d.met).length} 天</p>
         <ul>${days.map(d=>`<li>${esc(d.key)} · ${d.logged?+d.volume.toFixed(2)+' 毫升':'未记录'}${d.met?' ✓':''}</li>`).join('')}</ul></section>`;
       hook(out,op=>{
-        if(op==='undo'){const next={...data,entries:{...data.entries,[date]:{...row,cups:cups.slice(0,-1)}}};
-          if(save('hz30',next)){data=next;draw()}return}
+        if(op==='undo'){
+          const entries={...data.entries};
+          if(cups.length===1)delete entries[date];else entries[date]={...row,cups:cups.slice(0,-1)};
+          commit({...data,entries});return
+        }
         if(!f.reportValidity())return;
         const target=+f.elements.target.value,cup=+f.elements.cup.value,n=Math.ceil(target/cup);
         poster('饮水打卡纸',[date,'个人计划 '+target+' 毫升 · 杯量 '+cup+' 毫升',...Array.from({length:Math.min(12,Math.ceil(n/5))},(_,i)=>'□　'.repeat(Math.min(5,n-i*5))),...(n>60?['本页 60 格，可另印续页。']:[])]);

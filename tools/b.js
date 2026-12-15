@@ -392,13 +392,17 @@
     const d=date(v.open)+(int(v.days)-1)*day
     const end=v.pack?Math.min(date(v.pack),d):d
     if(end<date(v.open))throw Error('包装标注截止日早于开封日，请核对两个日期')
-    const left=(end-date(today))/day
+    if(iso(d).length!==10)throw Error('截止日期超出日历范围，请核对期限。')
+    const current=new Date(),check=iso(current.getTime()-current.getTimezoneOffset()*60000)
+    const left=(end-date(check))/day
     return [v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
-      '核对日 '+today+' · '+(left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天')]
+      '核对日 '+check+' · '+(date(v.open)>date(check)?'计划开封，尚未到开封日':left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天'),
+      ...(end<d?['按包装日期提前 '+(d-end)/day+' 天截止']:[])]
   })
   // @include 12
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
     ['start','送达日（可选）','','date',true],['end','接回日（可选）','','date',true],
+    ['daily','每日重复事项（可选，每行一项，最多 31 天）','','area',true],
     ['pet','宠物昵称','小白'],['food','口粮与用量','早晚各一份'],['routine','日常作息','每天早晚出门'],['care','照护及交接事项','带好牵引绳\n交接食盆和玩具','area'],['contact','联系方式（可选）','','text',true],['show','在导出卡片中显示联系方式',false,'checkbox']
   ],'生成交接清单',v=>{
     const period=[]
@@ -409,25 +413,42 @@
       if(nights<0)throw Error('接回日不能早于送达日')
       period.push(nights?nights+' 晚':'当天接回')
     }
-    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks:v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)}
+    const tasks=v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)
+    if(v.daily){
+      if(!v.start||!v.end)throw Error('生成每日事项需要送达日和接回日')
+      const daily=v.daily.split(/\n/).map(s=>s.trim()).filter(Boolean)
+      const count=(date(v.end)-date(v.start))/day+1
+      if(count>31||daily.length>6)throw Error('请按最多 31 天、每日 6 项分段整理')
+      for(let i=0;i<count;i++)for(const item of daily)tasks.push(iso(date(v.start)+i*day)+' · '+item)
+    }
+    return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),'口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[]),'交接事项'],tasks}
   },{private:true})
   // @include 13
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
-    ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2']
+    ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2'],
+    ['first','想优先用掉的食材（可选）','','text',true],['avoid','不选的食材（可选）','','text',true]
   ],'搭配三餐',v=>{
-    const stock=new Set(list(v.stock)),n=int(v.n,1,100)
+    const norm=k=>({'西红柿':'番茄','土豆块':'土豆','马铃薯':'土豆','白饭':'米饭','鸡胸肉':'鸡肉','鲜奶':'牛奶'}[k]||k)
+    const stock=new Set(list(v.stock).map(norm)),n=int(v.n,1,100)
+    const first=new Set(list(v.first||'').map(norm)),avoid=new Set(list(v.avoid||'').map(norm))
+    for(const k of first)if(!stock.has(k)||avoid.has(k))throw Error('优先食材必须在现有食材内，且不能同时排除')
     if(!stock.size)throw Error('请填写食材')
     const meals=[
       [['鸡蛋吐司',{鸡蛋:1,吐司:2}],['牛奶燕麦',{牛奶:200,燕麦:40}],['青菜蛋面',{青菜:80,鸡蛋:1,面条:100}],['白粥配蛋',{大米:50,鸡蛋:1}]],
       [['番茄炒蛋饭',{番茄:1,鸡蛋:2,米饭:150}],['青椒肉丝饭',{青椒:1,猪肉:100,米饭:150}],['青菜豆腐面',{青菜:100,豆腐:100,面条:100}],['土豆鸡肉饭',{土豆:1,鸡肉:100,米饭:150}]],
       [['青菜炒饭',{青菜:100,米饭:150}],['番茄汤面',{番茄:1,面条:100}],['豆腐青菜饭',{豆腐:100,青菜:100,米饭:150}],['土豆炖牛肉',{土豆:1,牛肉:120}],['蛋炒饭',{鸡蛋:1,米饭:150}]]
     ]
-    const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片'}[k]||'克')
+    meals[0].push(['玉米牛奶',{玉米:1,牛奶:200}],['香蕉燕麦杯',{香蕉:1,燕麦:40,牛奶:150}],['红薯粥',{红薯:100,大米:50}],['南瓜小米粥',{南瓜:100,小米:40}])
+    meals[1].push(['香菇鸡肉饭',{香菇:60,鸡肉:100,米饭:150}],['西兰花牛肉饭',{西兰花:100,牛肉:90,米饭:150}],['豆腐白菜汤面',{豆腐:100,白菜:100,面条:100}],['黄瓜鸡蛋卷饼',{黄瓜:80,鸡蛋:1,薄饼:2}])
+    meals[2].push(['南瓜蒸饭',{南瓜:120,大米:80}],['冬瓜虾仁汤',{冬瓜:150,虾仁:80}],['香菇白菜炒面',{香菇:50,白菜:100,面条:100}],['玉米胡萝卜饭',{玉米:1,胡萝卜:60,米饭:150}])
+    const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片',香蕉:'根',玉米:'根',薄饼:'张'}[k]||'克')
     const amount=([k,q])=>k+' '+q+unit(k)
     const missing=new Map(),used=new Map()
     const out=meals.map((choices,i)=>{
-      const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3),0)
-      const [dish,items]=choices.sort((a,b)=>score(b)-score(a))[0]
+      const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3)+(first.has(k)&&!used.has(k)?6:0),0)
+      const available=choices.filter(([,items])=>Object.keys(items).every(k=>!avoid.has(k)))
+      if(!available.length)return ['早','午','晚'][i]+'餐 · 当前菜例没有符合筛选条件的选项'
+      const [dish,items]=available.sort((a,b)=>score(b)-score(a))[0]
       const needs=Object.entries(items).map(([k,q])=>[k,q*n])
       for(const [k,q] of needs){
         const group=stock.has(k)?used:missing

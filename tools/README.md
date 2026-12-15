@@ -107,3 +107,7 @@
 ## 学习与办公复审
 
 运行 `node shared/delivery.mjs build shared/example-practice.json practice-demo` 和 `python tools/practice_test.py practice-demo/tools.html`。检查网页、完整离线版、组合包和六个单款包。覆盖背书自测隐藏原文、错题分组 PDF 及答案页、面试脱敏和追问、分段口播估时、模拟时钟前进与页面可见性恢复、暂停后刷新、写入失败、会议多行字段及版本号保留。未做真实手机长时间后台计时验证。
+
+## 家庭生活复审
+
+执行 `node shared/delivery.mjs build shared/example-home.json home-demo` 和 `python tools/home_test.py home-demo/tools.html`。覆盖 11、12、13、21、23、24、30 的闰日与跨年日期、寄养交接及隐私 PDF、优先与排除食材、库存调整、撤销最近一次删除、写入失败与饮水补记。删除撤销只在当前工具页面保留，切换或刷新后失效。三餐筛选基于内置菜例和名称匹配，无法判断实际库存量、过敏风险或食材状态。

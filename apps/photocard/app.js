@@ -753,6 +753,13 @@ field('back-project').onclick=()=>{setsDialog.close();turnProject()};
 field('apply-series').onclick=()=>startEdition(false);
 field('apply-lettering').onclick=()=>startEdition(true);
 field('print-library').onclick=field('swap-volume').onclick=openPaper;
+const editionNumber=Number(new URLSearchParams(location.search).get('edition'));
+if(!globalThis.HZZ_PROFILE&&!location.hash&&Number.isInteger(editionNumber)&&editionNumber>=1&&editionNumber<=prints.length){
+ window.addEventListener('load',()=>{
+  goStep(1);
+  openPaper();setId=editionNumber-1;showPaper();setsDialog.scrollTop=0;
+ },{once:true});
+}
 if(!globalThis.HZZ_PROFILE&&location.hash.startsWith('#work=')){
  const id=new URLSearchParams(location.hash.slice(1)).get('work');
  goStep(1);viewCollection();

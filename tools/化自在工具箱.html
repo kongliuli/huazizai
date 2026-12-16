@@ -1427,24 +1427,26 @@ $id('clearData').onclick=()=>{
         net[who]+=value
         advances[who]+=value
         const count=participants.length, a=Math.abs(value)
-        const label=(i+1)+'. '+(memo||'未备注')
-        statements[who].push(label+(value<0?' · 收退款 ':' · 垫付 ')+cash(a))
+        const label='第 '+(i+1)+' 笔'
+        statements[who].push({label,memo,amount:(value<0?'收退款 ':'垫付 ')+cash(a)})
         participants.forEach((id,k)=>{
           const share=Math.sign(value)*(shares?shares[k]:Math.floor(a/count)+(k<a%count?1:0))
           net[id]-=share
-          statements[id].push(label+(value<0?' · 退回分摊 ':' · 承担 ')+cash(Math.abs(share)))
+          statements[id].push({label,memo,amount:(value<0?'退回分摊 ':'承担 ')+cash(Math.abs(share))})
         })
         return `<p>${memo?esc(memo)+' · ':''}${esc(names[who])}${value<0?'收退款':'付'} ${cash(a)} · ${esc(participants.map((j,k)=>names[j]+(shares?' '+cash(shares[k]):'')).join('、'))} 分摊 <button class="secondary no-print" data-copy="${i}">再记同类</button> ${previous?'<button class="secondary no-print" data-row="'+i+'">移除</button>':''}</p>`
       }).join('')
       const balances=net.map((v,i)=>names[i]+' '+(v===0?'已结清':(v>0?'应收':'应付')+cash(Math.abs(v))))
       const details=net.map((v,i)=>names[i]+' · 净垫付 '+cash(advances[i])+' · 分摊 '+cash(advances[i]-v))
-      const transfers=[]
+      const transfers=[],personal=names.map(()=>[])
       let pos=0
       net.forEach((v,i)=>{
         while(net[i]<0){
           while(net[pos]<=0) pos++
           const n=Math.min(net[pos],-net[i])
           transfers.push(names[i]+' 给 '+names[pos]+' '+cash(n))
+          personal[i].push('转给 '+names[pos]+' '+cash(n))
+          personal[pos].push('向 '+names[i]+' 收取 '+cash(n))
           net[i]+=n; net[pos]-=n
         }
       })
@@ -1456,12 +1458,30 @@ $id('clearData').onclick=()=>{
         {title:'建议转账',numbered:true,rows:transfers},
         {title:'成员收支',rows:balances}
       ]})
-      out.insertAdjacentHTML('beforeend','<h3>逐人核对</h3>'+details.map((d,i)=>
-        '<details><summary>'+esc(d)+'</summary>'+statements[i].map(row=>'<p>'+esc(row)+'</p>').join('')+
-        '<button class="secondary no-print" data-member="'+i+'">保存个人对账图</button></details>').join(''))
+      const entries=(i,show)=>statements[i].map(({label,memo,amount})=>[label,show&&memo,amount].filter(Boolean).join(' · '))
+      out.insertAdjacentHTML('beforeend','<h3>逐人核对</h3><p class="muted">展开姓名查看本人收付。下面是建议转账，未登记实际付款。</p>'+details.map((d,i)=>{
+        if(!personal[i].length)personal[i].push('已结清，无需转账')
+        return `<details style="margin-bottom:10px;padding:12px;border:1px solid #ccc5b6;border-radius:12px;overflow-wrap:anywhere">
+         <summary style="cursor:pointer;font-weight:600">${esc(balances[i])}</summary>
+         <p>${esc(d)}</p>
+         <div style="background:#e8f2ed;color:#194837;padding:12px;border-radius:8px"><strong>建议收付</strong>${personal[i].map(x=>'<p>'+esc(x)+'</p>').join('')}</div>
+         ${entries(i,true).map(row=>'<p>'+esc(row)+'</p>').join('')}
+         <label class="no-print"><input type="checkbox" style="width:auto" data-reveal> 导出时附上本人相关的用途备注</label>
+         <button class="secondary no-print" data-member="${i}">保存个人对账图</button>
+         <button class="secondary no-print" data-statement="${i}">下载个人对账文字</button></details>`
+      }).join(''))
       out.querySelectorAll('[data-member]').forEach(btn=>{
-        const i=+btn.dataset.member
-        btn.onclick=()=>poster('旅行个人对账',[details[i],balances[i],...statements[i]])
+        const i=+btn.dataset.member,box=btn.closest('details')
+        const rows=()=>entries(i,box.querySelector('[data-reveal]').checked)
+        btn.onclick=()=>poster('旅行个人对账',[],{kind:'split',summary:balances[i],sections:[
+          {title:'建议收付 · 未登记实际转账',rows:personal[i]},
+          {title:'本人收支',rows:[details[i]]},
+          {title:'逐笔明细',rows:rows().length?rows():['暂无相关账目']}
+        ]})
+        box.querySelector('[data-statement]').onclick=()=>{
+          const text=[balances[i],details[i],'','建议收付 · 未登记实际转账',...personal[i],'','逐笔明细',...rows()].join('\r\n')
+          HZZ.download(new Blob(['\ufeff',text],{type:'text/plain;charset=utf-8'}),'旅行个人对账-'+(i+1)+'.txt')
+        }
       })
       if(removed){
         const undo=document.createElement('button')

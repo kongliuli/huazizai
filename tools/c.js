@@ -593,6 +593,23 @@
         const preview=res.querySelector('img'),url=URL.createObjectURL(best);
         preview.before(info);
         preview.onload=preview.onerror=()=>URL.revokeObjectURL(url);preview.src=url;
+        const frame=document.createElement('div')
+        frame.style.cssText='max-width:100%;overflow:auto;max-height:55vh'
+        preview.before(frame);frame.append(preview)
+        const inspect=document.createElement('button')
+        inspect.type='button';inspect.className='secondary';inspect.textContent='按原像素检查'
+        inspect.setAttribute('aria-pressed','false')
+        inspect.onclick=()=>{
+          const full=inspect.getAttribute('aria-pressed')!=='true'
+          inspect.setAttribute('aria-pressed',String(full))
+          inspect.textContent=full?'适应窗口':'按原像素检查'
+          preview.style.maxWidth=full?'none':'100%'
+          preview.style.maxHeight=full?'none':'360px'
+          preview.style.width=full?d.w+'px':'auto'
+          frame.scrollLeft=(frame.scrollWidth-frame.clientWidth)/2
+          frame.scrollTop=(frame.scrollHeight-frame.clientHeight)/2
+        }
+        frame.after(inspect)
         hook(res,()=>{try{HZZ.download(best,'报名照-'+d.w+'x'+d.h+'.jpg')}catch(e){res.querySelector('h3').textContent=e.message}});
       }catch(e){if(rev===revision)res.textContent=e.message}
     },'保留原图，另存为 JPEG。底色只作用于留白和透明区域，不替换已有背景。仅验证文件上限与像素，请自行核对背景及构图。');
@@ -659,6 +676,10 @@
     root.innerHTML='<div class="no-print"><label>追加图片（最多 24 页）<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted">可撤销最近一次移除或清空，追加成功后失效。按选择顺序加入，可点按按钮调整前后次序。按最长边 1800 像素生成打印预览，打印时可选择另存为 PDF。请关闭浏览器页眉页脚。</p><div class="actions">'+btn('print','打印 / 存为 PDF')+btn('sort','按文件名排序')+btn('reverse','反转页序')+btn('turnAll','全部右转')+btn('clear','清空')+'<button type="button" class="secondary" id="recoverPages" hidden>撤销移除</button><span id="pageCount"></span>'+'</div><p role="status"></p></div><div data-pages></div>';
     const files=root.querySelector('input'),list=root.querySelector('[data-pages]'),status=root.querySelector('[role=status]');
     const recover=root.querySelector('#recoverPages');
+    const mode=document.createElement('label')
+    mode.innerHTML='<input type="checkbox" style="width:auto"> 仅打印图片，隐藏页码和方向'
+    files.parentElement.after(mode)
+    mode.firstChild.onchange=()=>list.classList.toggle('images-only',mode.firstChild.checked)
     function rotate(c){
       const rotated=document.createElement('canvas');rotated.width=c.height;rotated.height=c.width;
       const ctx=rotated.getContext('2d');ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);
@@ -677,7 +698,7 @@
     function draw(){
       recover.hidden=!removed;
       root.querySelector('#pageCount').textContent=pages.length+' / 24 页';
-      list.innerHTML='<style>@media print{[data-pages] section{break-inside:avoid;break-after:page}[data-pages] section:last-child{break-after:auto}[data-pages] canvas{max-height:82vh!important;width:auto!important}}</style>';
+      list.innerHTML='<style>@media print{[data-pages].images-only h3{display:none!important}[data-pages] section{break-inside:avoid;break-after:page}[data-pages] section:last-child{break-after:auto}[data-pages] canvas{max-height:82vh!important;width:auto!important}}</style>';
       pages.forEach(({c,name},i)=>{
         const section=document.createElement('section');
         section.innerHTML=`<h3>第 ${i+1} 页 · ${c.width>c.height?'横向':c.width<c.height?'纵向':'方形'}</h3><p class="no-print" style="overflow-wrap:anywhere">${esc(name)}</p><div class="actions no-print">${i>1?btn('first','移到首页'):''}${i?btn('up','前移'):''}${i+1<pages.length?btn('down','后移'):''}${i+2<pages.length?btn('last','移到末页'):''}${btn('rotate','顺时针旋转')}${btn('drop','移除')}</div>`;

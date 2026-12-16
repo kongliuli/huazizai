@@ -55,8 +55,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   t.evaluate("()=>{Storage.prototype.setItem=()=>{throw Error('quota')}}")
   click('1');assert '平分' in result() and '未保存' in t.inner_text('#storageStatus')
   t.reload()
-  def png(n):
-   buf=io.BytesIO();Image.new('RGBA',(200,400),(0,0,0,0)).save(buf,'PNG')
+  def png(n,color=(0,0,0,0)):
+   buf=io.BytesIO();Image.new('RGBA',(200,400),color).save(buf,'PNG')
    return dict(name=f'{n}.png',mimeType='image/png',buffer=buf.getvalue())
   go(26);t.set_input_files('[name=photo]',png(1));t.wait_for_selector('.photo-frame canvas')
   t.select_option('[name=bg]','#438edb');submit(w=300,h=400,size=50)
@@ -65,14 +65,28 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   with t.expect_download() as dl:click('download')
   path=dl.value.path();im=Image.open(path)
   assert im.size==(300,400) and path.stat().st_size<=51200 and im.getpixel((150,200))[2]>200
+  t.get_by_text('按原像素检查',exact=True).click()
+  assert t.locator('img[alt=处理结果]').evaluate('i=>i.width===300&&i.height===400')
+  assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  t.get_by_text('适应窗口',exact=True).click()
+  t.set_input_files('[name=photo]',png(2))
+  t.wait_for_selector('.photo-frame canvas')
+  assert not t.locator('[data-op=download]').count()
   submit(size=0.01);t.get_by_text('最低质量仍超出',exact=False).first.wait_for(timeout=30000)
   assert not t.locator('[data-op=download]').count()
-  go(27);t.set_input_files('#tool input[type=file]',[png(i) for i in [10,1,2]])
+  go(27);t.set_input_files('#tool input[type=file]',[png(10,'blue'),png(1,'red'),png(2,'lime')])
   t.wait_for_selector('[data-pages] section:nth-child(3)')
   click('sort');assert t.locator('[data-pages] p').all_inner_texts()==['1.png','2.png','10.png']
   click('turnAll');assert t.locator('[data-pages] canvas').evaluate_all('cs=>cs.every(c=>c.width===400&&c.height===200)')
   click('clear');t.click('#recoverPages');assert t.locator('[data-pages] section').count()==3
   doc=pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf');assert len(doc)==3,len(doc)
+  assert '横向' in doc[0].get_text()
+  t.get_by_label('仅打印图片',exact=False).check()
+  with pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf') as plain:
+   assert len(plain)==3 and all('横向' not in p.get_text() and '.png' not in p.get_text() for p in plain)
+   for index,page in enumerate(plain):
+    pix=page.get_pixmap()
+    assert any((rgb:=pix.pixel(x,y))[index]>200 and sum(rgb)<320 for y in range(0,pix.height,10) for x in range(0,pix.width,10))
   assert not errors,errors
   print(f or 'single','ok',flush=True)
   t.close()

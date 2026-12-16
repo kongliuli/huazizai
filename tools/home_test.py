@@ -32,7 +32,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   run(end='2025-12-31')
   assert '当天送接' in result() and result().count('确认用品')==1
   go(13);run(stock='小米 南瓜 鸡蛋 白饭',first='南瓜',avoid='鸡蛋')
-  assert '南瓜小米粥' in result() and '已排除 · 鸡蛋' in result() and '鸡蛋' not in result().split('本次未用')[0].split('已排除')[0]
+  assert '南瓜小米粥' in result() and '已排除 · 鸡蛋' in result()
+  assert '鸡蛋' not in result().split('早餐 · ')[1].split('本次未用')[0]
+  t.locator('#tool form [name=only]').check()
+  run(stock='小米 南瓜 鸡蛋 白饭')
+  assert '南瓜小米粥' in result() and '未安排 · 午餐、晚餐' in result() and '缺料清单' not in result()
+  run(stock='西红柿',first='',avoid='番茄')
+  assert result().count('暂无匹配菜式')==3 and '暂无缺项' not in result()
   run(first='鸡蛋');assert '不能同时排除' in result()
   for n,fields in [(21,dict(room='厨房',list='杯子',private='PRIVATE812')),(23,dict(stock=3,weekly=7)),(24,dict(date='2024-02-29',method='蒸'))]:
    go(n);run(name='测试甲',**fields)

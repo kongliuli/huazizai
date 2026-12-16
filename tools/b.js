@@ -640,7 +640,8 @@
   // @include 13
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[
     ['stock','现有食材（用空格或顿号分隔）','鸡蛋 番茄 米饭 面条 青菜','area'],['n','用餐人数','2'],
-    ['first','想优先用掉的食材（可选）','','text',true],['avoid','不选的食材（可选）','','text',true]
+    ['first','想优先用掉的食材（可选）','','text',true],['avoid','不选的食材（可选）','','text',true],
+    ['only','只用现有食材，不安排补购',false,'checkbox']
   ],'搭配三餐',v=>{
     const norm=k=>({'西红柿':'番茄','土豆块':'土豆','马铃薯':'土豆','白饭':'米饭','鸡胸肉':'鸡肉','鲜奶':'牛奶'}[k]||k)
     const stock=new Set(list(v.stock).map(norm)),n=int(v.n,1,100)
@@ -657,11 +658,15 @@
     meals[2].push(['南瓜蒸饭',{南瓜:120,大米:80}],['冬瓜虾仁汤',{冬瓜:150,虾仁:80}],['香菇白菜炒面',{香菇:50,白菜:100,面条:100}],['玉米胡萝卜饭',{玉米:1,胡萝卜:60,米饭:150}])
     const unit=k=>({牛奶:'毫升',鸡蛋:'个',番茄:'个',土豆:'个',青椒:'个',吐司:'片',香蕉:'根',玉米:'根',薄饼:'张'}[k]||'克')
     const amount=([k,q])=>k+' '+q+unit(k)
-    const missing=new Map(),used=new Map()
+    const missing=new Map(),used=new Map(),empty=[]
     const out=meals.map((choices,i)=>{
       const score=([,items])=>Object.keys(items).reduce((a,k)=>a+(stock.has(k)?1:-3)+(first.has(k)&&!used.has(k)?6:0),0)
-      const available=choices.filter(([,items])=>Object.keys(items).every(k=>!avoid.has(k)))
-      if(!available.length)return ['早','午','晚'][i]+'餐 · 当前菜例没有符合筛选条件的选项'
+      const available=choices.filter(([,items])=>Object.keys(items).every(k=>!avoid.has(k)&&(!v.only||stock.has(k))))
+      if(!available.length){
+        const meal=['早餐','午餐','晚餐'][i]
+        empty.push(meal)
+        return meal+' · 暂无匹配菜式\n'+(v.only?'可增加现有食材或允许补购':'当前菜例均含排除食材')
+      }
       const [dish,items]=available.sort((a,b)=>score(b)-score(a))[0]
       const needs=Object.entries(items).map(([k,q])=>[k,q*n])
       for(const [k,q] of needs){
@@ -672,9 +677,10 @@
     })
     const unused=[...stock].filter(k=>!used.has(k))
     const lines=[n+' 人份',...(first.size?['优先消耗 · '+[...first].join('、')]:[]),...(avoid.size?['已排除 · '+[...avoid].join('、')]:[]),...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
-      '缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量'),
+      ...(empty.length?['未安排 · '+empty.join('、')]:[]),
+      ...(v.only?['只用现有食材 · 请核实实际余量']:empty.length===3?[]:['缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量')]),
       ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
-    return {lines,artwork:()=>({title:'一日三餐备料单',kind:'meal',summary:n+' 人份 · '+(missing.size?'需补 '+missing.size+' 种食材':'请核实食材余量'),
+    return {lines,artwork:()=>({title:'一日三餐备料单',kind:'meal',summary:n+' 人份 · 已安排 '+(3-empty.length)+'/3 餐 · '+(v.only?'只用现有食材':missing.size?'需补 '+missing.size+' 种食材':empty.length===3?'暂无匹配':'请核实食材余量'),
       sections:[
         ...out.map(row=>{const [title,ingredients]=row.split('\n');return {title,rows:[ingredients||'请另选菜品']}}),
         {title:'采购清单',checks:true,rows:[...missing].map(amount)},

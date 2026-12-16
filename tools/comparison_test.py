@@ -57,6 +57,10 @@ with sync_playwright() as p:
   go(13);submit(stock='南瓜 小米 牛肉 鸡蛋 米饭',first='南瓜',avoid='鸡蛋',n=2)
   text=export('下载图片','一日三餐')
   assert '南瓜小米粥' in text and '鸡蛋' not in text.split('本次未用')[0]
+  t.locator('#tool form [name=only]').check()
+  submit(stock='南瓜 小米 鸡蛋 白饭')
+  text=export('下载图片','仅用库存')
+  assert '已安排 1/3 餐' in text and text.count('暂无匹配菜式')==2 and '鸡蛋' not in text.split('本次未用')[0]
   go(16);submit(text='PRIVATE\n第二段',sample='试读',time=2,pause=1,target=8)
   text=export('下载图片','口播时间表')
   assert 'PRIVATE' not in text and '约 7.0 秒' in text and '建议精简约 3 字' in text

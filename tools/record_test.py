@@ -13,6 +13,8 @@ with sync_playwright() as p:
    t.wait_for_selector('.record-desk')
    def fill(k,v):t.fill('#tool form [name='+k+']',v)
    def submit():t.locator('#tool form button').first.click()
+   t.get_by_text('填写第一条',exact=True).click()
+   assert t.evaluate('document.activeElement.name')=='name'
    for n in range(2):
     fill('name',{21:['A01 · 书籍','B07 · 餐具'],23:['厨房纸','咖啡豆'],24:['蒸南瓜','胡萝卜']}[i][n])
     if i==21:
@@ -20,6 +22,13 @@ with sync_playwright() as p:
     if i==23:fill('stock',str(n));fill('weekly','2')
     if i==24:fill('method','蒸熟后切块')
     submit()
+    if n==0:
+     assert t.locator('.record-feedback button').evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight+1')
+    t.get_by_text('＋ 继续添加',exact=True).click()
+    assert t.evaluate('document.activeElement.name')=='name' and not t.input_value('[name=name]')
+   t.fill('.record-search input','不存在的物品')
+   assert '没有匹配项' in t.inner_text('.record-empty')
+   t.click('.record-search button')
    assert 'PRIVATE' not in t.inner_text('#tool .result')
    for w in [320,375,760,959,960,1366]:
     t.set_viewport_size({'width':w,'height':812})

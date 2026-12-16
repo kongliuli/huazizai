@@ -191,6 +191,12 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .record-desk .result>p{font-size:14px;color:#406657;margin:8px 0}
  .record-desk .result section{margin:12px 0 0;padding:15px}
  .record-desk .result section.just-saved{border-color:#48836a}
+ .record-search[hidden]{display:none}
+ .record-empty{padding:14px 8px;text-align:center}
+ .record-empty p{max-width:30em;margin:8px auto 16px;color:#406657;font-size:14px}
+ .record-feedback:not(:empty){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
+ .record-feedback button{padding:9px 13px;min-height:44px;font-size:14px}
+ .record-desk .result section.just-saved{box-shadow:inset 4px 0 #48836a}
  .record-desk .result h3{margin:0 0 6px;font-size:19px}
  .record-desk .result section p{margin:5px 0;font-variant-numeric:tabular-nums}
  .record-desk summary{cursor:pointer}

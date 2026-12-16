@@ -272,6 +272,7 @@
         items=next;return true
       }
       const [f,out]=form(root,fields,'添加记录',d=>{
+        const creating=!editing
         policy.before?.(d,editing);
         const next=editing?items.map(row=>row===editing?d:row):[d,...items];
         if(!commit(next))return;
@@ -282,10 +283,20 @@
         feedback.textContent=updated?'已保存 · '+d.name:'修改已保存，当前筛选条件下不显示这条记录。'
         if(updated){
           updated.classList.add('just-saved')
-          if(!matchMedia('(min-width:960px)').matches)updated.scrollIntoView({block:'nearest'})
+          if(creating){
+            const add=document.createElement('button')
+            add.type='button';add.textContent='＋ 继续添加'
+            add.onclick=focusEntry
+            feedback.append(add)
+          }
+          if(!matchMedia('(min-width:960px)').matches)(creating?feedback:updated).scrollIntoView({block:'nearest'})
         }
       },note+' 数据保存在'+locationLabel(key)+'。');
       root.classList.add('record-desk')
+      function focusEntry(){
+        f.scrollIntoView({block:'start'})
+        f.elements.namedItem('name').focus({preventScroll:true})
+      }
       const heading=document.createElement('h2'),feedback=document.createElement('p')
       heading.textContent='新增记录';f.prepend(heading)
       feedback.setAttribute('role','status');feedback.className='record-feedback no-print'
@@ -342,8 +353,23 @@
         const header=policy.header(items,rows,category);
         counter.textContent='记录　'+rows.length+' / '+items.length
         reset.hidden=!query&&!filter.value
+        search.hidden=!items.length
+        if(!rows.length){
+          const empty=items.length?['没有匹配项','换个关键词，或清除筛选查看全部 '+items.length+' 条记录。']:{
+            21:['从第一个箱子开始','填好箱号和房间，就能生成搬运标签。贵重物品请写在私密栏。'],
+            23:['先盘点一件常用品','填入现有库存和每周用量，查看建议下单日和两周补货量。'],
+            24:['记录第一次尝试','填入食材和日期，之后可以按食材回顾每次做法。家长备注不会出现在分享图里。']
+          }[id]
+          out.innerHTML='<div class="record-empty no-print"><h3>'+empty[0]+'</h3><p>'+empty[1]+'</p></div>'
+          if(!items.length){
+            const start=document.createElement('button')
+            start.type='button';start.textContent='填写第一条';start.onclick=focusEntry
+            out.firstChild.append(start)
+          }
+          return
+        }
         out.innerHTML='<p>'+header+'</p>'+(rows.map(({d,i})=>`<section data-entry="${i}" style="overflow-wrap:anywhere"><h3>${esc(d.name)}</h3>${render(d)}
-          ${policy.detail?.(d,category)||''}<div class="actions no-print">${policy.tag?.(i)||''}${editing?(editing===d?'正在编辑':''):(policy.action?.(d,i)||'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join('')||(items.length?'没有匹配项':'添加后可在这里回看记录。'));
+          ${policy.detail?.(d,category)||''}<div class="actions no-print">${policy.tag?.(i)||''}${editing?(editing===d?'正在编辑':''):(policy.action?.(d,i)||'')+btn('edit:'+i,'编辑')+btn('del:'+i,'删除')}</div></section>`).join(''));
         if(policy.exportRows&&rows.length){
           const download=document.createElement('button')
           download.type='button';download.className='secondary no-print'

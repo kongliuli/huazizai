@@ -2215,6 +2215,7 @@ $id('clearData').onclick=()=>{
     ['data','班次（空格分隔）',today+' 09:00 18:00 60 25\n'+today+' 22:00 02:00 0 30','area'],['paid','已收金额（元）','200']
   ],'核对工时',v=>{
     const clock=s=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('时间请按 09:00 格式填写');return +s.slice(0,2)*60+Number(s.slice(3))}
+    const hhmm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
     let sum=0,minutes=0,raw=0
     const lines=[],ranges=[],details=[]
     for(const [d,a,b,rest,price] of rows(v.data,5)){
@@ -2229,8 +2230,11 @@ $id('clearData').onclick=()=>{
       for(const [dt,duration] of [[t,first],[t+day,m-first]])if(duration){
         const pay=dt===t?Math.round(duration*rate/60):shiftPay-Math.round(first*rate/60)
         sum+=pay;minutes+=duration
-        lines.push(iso(dt)+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
-        details.push({left:iso(dt)+(dt===t?'':'（跨夜）')+'\n'+duration+' 分钟 · 时薪 '+money(rate),right:money(pay)})
+        const from=dt===t?start:0
+        const period='第'+ranges.length+'班 · '+hhmm(from)+'–'+hhmm(from+duration)
+        const label=iso(dt)+(dt===t?'':'（跨夜）')
+        lines.push(label+' · '+period+' · '+duration+' 分钟 × '+money(rate)+'/时 → '+money(pay))
+        details.push({left:label+'\n'+period+'\n'+duration+' 分钟 · 时薪 '+money(rate),right:money(pay)})
       }
     }
     ranges.sort((a,b)=>a.begin-b.begin)

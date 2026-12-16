@@ -35,6 +35,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
    assert len(hidden)==2 and all(s not in p.get_text() for p in hidden for s in ['蓝色','白色','红色'])
   go(15);fill(job='青禾设计师',hide='青禾',s='青禾',t='研究',a='我们写了报告',r='反馈积极');submit()
   assert '青禾' not in result() and '亲自' in result() and '验收反馈' in result(),result()
+  fill(job='青禾产品经理 test+cv@example.org',a='联系 +86 138-1234-5678',r='周期缩短到 5 天');submit()
+  with pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf') as card:
+   for output in [result(),''.join(p.get_text() for p in card)]:
+    assert all(s not in output for s in ['青禾','example','5678'])
+    assert all(s in ''.join(output.split()) for s in ['[手机]','[邮箱]','统计范围','5天'])
+  t.uncheck('[name=mask]');submit()
+  assert '138-1234-5678' in result() and 'example.org' in result() and '青禾' not in result()
   go(16);fill(text='第一\n第二段',sample='第一',time=2,pause=1);submit()
   assert '第 2 段 · 3 字 · 约 3.0 秒' in result(),result()
   go(25);t.evaluate("()=>{window.base=Date.now();Date.now=()=>window.base}")

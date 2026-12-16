@@ -38,6 +38,9 @@ with sync_playwright() as p:
   go(15);submit(job='PRIVATE项目助理',hide='PRIVATE',s='PRIVATE门店的新品交付延期。',t='我负责找出延期原因并调整排期。',a='我对照三家门店的交接记录，和团队一起合并了重复审批。',r='第二轮交付由 7 天缩短到 5 天。')
   text=export('下载图片','面试练习卡')
   assert 'PRIVATE' not in text and '某单位' in text and '亲自' in text
+  submit(job='PRIVATE项目助理 13812345678',s='邮件 cv+test@example.org')
+  text=export('下载图片','面试脱敏')
+  assert all(s in text for s in ['[手机]','[邮箱]','统计范围']) and not any(s in text for s in ['PRIVATE','13812345678','example.org'])
   go(22);submit(goal=2)
   def point(op):t.click('[data-op="'+op+'"]')
   for side in '001100':point(side)

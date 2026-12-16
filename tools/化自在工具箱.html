@@ -2519,11 +2519,16 @@ $id('clearData').onclick=()=>{
     return {lines:[...pages.flatMap(p=>[...(pages.length>1?[p.title]:[]),...p.blocks.flat()]),...(v.answers?['答案对照',...answers]:[])],
       pages:[...pages,...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
   },{private:true})
-  tool(15,'面试事例练习卡','按真实经历填写。可列出需要遮盖的单位名称；导出前请核对脱敏结果。',[
+  tool(15,'面试事例练习卡','按真实经历填写。结果默认遮盖常见大陆手机号和邮箱。单位名称请手动列出，导出前请核对遗漏。',[
+    ['mask','遮盖手机号和邮箱',true,'checkbox'],
     ['job','应聘岗位','产品助理'],['hide','要隐藏的名称（顿号分隔）','','text',true],['s','情境 · 当时遇到什么情况？','','area'],['t','任务 · 你负责什么？','','area'],['a','行动 · 你具体采取了什么措施？','','area'],['r','结果 · 有哪些可验证的变化？','','area']
   ],'整理练习卡',v=>{
     const hide=v.hide.split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length)
-    const clean=s=>hide.reduce((a,b)=>a.replaceAll(b,'某单位'),s)
+    const clean=s=>{
+      const text=v.mask?s.replace(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi,'[邮箱]')
+        .replace(/(^|[^\d])(?:\+?86[ -]?)?1[3-9]\d[ -]?\d{4}[ -]?\d{4}(?!\d)/g,'$1[手机]'):s
+      return hide.reduce((a,b)=>a.replaceAll(b,'某单位'),text)
+    }
     const parts=[v.s,v.t,v.a,v.r].map(clean)
     const chars=parts.map(count),sum=chars.reduce((a,b)=>a+b,0)
     if(!sum)throw Error('请填写具体事例')
@@ -2531,6 +2536,7 @@ $id('clearData').onclick=()=>{
     if(chars[0]+chars[1]>chars[2]+chars[3])focus.push('背景和任务占了大半篇幅。能否用一句话介绍背景，把时间留给关键决策？')
     if(!/\d|[一二三四五六七八九十百千万]/.test(parts[3]))focus.push('结果没有数字。可以用验收反馈、前后对比或可复核的记录说明变化，不必编造数据。')
     if(/我们|团队|大家/.test(parts[2]))focus.push('行动中提到团队。你亲自完成了哪一步？同伴负责什么？')
+    if(/提升|增长|下降|降低|减少|缩短|提高/.test(parts[3]))focus.push('结果对比的是哪两个时间段？统计范围一致吗？哪些变化能归因于你的行动？')
     const lines=['岗位 · '+clean(v.job),'回答共 '+sum+' 字 · 行动与结果占 '+Math.round((chars[2]+chars[3])*100/sum)+'%',
       ...['情境','任务','行动','结果'].map((t,i)=>t+' · '+parts[i]),
       ...focus,'追问练习 · 当时还考虑过哪个方案？为什么放弃？','复盘 · 如果时间缩短一半，你会保留哪一步？如何验证结果？']

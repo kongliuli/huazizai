@@ -21,11 +21,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   def result():return t.locator('#tool .result').last.inner_text()
   def click(op):t.locator('[data-op="'+op+'"]').first.click()
   go(6);submit(size=9,courts=2,rounds=9,begin='23:50')
-  assert result().count('上场 8 次')==9,result()
-  first=t.locator('.result p').first.inner_text()
+  assert t.locator('#tool .result .grid').inner_text().count('上场 8 次')==9,result()
+  first=t.locator('.result .court-row').first.inner_text()
   fill(locked=1,excluded=9);t.get_by_text('重排未来轮次').click()
-  assert t.locator('.result p').first.inner_text()==first
-  for row in t.locator('.result p').all_inner_texts()[1:]:
+  assert t.locator('.result .court-row').first.inner_text()==first
+  for row in t.locator('.result .court-row').all_inner_texts()[1:]:
    ids=[int(i) for m in re.findall(r'：(\d+)、(\d+) vs (\d+)、(\d+)',row) for i in m]
    assert sorted(ids)==list(range(1,9)),row
   fill(locked=2,excluded=8);t.get_by_text('重排未来轮次').click()

@@ -238,7 +238,21 @@
   };
   // @include 24
   listPolicies[24]={
-    placeholder:'搜索食材、日期、备注',all:'全部食材',
+    placeholder:'搜索食材、日期、做法',all:'全部食材',
+    searchText:d=>[d.name,d.date,d.method].join(' '),
+    exportLabel:n=>'导出公开记录（'+n+' 次）',
+    exportRows(rows){
+      const groups=new Map()
+      for(const {d} of rows){
+        if(!groups.has(d.name))groups.set(d.name,[])
+        groups.get(d.name).push(d)
+      }
+      const sections=Array.from(groups,([name,entries])=>({
+        title:name+' · '+entries.length+' 次',
+        rows:entries.reverse().map(d=>d.date+' · '+(d.method||'未记录做法'))
+      }))
+      poster('食材尝试记录',[],{kind:'pantry',summary:groups.size+' 种食材 · '+rows.length+' 次记录 · 按日期回顾',sections})
+    },
     options:items=>[...new Set(items.map(d=>d.name))],category:d=>d.name,
     sort:(a,b)=>b.d.date.localeCompare(a.d.date),
     header:(items,rows)=>rows.length?'共 '+new Set(rows.map(({d})=>d.name)).size+' 种食材 · '+rows.length+' 次记录 · 最早 '+esc(rows.at(-1).d.date)+' · 最近 '+esc(rows[0].d.date):''
@@ -446,7 +460,7 @@
   // @include 23
   records(23,field('name','物品')+field('unit','单位','包')+num('stock','现有库存',3)+num('weekly','每周用量',1)+num('advance','提前下单天数',0,'step="1" max="365"'),d=>`<p>${esc(d.unit)}类 · 库存 ${d.stock} · 每周 ${d.weekly}</p>${d.weekly===0?'用量为零，暂不推算':d.stock/d.weekly>10000?'预计可用超过一万周':'建议下单日 '+esc(d.due??'请重录库存')}`,'按建议下单日排列。余量按日均用量估算，不自动扣库存。修改库存、单位或用量会从当天重新推算。');
   // @include 24
-  records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>做法或搭配<input name="method" placeholder="如蒸熟、和米饭一起"></label><label>家长备注<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.method||'')} ${esc(d.notes)}</p>`,'仅用于记录，不作过敏判断或喂养建议。');
+  records(24,field('name','尝试的食材')+field('date','尝试日期',day(),'date','max="'+day()+'"')+'<label>做法或搭配<input name="method" placeholder="如蒸熟、和米饭一起"></label><label>家长备注（不打印、不导出）<textarea name="notes"></textarea></label>',d=>`<p>${esc(d.date)} · ${esc(d.method||'未记录做法')}</p>${d.notes?'<details class="no-print muted"><summary>查看家长备注</summary>'+esc(d.notes)+'</details>':''}`,'分享图按食材分组，仅包含当前筛选的食材、日期和做法。仅用于记录，不作过敏判断或喂养建议。');
   // @include 25
   register(25,root=>{
     let state=read('hz25',null);

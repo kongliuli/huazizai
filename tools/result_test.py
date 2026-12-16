@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from PIL import Image
-import sys,tempfile
+import sys,tempfile,pymupdf
 dest=Path(sys.argv[1]) if len(sys.argv)>1 else Path(tempfile.mkdtemp())
 dest.mkdir(exist_ok=True)
 with sync_playwright() as p:
@@ -53,6 +53,22 @@ with sync_playwright() as p:
   text=export('保存实时比分图','实时比分')
   assert '获胜' not in text and '第 3 局　1 : 0' in text
   assert '青队 · 赛点' in text
+  go(24)
+  submit(name='南瓜',date='2025-03-06',method='煮粥',notes='PRIVATE789')
+  submit(name='南瓜',date='2025-03-01',method='蒸熟',notes='PRIVATE123')
+  submit(name='土豆',date='2025-03-04',method='')
+  text=export('导出公开记录（3 次）','食材汇总')
+  assert '2 种食材' in text and '未记录做法' in text and 'PRIVATE' not in text
+  t.fill('.record-search input','PRIVATE')
+  assert not t.locator('[data-entry]').count()
+  t.fill('.record-search input','南瓜')
+  t.locator('[data-entry] summary').first.click()
+  assert 'PRIVATE789' in t.inner_text('#tool .result')
+  with pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf') as pdf:
+   printed=''.join(page.get_text() for page in pdf)
+   assert '南瓜' in printed and 'PRIVATE' not in printed and '土豆' not in printed
+  text=export('导出公开记录（2 次）','南瓜记录')
+  assert text.index('蒸熟')<text.index('煮粥') and 'PRIVATE' not in text and '土豆' not in text
   go(23)
   for name,unit,stock,weekly in [('厨房纸','卷',1,2),('洗衣液','瓶',0,1),('咖啡豆','袋',4,1),('PRIVATE','份',1,1)]:
    submit(name=name,unit=unit,stock=stock,weekly=weekly)

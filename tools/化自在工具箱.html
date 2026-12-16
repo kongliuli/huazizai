@@ -2384,7 +2384,7 @@ $id('clearData').onclick=()=>{
   })
   tool(12,'寄养交接卡','一行一项交接事项。联系方式默认不展示，本页内容不自动保存。',[
     ['start','送达日（可选）','','date',true],['end','接回日（可选）','','date',true],
-    ['daily','每日重复事项（可选，每行一项，最多 31 天）','','area',true],
+    ['daily','每日重复事项（含送达和接回日，最多 31 天，每天 6 项，每行一项）','','area',true],
     ['pet','宠物昵称','小白'],['food','口粮与用量','早晚各一份'],['routine','日常作息','每天早晚出门'],['care','照护及交接事项','带好牵引绳\n交接食盆和玩具','area'],['contact','联系方式（可选）','','text',true],['show','在导出卡片中显示联系方式',false,'checkbox']
   ],'生成交接清单',v=>{
     const period=[]
@@ -2397,12 +2397,23 @@ $id('clearData').onclick=()=>{
     }
     const tasks=v.care.split(/\n/).map(x=>x.trim()).filter(Boolean)
     const initial=tasks.length
+    const dates=[]
     if(v.daily){
       if(!v.start||!v.end)throw Error('生成每日事项需要送达日和接回日')
       const daily=v.daily.split(/\n/).map(s=>s.trim()).filter(Boolean)
       const count=(date(v.end)-date(v.start))/day+1
       if(count>31||daily.length>6)throw Error('请按最多 31 天、每日 6 项分段整理')
-      for(let i=0;i<count;i++)for(const item of daily)tasks.push(iso(date(v.start)+i*day)+' · '+item)
+      const weekdays='日一二三四五六'
+      for(let i=0;i<count;i++){
+        const stamp=date(v.start)+i*day
+        const phase=count===1?'当天送接':i===0?'送达日':i===count-1?'接回日':'第 '+(i+1)+' 天'
+        const heading=iso(stamp)+' 周'+weekdays[new Date(stamp).getUTCDay()]+' · '+phase
+        for(const item of daily){
+          dates.push({heading,item})
+          tasks.push(heading+' · '+item)
+        }
+      }
+      if(dates.length)period.push(count+' 天共 '+dates.length+' 项日常照护')
     }
     const profile=['口粮 · '+v.food,'作息 · '+v.routine,...(v.show&&v.contact?['联系 · '+v.contact]:[])]
     return {lines:[v.pet,...(period.length?[period.join(' · ')]:[]),...profile,'交接事项'],tasks,
@@ -2411,13 +2422,14 @@ $id('clearData').onclick=()=>{
         let current=''
         tasks.forEach((task,i)=>{
           if(i>=initial){
-            const day=task.slice(0,10)
-            if(day!==current){sections.push({title:day,rows:[]});current=day}
-            task=task.slice(13)
+            const {heading,item}=dates[i-initial]
+            if(heading!==current){sections.push({title:heading,rows:[]});current=heading}
+            task=item
           }
           sections.at(-1).rows.push((marks[i]?'☑  ':'☐  ')+task)
         })
-        return {title:v.pet,kind:'care',summary:period.join(' · ')||'照护与交接安排',sections}
+        if(dates.length)sections[0].rows.push(period.at(-1)+' · 已完成 '+marks.slice(initial).filter(Boolean).length+' 项')
+        return {title:v.pet,kind:'care',summary:period.slice(0,3).join(' · ')||'照护与交接安排',sections}
       }}
   },{private:true})
   tool(13,'冰箱三餐计划','按现有食材匹配内置菜式。份量仅供备料参考，基础调料自备，食材状况和库存数量请自行核实。',[

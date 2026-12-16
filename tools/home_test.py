@@ -28,6 +28,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   assert '2 晚' in result() and result().count('确认用品')==3 and 'PRIVATE812' not in result()
   pdf=pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf')
   assert all('PRIVATE812' not in page.get_text() for page in pdf)
+  assert '周三 · 送达日' in result() and '周五 · 接回日' in result()
+  run(end='2025-12-31')
+  assert '当天送接' in result() and result().count('确认用品')==1
   go(13);run(stock='小米 南瓜 鸡蛋 白饭',first='南瓜',avoid='鸡蛋')
   assert '南瓜小米粥' in result() and '鸡蛋' not in result().split('本次未用')[0]
   run(first='鸡蛋');assert '不能同时排除' in result()

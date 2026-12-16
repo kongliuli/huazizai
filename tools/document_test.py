@@ -48,6 +48,9 @@ with sync_playwright() as p:
   t.locator('#tool section input').first.check()
   text=export('下载图片','寄养交接卡')
   assert 'PRIVATE555' not in text and '☑' in text and text.count('换清水')==3
+  assert all(s in text for s in ['周六 · 送达日','周日 · 第 2 天','周一 · 接回日','3 天共 6 项日常照护','已完成 0 项'])
+  t.locator('#tool section input').nth(2).check()
+  assert '已完成 1 项' in export('下载图片','寄养进度')
   go(17);submit(groups='新郎家人 6\n新娘家人 5\n大学同学 3\n中学同学 2\n邻居 2\n同事 2',capacity=10,limit=2)
   image=export('下载图片','婚宴桌号表')
   assert '已全部入座' in image and '第 2 桌' in image

@@ -486,14 +486,18 @@
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
     if(![quoteA,quoteB,totalA,totalB].every(Number.isSafeInteger))throw Error('合计金额太大，请分批核对。')
-    const rate=totalA?((totalB-totalA)*10000/totalA|0)/100:0
-    const lines=['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA)+'（'+(rate>0?'贵 ':rate<0?'省 ':'相同 ')+Math.abs(rate).toFixed(2)+'%）':'没有同单位可比项目',
-      ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB),'统一数量后乙方'+(totalB>totalA?'贵 ':'省 ')+money(Math.abs(totalB-totalA))]:[]),
+    const diff=totalB-totalA
+    const percent=totalA?(Math.abs(diff)*100/totalA).toFixed(2):''
+    const comparison=!diff?'两份报价相同':'乙比甲'+(diff>0?'多 ':'少 ')+money(Math.abs(diff))+
+      (totalA?'（'+(percent==='0.00'?'不足 0.01':percent)+'%）':'（甲方为零，不计算比例）')
+    const lines=['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，'+comparison:'没有同单位可比项目',
+      ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
       '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
     return {lines,artwork:()=>({title:'装修报价核对单',kind:'renovation',
       summary:!count?lines[1]:'可比项 · '+(totalA===totalB?'两份报价相同':'乙比甲'+(totalB>totalA?'多 ':'少 ')+money(Math.abs(totalB-totalA))),
       sections:[
         {title:'同口径金额 · '+count+' 项',rows:count?[totalA,totalB].map((n,i)=>({left:['甲方','乙方'][i],right:money(n),bar:n/Math.max(totalA,totalB,1)})):[]},
+        ...(count?[{title:'价差 · 以甲方可比金额为基准',rows:[comparison]}]:[]),
         {title:'待核对 · 未计入差额',rows:excluded,checks:true},
         {title:'可比明细 · 面积按填写值，其他按甲方数量',rows:comparable},
         {title:'原始报价 · 各自数量',rows:[lines[0]]}
@@ -543,8 +547,11 @@
       }
       if(best){
         const total=pay(goods+best.sum)
+        const compare=base=>total===base?'支出相同':(total<base?'少付 ':'多付 ')+money(Math.abs(base-total))
         suggestions.push('备选中最低达标组合：'+best.picks.map(i=>'第 '+(i+1)+' 件 '+money(choices[i])).join(' + '),
-          '加购 '+money(best.sum)+' · 实付 '+money(total)+' · '+(total<a?'少付 '+money(a-total):total===a?'支出相同':'多付 '+money(total-a)+'，只考虑支出建议不凑单'))
+          '加购 '+money(best.sum)+' · 满减 '+money(off)+' · 实付 '+money(total),
+          '比直接购买'+compare(a)+' · 比拟凑单方案'+compare(b),
+          ...(total>a?['只考虑支出建议不凑单']:[]))
       }else suggestions.push('备选全部加入仍差 '+money(gap-choices.reduce((x,y)=>x+y,0))+' 达标')
     }
     const lines=[gap?'还差 '+money(gap)+' 达标':'已满足门槛','不凑 '+money(a)+' · 加购 '+money(extra)+' 后实付 '+money(b),a===b?'支出相同':a>b?'凑单少付 '+money(a-b):'凑单多花 '+money(b-a),

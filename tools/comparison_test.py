@@ -39,11 +39,21 @@ with sync_playwright() as p:
   go(9);submit(area=80,a='墙面 ㎡ 82 65\n电路 米 70 32\n灯 个 4 100',b='墙面 平米 81 60\n电路 米 75 36\n灯 套 2 80\n木门 扇 2 1200')
   text=export('下载图片','装修报价对照')
   assert all(x in text for x in ['乙比甲少 ¥120.00','单位不同','甲方缺项','¥7440.00','¥7320.00'])
+  assert '1.61%' in text
+  submit(a='灯 个 1 0',b='灯 个 1 10')
+  assert '甲方为零，不计算比例' in export('下载图片','零基准')
+  submit(a='灯 个 1 10',b='灯 个 1 10')
+  assert '两份报价相同' in export('下载图片','同价')
   submit(a='开关 个 2 30',b='面板 套 1 50')
   assert '没有同单位可比项目' in export('下载图片','无可比项目')
   go(10);submit(goods='68 19.90',other=10,threshold=100,off=20,extra=15,options='13 6 6.1')
   text=export('下载图片','满减凑单')
   assert all(x in text for x in ['凑单少付 ¥5.00','¥92.90','¥90.00','备选组合'])
+  assert '比直接购买少付 ¥7.90' in text and '比拟凑单方案少付 ¥2.90' in text
+  submit(options='20')
+  assert '比直接购买支出相同' in export('下载图片','等额')
+  submit(options='21')
+  assert '比直接购买多付 ¥1.00' in export('下载图片','多付')
   go(13);submit(stock='南瓜 小米 牛肉 鸡蛋 米饭',first='南瓜',avoid='鸡蛋',n=2)
   text=export('下载图片','一日三餐')
   assert '南瓜小米粥' in text and '鸡蛋' not in text.split('本次未用')[0]

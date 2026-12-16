@@ -30,6 +30,15 @@ with sync_playwright() as p:
   t.wait_for_selector('#catalog .item')
   assert t.locator('.item').count()==4
   tab('最近');assert t.locator('.item b').all_inner_texts()==['球局计分板','报名照体积达标']
+  for scope in ['最近','收藏','运动与出行']:
+   tab(scope);t.fill('#query','装修 报价')
+   assert t.locator('.item').count()==0
+   t.click('.search-scope button')
+   assert t.input_value('#query')=='装修 报价' and t.locator('.item a:focus').get_attribute('href')=='#9'
+   t.click('#resetFilter')
+  t.fill('#query','无匹配测试XYZ')
+  assert t.locator('.empty').is_visible() and not t.locator('.search-scope').count()
+  t.click('#resetFilter')
   tab('全部')
   for w in [375,1366]:
    t.set_viewport_size({'width':w,'height':812})

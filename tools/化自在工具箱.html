@@ -10,6 +10,8 @@
 @media(max-width:640px){.top{height:62px;font-size:12px}.hero{padding:26px 18px 18px;border-radius:19px}.art{height:87px;right:0;top:0}.search{width:100%;padding:0 12px}.search input{padding:10px 0;font-size:14px}.hero h1{margin-bottom:22px}.shelf,.grid{grid-template-columns:1fr}.grid{gap:4px}.item a{min-height:80px;padding:14px 38px 14px 13px}.item b{font-size:16px}nav{gap:4px;margin:16px 0}nav button{padding:7px 9px;font-size:14px}#detail h1{font-size:24px}#tool{border-radius:14px}.result{padding:12px}}
 @media print{.top,footer,.no-print,button{display:none!important}html,body,#tool,.result{background:white!important;box-shadow:none!important;overflow:visible!important}#detail{width:100%}#tool{padding:0}tr{break-inside:avoid}}
 .notices{width:min(1100px,92%);margin:auto}
+.search-scope{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 16px;margin:12px 0 18px;border-radius:16px;background:#e5f3ec;color:#164e40;font-size:14px}
+.search-scope button{min-height:44px;padding:9px 14px;font-size:14px}
 .notices p{margin:0 0 12px;padding:10px 16px;border-radius:12px;background:#fff2d6;color:#674415;font-size:14px}
 .eyebrow{margin:0 0 5px;color:#d4f889;letter-spacing:1px;font-size:14px}
 .summary,.offline,.detail-heading,#related a{display:flex;align-items:center;gap:14px}
@@ -998,13 +1000,14 @@ function boot(){
     personal.append(resume)
   }
   const words=q.value.trim().normalize('NFKC').toLowerCase().split(/\s+/);
+  const found=new Set(toolCatalog.filter(t=>{
+    const info=[t.title,t.description,t.aliases,groups.find(g=>g[1].includes(t.id))?.[0]].join(' ').normalize('NFKC').toLowerCase()
+    return words.every(word=>info.includes(word))
+  }).map(t=>t.id))
   let html='',total=0;
   for(const [name,ids,bg,fg] of [...groups,['收藏',pins],['最近',recent]]){
    if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
-   const matches=ids.filter(i=>{
-    const info=[titles[i-1],descriptions[i-1],aliases[i-1],groups.find(g=>g[1].includes(i))[0]].join(' ').toLowerCase();
-    return words.every(word=>info.includes(word));
-   });
+   const matches=ids.filter(i=>found.has(i));
    total+=matches.length;
    if(matches.length)html+='<h2 style="--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8')+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
   }
@@ -1012,6 +1015,23 @@ function boot(){
   $id('count').textContent=selection+' · '+total+' 款工具';
   const hint=words[0]?'没有匹配的工具，试试更短的关键词。':selection==='收藏'?'点工具旁的星标，就能在这里找到它。':'打开过的工具会显示在这里，最多保留 10 款。';
   catalog.innerHTML=html||'<p class="empty">'+hint+'</p>';
+  if(words[0]&&selection!=='全部'&&found.size>total){
+   const panel=document.createElement('div')
+   panel.className='search-scope'
+   const label=document.createElement('span')
+   label.textContent=total?'还有 '+(found.size-total)+' 款在当前范围外':'「'+selection+'」中没有匹配项'
+   const expand=document.createElement('button')
+   expand.type='button'
+   expand.textContent='查看全部匹配（'+found.size+'）'
+   expand.onclick=()=>{
+    selection='全部';draw()
+    catalog.querySelector('.item a')?.focus({preventScroll:true})
+    $id('summary').scrollIntoView({block:'nearest'})
+   }
+   panel.append(label,expand)
+   if(!total)catalog.replaceChildren(panel)
+   else catalog.prepend(panel)
+  }
  }
  $id('resetFilter').onclick=()=>{selection='全部';q.value='';draw();q.focus()};
  q.oninput=draw;

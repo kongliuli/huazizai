@@ -391,13 +391,14 @@ function boot(){
     personal.append(resume)
   }
   const words=q.value.trim().normalize('NFKC').toLowerCase().split(/\s+/);
+  const found=new Set(toolCatalog.filter(t=>{
+    const info=[t.title,t.description,t.aliases,groups.find(g=>g[1].includes(t.id))?.[0]].join(' ').normalize('NFKC').toLowerCase()
+    return words.every(word=>info.includes(word))
+  }).map(t=>t.id))
   let html='',total=0;
   for(const [name,ids,bg,fg] of [...groups,['收藏',pins],['最近',recent]]){
    if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
-   const matches=ids.filter(i=>{
-    const info=[titles[i-1],descriptions[i-1],aliases[i-1],groups.find(g=>g[1].includes(i))[0]].join(' ').toLowerCase();
-    return words.every(word=>info.includes(word));
-   });
+   const matches=ids.filter(i=>found.has(i));
    total+=matches.length;
    if(matches.length)html+='<h2 style="--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8')+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
   }
@@ -405,6 +406,23 @@ function boot(){
   $id('count').textContent=selection+' · '+total+' 款工具';
   const hint=words[0]?'没有匹配的工具，试试更短的关键词。':selection==='收藏'?'点工具旁的星标，就能在这里找到它。':'打开过的工具会显示在这里，最多保留 10 款。';
   catalog.innerHTML=html||'<p class="empty">'+hint+'</p>';
+  if(words[0]&&selection!=='全部'&&found.size>total){
+   const panel=document.createElement('div')
+   panel.className='search-scope'
+   const label=document.createElement('span')
+   label.textContent=total?'还有 '+(found.size-total)+' 款在当前范围外':'「'+selection+'」中没有匹配项'
+   const expand=document.createElement('button')
+   expand.type='button'
+   expand.textContent='查看全部匹配（'+found.size+'）'
+   expand.onclick=()=>{
+    selection='全部';draw()
+    catalog.querySelector('.item a')?.focus({preventScroll:true})
+    $id('summary').scrollIntoView({block:'nearest'})
+   }
+   panel.append(label,expand)
+   if(!total)catalog.replaceChildren(panel)
+   else catalog.prepend(panel)
+  }
  }
  $id('resetFilter').onclick=()=>{selection='全部';q.value='';draw();q.focus()};
  q.oninput=draw;

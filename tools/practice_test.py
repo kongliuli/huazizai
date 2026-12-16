@@ -23,9 +23,16 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   t.get_by_text('显示答案',exact=True).click();assert t.is_visible('.solution')
   t.click('#recite');assert not t.is_visible('.solution')
   go(14);fill(data='甲|红色\n乙|蓝色\n丙|白色',pick='2-3 3 1',batch=2)
-  t.check('[name=answers]');submit()
+  t.check('[name=review]');t.check('[name=answers]');submit()
   doc=pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf')
   assert len(doc)==3 and '蓝色' not in doc[0].get_text() and '蓝色' in doc[2].get_text()
+  first,second,key=[''.join(p.get_text().split()) for p in doc]
+  assert '再练第2题' in first and '再练第3题' in first and '再练第1题' in second
+  assert all(s not in first+second for s in ['蓝色','白色','红色'])
+  assert key.index('第1组·原题号2、3')<key.index('蓝色')<key.index('白色')<key.index('第2组·原题号1')<key.index('红色')
+  t.uncheck('[name=answers]');submit()
+  with pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf') as hidden:
+   assert len(hidden)==2 and all(s not in p.get_text() for p in hidden for s in ['蓝色','白色','红色'])
   go(15);fill(job='青禾设计师',hide='青禾',s='青禾',t='研究',a='我们写了报告',r='反馈积极');submit()
   assert '青禾' not in result() and '亲自' in result() and '验收反馈' in result(),result()
   go(16);fill(text='第一\n第二段',sample='第一',time=2,pause=1);submit()

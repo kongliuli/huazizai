@@ -42,10 +42,12 @@ with sync_playwright() as p:
   go(14);submit(data='写出一组互质的两位数。|SECRET\n用一句话说明什么是平行线。|ANSWER',space='2')
   text=export('下载图片','错题重练')
   assert 'SECRET' not in text and 'ANSWER' not in text
-  t.check('[name=answers]');t.click('#tool form button[type=submit]')
+  t.fill('[name=batch]','1');t.check('[name=review]');t.check('[name=answers]');t.click('#tool form button[type=submit]')
   text=export('下载练习图','错题重练')
   assert 'SECRET' not in text and 'ANSWER' not in text
-  assert 'SECRET' in export('单独下载答案图','答案测试')
+  assert '再练第 2 题' in text
+  key=export('单独下载答案图','答案测试')
+  assert key.index('第 1 组 · 原题号 1')<key.index('SECRET')<key.index('第 2 组 · 原题号 2')<key.index('ANSWER')
   go(3);submit(items='面粉，1kg，12，250g，300g\n黄油，200g，18，100g\n牛奶，1L，10，100ml，500ml')
   text=export('保存备料图','烘焙备料')
   assert '¥48.00' in text and '库存足够' in text

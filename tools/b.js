@@ -692,6 +692,7 @@
   tool(14,'错题重练纸','每行一题，以竖线 | 隔开题目和答案。导出前请删除姓名、学校等私人信息。',[
     ['space','每题作答行数（1 至 8）','1'],['pick','只练指定题号（例如 1 3-6 9）','','text',true],
     ['batch','分组练习（每组题数，可选）','','text',true],
+    ['review','每题附自评栏，方便记录下次重练题号',false,'checkbox'],
     ['data','题目 | 答案','16 × 8 = ? | 128\n一千米等于多少米？ | 1000 米','area'],['answers','显示并打印答案对照',false,'checkbox']
   ],'生成重练纸',v=>{
     const entries=v.data.split('\n').filter(x=>x.trim()).map((s,i)=>{
@@ -709,11 +710,19 @@
     const indices=v.pick?[...selected]:entries.map((_,i)=>i)
     if(!indices.length)throw Error('请选择有效题号')
     const blanks=Array.from({length:int(v.space,1,8)},(_,i)=>(i?'　　':'答：')+'__________________________')
-    const blocks=indices.map(i=>[(i+1)+'. '+entries[i][0],...blanks,''])
-    const answers=indices.map(i=>(i+1)+'. '+entries[i][1])
+    const blocks=indices.map(i=>[(i+1)+'. '+entries[i][0],...blanks,...(v.review?['□ 独立完成　□ 需要提示　□ 再练第 '+(i+1)+' 题']:[]),''])
     const batch=v.batch?int(v.batch,1,100):blocks.length
     const pages=[]
-    for(let i=0;i<blocks.length;i+=batch)pages.push({title:batch>=blocks.length?'错题重练纸':'重练 · 第 '+(pages.length+1)+' 组',blocks:blocks.slice(i,i+batch)})
+    const answers=[]
+    for(let i=0;i<blocks.length;i+=batch){
+      const group='第 '+(pages.length+1)+' 组'
+      const ids=indices.slice(i,i+batch)
+      pages.push({title:batch>=blocks.length?'错题重练纸':'重练 · '+group,blocks:blocks.slice(i,i+batch)})
+      if(v.answers){
+        if(batch<blocks.length)answers.push(group+' · 原题号 '+ids.map(j=>j+1).join('、'))
+        answers.push(...ids.map(j=>(j+1)+'. '+entries[j][1]))
+      }
+    }
     return {lines:[...pages.flatMap(p=>[...(pages.length>1?[p.title]:[]),...p.blocks.flat()]),...(v.answers?['答案对照',...answers]:[])],
       pages:[...pages,...(v.answers?[{title:'答案对照',blocks:answers}]:[])]}
   },{private:true})

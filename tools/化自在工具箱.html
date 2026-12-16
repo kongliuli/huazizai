@@ -2561,19 +2561,40 @@ $id('clearData').onclick=()=>{
       lines.push('分段试读（不含额外停顿，按原文字数比例分配）')
       segments.forEach((n,i)=>lines.push('第 '+(i+1)+' 段 · '+n+' 字 · 约 '+(speech*n/raw).toFixed(1)+' 秒'))
     }
+    const checkpoints=[]
     if(v.target){
       const target=num(v.target,0.01)
       if(target<=pause)throw Error('目标时长必须大于额外停顿时间')
       const budget=Math.floor((target-pause)*sample/sec+1e-8)
+      const delta=Math.round((speech+pause-target)*10)
+      lines.push('保留全文需约 '+(60*total/(target-pause)).toFixed(1)+' 字/分钟 · 当前'+(delta===0?'接近目标':(delta>0?'超时 ':'余量 ')+(Math.abs(delta)/10).toFixed(1)+' 秒'))
       lines.push('按当前语速，目标 '+target+' 秒内约可讲 '+budget+' 字',budget<total?'建议精简约 '+(total-budget)+' 字':'预计可再容纳 '+(budget-total)+' 字')
     }
+    const baseline=[lines[0],...(v.target?lines.slice(-3):[])]
     const raw=segments.reduce((a,b)=>a+b,0)
+    const clock=s=>{
+      const ticks=Math.round(s*10)
+      return Math.floor(ticks/600)+':'+(ticks%600/10).toFixed(1).padStart(4,'0')
+    }
+    const heading='排练秒表 · '+(v.target?'按目标时长':'按当前语速')+(pause?'，停顿均分在段间':'')
+    if(segments.length>1){
+      const duration=v.target?Number(v.target)-pause:speech
+      let offset=0
+      segments.forEach((n,i)=>{
+        const wait=pause*i/(segments.length-1)
+        const start=clock(duration*offset/raw+wait)
+        offset+=n
+        checkpoints.push('第 '+(i+1)+' 段 · '+start+' → '+clock(duration*offset/raw+wait))
+      })
+      lines.push(heading,...checkpoints)
+    }
     const longest=segments.reduce((a,b)=>Math.max(a,b),1)
     return {lines,artwork:()=>({title:'口播时间表',kind:'voice',summary:lines[1],sections:[
       {title:'语速情境 · 含额外停顿 '+pause+' 秒',rows:[.9,1,1.1].map((rate,i)=>({
         left:['放慢 10%','当前语速','加快 10%'][i],
         right:'约 '+Math.round(speech/rate+pause)+' 秒',bar:(speech/rate+pause)/(speech/.9+pause)}))},
-      {title:'试读基准',rows:[lines[0],...(v.target?lines.slice(-2):[])]},
+      {title:'试读基准',rows:baseline},
+      {title:heading,rows:checkpoints},
       {title:'分段 · 按原文字数比例，不含额外停顿',rows:segments.length>1?segments.map((n,i)=>({
         left:'第 '+(i+1)+' 段 · '+n+' 字',right:'约 '+(speech*n/raw).toFixed(1)+' 秒',bar:n/longest})):[]}
     ]})}

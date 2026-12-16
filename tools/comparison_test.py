@@ -64,6 +64,7 @@ with sync_playwright() as p:
   go(16);submit(text='PRIVATE\n第二段',sample='试读',time=2,pause=1,target=8)
   text=export('下载图片','口播时间表')
   assert 'PRIVATE' not in text and '约 7.0 秒' in text and '建议精简约 3 字' in text
+  assert '0:00.0 → 0:04.9' in text and '0:05.9 → 0:08.0' in text and '超时 3.0 秒' in text
   go(19);submit(budget=100)
   text=export('下载比较图','促销底价')
   assert '¥53.27' in text and '¥108.00' in text

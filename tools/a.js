@@ -122,7 +122,8 @@
     const ui = mount(root, `${field('title','客户报价抬头','设计服务报价单','text')}
       <label>交付项目 · 每行填写名称，数量，单价（元）<textarea required name="items" rows="4">设计，2，300</textarea></label>
       <div class="grid">${field('rev','包含修改次数',2,'int')}${field('rush','加急费（元）',100)}${field('discount','优惠（元）',50)}${field('base','内部底价（不导出）',0)}</div>
-      <div class="grid">${field('advance','预付款比例（%，0 表示不分期）',0,'int')}<label>交付日期（选填）<input type="date" name="due"></label></div>
+      <div class="grid">${field('advance','预付款比例（%）',0,'int')}${field('mid','中期款比例（%，选填 0 可跳过）',0,'int')}<label>交付日期（选填）<input type="date" name="due"></label></div>
+      <p class="muted">两项均为 0 时不分期。按累计比例四舍五入到分，尾款补齐差额。</p>
       <label>对客说明（选填，随报价导出）<textarea name="terms" rows="2" maxlength="300" placeholder="例如交付文件格式、验收安排"></textarea></label>
       <label>私人备注（不导出）<textarea name="notes"></textarea></label><button>预览客户报价</button>`, (v,out,form) => {
       const items = records(v('items'), 3)
@@ -138,9 +139,16 @@
       list.push('包含修改 ' + v('rev') + ' 次', '加急费 ' + cash(cents(v('rush'))) + '　优惠 ' + cash(cents(v('discount'))), '合计 ' + cash(total))
       const percent=+v('advance')
       requireOk(Number.isInteger(percent) && percent>=0 && percent<=100,'预付款比例须为 0 到 100 的整数。')
-      if(percent){
-        const advance=Number((BigInt(total)*BigInt(percent)+50n)/100n)
-        list.push('预付款 '+percent+'% · '+cash(advance),'尾款 '+cash(total-advance))
+      const mid=Number(v('mid'))
+      requireOk(Number.isInteger(mid)&&mid>=0&&mid+percent<=100,'中期款比例须为非负整数，与预付款合计不能超过 100%。')
+      const payments=[]
+      if(percent||mid){
+        const portion=rate=>Number((BigInt(total)*BigInt(rate)+50n)/100n)
+        const first=portion(percent),paid=portion(percent+mid)
+        if(percent)payments.push(['预付款',percent,first])
+        if(mid)payments.push(['中期款',mid,paid-first])
+        payments.push(['尾款',100-percent-mid,total-paid])
+        for(const [name,rate,value] of payments)list.push(name+(name==='尾款'?'':' '+rate+'% ·')+' '+cash(value))
       }
       if(v('due')) list.push('交付日期 '+v('due'))
       if(v('terms')) list.push('说明 '+v('terms'))
@@ -157,7 +165,27 @@
       const [download, keep] = out.querySelectorAll('button')
       const print=document.createElement('button')
       print.type='button';print.textContent='打印客户报价 / PDF';print.onclick=printQuote
-      download.after(print)
+      const plain=document.createElement('button')
+      plain.type='button';plain.textContent='下载客户文字版'
+      const content=[v('title'),'','交付明细',...list.slice(0,items.length),'','费用与交付约定',...list.slice(items.length)].join('\r\n')
+      plain.onclick=()=>HZZ.download(new Blob(['\ufeff',content],{type:'text/plain;charset=utf-8'}),'客户报价单.txt')
+      download.after(plain,print)
+      if(payments.length){
+        const bar=document.createElement('div')
+        bar.className='no-print'
+        bar.setAttribute('aria-label','分期比例')
+        bar.style.cssText='display:flex;border-radius:10px;overflow:hidden;height:12px;margin:12px 0'
+        payments.forEach(([name,rate,value])=>{
+          const block=document.createElement('span')
+          block.style.width=rate+'%'
+          block.style.background=({'预付款':'#175648','中期款':'#bd652c','尾款':'#5987a0'})[name]
+          block.title=name+' '+rate+'% · '+cash(value)
+          bar.append(block)
+          const row=out.querySelectorAll('p')[items.length+3+bar.children.length-1]
+          row.style.cssText='border-left:4px solid '+block.style.background+';padding-left:10px'
+        })
+        out.querySelector('.quote-total').after(bar)
+      }
       quote={title:v('title'),blocks:[...list.slice(0,items.length),list.slice(items.length)]}
       download.onclick = () => poster(v('title'),list,{kind:'quote',summary:'报价合计　'+cash(total),sections:[
         {title:'交付明细',numbered:true,rows:list.slice(0,items.length).map(line=>{

@@ -22,6 +22,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   go(11);run(open='2028-02-28',days=3,pack='2028-02-29')
   assert '2028-03-01' in result() and '提前 1 天' in result()
   run(pack='2028-02-27');assert '早于' in result()
+  run(open='2028-02-29',days=1,pack='2028-02-29');assert '两项日期一致' in result() and '共 1 天' in result()
+  run(open='2028-12-31',days=2,pack='');assert '按开封期限截止' in result() and '2029-01-01' in result()
   go(12);run(start='2025-12-31',end='2026-01-02',daily='确认用品',contact='PRIVATE812')
   assert '2 晚' in result() and result().count('确认用品')==3 and 'PRIVATE812' not in result()
   pdf=pymupdf.open(stream=t.pdf(format='A4'),filetype='pdf')

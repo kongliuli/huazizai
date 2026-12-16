@@ -574,13 +574,16 @@
     if(iso(d).length!==10)throw Error('截止日期超出日历范围，请核对期限。')
     const current=new Date(),check=iso(current.getTime()-current.getTimezoneOffset()*60000)
     const left=(end-date(check))/day
-    const lines=[v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),...(v.pack?['较早日期 '+iso(end)]:[]),
+    const span=(end-date(v.open))/day+1
+    const basis=end<d?'按包装日期截止':v.pack&&date(v.pack)===d?'两项日期一致':'按开封期限截止'
+    const lines=[v.name,'开封日 '+v.open,'开封第 '+v.days+' 天（含当天） '+iso(d),'包装标注截止日 '+(v.pack||'未填写'),
+      basis+' · '+iso(end)+'（含开封日共 '+span+' 天）',
       '核对日 '+check+' · '+(date(v.open)>date(check)?'计划开封，尚未到开封日':left<0?'已过截止日 '+(-left)+' 天':left===0?'今天是截止日':'距截止日 '+left+' 天'),
       ...(end<d?['按包装日期提前 '+(d-end)/day+' 天截止']:[])]
     const copies=int(v.copies||1,1,24)
-    const label=[v.name,'截止 '+iso(end),'开封 '+v.open+' · '+v.days+' 天内',...(end<d?['按包装日期提前截止']:[])]
+    const label=[v.name,'截止 '+iso(end),'开封 '+v.open+' · 共 '+span+' 天',basis]
     return {lines,artwork:()=>({kind:'date',title:v.name,summary:'截止日期　'+iso(end),
-      sections:[{title:'日期依据',rows:lines.slice(1,4)},{title:'核对记录',rows:lines.slice(v.pack?5:4)}]}),
+      sections:[{title:'日期依据',rows:lines.slice(1,5)},{title:'核对记录',rows:lines.slice(5)}]}),
       pages:[{title:'开封日期贴',labels:true,blocks:Array.from({length:copies},()=>label)}]}
   })
   // @include 12

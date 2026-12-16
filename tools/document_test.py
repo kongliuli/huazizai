@@ -33,7 +33,8 @@ with sync_playwright() as p:
    for text,x,r,y in ink:assert x>=60 and r<=1020 and y<im.height-40,(text,x,r,y)
    return ''.join(q[0] for q in ink)
   go(11);submit(name='云南日晒咖啡豆',open='2028-02-21',pack='2028-02-29',days=30,copies=24)
-  assert '截止日期　2028-02-29' in export('下载图片','开封日期贴')
+  card=export('下载图片','开封日期贴')
+  assert all(x in card for x in ['截止日期　2028-02-29','按包装日期截止','含开封日共 9 天'])
   import pymupdf
   path=dest/'开封标签打印.pdf'
   t.pdf(path=path,format='A4',margin=dict(left='12mm',right='12mm',top='12mm',bottom='12mm'))
@@ -41,6 +42,7 @@ with sync_playwright() as p:
    content=[p.get_text() for p in pdf]
    print('labels',len(pdf),[page.count('咖啡豆') for page in content])
    assert sum(x.count('咖啡豆') for x in content)==24
+   assert sum(''.join(x.split()).count('共9天') for x in content)==24
    assert all(x.count('咖啡豆')==x.count('2028-02-29') and x.count('咖啡豆') for x in content)
   go(12);submit(pet='小满',food='早晚各一份，餐后洗碗',routine='傍晚散步，回家擦脚',care='牵引绳与胸背带\n食盆、水碗和毛巾',daily='换清水\n发送散步照片',start='2027-05-01',end='2027-05-03',contact='PRIVATE555')
   t.locator('#tool section input').first.check()

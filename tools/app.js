@@ -149,7 +149,7 @@ function poster(title,lines,options={}){
     if(y+height>2520){finish();header()}
     y+=42
     text(month.name,72,y,40,ink,true)
-    text('绿色 · 休息　金边 · 调班',1008,y+6,28,accent,false,'right')
+    text(options.restOnly?'绿色 · 休息日':'绿色 · 休息　金边 · 调班',1008,y+6,28,accent,false,'right')
     y+=76
     for(let i=0;i<7;i++)text('一二三四五六日'[i],138+i*134,y,29,ink,true,'center')
     y+=52

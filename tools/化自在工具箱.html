@@ -2465,7 +2465,7 @@ $id('clearData').onclick=()=>{
       return ['早','午','晚'][i]+'餐 · '+dish+'\n'+needs.map(amount).join('、')
     })
     const unused=[...stock].filter(k=>!used.has(k))
-    const lines=[n+' 人份',...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
+    const lines=[n+' 人份',...(first.size?['优先消耗 · '+[...first].join('、')]:[]),...(avoid.size?['已排除 · '+[...avoid].join('、')]:[]),...out,'现有食材总用量 · '+([...used].map(amount).join('、')||'无匹配食材'),
       '缺料清单 · '+([...missing].map(amount).join('、')||'暂无缺项，请核实余量'),
       ...(unused.length?['本次未用 · '+unused.join('、')]:[])]
     return {lines,artwork:()=>({title:'一日三餐备料单',kind:'meal',summary:n+' 人份 · '+(missing.size?'需补 '+missing.size+' 种食材':'请核实食材余量'),

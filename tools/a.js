@@ -705,10 +705,40 @@
         roundsForImage.push({title:'第 '+(r+1)+' 轮　'+slot,rows:[games.join('\n')]})
         return '第 '+(r+1)+' 轮　'+slot+matches.map(([a,b,c,d],k)=>'场 '+(k+1)+'：'+player(a)+'、'+player(b)+' vs '+player(c)+'、'+player(d)).join('　')+(rests.length?'　轮空：'+rests.map(player).join('、'):'')
       })
-      out.innerHTML=`<h3>对阵表</h3>${rows.map((t,i)=>'<p class="court-row"><b>'+esc(roundsForImage[i].title)+'</b><span>'+esc(t.slice(roundsForImage[i].title.length).trim())+'</span></p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
+      const previous=Number(out.querySelector('[data-player]')?.value)||1
+      out.innerHTML=`<section class="no-print" style="background:#edf4ed;border:1px solid #b0c9bc;padding:14px;border-radius:14px;margin-bottom:18px">
+        <label>我的赛程<select data-player>${Array.from({length:size},(_,k)=>'<option value="'+(k+1)+'">'+esc(player(k+1))+'</option>').join('')}</select></label>
+        <div data-personal aria-live="polite"></div><button class="secondary" data-personal-save>保存个人赛程图</button>
+        <p class="muted">图片包含自己的场次、搭档与对手称呼。</p></section><h3>对阵表</h3>${rows.map((t,i)=>'<p class="court-row"><b>'+esc(roundsForImage[i].title)+'</b><span>'+esc(t.slice(roundsForImage[i].title.length).trim())+'</span></p>').join('')}<h3>出场统计</h3><div class="grid">${totals.map(t=>'<span>'+esc(t)+'</span>').join('')}</div>
         <div class="no-print"><h3>退赛后重排</h3>${field('locked','锁定已赛轮数',locked,'int')}<label>全部退赛号码（逗号分隔，保留此前退赛者）<input name="excluded" value="${esc(except)}"></label>
         <div class="actions"><button>重排未来轮次</button><button class="secondary">保存排场图</button></div></div>`
-      const [change,download]=out.querySelectorAll('button')
+      const [change,download]=out.querySelectorAll('.actions button')
+      const person=out.querySelector('[data-player]'),own=out.querySelector('[data-personal]')
+      person.value=String(Math.min(previous,size))
+      function showPlayer(){
+        const id=Number(person.value),partners=new Set(),sections=[]
+        let played=0,rest=0
+        schedule.forEach((matches,r)=>{
+          if(r>=(departures.get(id)??rounds))return
+          const court=matches.findIndex(m=>m.includes(id))
+          const title=roundsForImage[r].title.trim().replace(/第(\d+)天 (\d+:\d+)–第\1天 /,'第$1天 $2–')
+          if(court<0){
+            rest++
+            sections.push({title,rows:['轮空 · 本轮休息']})
+            return
+          }
+          const match=matches[court],pos=match.indexOf(id),partner=match[pos^1]
+          const opponents=pos<2?match.slice(2):match.slice(0,2)
+          played++;partners.add(partner)
+          sections.push({title,rows:['场 '+(court+1)+' · 搭档 '+player(partner),'对手 '+opponents.map(player).join('、')]})
+        })
+        if(departures.has(id))sections.push({title:'退赛',rows:['从第 '+(departures.get(id)+1)+' 轮起不再参赛']})
+        const summary='上场 '+played+' 次 · 轮空 '+rest+' 次 · '+partners.size+' 位搭档'
+        own.innerHTML='<p><strong>'+summary+'</strong></p><div style="max-height:310px;overflow:auto;margin:10px 0" tabindex="0" aria-label="逐轮赛程">'+sections.map(({title,rows})=>
+          '<div style="padding:9px 12px;margin:6px 0;background:white;border-left:4px solid '+(rows.length===2?'#166052':'#c48c50')+';overflow-wrap:anywhere"><b>'+esc(title).split('　').map(part=>'<span style="display:inline-block">'+part+'</span>').join(' ')+'</b><br>'+rows.map(esc).join('<br>')+'</div>').join('')+'</div>'
+        out.querySelector('[data-personal-save]').onclick=()=>poster('双打赛程 · '+player(id),[],{kind:'sport',summary,sections})
+      }
+      person.onchange=showPlayer;showPlayer()
       change.onclick=()=>{
         const n=out.querySelector('[name=locked]').value, raw=out.querySelector('[name=excluded]').value, ids=lines(raw).map(Number)
         if(!/^\d+$/.test(n)||+n>=rounds||ids.some(i=>!Number.isInteger(i)||i<1||i>size)){ui.err.textContent='请检查已赛轮数和退赛号码。';return}

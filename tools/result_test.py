@@ -43,12 +43,16 @@ with sync_playwright() as p:
   assert all(s in text for s in ['[手机]','[邮箱]','统计范围']) and not any(s in text for s in ['PRIVATE','13812345678','example.org'])
   go(22);submit(goal=2)
   def point(op):t.click('[data-op="'+op+'"]')
-  for side in '001100':point(side)
+  for side in '0010':point(side)
+  assert '青队 · 赛点' in t.inner_text('#tool .result') and '橙队 · 局点' in t.inner_text('#tool .result')
+  point('undo')
+  for side in '100':point(side)
   text=export('保存赛果图','球局成绩单')
   assert '青队 获胜' in text and '第 3 局' in text
   point('undo')
   text=export('保存实时比分图','实时比分')
   assert '获胜' not in text and '第 3 局　1 : 0' in text
+  assert '青队 · 赛点' in text
   go(23)
   for name,unit,stock,weekly in [('厨房纸','卷',1,2),('洗衣液','瓶',0,1),('咖啡豆','袋',4,1),('PRIVATE','份',1,1)]:
    submit(name=name,unit=unit,stock=stock,weekly=weekly)

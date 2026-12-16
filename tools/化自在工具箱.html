@@ -3097,7 +3097,7 @@ $id('clearData').onclick=()=>{
     }
     const [f,out]=form(root,field('a','甲方昵称','青队')+field('b','乙方昵称','橙队')+pick('n','赛制',[[3,'三局两胜'],[5,'五局三胜'],[1,'一局定胜负'],[7,'七局四胜']])+num('goal','每局目标分',11,'min="1" step="1" max="999"')+pick('lead','获胜条件',[[1,'达到目标分'],[2,'达到目标分且领先两分']]),'开始新比赛',d=>{
       if(!Number.isInteger(d.goal)){alert('请输入整数目标分');return}
-      if(game&&game.moves.length&&!confirm('替换现有比赛进度？'))return;
+      if(game&&(game.moves.length||game.redo?.length)&&!confirm('替换现有比赛进度？'))return;
       const next={...d,moves:[],redo:[]}
       commit(next)
       if(game===next){setup.open=false;out.scrollIntoView({block:'nearest'})}
@@ -3114,7 +3114,8 @@ $id('clearData').onclick=()=>{
       out.hidden=false
       const redo=game.redo??[];
       const {a,b,goal,n,moves}=game, wins=[0,0],history=[];let score=[0,0];
-      for(const side of moves){if(++score[side]>=goal&&score[side]-score[1-side]>=(game.lead||1)){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
+      const winsGame=(points,other)=>points>=goal&&points-other>=(game.lead||1)
+      for(const side of moves){if(winsGame(++score[side],score[1-side])){wins[side]++;history.push(score.join(' : '));score=[0,0]}}
       const winner=wins.findIndex(x=>x>n/2);
       const focus=out.contains(document.activeElement)?document.activeElement.dataset.op:null
       const scores=winner<0?score:history.at(-1).split(' : ')
@@ -3130,7 +3131,10 @@ $id('clearData').onclick=()=>{
        <div class="actions">${moves.length?btn('undo','撤销上一分'):''}${redo.length?btn('redo','恢复上一分'):''}</div>
        <div class="game-log">${history.map((s,i)=>'<span>第 '+(i+1)+' 局　'+s+'</span>').join('')}</div>`;
       if(focus)out.querySelector('[data-op="'+focus+'"]')?.focus({preventScroll:true})
-      const delta=Math.abs(score[0]-score[1])
+      const extended=+game.lead===2&&Math.min(...score)>=goal-1
+      const chances=[a,b].flatMap((name,i)=>winsGame(score[i]+1,score[1-i])
+        ?[name+(extended?' 占先':'')+(wins[i]+1>n/2?' · 赛点':' · 局点')]:[])
+      const hint=winner>=0?'':extended&&score[0]===score[1]?'平分 · 需连得两分胜局':chances.join(' ／ ')
       const saveResult=document.createElement('button')
       saveResult.className='secondary no-print'
       saveResult.textContent=winner<0?'保存实时比分图':'保存赛果图'
@@ -3138,13 +3142,16 @@ $id('clearData').onclick=()=>{
         score:{teams:[a,b],totals:wins},
         summary:winner<0?'第 '+(history.length+1)+' 局　'+score.join(' : '):[a,b][winner]+' 获胜',
         sections:[
+          ...(hint?[{title:'下一分',rows:[hint]}]:[]),
           {title:'逐局比分 · '+a+' / '+b,rows:history.map((s,i)=>({left:'第 '+(i+1)+' 局',right:s}))},
           {title:'赛制',rows:[n+' 局制 · 每局 '+goal+' 分'+(+game.lead===2?' · 需领先两分':'')]}
         ]})
       out.append(saveResult)
-      if(winner<0&&+game.lead===2&&Math.min(...score)>=goal-1){
+      if(hint){
         const note=document.createElement('p')
-        note.textContent=delta===0?'平分 · 需连得两分胜局':(score[0]>score[1]?a:b)+' 占先 · 再得一分胜局'
+        note.setAttribute('role','status')
+        note.style.cssText='font-weight:700;overflow-wrap:anywhere;text-align:center'
+        note.textContent=hint
         out.querySelector('.score-pair').after(note)
       }
       hook(out,op=>{

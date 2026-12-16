@@ -78,6 +78,7 @@ with sync_playwright() as p:
   assert '¥300.00' in text and '缩短期限' in text
   submit(p=1000,n=1,extra=1000,rate=12,charge=12)
   text=export('下载比较图','提前还清')
+  assert '一次性费用临界值约 ¥10.00' in text
   assert '多支出 ¥2.00' in text and '一次性还清' in text
   assert not errors,errors
   print(source or 'single','PASS',flush=True)

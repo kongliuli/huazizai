@@ -72,6 +72,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   assert '计时结束' in result() and not t.locator('[data-op=toggle]').count()
   go(28);fill(text='更新到版本 2.5\n负责人：小林\n截止：下周五');submit()
   assert t.input_value('[name=task]')=='更新到版本 2.5' and t.input_value('[name=who]')=='小林' and t.input_value('[name=due]')=='下周五'
+  t.check('#tool section input[type=checkbox]')
+  t.fill('[name=who]','')
+  t.get_by_text('定位待补信息',exact=True).click()
+  assert t.evaluate('document.activeElement.name')=='who' and not t.is_checked('#tool section input[type=checkbox]')
+  t.fill('[name=who]','小林')
+  assert not t.get_by_text('定位待补信息',exact=True).is_visible()
   assert not errors,errors
   print(f or 'six single tools','pass',flush=True);t.close()
  b.close()

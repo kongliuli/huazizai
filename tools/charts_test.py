@@ -63,6 +63,7 @@ with sync_playwright() as p:
   for date,target,cup in [('2025-12-29',800,350),('2025-12-30',400,400),('2026-01-01',600,450),('2026-01-02',500,500)]:
    submit(date=date,target=target,cup=cup)
   text=export('下载七日记录','七日记录')
+  assert '合计 1700 毫升 · 记录日均 425 毫升' in text
   assert '已记录 4 天 · 达成计划 2 天' in text and '350 / 800' in text and text.count('未记录')==4
   assert not errors,errors
   print(source or 'single tools','PASS',flush=True)

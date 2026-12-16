@@ -62,7 +62,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as p:
   assert '已完成个人计划' in result(),(result(),errors,t.inner_text('#storageStatus'))
   run(date='2025-01-01',target=200,cup=200)
   assert '达成个人计划 2 天' in result()
+  assert '记录日均 275 毫升' in result()
   t.click('[data-op=undo]');assert '达成个人计划 1 天' in result()
+  assert '记录日均 350 毫升' in result()
   t.reload();assert t.input_value('[name=target]')=='500' and '250 毫升' in result()
   assert not errors,errors
   print(f or 'single','ok',flush=True)

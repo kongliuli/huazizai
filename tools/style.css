@@ -154,6 +154,7 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .time-track div{color:#c9dad5;font-size:14px;padding-top:12px;position:relative}
  .time-track div:before{content:'';position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#caf790 var(--progress,0%),#446864 var(--progress,0%));border-radius:6px}
  .time-track .done{--progress:100%}
+ .time-track small{display:block;margin-top:5px;font:normal 12px/1.5 system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
  .time-track .current{color:#caf790;font-weight:bold}
  .exam-tool [data-op=toggle]{background:#caf790;color:#15362e;min-width:120px}
  .exam-tool [data-op=reset]{background:#325955;color:white}

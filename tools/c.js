@@ -499,7 +499,8 @@
     function draw(){
       if(!state){out.hidden=true;phaseStatus.textContent='';return}
       out.hidden=false
-      let left=state.remaining??(state.end-Date.now()),phase=2;
+      const now=Date.now()
+      let left=state.remaining??(state.end-now),phase=2;
       if(left<=0){if(!out.querySelector('h3')){out.innerHTML='<h3>计时结束</h3>';phaseStatus.textContent='三个阶段已完成'}return}
       const totalLeft=left;
       while(phase>0&&left>state.times[phase]){left-=state.times[phase];phase--}
@@ -519,12 +520,23 @@
         phaseStatus.textContent=label
         track.replaceChildren(...state.times.map((ms,i)=>{
           const node=document.createElement('div')
-          node.textContent=['阅读','作答','检查'][i]+' '+Number((ms/60000).toFixed(2))+' 分'
+          node.append(['阅读','作答','检查'][i]+' '+Number((ms/60000).toFixed(2))+' 分',document.createElement('small'))
           node.className=i===phase?'current':i<phase?'done':''
           return node
         }))
       }
       track.children[phase].style.setProperty('--progress',Math.max(0,100-100*left/state.times[phase])+'%')
+      const today=new Date(now)
+      let until=state.end
+      for(let i=2;i>=0;i--){
+        const cell=track.children[i].querySelector('small')
+        const end=new Date(until)
+        const time=end.toTimeString().slice(0,8)
+        const date=end.toDateString()===today.toDateString()?'':(end.getMonth()+1)+'月'+end.getDate()+'日 '
+        const value=i<phase?'已完成':state.remaining?'恢复后 '+fmtTime(until-state.end+totalLeft):date+time+' 结束'
+        if(cell.textContent!==value)cell.textContent=value
+        until-=state.times[i]
+      }
       const heading=out.querySelector('h2');
       if(heading.textContent!==text){
         const time=document.createElement('b')

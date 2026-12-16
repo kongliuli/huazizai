@@ -2891,6 +2891,21 @@ $id('clearData').onclick=()=>{
   const stages=['待搬运','已送达','已拆箱'];
   listPolicies[21]={
     placeholder:'搜索箱号、房间、物品',
+    searchText:d=>[d.name,d.room,d.list].join(' '),
+    exportLabel:n=>'导出公开交接单（'+n+' 箱）',
+    exportRows(rows,category){
+      const rooms=new Map()
+      for(const {d} of rows){
+        const room=d.room.trim()
+        if(!rooms.has(room))rooms.set(room,[])
+        rooms.get(room).push(d)
+      }
+      const sections=Array.from(rooms,([room,boxes])=>({
+        title:room+' · '+boxes.length+' 箱 · 待搬运 '+boxes.filter(d=>!d.stage).length+' 箱',
+        checks:true,rows:boxes.map(d=>d.name+' · '+category(d)+(d.list?'\n'+d.list:''))
+      }))
+      poster('搬家公开交接单',[],{kind:'box',summary:'当前清单 · '+rooms.size+' 个房间 · '+rows.length+' 箱',sections})
+    },
     options:()=>stages,category:d=>stages[d.stage||0],
     before(d,editing){if(editing)d.stage=editing.stage||0},
     header:(items,rows,category)=>stages.map(s=>s+' '+items.filter(d=>category(d)===s).length+' 箱').join(' · '),
@@ -3032,7 +3047,7 @@ $id('clearData').onclick=()=>{
         filter.replaceChildren(new Option(policy.all||'全部状态',''),...options.map(o=>new Option(o,o)));
         if(options.includes(prev))filter.value=prev;
         const category=d=>policy.category(d,options);
-        const rows=items.map((d,i)=>({d,i})).filter(({d})=>(!filter.value||category(d)===filter.value)&&Object.values(d).join(' ').toLowerCase().includes(query));
+        const rows=items.map((d,i)=>({d,i})).filter(({d})=>(!filter.value||category(d)===filter.value)&&(policy.searchText?.(d)??Object.values(d).join(' ')).toLowerCase().includes(query));
         if(policy.sort)rows.sort(policy.sort);
         const header=policy.header(items,rows,category);
         counter.textContent='记录　'+rows.length+' / '+items.length
@@ -3042,7 +3057,7 @@ $id('clearData').onclick=()=>{
         if(policy.exportRows&&rows.length){
           const download=document.createElement('button')
           download.type='button';download.className='secondary no-print'
-          download.textContent='导出当前清单（'+rows.length+' 项）'
+          download.textContent=policy.exportLabel?.(rows.length)||'导出当前清单（'+rows.length+' 项）'
           download.onclick=()=>policy.exportRows(rows,category)
           out.querySelector('p').after(download)
         }

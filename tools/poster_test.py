@@ -54,6 +54,14 @@ with sync_playwright() as p:
   go(21);submit(name='B07 · 餐具',room='厨房',list='陶瓷碗、汤勺、玻璃杯、茶壶、咖啡滤杯',private='PRIVATE999')
   text=export('下载公开标签','搬家标签')
   assert 'PRIVATE999' not in text and '咖啡滤杯' in text
+  submit(name='A01',room='书房',list='书本',private='PRIVATE888')
+  text=export('导出公开交接单（2 箱）','搬家交接')
+  assert all(x in text for x in ['2 个房间','书房','厨房','咖啡滤杯','书本']) and 'PRIVATE' not in text
+  t.fill('.record-search input','PRIVATE999')
+  assert not t.locator('[data-entry]').count()
+  t.fill('.record-search input','书房')
+  text=export('导出公开交接单（1 箱）','书房交接')
+  assert '书本' in text and '厨房' not in text and 'PRIVATE' not in text
   go(6);submit(rounds=3,begin='19:30',courts=2,roster='小林、小米、小乔、小陈、小宁、小方、小宇、小陶')
   assert '19:30' in export('保存排场图','羽毛球赛程')
   submit(rounds=30)

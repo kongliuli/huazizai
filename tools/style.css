@@ -106,6 +106,15 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  .calculator>.result h3:first-child{font-size:clamp(23px,2.2vw,30px);line-height:1.3;color:#125843;margin:0 0 14px}
  .calculator>.result section{border-top:1px solid #ceded3;padding-top:5px;margin-top:18px}
  .calculator .grid{gap:6px 14px}
+ .calculator>form.estimate-fields:before{display:none}
+ .calculator .estimate-fields .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;align-items:end}
+ .estimate-fields .grid h3{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:16px;margin:12px 0 0;padding-top:15px;border-top:1px solid #dfeae4}
+ .estimate-fields .grid h3:first-child{margin:0;border:0;padding-top:0}
+ .estimate-fields .grid h3:before{content:attr(data-step);font-size:12px;letter-spacing:.04em;color:#175b46;background:#e4f4e9;border-radius:8px;padding:3px 7px}
+ .estimate-fields .grid label:has([name=ship],[name=amount],[name=target],[name=divisor],[name=step],[name=count],[name=charge],[name=extra],[name=n]){grid-column:1/-1}
+ .calculator .estimate-fields .grid label{margin:4px 0;line-height:1.45}
+ .calculator .estimate-fields .grid input,.calculator .estimate-fields .grid select{padding-inline:9px;font-size:16px}
+ @media(max-width:359px){.calculator .estimate-fields .grid{gap:5px 8px}.estimate-fields label:has(select){grid-column:1/-1}}
  .calculator form label{color:#35574e;font-size:14px}
  .calculator form input,.calculator form textarea,.calculator form select{background:#fafcf9;color:#163c31;line-height:1.5;min-height:46px}
  .calculator form button{width:100%;margin-top:5px;min-height:46px}

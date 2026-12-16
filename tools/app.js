@@ -299,6 +299,21 @@ function setupCalculator(root){
  result.tabIndex=-1
  result.setAttribute('aria-label','计算结果')
  root.classList.add('calculator')
+ const groups=form.elements.namedItem('coupon')?
+  [['cost','单件成本'],['fee','抽佣与补贴'],['price','促销方案'],['orders','整场预算']]:
+  form.elements.namedItem('divisor')?
+  [['x','包裹尺寸与重量'],['divisor','计费规则'],['firstKg','首重与续重']]:
+  form.elements.namedItem('charge')?
+  [['p','当前贷款'],['extra','提前还款方案']]:null
+ if(groups){
+  form.classList.add('estimate-fields')
+  groups.forEach(([name,title],i)=>{
+   const heading=document.createElement('h3')
+   heading.dataset.step=String(i+1).padStart(2,'0')
+   heading.textContent=title
+   form.elements.namedItem(name).closest('label').before(heading)
+  })
+ }
  function mark(){
   root.classList.toggle('pending',!result.firstChild&&!error?.textContent)
  }

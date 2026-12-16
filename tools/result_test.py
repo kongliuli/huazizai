@@ -63,6 +63,15 @@ with sync_playwright() as p:
   t.click('[data-op="del:0"]')
   text=export('导出当前清单（3 项）','家庭补货单')
   assert '库存足够' in text and 'PRIVATE' not in text
+  t.clock.set_fixed_time('2027-01-01T12:00:00Z')
+  submit(name='纸巾',unit='包',stock=14,weekly=7,advance=3)
+  t.clock.set_fixed_time('2027-01-08T12:00:00Z')
+  t.reload()
+  t.fill('#tool input[type=search]','纸巾')
+  info=t.inner_text('#tool .result')
+  assert all(x in info for x in ['建议下单日 2027-01-12','预计用尽 2027-01-15','今日预计剩余 7 包','还需 7 包']),info
+  text=export('导出当前清单（1 项）','提前补货')
+  assert '补 7 包' in text and '2027-01-12' in text
   assert not errors,errors
   print(source,'PASS',flush=True)
   t.close()

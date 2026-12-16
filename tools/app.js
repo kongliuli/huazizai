@@ -15,7 +15,9 @@ function backend(key){
  if(!features.has(key))throw Error('记录未注册');
  return HZZ.storage(features.get(key));
 }
-function storageLabel(key){return backend(key).label}
+function storageLabel(key){
+ try{return backend(key).label}catch{return '指定存储（当前不可用）'}
+}
 function notifyStorage(message){
  const el=$id('storageStatus');
  el.textContent=message;el.hidden=false;
@@ -39,10 +41,16 @@ function save(key,data){
 function showScope(active){
  const keys=toolCatalog.length===1?[recordKeys[active]].filter(Boolean):['pins','recent',recordKeys[active]].filter(Boolean);
  const names=toolCatalog.length===1?['当前工具记录']:['收藏','最近使用','当前工具记录'];
- const temporary=keys.flatMap((key,i)=>backend(key).mode==='memory'?[names[i]]:[]);
+ const temporary=[],unavailable=[];
+ keys.forEach((key,i)=>{
+  try{if(backend(key).mode==='memory')temporary.push(names[i])}
+  catch{unavailable.push(names[i])}
+ });
  const el=$id('storageScope');
- el.hidden=!temporary.length;
- el.textContent=temporary.length?temporary.join('、')+'仅在本页保留，刷新或关闭后消失。':'';
+ el.hidden=!temporary.length&&!unavailable.length;
+ el.textContent=(temporary.length?temporary.join('、')+'仅在本页保留，刷新或关闭后消失。':'')+
+   (unavailable.length?unavailable.join('、')+'的指定存储不可用，未切换到其他存储。':'');
+ return unavailable.includes('当前工具记录')
 }
 function poster(title,lines,options={}){
  const {kind='note',summary='',sections=[{rows:lines}]}=options
@@ -421,14 +429,18 @@ function boot(){
    root.classList.add('special-tool','view-'+active)
    $id('detail').classList.add('wide-detail')
   }
-  tools.open(active,root);
+  if(showScope(active)&&[21,22,23,24,25,30].includes(active)){
+   root.innerHTML='<div class="result" role="status"><h3>暂时无法打开记录</h3><p>请检查浏览器存储权限或宿主连接，恢复后重新加载。原有记录未修改。</p><button type="button">重新加载</button></div>'
+   root.querySelector('button').onclick=()=>location.reload()
+  }else tools.open(active,root);
   if([1,2,3,19,20,29].includes(active)){
    $id('detail').classList.add('wide-detail')
    setupCalculator(root)
   }
   $id('title').focus({preventScroll:true});
  }
- showScope(active);draw();scrollTo(0,active?0:lastY)
+ if(!active)showScope(active)
+ draw();scrollTo(0,active?0:lastY)
  if(!active&&origin){
   const anchor=fromRecent?personal.querySelector('a'):catalog.querySelector('a[href="#'+origin+'"]')
   const target=anchor||$id('home').querySelector('button[aria-pressed=true]')

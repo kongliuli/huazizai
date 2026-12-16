@@ -57,6 +57,10 @@ with sync_playwright() as p:
   submit(groups='亲友 15\n同事 8')
   image=export('下载图片','婚宴待排')
   assert '未安排 15 人' in image and '超过单桌容量' in image
+  assert '至少拆成 2 组' in image and '未开 1 桌' in image
+  submit(groups='甲 6\n乙 6\n丙 6')
+  image=export('下载图片','整组加桌')
+  assert all(s in image for s in ['未安排 6 人','已开桌空位 8 席','单桌最多可加 4 人','建议第 3 桌 · 丙 6人'])
   go(28);submit(text='校对春季画册，负责人：小林，截止周五\n整理现场照片，负责人：阿文，截止下周一\nPRIVATE999')
   for n in range(2):t.locator('#tool section [type=checkbox]').nth(n).check()
   image=export('导出已核对项','会议行动清单')

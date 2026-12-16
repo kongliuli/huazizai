@@ -870,11 +870,31 @@
 
     const lines=['共 '+total+' 人 · '+advice,...(status?[status]:[]),'使用 '+tables.length+' / '+limit+' 桌 · 入座 '+tables.reduce((n,t)=>n+t.n,0)+' 人',...tables.map((t,i)=>'第 '+(i+1)+' 桌（'+t.n+'/'+cap+'，余 '+(cap-t.n)+' 席）'+t.guests.join('、')),'未安排 '+overflow.reduce((n,g)=>n+g.n,0)+' 人',...overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))]
     const missing=overflow.reduce((n,g)=>n+g.n,0)
+    const spare=limit-tables.length
+    const vacancies=tables.map(t=>cap-t.n)
+    const notes=['已开桌空位 '+vacancies.reduce((s,n)=>s+n,0)+' 席 · 单桌最多可加 '+Math.max(0,...vacancies)+' 人 · 未开 '+spare+' 桌']
+    const extra=[]
+    for(const g of overflow){
+      if(g.n>cap){
+        notes.push(g.name+' 超过单桌容量，至少拆成 '+Math.ceil(g.n/cap)+' 组或换大桌')
+        continue
+      }
+      let table=extra.find(t=>t.n+g.n<=cap)
+      if(!table){table={n:0,guests:[]};extra.push(table)}
+      table.n+=g.n
+      table.guests.push(g.name+' '+g.n+'人')
+    }
+    if(extra.length){
+      notes.push('保留现有排法，可增开 '+extra.length+' 桌安置以下整组（不含超大组）')
+      extra.forEach((t,i)=>notes.push('建议第 '+(limit+i+1)+' 桌 · '+t.guests.join('、')+' · 余 '+(cap-t.n)+' 席'))
+    }
+    lines.splice(1,0,...notes)
     const outcome=missing?'未安排 '+missing+' 人':'已全部入座'
     return {lines,artwork:()=>({
       title:'婚宴桌号表',kind:'seating',summary:'共 '+total+' 人 · '+tables.length+' 桌 · '+outcome,
       sections:[
         {title:'待安排 · 请先核对',rows:overflow.map(g=>g.name+' '+g.n+' 人'+(g.n>cap?'（超过单桌容量）':''))},
+        {title:'现场调桌参考',rows:notes},
         ...tables.map((t,i)=>({title:'第 '+(i+1)+' 桌　'+t.n+' 人 · 余 '+(cap-t.n)+' 席',rows:[t.guests.join('　/　')]}))
       ]
     })}

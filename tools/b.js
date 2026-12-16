@@ -222,6 +222,7 @@
           box.innerHTML='<div class="result"><strong>'+esc(title)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9">'+esc(lines.join('\n'))+'</div>'+
             tasks.map(t=>'<label><input type="checkbox" style="width:auto"> '+esc(t)+'</label>').join('')+'</div><div class="actions no-print"><button type="button">下载图片</button><button class="secondary" type="button">打印</button></div>'
           const buttons=box.querySelectorAll('button')
+          if(res.calendarView)res.calendarView(box.querySelector('.result'),documents)
           if(id===14&&v.answers){
             buttons[0].textContent='下载练习图'
             const answers=document.createElement('button')
@@ -317,7 +318,80 @@
       return {kind:'shifts',title:'我的轮班表',summary:summary[0],calendar:[...months.values()],
         sections:[{title:'班次说明',rows:[...legend].map(([name,key])=>key+'　'+name)},{title:'区间统计',rows:summary.slice(1)}]}
     }
-    return {lines:[...summary,...lines],artwork,download:{label:'下载日历文件 (.ics)',run(){
+    function calendarView(root,documents){
+      const panel=document.createElement('section'),details=root.querySelector('div')
+      panel.className='no-print'
+      panel.innerHTML=`<style>
+      .shift-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 12px}
+      .shift-grid>*{text-align:center;font:13px/1.6 system-ui;min-width:0}
+      .shift-grid button{background:#f1eee6;color:#4c4136;padding:4px 0;min-height:54px;border-radius:7px;border:1px solid transparent;font-size:13px;width:100%}
+      .shift-grid button b{display:block;font-size:15px}
+      .shift-grid button i{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal}
+      .shift-grid .rest{background:#d9efe3;color:#10543f}
+      .shift-grid .night{background:#283953;color:#fff}
+      .shift-grid button[aria-pressed=true]{border-color:#a44d24;box-shadow:inset 0 0 0 1px #a44d24}
+      .shift-grid .edited{border-bottom:3px solid #ce773b}
+      .shift-grid .silent{color:#807f7b;background:#faf9f6}
+      .shift-view{margin:12px 0}
+      .shift-view button{margin:4px 4px 4px 0}
+      .shift-view [aria-pressed=true]{background:#185849;color:white}
+      .shift-picked{font-size:14px;min-height:24px;overflow-wrap:anywhere}
+      </style><div class="shift-view"><button type="button" aria-pressed="true">完整班表</button><button type="button" class="secondary" aria-pressed="false">只看休息日</button></div>
+      <div data-calendar></div><p class="shift-picked" role="status"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="secondary" data-rest-image>保存休息日图</button><button type="button" class="secondary" data-rest-file>休息日历 (.ics)</button></div>
+      <small>以上只导出休息日。切回完整班表可下载全部班次。</small>`
+      details.before(panel)
+      const [full,only]=panel.querySelectorAll('.shift-view button'),calendar=panel.querySelector('[data-calendar]'),picked=panel.querySelector('.shift-picked')
+      const off=days.filter(([,s])=>s.startsWith('休'))
+      function draw(privateView){
+        details.hidden=privateView
+        const actions=root.nextElementSibling
+        actions.querySelectorAll('button').forEach((b,i)=>{if(i!==1)b.hidden=privateView})
+        if(privateView)documents.set(root,()=>[{title:'我的休息日',blocks:off.length?off.map(([d])=>iso(d)+' 休息日'):['区间内没有休息日']}])
+        else documents.set(root,()=>[{title:'轮班休息表',blocks:[...summary,...lines]}])
+        full.setAttribute('aria-pressed',String(!privateView));only.setAttribute('aria-pressed',String(privateView))
+        picked.textContent=privateView?(off.length?'绿色为休息日，其他日期不显示班次。':'这段时间没有休息日。'):'点日期查看完整班次，橙色底线表示调班。'
+        calendar.replaceChildren()
+        let last='',grid
+        for(const [d,s] of days){
+          const date=iso(d),name=date.slice(0,7),isRest=s.startsWith('休')
+          if(last!==name){
+            const heading=document.createElement('h3')
+            heading.textContent=name+' · 休 '+off.filter(([v])=>iso(v).startsWith(name)).length+' 天'
+            grid=document.createElement('div');grid.className='shift-grid'
+            for(const wd of '一二三四五六日'){const h=document.createElement('span');h.textContent=wd;grid.append(h)}
+            calendar.append(heading,grid);last=name
+          }
+          const b=document.createElement('button'),weekday=new Date(d).getUTCDay()
+          const label=privateView?(isRest?'休':''):s
+          b.type='button';b.className=(isRest?'rest':privateView?'silent':s.includes('夜')?'night':'')+(!privateView&&edits.has(d)?' edited':'')
+          b.setAttribute('aria-pressed','false')
+          b.setAttribute('aria-label',date+' 周'+'日一二三四五六'[weekday]+' '+label+(!privateView&&edits.has(d)?'（调班）':''))
+          b.style.gridColumn=String(weekday||7)
+          b.innerHTML='<b>'+Number(date.slice(-2))+'</b><i>'+esc(label)+'</i>'
+          b.onclick=()=>{
+            calendar.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+            b.setAttribute('aria-pressed','true');picked.textContent=b.getAttribute('aria-label')
+          }
+          grid.append(b)
+        }
+      }
+      full.onclick=()=>draw(false);only.onclick=()=>draw(true);draw(false)
+      const image=panel.querySelector('[data-rest-image]'),file=panel.querySelector('[data-rest-file]')
+      image.disabled=file.disabled=!off.length
+      file.onclick=()=>downloadCalendar(true)
+      image.onclick=()=>{
+        const months=artwork().calendar
+        let i=0
+        for(const month of months)for(const cell of month.days){
+          cell.name=days[i++][1].startsWith('休')?'休':''
+          cell.edited=false
+        }
+        poster('我的休息日',[],{kind:'shifts',restOnly:true,summary:iso(from)+' 至 '+iso(from+(length-1)*day)+' · 休 '+rest+' 天',calendar:months,sections:[]})
+      }
+    }
+    function downloadCalendar(restOnly){
+
       const compact=d=>iso(d).replaceAll('-','')
       const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
       const fold=line=>{
@@ -329,12 +403,13 @@
         }
         return result
       }
-      const events=days.flatMap(([d,s])=>['BEGIN:VEVENT','UID:shift-'+compact(d)+'@local.invalid',
+      const events=days.filter(([,s])=>!restOnly||s.startsWith('休')).flatMap(([d,s])=>['BEGIN:VEVENT','UID:'+(restOnly?'rest-':'shift-')+compact(d)+'@local.invalid',
         'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+compact(d),'DTEND;VALUE=DATE:'+compact(d+day),
-        'SUMMARY:'+s.replace(/[\\;,]/g,'\\$&')+(edits.has(d)?'（调班）':''),'TRANSP:TRANSPARENT','END:VEVENT'])
+        'SUMMARY:'+(restOnly?'休息日':s.replace(/[\\;,]/g,'\\$&')+(edits.has(d)?'（调班）':'')),'TRANSP:TRANSPARENT','END:VEVENT'])
       const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Offline Tools//Shift Calendar//ZH',...events,'END:VCALENDAR',''].map(fold).join('\r\n')
-      HZZ.download(new Blob([content],{type:'text/calendar;charset=utf-8'}),'轮班-'+iso(from)+'.ics')
-    }}}
+      HZZ.download(new Blob([content],{type:'text/calendar;charset=utf-8'}),(restOnly?'休息日-':'轮班-')+iso(from)+'.ics')
+    }
+    return {lines:[...summary,...lines],artwork,calendarView,download:{label:'下载日历文件 (.ics)',run:()=>downloadCalendar(false)}}
   })
   // @include 8
   tool(8,'工时核对单','每行依次填写日期、上班时间、下班时间、休息分钟和时薪。下班早于上班算次日，休息从末段扣除；不同费率请分行。',[

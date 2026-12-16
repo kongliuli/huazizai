@@ -2844,19 +2844,33 @@ $id('clearData').onclick=()=>{
       const actual=unit(d.kg)*div
       const step=unit(+d.step)
       const weight=actual>volume?actual:volume
-      const billed=step?ceilDiv(weight,div*step)*div*step:weight
-      const extra=ceilDiv(billed-unit(d.firstKg)*div,unit(d.nextKg)*div)
+      const roundWeight=w=>step?ceilDiv(w,div*step)*div*step:w
+      const increments=w=>ceilDiv(w-unit(d.firstKg)*div,unit(d.nextKg)*div)
+      const billed=roundWeight(weight)
+      const extra=increments(billed)
       const first=BigInt(Math.round(d.firstFee*100)),next=BigInt(Math.round(d.nextFee*100))
       const freight=first+extra*next,count=BigInt(d.count)
       const kg=v=>v>0n&&v<div?'不足 0.000001':(String(v/div/1000000n)+'.'+String(v/div%1000000n).padStart(6,'0')).replace(/\.?0+$/,'')
       const ceiling=unit(d.firstKg)+extra*unit(d.nextKg)
       const allowed=step?ceiling/step*step:ceiling
       const spare=allowed*div-weight
+      const room='外箱尺寸不变，单件实重还可增加 '+kg(allowed*div-actual)+' kg 才到本档上限'
+      const comparison=[]
+      if(count>1n){
+        const combined=roundWeight(weight*count)
+        const fee=first+increments(combined)*next
+        const saving=freight*count-fee
+        comparison.push('分寄首重合计 '+money(first*count)+' · 续重合计 '+money(extra*next*count),
+          '合寄计费重 '+kg(combined)+' kg · 费用 '+money(fee),
+          saving===0n?'两种方式同价':'合寄比逐件寄'+(saving>0n?'省 ':'多付 ')+money(saving>0n?saving:-saving),
+          '假设合箱后总实重和总体积不变、只收一次首重，未计附加费。请按实际外箱复算。')
+      }
       out.innerHTML=`<h3>单件计费重 ${kg(billed)} 千克</h3><p>${count} 件合计 ${kg(billed*count)} 千克 · 单件计费重相加</p>
         <section><h3>运费合计 ${money(freight*count)}</h3>
         <p>每件 ${money(freight)} = 首重 ${money(first)} + ${extra} 个续重单位 × ${money(next)}</p></section>
         <p>体积重 ${kg(volume)} 千克 · 实重 ${d.kg} 千克 · ${volume>actual?'按体积重':actual>volume?'按实重':'两者相同'}</p>
-        <p>${step?'向上进位至 '+d.step+' 千克':'不进位'}。按本档费用，单件重量上限 ${kg(allowed*div)} 千克，距上限 ${kg(spare)} 千克。</p>`;
+        <p>${step?'向上进位至 '+d.step+' 千克':'不进位'}。按本档费用，单件重量上限 ${kg(allowed*div)} 千克，距上限 ${kg(spare)} 千克。</p>
+        <p>${room}</p>${comparison.length?'<section><h3>合寄试算</h3>'+comparison.map(s=>'<p>'+s+'</p>').join('')+'</section>':''}`;
       exportEstimate(out,'寄件运费估算','freight',count+' 件合计 '+money(freight*count),[
         {title:'单件计费重 '+kg(billed)+' kg',rows:[
           d.x+' × '+d.y+' × '+d.z+' 厘米 · 系数 '+d.divisor,
@@ -2867,7 +2881,8 @@ $id('clearData').onclick=()=>{
           {left:'首重 '+d.firstKg+' kg',right:money(first)},
           {left:'续重 '+extra+' × '+money(next)+' / '+d.nextKg+' kg',right:money(extra*next)},
           '本档重量上限 '+kg(allowed*div)+' kg · 余量 '+kg(spare)+' kg',
-          '逐件计费，续重不足一单位按一个计，未含附加费。']}
+          room,'逐件计费，续重不足一单位按一个计，未含附加费。']},
+        ...(comparison.length?[{title:'合寄试算',rows:comparison}]:[])
       ])
     },'每件单独计费，续重不足一单位按一个计。不含附加费。尺寸、重量和系数支持六位小数，显示截到六位，费用按原始精度计算。');
     prepareEstimate(f);

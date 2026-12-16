@@ -71,6 +71,7 @@ with sync_playwright() as p:
   assert '保本最多可发券 ¥1.17' in text and '券后整场亏损 ¥0.56' in text
   go(20);submit(count=3)
   text=export('下载比较图','寄件运费')
+  assert '合寄计费重 12 kg' in text and '合寄比逐件寄省 ¥14.00' in text
   assert '¥57.00' in text and '单件计费重 4 kg' in text
   go(29);submit(extra=50000,charge=300)
   text=export('下载比较图','还款情境')

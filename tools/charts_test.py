@@ -58,6 +58,7 @@ with sync_playwright() as p:
   go(18);submit(data='1 托运 箱子 18 1\n1 托运 书本 3 1\n2 随身 背包 4 1')
   text=export('下载图片','行李限重')
   assert '超重 1 kg' in text and '剩余 3 kg' in text
+  assert '1 号托运调整后 18 kg' in text and '2 号托运调整后 3 kg' in text
   go(30)
   for date,target,cup in [('2025-12-29',800,350),('2025-12-30',400,400),('2026-01-01',600,450),('2026-01-02',500,500)]:
    submit(date=date,target=target,cup=cup)

@@ -901,6 +901,7 @@
   },{private:true})
   // @include 18
   tool(18,'行李限重清单','限额按每人分别核对，不合并额度。物品每行填写旅客编号、托运或随身、物品、单件公斤数和数量。行李箱自重也要计入。',[
+    ['fixed','不转交的物品名称（可选，空格分隔，同名均固定）','','text',true],
     ['n','出行人数','2'],['days','出行天数','4'],['checked','每人托运限额（kg）','20'],['carry','每人随身限额（kg）','7'],['data','旅客编号 类别 物品 公斤 数量','1 托运 行李箱 4 1\n1 托运 衣服 0.5 4\n2 随身 背包 1 1','area']
   ],'检查限重',v=>{
     const n=int(v.n,1,100),days=int(v.days)
@@ -921,7 +922,11 @@
     const excess=people.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'需减重 '+(g-limits[k])/1000+' kg']:[]))
     if(!items.length)throw Error('请先填写物品')
     const plan=people.map(p=>p.slice()),moves=[]
-    for(const {i,kind,name,weight,count} of pieces.sort((a,b)=>b.weight-a.weight)){
+    const fixed=new Set(v.fixed.trim().split(/[\s、,，]+/).filter(Boolean))
+    const warnings=pieces.filter(x=>x.weight>limits[x.kind]).map(x=>
+      (x.i+1)+' 号 · '+x.name+' 单件 '+x.weight/1000+' kg，超过每人'+['托运','随身'][x.kind]+'额度，同类转交无法解决')
+    const distance=x=>Math.abs(people[x.i][x.kind]-limits[x.kind]-x.weight)
+    for(const {i,kind,name,weight,count} of pieces.filter(x=>!fixed.has(x.name)).sort((a,b)=>distance(a)-distance(b))){
       if(!weight)continue
       let left=count
       for(let j=0;j<n&&left&&plan[i][kind]>limits[kind];j++){
@@ -932,7 +937,11 @@
       }
     }
     const remain=plan.flatMap((p,i)=>p.flatMap((g,k)=>g>limits[k]?[(i+1)+' 号'+['托运','随身'][k]+'仍超 '+(g-limits[k])/1000+' kg']:[]))
-    if(excess.length)items.unshift('同类行李试分配（仅按重量，请核对物品是否能交由同行人携带）',...moves,...(remain.length?remain:['按本方案调整后均在限额内']),'原始清单')
+    const changes=plan.flatMap((p,i)=>p.flatMap((g,k)=>g===people[i][k]?[]:[
+      (i+1)+' 号'+['托运','随身'][k]+'调整后 '+g/1000+' kg · '+(g>limits[k]?'仍超 ':'剩余 ')+Math.abs(limits[k]-g)/1000+' kg']))
+    if(excess.length)items.unshift('同类行李试分配（仅按重量，请核对物品是否能交由同行人携带）',
+      ...(fixed.size?['不转交 · '+[...fixed].join('、')]:[]),...warnings,...moves,...changes,
+      ...(remain.length?remain:['按本方案调整后均在限额内']),'原始清单')
     const lines=[n+' 人 · '+days+' 天',...(excess.length?['超重提醒',...excess]:['各人行李均在所填限额内']),...people.flatMap((p,i)=>p.map((g,k)=>{
       const diff=limits[k]-g
       return (i+1)+' 号 '+['托运','随身'][k]+' '+g/1000+' / '+limits[k]/1000+' kg · '+(diff<0?'超重 ':'剩余 ')+Math.abs(diff)/1000+' kg'

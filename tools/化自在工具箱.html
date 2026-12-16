@@ -1279,7 +1279,7 @@ $id('clearData').onclick=()=>{
   register(3, root => {
     mount(root, `<label>每行填写食材，采购量，采购价（元），本炉用量<textarea name="items" required rows="4">面粉，1kg，12，250g</textarea></label>
       <p class="muted">支持 g、kg、克、千克、ml、L、毫升、升、个。可在每行末尾加一列现有库存，例如「面粉，1kg，12，250g，300g」。库存仅抵扣下次采购量。</p>
-      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','包装（元）',3)}${field('labor','人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}${field('actual','实际单价（元）',6)}${field('order','下一单需求（件）',24,'int')}</div><button>核算成本与售价</button>`,(v,out)=>{
+      <div class="grid">${field('other','其他原料（元）',10)}${field('pack','每炉包装（元）',3)}${field('labor','每炉人工（元）',8)}${field('produced','出炉件数',8,'int')}${field('sold','实际售出件数',8,'int')}${field('margin','目标毛利率（%）',40)}${field('actual','实际单价（元）',6)}${field('order','下一单需求（件）',24,'int')}${field('loss','下一单每炉损耗（件）',0,'int')}</div><p class="muted">损耗只用于下一单。每炉原料、包装与人工按整炉计入，多做的成品不计收入。</p><button>核算成本与售价</button>`,(v,out)=>{
       function unit(s) {
         const m = s.match(/^(\d+(?:\.\d+)?)\s*(kg|g|千克|克|ml|l|毫升|升|个)$/i)
         requireOk(m && +m[1]>0 && +m[1]<=1e8 && (m[1].split('.')[1]||'').length<=6, '原料数量须大于零，最多六位小数，请核对单位。')
@@ -1295,7 +1295,9 @@ $id('clearData').onclick=()=>{
         return values
       })
       requireOk(rows.length,'请填写食材。')
-      const order=+v('order'), batches=Math.ceil(order/n), purchases=[],shopping=[],stocked=[]
+      const order=+v('order'),loss=+v('loss'),usable=n-loss
+      requireOk(!order||usable>0,'每炉损耗应少于出炉件数，请核对可交付数量。')
+      const batches=order?Math.ceil(order/usable):0, purchases=[],shopping=[],stocked=[]
       let budget=0
       const quantity=n=>(String(n/1000000n)+'.'+String(n%1000000n).padStart(6,'0')).replace(/\.?0+$/,'')
       const parts = rows.map(([name,buy,price,use,stock])=>{
@@ -1319,6 +1321,7 @@ $id('clearData').onclick=()=>{
         sum += cost
         return esc(name)+' '+cash(cost)
       })
+      const fullCost=Math.round(sum*batches)
       sum = Math.round(sum)
       requireOk(Number.isSafeInteger(sum*10000),'金额过大，请检查原料用量。')
       const revenue = q*cents(v('actual'))
@@ -1326,11 +1329,27 @@ $id('clearData').onclick=()=>{
       const result = revenue - sum
       out.innerHTML = `<h3>整炉成本 ${cash(sum)}</h3><p>${parts.join(' · ')}</p><p>出炉每件 ${cash(sum/n)}　按目标毛利定价 ${cash(Math.ceil(sum*10000/(n*(10000-rate))))}</p><p>${q?'按实售分摊每件 '+cash(sum/q)+'　目标售价 '+cash(Math.ceil(sum*10000/(q*(10000-rate)))):'尚未售出，无法分摊。'}</p><h3>实售收入 ${cash(revenue)}</h3><p>未售 ${n-q} 件 · 扣除整炉成本${result<0?'尚差':'结余'} ${cash(Math.abs(result))}</p><p>${revenue ? '按整炉成本计算毛利率 '+(100*result/revenue).toFixed(2)+'%' : '暂无收入，无法计算毛利率。'}</p>`
       if(batches){
-        const plan=order+' 件需做 '+batches+' 炉 · 预计多出 '+(batches*n-order)+' 件'
+        const turnover=order*cents(v('actual')),profit=turnover-fullCost
+        requireOk(Number.isSafeInteger(fullCost)&&Number.isSafeInteger(turnover),'下一单金额过大，请缩小订单或单价。')
+        const up=(num,den)=>Number((num+den-1n)/den)
+        const price=up(BigInt(fullCost)*10000n,BigInt(order)*BigInt(10000-rate))
+        requireOk(Number.isSafeInteger(price),'目标售价过高，请核对目标毛利率。')
+        const plan=order+' 件需做 '+batches+' 炉 · 预计多出 '+(batches*usable-order)+' 件'
+        const yieldLine='每炉可交付 '+usable+' 件 · 整单损耗 '+loss*batches+' 件'
+        const revenueLine='订单收入 '+cash(turnover)+' · '+(profit<0?'预计亏损 ':'预计结余 ')+cash(Math.abs(profit))
+        const targetLine='每件保本 '+cash(up(BigInt(fullCost),BigInt(order)))+' · 目标售价 '+cash(price)
+        const metrics=line=>line.split(' · ').map(part=>'<span style="display:inline-block;margin-right:10px">'+part+'</span>').join(' ')
+        const share=order/(batches*n)*100,lossShare=loss/n*100
+        out.insertAdjacentHTML('beforeend',`<section style="background:#fff2e1;color:#5d311c;border:1px solid #d8b794;border-radius:14px;padding:15px;margin:16px 0">
+          <strong>下一单 · ${order} 件 × ${cash(cents(v('actual')))}</strong><h3>整单成本 ${cash(fullCost)}</h3>
+          <p>${metrics(revenueLine)}</p><p>${metrics(targetLine)}</p>
+          <div style="height:12px;background:#dcb170;display:flex;overflow:hidden;border-radius:8px" aria-hidden="true"><span style="width:${share}%;background:#236651"></span><span style="width:${lossShare}%;background:#ab472b"></span></div>
+          <p style="font-size:14px"><b style="color:#236651">交付 ${order}</b>　<b style="color:#96391f">损耗 ${loss*batches}</b>　余量 ${batches*usable-order} 件</p>
+          <p>${metrics(yieldLine)}</p></section>`)
         const subtotal='列明食材采购预算 '+cash(budget)+'（抵扣库存后整包购买，不含其他费用）'
-        out.insertAdjacentHTML('beforeend',`<h3>下一单备料清单</h3><p>${plan}</p>${purchases.map(x=>'<p>'+esc(x)+'</p>').join('')}<p>${subtotal}</p><button class="secondary no-print">保存备料图</button>`)
+        out.insertAdjacentHTML('beforeend',`<h3>下一单备料清单</h3><p>${plan}</p>${purchases.map(x=>'<p>'+metrics(esc(x))+'</p>').join('')}<p>${subtotal}</p><button class="secondary no-print">保存备料图</button>`)
         out.querySelector('button').onclick=()=>poster('烘焙备料清单',[],{kind:'bakery',summary:'采购预算　'+cash(budget),sections:[
-          {rows:[plan]},{title:'按整包采购',checks:true,rows:shopping},{title:'库存足够，无需购买',rows:stocked},
+          {rows:[plan,yieldLine]},{title:'按整包采购',checks:true,rows:shopping},{title:'库存足够，无需购买',rows:stocked},
           {rows:['仅含列明食材，已抵扣库存，不含包装和人工。']}
         ]})
       }

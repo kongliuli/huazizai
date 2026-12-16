@@ -2284,8 +2284,9 @@ $id('clearData').onclick=()=>{
       out.push(name+' · 按 '+n+x.u+'，甲 '+money(pa)+' / 乙 '+money(pb)+'，差 '+money(pb-pa)+(x.n!==y.n?'（原数量 '+x.n+' / '+y.n+'）':''))
     }
     if(![quoteA,quoteB,totalA,totalB].every(Number.isSafeInteger))throw Error('合计金额太大，请分批核对。')
-    const lines=['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA):'没有同单位可比项目',
-      ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB)]:[]),
+    const rate=totalA?((totalB-totalA)*10000/totalA|0)/100:0
+    const lines=['原始报价合计 · 甲 '+money(quoteA)+' / 乙 '+money(quoteB)+'（按各自数量，含所有已报价项目）',count?'可比 '+count+' 项，乙减甲 '+money(totalB-totalA)+'（'+(rate>0?'贵 ':rate<0?'省 ':'相同 ')+Math.abs(rate).toFixed(2)+'%）':'没有同单位可比项目',
+      ...(count?['可比项合计 · 甲 '+money(totalA)+' / 乙 '+money(totalB),'统一数量后乙方'+(totalB>totalA?'贵 ':'省 ')+money(Math.abs(totalB-totalA))]:[]),
       '未计入比较 '+(out.length-count)+' 项（缺项或单位不同）',...out]
     return {lines,artwork:()=>({title:'装修报价核对单',kind:'renovation',
       summary:!count?lines[1]:'可比项 · '+(totalA===totalB?'两份报价相同':'乙比甲'+(totalB>totalA?'多 ':'少 ')+money(Math.abs(totalB-totalA))),

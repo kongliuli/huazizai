@@ -34,11 +34,51 @@
   }
   // @include 1
   register(1, root => {
-    mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量（份）',80,'int')}${field('profit','目标净利润（元）',0)}${field('hours','出摊时长（小时）',4,'decimal')}</div><button>计算回本量</button>`, (v, out) => {
+    const ui=mount(root, `<div class="grid">${field('fixed','固定费用（元）',180)}${field('price','每份售价（元）',12)}${field('cost','每份变动成本（元）',5)}${field('qty','预计销量或需求（份）',80,'int')}${field('profit','目标净利润（元）',0)}${field('hours','出摊时长（小时）',4,'decimal')}</div>
+    <label>成本计算方式<select name="basis"><option value="sold">按售出份数计成本</option><option value="batch">整批备货 · 剩余不回收</option></select></label>
+    <section data-batch hidden style="padding:12px 14px;border-left:4px solid #ad6028;background:#fbf0df;border-radius:10px">
+    ${field('stock','实际备货（份）',100,'int','disabled')}
+    <p>按整批计入成本，最多卖到备货量。适合当日做完、收摊后无法转卖的食品。</p></section>
+    <button>计算回本量</button>`, (v, out) => {
       const f = cents(v('fixed')), p = cents(v('price')), m = p - cents(v('cost')), q = +v('qty')
       requireOk(Number.isSafeInteger(q*p+f) && Number.isSafeInteger(m*q-f), '总金额过大，请缩小输入范围。')
       const hours = +v('hours')
       requireOk(hours>=0.25 && hours<=24,'出摊时长请填写 0.25 至 24 小时。')
+      if(v('basis')==='batch'){
+        const stock=+v('stock'),cost=p-m,batch=stock*cost,total=f+batch,goal=total+cents(v('profit'))
+        requireOk(Number.isInteger(stock)&&stock>0,'请填写至少 1 份备货量。')
+        requireOk([batch,total,goal,p*stock].every(Number.isSafeInteger),'整批金额过大，请缩小输入范围。')
+        const units=Math.min(stock,q),left=stock-units,net=p*units-total
+        const need=x=>x===0?0:p>0?Math.ceil(x/p):null
+        const target=x=>{
+          const n=need(x)
+          if(n===null)return '售价为零，无法达到'
+          return n+' 份'+(n>stock?' · 售罄仍差 '+cash(x-p*stock):n>units?' · 还需卖 '+(n-units)+' 份':' · 预计可达')
+        }
+        const result=x=>(x<0?'亏损 ':'结余 ')+cash(Math.abs(x))
+        const scenarios=[70,100,130].map(percent=>{
+          const demand=Math.round(q*percent/100),sold=Math.min(demand,stock)
+          return {left:percent+'% 需求 '+demand+' · 售 '+sold+' 份',right:result(p*sold-total),bar:sold/stock}
+        })
+        const sale=units?'目标最低售价 '+cash(Math.ceil(goal/units)):'预计售出 0 份，无法反推售价'
+        const detail=[
+          {title:'整批备货 · 剩余不回收',rows:[
+           {left:'备货 '+stock+' 份 × '+cash(cost),right:'整批 '+cash(batch)},
+           {left:'固定费用 '+cash(f),right:'总投入 '+cash(total)},
+           {left:'售价 '+cash(p)+' · 实售预估 '+units+' 份',right:'营业额 '+cash(p*units)},
+           {left:'剩余 '+left+' 份',right:'已含剩余成本 '+cash(left*cost)},
+           {left:'超过备货的需求 '+(q-units)+' 份',right:'售罄后'+result(stock*p-total)}]},
+          {title:'盈亏与目标',rows:['保本量 '+target(total),'利润目标 '+cash(goal-total)+' · '+target(goal),sale,'出摊 '+hours+' 小时 · 平均每小时净收益 '+cash(net/hours)]},
+          {title:'需求变化 · 条长为售出占比',rows:scenarios}
+        ]
+        out.innerHTML=`<section style="padding:18px;background:#17493e;color:#fff8de;border-radius:14px"><strong>预计${result(net)}</strong>
+         <p><span style="display:inline-block">售出 ${units} / ${stock} 份</span> <span style="display:inline-block">售出率 ${(100*units/stock).toFixed(1)}%</span></p>
+         <div style="background:#527769;height:10px;border-radius:8px;overflow:hidden"><div style="height:100%;background:#ffd080;width:${100*units/stock}%"></div></div></section>`+
+         detail.map(group=>'<h3>'+group.title+'</h3>'+group.rows.map(row=>'<p>'+(typeof row==='string'?row:'<span style="display:inline-block">'+row.left+'</span> <b style="display:inline-block">'+row.right+'</b>')+'</p>').join('')).join('')+
+         '<button class="secondary no-print">保存出摊计划图</button>'
+        out.querySelector('button').onclick=()=>poster('出摊计划',[],{kind:'stall',summary:'预计'+result(net),sections:detail})
+        return
+      }
       const goal = f + cents(v('profit'))
       const needed = m > 0 ? Math.ceil(goal/m) : null
       const minPrice = q ? p - m + Math.ceil(goal/q) : null
@@ -68,6 +108,12 @@
           {title:'回本与目标',rows:[n===null?'增加销量无法回本':'保本量 '+n+' 份','利润目标 '+cash(goal-f)+' · '+target,shift]}
         ]})
     })
+    const mode=ui.form.elements.namedItem('basis'),stock=ui.form.elements.namedItem('stock')
+    mode.onchange=()=>{
+      stock.disabled=mode.value!=='batch'
+      ui.form.querySelector('[data-batch]').hidden=stock.disabled
+      if(ui.form.checkValidity())ui.run()
+    }
   })
 
   // @include 2

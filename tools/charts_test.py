@@ -51,6 +51,10 @@ with sync_playwright() as p:
   go(8);submit(data='2026-12-30 09:00 18:00 60 25\n2026-12-31 22:00 02:00 0 30',paid=200)
   text=export('下载图片','核薪单')
   assert '待收 ¥120.00' in text and '2027-01-01（跨夜）' in text
+  assert all(s in text for s in ['09:00–17:00','22:00–24:00','00:00–02:00'])
+  submit(data='2026-12-31 23:59 00:03 2 10\n2027-01-01 01:00 01:02 0 10',paid=0)
+  text=export('下载图片','跨年核薪')
+  assert all(s in text for s in ['23:59–24:00','00:00–00:01','01:00–01:02','¥0.17','¥0.16','¥0.66','¥0.67'])
   go(18);submit(data='1 托运 箱子 18 1\n1 托运 书本 3 1\n2 随身 背包 4 1')
   text=export('下载图片','行李限重')
   assert '超重 1 kg' in text and '剩余 3 kg' in text

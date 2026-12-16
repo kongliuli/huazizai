@@ -65,9 +65,10 @@ with sync_playwright() as p:
   text=export('下载图片','口播时间表')
   assert 'PRIVATE' not in text and '约 7.0 秒' in text and '建议精简约 3 字' in text
   assert '0:00.0 → 0:04.9' in text and '0:05.9 → 0:08.0' in text and '超时 3.0 秒' in text
-  go(19);submit(budget=100)
+  go(19);submit(budget=100,coupon='1.18')
   text=export('下载比较图','促销底价')
   assert '¥53.27' in text and '¥108.00' in text
+  assert '保本最多可发券 ¥1.17' in text and '券后整场亏损 ¥0.56' in text
   go(20);submit(count=3)
   text=export('下载比较图','寄件运费')
   assert '¥57.00' in text and '单件计费重 4 kg' in text

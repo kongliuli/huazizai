@@ -39,7 +39,7 @@
   }
   // @include 19
   register(19,root=>{
-    const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49)+num('target','每单目标利润（元）',5)+num('orders','预计订单数',100,'min="1" max="10000000" step="1"')+num('budget','整场推广费（元）',0),'重算底价',(d,out)=>{
+    const [f]=form(root,num('cost','进货成本（元）',35)+num('pack','包装（元）',2)+num('ship','运费（元）',6)+num('fee','抽佣比例（%）',8,'max="99.99"')+pick('base','抽佣基数',[['sale','实际售价'],['fixed','指定金额']])+num('amount','指定抽佣基数（元）',50)+num('refund','退款净损失摊销（元/单）',0)+num('subsidy','额外到手补贴（元/单）',0)+num('price','计划促销价（元）',49)+num('coupon','试算商家券（元/单，默认不发券）',0)+num('target','每单目标利润（元）',5)+num('orders','预计订单数',100,'min="1" max="10000000" step="1"')+num('budget','整场推广费（元）',0),'重算底价',(d,out)=>{
       const [cost,pack,ship,refund,subsidy,price,target,budget,amount,fee]=
         ['cost','pack','ship','refund','subsidy','price','target','budget','amount','fee'].map(k=>Math.round((d[k]||0)*100))
       const n=BigInt(d.orders),rate=BigInt(fee),fixed=d.base==='fixed'
@@ -51,6 +51,15 @@
       const campaignFloor=minimum(0,BigInt(budget)),campaignTarget=minimum(target,BigInt(budget))
       const commission=BigInt(fixed?amount:price)*rate
       const margin=BigInt(price)*factor-per,profit=margin*n-BigInt(budget)*10000n
+      const coupon=BigInt(Math.round((d.coupon||0)*100)),sale=BigInt(price)-coupon
+      if(sale<0n){out.textContent='商家券金额不能超过计划促销价';return}
+      const after=profit-coupon*factor*n
+      const comparison=[
+        BigInt(price)<campaignFloor?'计划价未保本，无让利空间':'保本最多可发券 '+money(BigInt(price)-campaignFloor),
+        '券后售价 '+money(sale)+' · '+(sale<campaignFloor?'低于保本价':sale<campaignTarget?'已保本，未达目标':'达到目标利润'),
+        '券后整场'+(after<0n?'亏损 ':'结余 ')+money(after<0n?-after:after,10000n)+' · 比不发券少 '+money(profit-after,10000n),
+        '按每单用券、订单量不变估算，'+(fixed?'指定抽佣基数不变':'按券后售价计佣')
+      ]
       const gap=goal=>goal<=price?'计划价已达目标':'还需提价 '+money(goal-BigInt(price))
       const promo=margin>0n?ceilDiv(BigInt(budget)*10000n,margin):null
       const pace=!budget?'未设置推广费':promo===null?'当前单笔无正结余，增加订单不能收回推广费。':'至少 '+promo+' 单收回推广费，'+(promo>n?'还差 '+(promo-n)+' 单':'预计订单数已足够')
@@ -63,7 +72,8 @@
         <p>扣除推广费后${profit>=0n?'结余':'亏损'} ${money(profit<0n?-profit:profit,10000n)} · 每单 ${money(profit,n*10000n)}</p>
         <p>计入推广费的保本售价 ${money(campaignFloor)}</p>
         <p>计入推广费后，每单仍赚 ${money(target)} 的最低售价 ${money(campaignTarget)} · ${gap(campaignTarget)}</p>
-        <p>${pace}</p></section>`
+        <p>${pace}</p></section>
+        <section><h3>商家券试算 · 含推广费</h3>${comparison.map(s=>'<p>'+s+'</p>').join('')}</section>`
       exportEstimate(out,'电商促销底价','campaign','整场预计'+(profit<0n?'亏损 ':'结余 ')+money(profit<0n?-profit:profit,10000n),[
         {title:'每单定价 · 含推广费',rows:[
           {left:'计划促销价',right:money(price)},
@@ -71,6 +81,7 @@
           {left:'每单目标利润 '+money(target),right:'最低 '+money(campaignTarget)},
           gap(campaignTarget)]},
         {title:'整场 · '+n+' 单',rows:[{left:'销售额',right:money(BigInt(price)*n)},{left:'推广费',right:money(budget)},pace]},
+        {title:'商家券试算 · 含推广费',rows:comparison},
         {title:'单笔成本 · 未计推广费',rows:[
           '进货 '+money(cost)+' · 包装 '+money(pack)+' · 运费 '+money(ship),
           '退款损失 '+money(refund)+' · 补贴 '+money(subsidy),

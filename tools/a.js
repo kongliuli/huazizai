@@ -521,10 +521,70 @@
       show.textContent='显示答案'
       if(editor.hidden){recite.after(show);show.classList.add('no-print')}
       else clear.before(show)
+      if(editor.hidden)startPractice()
+      else update()
       out.scrollIntoView({block:'nearest'})
     }
     const [show,clear,printBtn]=root.querySelectorAll('.actions button:not(#auto-blank)')
     let chars=[], selected=new Set()
+    function startPractice(){
+      const blanks=[]
+      for(let i=0;i<chars.length;i++){
+        if(!selected.has(i))continue
+        const start=i
+        while(selected.has(i+1))i++
+        blanks.push({start,end:i,expected:chars.slice(start,i+1).join('')})
+      }
+      let targets=new Set(blanks)
+      function round(){
+        answer.setAttribute('data-hidden','');show.textContent='显示答案'
+        out.innerHTML='<style>.gap-paper{white-space:pre-wrap;overflow-wrap:anywhere;font:19px/2.7 serif;padding:12px;background:#fffbef;border-radius:12px}.gap-paper input{display:inline-block;min-width:0;max-width:100%;box-sizing:border-box;text-align:center;padding:7px 3px;font:17px system-ui;border:1px solid #b79d6c;border-bottom:2px solid #836535;background:#fff;color:#273e33;border-radius:6px}.gap-paper input[aria-invalid=true]{border-color:#a7371e;background:#ffece6}.gap-paper input[aria-invalid=false]{border-color:#12624e;background:#e1f3eb}.gap-paper sup{font:13px system-ui;color:#805228}.gap-paper mark{font-size:15px;display:inline-block;max-width:100%;line-height:1.5;padding:2px 5px;border-radius:5px}.gap-paper mark:empty{display:none}.gap-paper input{flex-shrink:1}.gap-paper~[role=status]{font-size:15px;line-height:1.7}.gap-paper~[role=status] span{display:inline-block;margin:3px 3px 3px 0;padding:4px 6px;border-radius:6px;background:#f0e8d8}.gap-paper~[role=status] span:first-child{background:#d7ede3;color:#154f3e}.gap-paper~.actions button{padding:9px 6px;font-size:14px}</style><h3>默写练习</h3><p class="muted">连续空格算一题，逐题核对。返回编辑会清空作答。</p><div class="gap-paper"></div><p role="status"></p><div class="actions"><button id="grade">核对作答</button><button id="retry" hidden>重练错漏</button><button id="again" class="secondary">全部重练</button></div>'
+        const sheet=out.querySelector('.gap-paper'),status=out.querySelector('[role=status]'),retry=out.querySelector('#retry')
+        const controls=[]
+        let pos=0
+        for(const [index,blank] of blanks.entries()){
+          sheet.append(chars.slice(pos,blank.start).join(''));pos=blank.end+1
+          if(!targets.has(blank)){sheet.append(blank.expected);continue}
+          const label=document.createElement('sup'),input=document.createElement('input'),feedback=document.createElement('mark')
+          label.textContent=String(index+1)
+          input.setAttribute('aria-label','第 '+(index+1)+' 空')
+          input.autocomplete='off';input.spellcheck=false
+          input.style.width=Math.min(22,Math.max(3,blank.end-blank.start+2))+'em'
+          controls.push({blank,input,feedback})
+          const unit=document.createElement('span')
+          unit.style.cssText='display:inline-flex;align-items:center;vertical-align:middle;max-width:100%;gap:3px'
+          unit.append(label,input);sheet.append(unit,feedback)
+        }
+        sheet.append(chars.slice(pos).join(''))
+        function progress(){
+          status.textContent='已填 '+controls.filter(row=>row.input.value.trim()).length+' / '+controls.length+' 题'
+        }
+        sheet.oninput=()=>{
+          if(out.dataset.graded==='yes'){
+            for(const {input,feedback} of controls){input.removeAttribute('aria-invalid');feedback.textContent=''}
+            out.dataset.graded='';retry.hidden=true
+          }
+          progress()
+        }
+        out.querySelector('#grade').onclick=()=>{
+          const missed=new Set()
+          let empty=0
+          for(const {blank,input,feedback} of controls){
+            const value=input.value.trim(),correct=value===blank.expected
+            if(!value)empty++
+            if(!correct)missed.add(blank)
+            input.setAttribute('aria-invalid',String(!correct))
+            feedback.textContent=correct?'✓':(value?'错':'未答')+' · '+blank.expected
+          }
+          status.innerHTML=`<span>答对 ${controls.length-missed.size} / ${controls.length} 题</span> <span>答错 ${missed.size-empty}</span> <span>未答 ${empty}</span>`
+          out.dataset.graded='yes';retry.hidden=!missed.size
+          retry.onclick=()=>{targets=missed;round();out.scrollIntoView({block:'start'})}
+        }
+        out.querySelector('#again').onclick=()=>{targets=new Set(blanks);round()}
+        out.dataset.graded='';progress()
+      }
+      round()
+    }
     function update(){
       root.querySelector('[role=alert]').textContent=''
       root.querySelector('[role=status]').textContent='已挖空 '+selected.size+' 字'

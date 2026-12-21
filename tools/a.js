@@ -734,7 +734,7 @@
         })
         if(departures.has(id))sections.push({title:'退赛',rows:['从第 '+(departures.get(id)+1)+' 轮起不再参赛']})
         const summary='上场 '+played+' 次 · 轮空 '+rest+' 次 · '+partners.size+' 位搭档'
-        own.innerHTML='<p><strong>'+summary+'</strong></p><div style="max-height:310px;overflow:auto;margin:10px 0" tabindex="0" aria-label="逐轮赛程">'+sections.map(({title,rows})=>
+        own.innerHTML='<p><strong>'+summary+'</strong></p><div role="region" style="max-height:310px;overflow:auto;margin:10px 0" tabindex="0" aria-label="逐轮赛程">'+sections.map(({title,rows})=>
           '<div style="padding:9px 12px;margin:6px 0;background:white;border-left:4px solid '+(rows.length===2?'#166052':'#c48c50')+';overflow-wrap:anywhere"><b>'+esc(title).split('　').map(part=>'<span style="display:inline-block">'+part+'</span>').join(' ')+'</b><br>'+rows.map(esc).join('<br>')+'</div>').join('')+'</div>'
         out.querySelector('[data-personal-save]').onclick=()=>poster('双打赛程 · '+player(id),[],{kind:'sport',summary,sections})
       }

@@ -35,7 +35,7 @@ h2{font-size:29px;font-weight:600;letter-spacing:.03em}
 #cinema:has(#forward:disabled) #posters,#cinema.unfold #posters{mask-image:none}
 #cinema.unfold #posters{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:row;row-gap:24px;overflow:visible}
 .unfold .arrow{display:none}
-.poster{min-width:0;scroll-snap-align:start;text-align:left;display:flex;flex-direction:column;gap:11px}
+.poster{position:relative;min-width:0;scroll-snap-align:start;text-align:left;display:flex;flex-direction:column;gap:11px}
 .print{width:100%;position:relative;overflow:hidden;display:block;isolation:isolate;border-radius:8px;aspect-ratio:9/16;background:#e0ded2;box-shadow:inset 0 0 0 1px #132d260d}
 .poster img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .5s ease}
 .poster:hover img,.poster:focus-visible img{transform:scale(1.045)}

@@ -23,7 +23,7 @@
  const directFilm=()=>location.hash.match(/^#film\/([a-z]+)\/(15|18)$/);
  const cover=id=>'./cinema/'+id+'.webp';
  const link=()=>location.pathname+location.search+'#film/'+films[index][0]+'/'+duration;
- rail.innerHTML=films.map(([id,title],i)=>'<button class="poster" data-reel="'+id+'" aria-label="播放短片 '+title+'"><span class="print"><img src="'+cover(id)+'" width="432" height="768" loading="lazy" alt=""><span class="poster-play"><span class="play-mark"></span>0:15</span></span><span class="reel-name"><small>'+pad(i+1)+'</small>'+title+'</span></button>').join('');
+ rail.innerHTML=films.map(([id,title],i)=>'<button class="poster" data-reel="'+id+'"><span class="print"><img src="'+cover(id)+'" width="432" height="768" loading="lazy" alt=""><span class="poster-play"><span class="play-mark" aria-hidden="true"></span>0:15</span></span><span class="reel-name"><small>'+pad(i+1)+'</small>'+title+'</span><span class="sr-only"> 播放短片</span></button>').join('');
  function arrows(){
   el('#backward').disabled=rail.scrollLeft<4;
   el('#forward').disabled=rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-4;

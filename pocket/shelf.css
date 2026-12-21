@@ -5,6 +5,8 @@ main,header{margin:auto;max-width:1030px}
 a,button{color:inherit;background:none;text-decoration:none;font:inherit;cursor:pointer;border:0;padding:0;touch-action:manipulation}
 button:disabled{opacity:.6;cursor:wait}a:hover,button:hover{text-decoration:underline;text-underline-offset:4px}
 button:focus-visible,a:focus-visible{outline:3px solid #b04b2c;outline-offset:4px}
+.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip-link:focus,.skip-link:focus-visible{position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;padding:10px 16px;background:#113d39;color:#fff;border-radius:8px;z-index:9999;font-size:14px;font-weight:600;text-decoration:none;outline:3px solid #b04b2c;outline-offset:2px}
 header,.brand,.welcome,.tools,section article,.actions,.details{display:flex;align-items:center;justify-content:space-between;gap:18px}
 header{height:78px;font-size:14px}
 .brand{font:700 26px var(--serif);gap:7px}.welcome{border-radius:14px;background:radial-gradient(ellipse at 85% 20%,#366451,#133f36 68%);color:#fdf4d9;overflow:hidden;padding:38px 7%}
@@ -21,7 +23,7 @@ main section+section{margin-top:31px}
 section article{position:relative;gap:20px;padding:18px 12px 18px 0;border-bottom:1px solid var(--line)}
 article.selected{background:#efe7d5;box-shadow:-10px 0 #efe7d5;padding-right:14px}
 article img{width:68px;height:85px;object-fit:cover;box-shadow:0 3px 8px #1c393325;flex-shrink:0}
-.copy{flex:1}.copy a{font:600 22px var(--serif)}.copy p{font-size:14px;color:#546459;line-height:1.55;margin:5px 0}
+.copy{flex:1}.copy a{font:600 22px/1.35 var(--serif);display:inline-block;min-height:24px}.copy p{font-size:14px;color:#546459;line-height:1.55;margin:5px 0}
 small{font-size:13px;color:#88452f}.actions{font-size:14px;flex-wrap:wrap;gap:8px 15px;justify-content:flex-end}
 .actions button,.actions a{border-radius:5px;padding:8px 16px;min-height:41px;background:#e4e8dd}.actions button{background:#185047;color:#fffdf2}
 .actions .remove{background:transparent;color:#943e2c;padding-inline:6px}

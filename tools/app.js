@@ -297,6 +297,7 @@ function setupCalculator(root){
  }
  result.after(edit)
  result.tabIndex=-1
+ result.setAttribute('role','region')
  result.setAttribute('aria-label','计算结果')
  root.classList.add('calculator')
  const groups=form.elements.namedItem('coupon')?
@@ -379,8 +380,8 @@ function boot(){
     b.setAttribute('aria-pressed',String(selection===label))
     if(label==='收藏'||label==='最近'){
       const count=label==='收藏'?pins.length:recent.length
-      b.setAttribute('aria-label',label)
-      b.innerHTML=(label==='收藏'?'☆ ':'◷ ')+label+' <small>'+count+'</small>'
+      b.removeAttribute('aria-label')
+      b.innerHTML='<span aria-hidden="true">'+(label==='收藏'?'☆':'◷')+'</span> '+label+' <small>'+count+'</small>'
     }
   }
   personal.querySelector('a')?.remove()

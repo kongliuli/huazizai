@@ -30,40 +30,63 @@
     const img=new Image();img.src=url;await img.decode();
     valid(img.naturalWidth>0&&img.naturalHeight>0&&img.naturalWidth*img.naturalHeight<=40000000);
   }
+  async function mapPool(list,max,fn){
+    if(!list.length)return [];
+    const out=new Array(list.length);
+    let pos=0,failed=false;
+    const workers=Array.from({length:Math.min(max,list.length)},async()=>{
+      while(!failed&&pos<list.length){
+        const i=pos++;
+        try{
+          out[i]=await fn(list[i],i);
+        }catch(e){
+          failed=true;
+          throw e;
+        }
+      }
+    });
+    await Promise.all(workers);
+    return out;
+  }
   async function validate({type,work:w}){
     valid(w&&text(w.name,128)&&Number.isSafeInteger(w.time)&&number(w.time,0,8640000000000000));
+    const images=[];
     if(type==='photocard'){
       valid(w.name.length<=12&&['night','red','warm'].includes(w.paper)&&Array.isArray(w.frames)&&w.frames.length===4);
-      await image(w.cover);
+      images.push([w.cover,'jpeg']);
       for(const q of w.frames){
         valid(q&&index(q.layout,3)&&text(q.title,12)&&text(q.sub,20)&&text(q.seal,2)&&tone(q.tone)&&
           number(q.zoom,100,220)&&number(q.x,-100,100)&&number(q.y,-100,100)&&typeof q.mirror==='boolean');
-        if(q.picture!==null)await image(q.picture);
+        if(q.picture!==null)images.push([q.picture,'jpeg']);
       }
     }else if(type==='itabag'){
       valid(w.name.length<=24&&index(w.bagIdx,2)&&index(w.clothIdx,2)&&(w.design===-1||index(w.design,7))&&
         Array.isArray(w.badges)&&number(w.badges.length,1,6));
       for(const b of w.badges){
         valid(b&&number(b.x,0,1080)&&number(b.y,0,1440)&&number(b.r,62,142)&&number(b.rot,-14,14)&&tone(b.tone));
-        await image(b.png,'png');
+        images.push([b.png,'png']);
       }
     }else{
       valid(type==='film'&&[4,6,9].includes(w.count)&&index(w.layout,3)&&index(w.tone,3)&&
         Array.isArray(w.values)&&w.values.length===7&&w.values.every(x=>text(x,10000))&&
         Array.isArray(w.tiles)&&w.tiles.length===w.count);
-      await image(w.preview);
+      images.push([w.preview,'jpeg']);
       for(const tile of w.tiles){
         valid(tile&&[tile.x,tile.y,tile.scale].every(Number.isFinite)&&tile.scale>0);
-        await image(tile.data);
+        images.push([tile.data,'jpeg']);
       }
     }
+    await mapPool(images,4,([u,fmt])=>image(u,fmt));
   }
-  async function portable(type,row){
+  async function portable(type,row,includePreview=true){
     const {id,version,...work}=row;
     if(type==='film'){
-      work.preview=await dataURL(row.preview);
-      work.tiles=[];
-      for(const tile of row.tiles)work.tiles.push({...tile,data:await dataURL(tile.data)});
+      const [preview,tiles]=await Promise.all([
+        includePreview?dataURL(row.preview):Promise.resolve(undefined),
+        Promise.all(row.tiles.map(async tile=>({...tile,data:await dataURL(tile.data)})))
+      ]);
+      if(includePreview)work.preview=preview;
+      work.tiles=tiles;
     }
     return {type,work};
   }
@@ -95,17 +118,30 @@
     const {time,preview,cover,...content}=work;
     return hash({type,content});
   }
+  const sigCache=new Map();
+  async function existingSignature(type,row){
+    const canCache=row&&row.id!=null&&row.version!=null;
+    const cacheKey=canCache?type+':'+row.id+':'+row.version:null;
+    if(cacheKey&&sigCache.has(cacheKey))return sigCache.get(cacheKey);
+    const sig=await signature(await portable(type,row,false));
+    if(cacheKey)sigCache.set(cacheKey,sig);
+    return sig;
+  }
   async function unique(type,items,existing){
-    const seen=new Set(),added=[];
-    for(const row of existing)seen.add(await signature(await portable(type,row)));
-    for(const item of items){
-      const key=await signature(item);
-      if(!seen.has(key)){seen.add(key);added.push(item)}
+    const [existingSigs,itemSigs]=await Promise.all([
+      mapPool(existing,4,row=>existingSignature(type,row)),
+      mapPool(items,4,item=>signature(item))
+    ]);
+    const seen=new Set(existingSigs),added=[];
+    for(let i=0;i<items.length;i++){
+      const key=itemSigs[i];
+      if(!seen.has(key)){seen.add(key);added.push(items[i])}
     }
     return added;
   }
   let busy=false,choices=[],importing=false;
   function reset(){
+    sigCache.clear();
     choices=[];plan.hidden=true;$('archive-rows').replaceChildren();$('archive-input').value='';
   }
   async function run(task){

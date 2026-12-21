@@ -33,6 +33,47 @@ const prompts=[
  ['当时最想拍给谁看的画面是什么？','照片里没有拍到的那个人是谁？','如果现在重拍一次，你会站在哪里？']
 ]
 let cueIndex=0
+const SAVE_DELAY=280
+let saveTimer:number|null=null,saveDirty=false
+const narrowViewport=window.matchMedia('(max-width: 920px)')
+let posterRaf:number|null=null,posterDirty=true
+const onSyncCallbacks:(()=>void)[]=[]
+
+function onSync(fn:()=>void){
+ onSyncCallbacks.push(fn)
+}
+function writeState(){
+ saveDirty=false
+ if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
+ try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
+}
+function scheduleSave(){
+ saveDirty=true
+ if(saveTimer!==null)clearTimeout(saveTimer)
+ saveTimer=window.setTimeout(writeState,SAVE_DELAY)
+}
+function flushSave(){
+ if(!saveDirty)return
+ writeState()
+}
+function isPosterVisible(){
+ return !narrowViewport.matches
+}
+function schedulePoster(){
+ posterDirty=true
+ if(!isPosterVisible())return
+ if(posterRaf!==null)return
+ posterRaf=requestAnimationFrame(()=>{
+  posterRaf=null
+  if(!posterDirty||!isPosterVisible())return
+  posterDirty=false
+  renderPoster(el('preview-canvas'))
+ })
+}
+window.addEventListener('pagehide',flushSave)
+window.addEventListener('beforeunload',flushSave)
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()})
+narrowViewport.addEventListener('change',()=>{if(isPosterVisible()&&posterDirty)schedulePoster()})
 
 const btn=(label:string,fn:(e:Event)=>void,active=false)=>{
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
@@ -56,7 +97,7 @@ function notify(msg:string,actionLabel?:string,actionFn?:()=>void){
 
 // 异步加载实景封面图用于实时海报装裱（离线或未加载时优雅降级）
 const preCover=new Image()
-preCover.onload=()=>{coverImg=preCover;renderPoster(el('preview-canvas'))}
+preCover.onload=()=>{coverImg=preCover;schedulePoster()}
 preCover.alt=''
 $('.intro-head').append(preCover)
 preCover.src=COVER_DATA
@@ -86,7 +127,7 @@ if(Y){
   state.answers=state.years[state.year]||Array(8).fill('')
   step=Math.max(0,state.answers.findIndex(x=>!x.trim()))
   photoRevision++
-  const had=photos.length>0;photos=[];showPics();draw()
+  const had=photos.length>0;photos=[];showPics();draw();sync()
   if(had)notify('已切换至 '+state.year+' 年，临时照片已清空。')
  }
  el('make').textContent='生成年度海报'
@@ -112,7 +153,7 @@ if(Y||P){
     if(P)photos=[];photos.push(im)
    }catch{notify('无法读取这张照片，请换一张 JPG 或 PNG。')}
   }
-  showPics();renderPoster(el('preview-canvas'))
+  showPics();schedulePoster()
  }
 }
 
@@ -120,7 +161,7 @@ function showPics(){
  el('pics').replaceChildren()
  photos.forEach((im,i)=>{
   const thumb=im.cloneNode() as HTMLImageElement;thumb.alt='已添加照片 '+(i+1)
-  const b=btn('移除',()=>{photos.splice(i,1);showPics();renderPoster(el('preview-canvas'))})
+  const b=btn('移除',()=>{photos.splice(i,1);showPics();schedulePoster()})
   b.setAttribute('aria-label','移除这张照片');b.prepend(thumb);el('pics').append(b)
  })
 }
@@ -186,7 +227,7 @@ function switchPet(index:number){
  el('nick').value=state.name=pet.name
  el('date').value=state.date=pet.date
  el('custom-pet').value=''
- tab=0;draw()
+ tab=0;draw();sync()
  notify('已切换至 '+(pet.name||'新档案')+'，照片仅在当前档案打开期间使用。')
 }
 if(P){
@@ -295,34 +336,39 @@ function renderCustomPet(){
   row.append(text,remove);box.append(row)
  })
 }
-function sync(){
+function updateYearSteps(){
+ if(!Y)return
+ const wrap=el('steps')
+ if(wrap.children.length!==qs.length){
+  wrap.replaceChildren()
+  qs.forEach((q,i)=>{
+   const b=btn(chapterNames[i],()=>{step=i;draw()},!!state.answers[i].trim())
+   b.title=q;b.setAttribute('aria-current',String(i===step));wrap.append(b)
+  })
+ }else{
+  Array.from(wrap.children).forEach((b:any,i)=>{
+   b.className=state.answers[i].trim()?'on':''
+   b.setAttribute('aria-current',String(i===step))
+  })
+ }
+}
+function sync(persist=true){
  if(F)compare()
  if(P){savePet();el('days').textContent=calcPetDays();renderCustomPet();renderMilestones()}
  if(B)refreshCue()
  if(Y){
   state.years[state.year]=state.answers
   renderYearHistory()
-  const wrap=el('steps')
-  if(wrap.children.length!==qs.length){
-   wrap.replaceChildren()
-   qs.forEach((q,i)=>{
-    const b=btn(chapterNames[i],()=>{step=i;draw()},!!state.answers[i].trim())
-    b.title=q;b.setAttribute('aria-current',String(i===step));wrap.append(b)
-   })
-  }else{
-   Array.from(wrap.children).forEach((b:any,i)=>{
-    b.className=state.answers[i].trim()?'on':''
-    b.setAttribute('aria-current',String(i===step))
-   })
-  }
+  updateYearSteps()
  }
- try{localStorage.setItem(kind+'-v1',JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
+ if(persist)scheduleSave()
  el('tag').textContent=B?'年代清单 · '+state.items.length+' 项':rank()
  const n=state.items.length+(P?state.custom.length:0),j=state.answers.filter(x=>x.trim()).length
  el('count').textContent=B?'清单 '+n+' 项 · 故事 '+state.notes.length+' 则':F?'已尝 '+n+' / 100 道':Y?'已写 '+j+' / 8 章':rank()
  if(B)el('make').textContent='清单海报'
  el('make').disabled=Y?j<8:!n
- renderPoster(el('preview-canvas'))
+ onSyncCallbacks.forEach(fn=>fn())
+ schedulePoster()
 }
 
 function draw(){
@@ -346,11 +392,12 @@ function draw(){
   },true)
   next.classList.add('primary')
   el('y-nav').append(prev,next)
+  updateYearSteps()
  }else{
   box.innerHTML='<nav class="tabs" aria-label="分类切换"></nav><div class="tools-bar" id="tools"></div><section class="item-grid"></section>'
   const nav=$('.tabs'),grid=$('.item-grid'),tools=el('tools')
   const items=query?all.filter(x=>x.includes(query)):groups[tab].slice(1)
-  groups.forEach((g,i)=>nav.append(btn(g[0],()=>{tab=i;query='';cueIndex=0;if(F)el('find').value='';draw()},!query&&i===tab)))
+  groups.forEach((g,i)=>nav.append(btn(g[0],()=>{tab=i;query='';cueIndex=0;if(F)el('find').value='';draw();if(B)refreshCue()},!query&&i===tab)))
   const updateAllBtn=()=>{
    const b=tools.querySelector('button')
    if(!b)return
@@ -385,7 +432,6 @@ function draw(){
    grid.append(b)
   }
  }
- sync()
 }
 
 function download(url:string,name:string){
@@ -402,7 +448,7 @@ if(B){
  sort.id='chronological';el('notes').before(sort)
  let chronological=false
  const dates=storyDates()
- function renderNotes(){
+ function renderNotes(persist=true){
   el('notes').replaceChildren()
   sort.hidden=!state.notes.length
   sort.textContent=chronological?'返回收录顺序':'按时间回看'
@@ -434,7 +480,7 @@ if(B){
    actions.append(edit,rm)
    p.append(span,actions);el('notes').append(p)
   })
-  sync()
+  sync(persist)
  }
  el('put').onclick=()=>{
   const txt=el('note').value.trim()
@@ -473,7 +519,7 @@ if(B){
    applyMerge(obj)
   }catch{notify('无法识别这个接力文件，请确认是从本页导出的 JSON。')}
  }
- renderNotes()
+ renderNotes(false)
 }
 
 function wrapText(g:CanvasRenderingContext2D,text:string,maxW:number,maxLines:number){
@@ -641,6 +687,8 @@ function renderPoster(out:HTMLCanvasElement){
 function openDialog(trigger:HTMLElement|null){
  lastTrigger=trigger
  const out=el('preview-canvas')
+ if(posterRaf!==null){cancelAnimationFrame(posterRaf);posterRaf=null}
+ posterDirty=false
  renderPoster(out)
  const story=el('story');story.replaceChildren()
  el('dlg-status').textContent=''
@@ -670,3 +718,4 @@ el('preview-canvas').onclick=()=>{if(!el('make').disabled)openDialog(el('preview
 el('back').onclick=()=>dlg.close()
 
 draw()
+sync(false)

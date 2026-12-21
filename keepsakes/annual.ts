@@ -508,6 +508,7 @@ function mountLetter(){
    const letters={...record.letters}
    if(remove)delete letters[year];else letters[year]=draft()
    try{
+    flushSave()
     const key='year-v1',old=JSON.parse(localStorage.getItem(key)||'{}')
     if(JSON.stringify(old.letters?.[year])!==JSON.stringify(record.letters?.[year]))throw Error()
     const raw=JSON.stringify({...state,letters})

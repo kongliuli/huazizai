@@ -32,17 +32,28 @@ function mountMedals(){
   g.font='bold 86px SimSun,serif';g.fillText(words[id],0,5)
   g.restore()
  }
- function render(){
+ let dirty=true
+ function compute(){
   const counts=groups.map(group=>group.slice(1).filter(dish=>state.items.includes(dish)).length)
   const amounts=[...counts,...foodBooks.map(book=>book.dishes.filter(dish=>shelfState.collection?.includes(dish)).length),Math.min(...counts),state.items.length]
   const targets=[10,10,10,10,10,24,24,24,24,5,100]
   const labels=[...groups.map(g=>g[0]),...foodBooks.map(book=>book.name),'每类至少','经典百味']
   const ids:number[]=[]
+  titles.forEach((_,i)=>{if(amounts[i]>=targets[i])ids.push(i)})
+  return {amounts,targets,labels,ids}
+ }
+ function updateSummary(ids:number[]){
+  el('medal-count').textContent=ids.length+' / '+titles.length
+  el('medal-save').disabled=!ids.length
+ }
+ function renderGrid(){
+  dirty=false
+  const {amounts,targets,labels,ids}=compute()
+  updateSummary(ids)
   const grid=el('medal-grid')
   grid.replaceChildren()
   titles.forEach((title,i)=>{
    const earned=amounts[i]>=targets[i]
-   if(earned)ids.push(i)
    const item=document.createElement('div')
    item.style.cssText='text-align:center;border:1px solid #38231320;padding:12px 4px;border-radius:10px;background:'+(earned?'#fff2da':'#f7f5ef')
    const canvas=document.createElement('canvas')
@@ -56,39 +67,45 @@ function mountMedals(){
    caption.textContent=labels[i]+' '+Math.min(amounts[i],targets[i])+'/'+targets[i]+(earned?' ✓':'')
    item.append(canvas,name,caption);grid.append(item)
   })
-  el('medal-count').textContent=ids.length+' / '+titles.length
-  const save=el('medal-save')
-  save.disabled=!ids.length
-  save.onclick=()=>{
-   const cv=document.createElement('canvas')
-   cv.width=1080;cv.height=1440
-   const g=cv.getContext('2d')
-   if(!g)return
-   g.fillStyle='#183b36';g.fillRect(0,0,1080,1440)
-   g.fillStyle='#fff3d9';g.fillRect(36,36,1008,1368)
-   g.strokeStyle='#ae853e';g.lineWidth=3;g.strokeRect(56,56,968,1328)
-   g.textAlign='center';g.fillStyle='#91441e'
-   g.font='bold 27px Microsoft Yahei';g.fillText('风 味 收 集 社    /    收 藏 证 书',540,142)
-   g.fillStyle='#183b36';g.font='bold 84px SimSun';g.fillText('我的风味勋章',540,260)
-   g.font='32px Microsoft Yahei';g.fillText('已点亮 '+ids.length+' 枚',540,332)
-   const cols=ids.length===1?1:ids.length<=4?2:3,rows=Math.ceil(ids.length/cols)
-   const r=cols===1?238:cols===2?151:rows===4?82:108
-   ids.forEach((id,i)=>{
-    const row=Math.floor(i/cols),num=Math.min(cols,ids.length-row*cols)
-    const x=540+(i%cols-(num-1)/2)*920/cols,y=788+(row-(rows-1)/2)*920/rows
-    seal(g,id,x,y,r,true)
-    g.font='bold '+(cols===3?34:44)+'px Microsoft Yahei'
-    g.fillText(titles[id],x,y+r+49)
-   })
-   g.font='26px Microsoft Yahei';g.fillText('化 自 在    ·    食 味 纪 念',540,1333)
-   const url=cv.toDataURL()
-   lastTrigger=save;el('story').replaceChildren();el('dlg-status').textContent=''
-   $('dialog img').src=url
-   el('save').onclick=()=>download(url,'我的风味勋章.png')
-   dlg.showModal();dlg.scrollTop=0
-  }
  }
- new MutationObserver(render).observe(el('profile'),{childList:true})
- render()
+ const save=el('medal-save')
+ save.onclick=()=>{
+  const {ids}=compute()
+  if(!ids.length)return
+  const cv=document.createElement('canvas')
+  cv.width=1080;cv.height=1440
+  const g=cv.getContext('2d')
+  if(!g)return
+  g.fillStyle='#183b36';g.fillRect(0,0,1080,1440)
+  g.fillStyle='#fff3d9';g.fillRect(36,36,1008,1368)
+  g.strokeStyle='#ae853e';g.lineWidth=3;g.strokeRect(56,56,968,1328)
+  g.textAlign='center';g.fillStyle='#91441e'
+  g.font='bold 27px Microsoft Yahei';g.fillText('风 味 收 集 社    /    收 藏 证 书',540,142)
+  g.fillStyle='#183b36';g.font='bold 84px SimSun';g.fillText('我的风味勋章',540,260)
+  g.font='32px Microsoft Yahei';g.fillText('已点亮 '+ids.length+' 枚',540,332)
+  const cols=ids.length===1?1:ids.length<=4?2:3,rows=Math.ceil(ids.length/cols)
+  const r=cols===1?238:cols===2?151:rows===4?82:108
+  ids.forEach((id,i)=>{
+   const row=Math.floor(i/cols),num=Math.min(cols,ids.length-row*cols)
+   const x=540+(i%cols-(num-1)/2)*920/cols,y=788+(row-(rows-1)/2)*920/rows
+   seal(g,id,x,y,r,true)
+   g.font='bold '+(cols===3?34:44)+'px Microsoft Yahei'
+   g.fillText(titles[id],x,y+r+49)
+  })
+  g.font='26px Microsoft Yahei';g.fillText('化 自 在    ·    食 味 纪 念',540,1333)
+  const url=cv.toDataURL()
+  lastTrigger=save;el('story').replaceChildren();el('dlg-status').textContent=''
+  $('dialog img').src=url
+  el('save').onclick=()=>download(url,'我的风味勋章.png')
+  dlg.showModal();dlg.scrollTop=0
+ }
+ function markDirty(){
+  dirty=true
+  if(panel.open)renderGrid()
+  else updateSummary(compute().ids)
+ }
+ panel.addEventListener('toggle',()=>{if(panel.open&&dirty)renderGrid()})
+ onSync(markDirty)
+ markDirty()
 }
 mountMedals()

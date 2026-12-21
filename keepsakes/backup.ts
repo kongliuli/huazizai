@@ -107,6 +107,7 @@ function mountBackup(){
     if(token!==generation)return
     if(Math.max(image.naturalWidth,image.naturalHeight)>480)throw Error()
    }
+   flushSave()
    snapshot=pack()
    stored=localStorage.getItem(key)
    pending=JSON.stringify(d)
@@ -115,6 +116,7 @@ function mountBackup(){
   }catch{if(token===generation)clear('无法读取，请选择「'+title+'」导出的完整备份文件。')}
  }
  el('backup-save').onclick=()=>{
+  flushSave()
   const url=URL.createObjectURL(new Blob([pack()],{type:'application/json'}))
   download(url,title+'-备份-'+new Date().toISOString().slice(0,10)+'.json')
   setTimeout(()=>URL.revokeObjectURL(url),30000)
@@ -130,6 +132,7 @@ function mountBackup(){
  el('backup-cancel').onclick=()=>clear('已取消，记录未变。')
  el('backup-apply').onclick=()=>{
   if(!pending)return
+  flushSave()
   if(snapshot!==pack())return clear('记录已有变化，请重新选择文件再确认。')
   try{
    if(stored!==localStorage.getItem(key))return clear('其他页面已更改记录，请先刷新本页。')

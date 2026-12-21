@@ -16,7 +16,7 @@ async function readPack(id){
 async function fallback(path,req,clientId){
  const meta=await caches.open(common);
  const index=()=>meta.match(indexURL);
- if(/^apps\/[a-z]+\//.test(path)){
+ if(/^apps\/[a-z0-9-]+\//.test(path)){
   const id=path.split('/')[1];
   const cache=await readPack(['quiz','pair'].includes(id)?'tongpin':id);
   if(cache){

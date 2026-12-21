@@ -150,18 +150,19 @@ button:hover{filter:brightness(.96)}
  #pact{max-height:32svh;width:100%;display:block;object-fit:contain;margin:10px auto;border-radius:8px;box-shadow:0 8px 22px #3b26121a}
  #promise .agreed{display:flex;align-items:center;gap:8px}#both-agree{accent-color:#194937;width:19px;height:19px;flex-shrink:0}
  #promise #safe-share{font-size:12px;margin:5px 0 0}#keep:disabled{opacity:.48;cursor:default}
- </style><link rel="stylesheet" href="rendezvous.css"><script src="chapters.js"></script><link rel="stylesheet" href="chapters.css"><script defer src="../../selection.js"></script></head>
+ </style><link rel="stylesheet" href="rendezvous.css"><script src="chapters.js"></script><link rel="stylesheet" href="chapters.css"><script defer src="../../selection.js"></script><style>.skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#14584f;color:#fffaf0;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translateY(-200%)}.skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:3px solid #cc773f;outline-offset:2px}</style></head>
 <body data-scene="home">
-<main>
+<a class="skip-link" href="#main-content">跳到主内容</a>
+<main id="main-content" tabindex="-1">
 <div class="art" aria-hidden="true"><div class="sign">两个人的晚间来信</div>
  <svg class="thread" viewBox="0 0 540 240" aria-hidden="true"><path d="M-20 50 Q170 226 310 150C175 133 249 20 269 88C291 12 350 131 219 150Q468 197 565 18" fill="none" stroke="#ffd7a0" stroke-width="2.8"/><circle cx="270" cy="87" r="5" fill="#fff8c7"/></svg><div class="poem">刚好不同，<br>也可以很懂你。<small>看看同一道题，我们各自怎么想。</small></div></div>
 <div class="page">
- <div class="top"><button class="brand" id="home" aria-label="回到首页"><svg class="twine" viewBox="0 0 54 27" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 15Q16-5 27 14T51 13M4 15Q16 34 27 14T51 13"/><circle cx="4" cy="15" r="2.6"/><circle cx="51" cy="13" r="2.6"/></svg>同频</button><span class="sub">两人 · 一台设备</span><button id="how">怎么玩</button></div>
+ <div class="top"><button class="brand" id="home" aria-label="同频 · 回到首页"><svg class="twine" viewBox="0 0 54 27" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 15Q16-5 27 14T51 13M4 15Q16 34 27 14T51 13"/><circle cx="4" cy="15" r="2.6"/><circle cx="51" cy="13" r="2.6"/></svg>同频</button><span class="sub">两人 · 一台设备</span><button id="how">怎么玩</button></div>
  <div id="app" tabindex="-1"></div>
  <footer>不保存答卷。只有主动留下的下次话题会保存在本机。<br>结果只描述这三道题，不给关系打分。</footer>
 </div>
 </main>
-<dialog id="plan-image"><div class="between"><h2>下次见面卡</h2><button data-do="close">关闭</button></div><img alt="下次见面卡预览"><p>长按图片，选择浏览器提供的存储或分享操作。</p></dialog>
+<dialog id="plan-image" aria-labelledby="plan-image-title"><div class="between"><h2 id="plan-image-title">下次见面卡</h2><button data-do="close">关闭</button></div><img alt="下次见面卡预览"><p>长按图片，选择浏览器提供的存储或分享操作。</p></dialog>
  <dialog id="promise" aria-labelledby="plan-title">
  <div class="between"><h2 id="plan-title">写一张下次见面卡</h2><button data-do="close">关闭</button></div>
  <p id="inspiration"></p>
@@ -176,8 +177,8 @@ button:hover{filter:brightness(.96)}
  <button class="subtle" type="button" id="hold" data-do="print-plan" disabled>下载不便？打开长按保存预览</button>
  <p class="notice" id="plan-status" role="status"></p></dialog>
  <dialog id="help" aria-label="玩法说明"><h2>想知道的是哪件事？</h2><p><strong>选得一样吗</strong>　两个人各答三题，看选到一起的有几题。适合第一次见面。</p><p><strong>你有多懂我</strong>　第一位答三题，第二位猜第一位。计分只看猜中几题。可以换位再玩。</p><p><strong>互猜一局</strong>　两个人先选自己的答案，也猜对方怎么选。会分别看到同选次数和各自猜中的题数。</p><p>第一位锁定后再递手机。两人都答完才显示答案，请与信任的人一起玩。</p><button class="primary" data-do="close">知道了</button></dialog>
-<dialog id="leave"><h2>要结束这一局吗？</h2><p>已经选的内容会清空，两人都不能继续这一局。</p><button class="primary" data-do="close">继续玩</button><button class="ghost" data-do="exit" style="margin-top:8px">清空并返回</button></dialog>
-<dialog id="share"><h2>匿名纪念卡</h2><p>仅含主题和次数，不显示逐题选择或昵称。两人都同意后再分享。</p><canvas width="1080" height="1440" aria-label="纪念卡预览"></canvas><p class="notice" id="share-status" role="status"></p><button data-do="download" class="primary">保存图片</button><button data-do="close" class="subtle">返回结果</button></dialog>
+<dialog id="leave" aria-labelledby="leave-title"><h2 id="leave-title">要结束这一局吗？</h2><p>已经选的内容会清空，两人都不能继续这一局。</p><button class="primary" data-do="close">继续玩</button><button class="ghost" data-do="exit" style="margin-top:8px">清空并返回</button></dialog>
+<dialog id="share" aria-labelledby="share-title"><h2 id="share-title">匿名纪念卡</h2><p>仅含主题和次数，不显示逐题选择或昵称。两人都同意后再分享。</p><canvas width="1080" height="1440" aria-label="纪念卡预览"></canvas><p class="notice" id="share-status" role="status"></p><button data-do="download" class="primary">保存图片</button><button data-do="close" class="subtle">返回结果</button></dialog>
 <script>
 'use strict';
 const topics=window.postcardChapters;

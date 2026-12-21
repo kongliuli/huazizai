@@ -14,6 +14,7 @@
 <link href="./styles.css" rel="stylesheet"/>
 <meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><link rel="stylesheet" href="./letters.css"><link rel="stylesheet" href="./inquiry.css"><script defer src="../../selection.js"></script></head>
 <body data-step="question">
+<a class="skip-link" href="#main-content">跳到主内容</a>
 
 <div aria-hidden="true" class="celestial-backdrop">
 <div class="celestial-grid"></div>
@@ -34,7 +35,7 @@
 
 <header class="theater-header">
 <div class="header-inner">
-<a aria-label="星语 StarWhisper 返回首页" class="brand-wordmark" href="#top" id="brand-home-link">
+<a aria-label="星语 StarWhisper · 返回首页" class="brand-wordmark" href="#main-content" id="brand-home-link">
 <span class="brand-zh">星语</span>
 <span aria-hidden="true" class="brand-sep">·</span>
 <span class="brand-en">StarWhisper</span>
@@ -65,7 +66,7 @@
 </div>
 </div>
 </header>
-<main class="theater-stage" id="top">
+<main class="theater-stage" id="main-content" tabindex="-1">
 
 <section aria-labelledby="step1-title" class="theater-view is-active" id="step-question">
 <div class="altar-stage">
@@ -138,7 +139,7 @@
 </div>
 </div>
 
-<div aria-label="已抽牌位" class="slots-stage" data-testid="card-slots" id="card-slots"></div>
+<div aria-label="已抽牌位" class="slots-stage" data-testid="card-slots" id="card-slots" role="group"></div>
 
 <div class="deck-theatre" id="deck-theatre">
 <button aria-label="向左浏览牌阵" class="icon-nav-btn deck-arrow-left" id="deck-scroll-left" type="button">
@@ -176,7 +177,7 @@
               </button>
 <p class="oracle-question-echo" id="reading-question-display"></p>
 </div>
-<div aria-label="本次翻开的牌面" class="oracle-spotlight-cards" id="reading-cards-list"></div>
+<div aria-label="本次翻开的牌面" class="oracle-spotlight-cards" id="reading-cards-list" role="group"></div>
 </div>
 
 <article class="oracle-folio">
@@ -327,8 +328,7 @@
 </div>
 </div>
 
-<div aria-labelledby="poster-modal-title" aria-modal="true" class="poster-modal" hidden="" id="poster-modal" role="dialog">
-<div class="poster-modal-backdrop" id="poster-modal-backdrop"></div>
+<dialog aria-labelledby="poster-modal-title" class="poster-modal" id="poster-modal">
 <div class="poster-modal-dialog">
 <div class="poster-modal-head">
 <h2 class="poster-modal-title" id="poster-modal-title">今日灵感签</h2>
@@ -348,12 +348,11 @@
 <button class="btn-primary-gold" id="save-album-btn" type="button">下载 PNG</button>
 </div>
 </div>
-</div>
+</dialog>
 
 
 
-<div aria-labelledby="history-modal-title" aria-modal="true" class="history-modal" hidden="" id="history-modal" role="dialog">
-<div class="poster-modal-backdrop" id="history-modal-backdrop"></div>
+<dialog aria-labelledby="history-modal-title" class="history-modal" id="history-modal">
 <div class="history-modal-dialog">
 <div class="poster-modal-head history-modal-head">
 <div>
@@ -384,13 +383,13 @@
 <ul aria-label="本机记录列表" class="history-list" data-testid="history-list" hidden="" id="history-list"></ul>
 </div>
 </div>
-</div>
+</dialog>
 
 <div aria-atomic="true" aria-live="polite" class="toast-region" id="toast-region" role="status"></div>
 
-<dialog class="sky-box" id="sky-viewer"><div class="sky-header"><b id="sky-title">牌面细节</b><button class="sky-close" aria-label="关闭牌面细节">×</button></div>
+<dialog class="sky-box" id="sky-viewer" aria-labelledby="sky-title"><div class="sky-header"><b id="sky-title">牌面细节</b><button class="sky-close" aria-label="关闭牌面细节">×</button></div>
 <img id="sky-image" alt="本次牌面预览"><p id="sky-caption"></p><button id="sky-download" hidden>下载留白卡</button></dialog>
-<dialog class="sky-box" id="sky-ledger"><div class="sky-header"><b>我的星语手记</b><button class="sky-close" aria-label="关闭手记">×</button></div>
+<dialog class="sky-box" id="sky-ledger" aria-labelledby="sky-ledger-title"><div class="sky-header"><b id="sky-ledger-title">我的星语手记</b><button class="sky-close" aria-label="关闭手记">×</button></div>
 <p class="ledger-info">只在这台设备保存，最多 60 条。回来时给当时的自己写一封回信。</p>
 <div class="ledger-filter"><button id="letters-all" aria-pressed="true">全部手记</button><button id="letters-due" aria-pressed="false">今日待回</button><button id="letters-done" aria-pressed="false">已回信</button></div><div id="ledger-cards"></div><div role="status" id="ledger-error"></div></dialog>
 

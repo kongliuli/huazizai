@@ -11,9 +11,10 @@
   <title>同频默契 · 我出题，你猜我</title>
   <script defer src="./questions.js"></script>
   <script defer src="./game.js"></script>
-<script defer src="../../return.js"></script></head>
+<script defer src="../../return.js"></script><style>.skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#ae3224;color:#fff9ef;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translateY(-200%)}.skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:3px solid #81521f;outline-offset:2px}</style></head>
 <body>
-  <main id="play"></main>
+  <a class="skip-link" href="#main-content">跳到主内容</a>
+  <main id="main-content" tabindex="-1"><div id="play"></div></main>
   <dialog id="leave" aria-labelledby="leave-title">
     <h2 id="leave-title">结束这份问卷？</h2>
     <p>这一局的选择会清空，无法继续作答。</p>

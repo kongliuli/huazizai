@@ -450,11 +450,21 @@ body #stage-0{padding-top:5px}
 #backdrops button:nth-child(2):before{background:linear-gradient(#fda680 50%,#479291 50%)}
 #backdrops button:nth-child(3):before{background:linear-gradient(#181943,#7977bd)}
 #backdrops button[aria-pressed=true]{color:#fff;background:#623249}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#853a49;color:#fffdf8;font:600 14px/1.2 var(--font-sans);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);transform:translateY(-200%)}
+.skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:3px solid var(--accent-seal);outline-offset:2px}
+#stage-0 .cover-cta{border:none;cursor:pointer}
+#stage-0 .cover-cta:focus-visible,#bag-canvas:focus-visible,#layer-panel button:focus-visible,.bag-edit button:focus-visible,#backdrops button:focus-visible{outline:3px solid var(--accent-seal);outline-offset:2px}
+#layer-nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#layer-nudge button{min-width:44px;min-height:44px;padding:6px 4px;font-size:13px;background:#fffaf5;color:#503538;border:1px solid #d9c5b1;border-radius:10px;cursor:pointer}
+#layer-nudge button:disabled{opacity:.44;cursor:default}
 </style></head>
 <body>
-  <div class="theater-root">
+  <a class="skip-link" href="#main-content">跳到主内容</a>
+  <main class="theater-root" id="main-content" tabindex="-1">
     <div class="paper-grain" aria-hidden="true"></div>
-    <input type="file" id="badge-file" class="file-input" accept="image/*" />
+    <label class="sr-only" for="badge-file">上传圆形吧唧照片</label>
+    <input type="file" id="badge-file" class="file-input" accept="image/*" aria-label="上传圆形吧唧照片" />
 
     <header class="topbar">
       <div class="brand"><span class="brand-title">电子痛包</span><span class="tiny-seal">痛</span></div>
@@ -463,7 +473,7 @@ body #stage-0{padding-top:5px}
       </div>
     </header>
 
-    <section class="stage is-active" id="stage-0" role="button" tabindex="0" aria-label="开始搭配电子痛包">
+    <section class="stage is-active" id="stage-0">
  <div class="cover-kicker">MY LITTLE COLLECTION</div>
  <h1 class="cover-title">电子痛包</h1>
  <div class="showbag" aria-hidden="true">
@@ -482,7 +492,7 @@ body #stage-0{padding-top:5px}
    </div>
  </div>
  <p class="cover-desc">先试摆喜欢的吧唧，再决定买几枚。</p>
- <div class="cover-cta">开始试摆 <i>→</i></div>
+ <button type="button" class="cover-cta">开始试摆 <i aria-hidden="true">→</i></button>
 </section>
 
 
@@ -507,8 +517,9 @@ body #stage-0{padding-top:5px}
 
     <div class="workbench" id="workbench">
       <div class="canvas-wrap" id="canvas-wrap">
-        <canvas id="bag-canvas" width="810" height="1080" role="img" aria-label="电子痛包预览，可拖动吧唧"></canvas>
+        <canvas id="bag-canvas" width="810" height="1080" tabindex="0" role="img" aria-label="电子痛包预览，可拖动或使用方向键移动吧唧，按回车选中，方括号键切换吧唧"></canvas>
       </div>
+      <div id="canvas-status" class="sr-only" role="status" aria-live="polite"></div>
     </div>
 
     <section class="stage pass-through" id="stage-2">
@@ -525,7 +536,7 @@ body #stage-0{padding-top:5px}
 
     <section class="stage pass-through" id="stage-3">
       <div class="dock">
-        <button id="back-original" hidden>切回我的相片摆法</button><p class="dock-hint" id="hint-3">按住吧唧拖动；点选后可缩放、微调角度</p>
+        <button id="back-original" hidden>切回我的相片摆法</button><p class="dock-hint" id="hint-3">按住吧唧拖动，或聚焦画布用方向键微调；点选后可缩放、转角度</p>
         <div class="ctrl-row">
           <div class="stepper"><button type="button" id="size-minus" aria-label="缩小">−</button><span id="size-label">大小</span><button type="button" id="size-plus" aria-label="放大">＋</button></div>
           <div class="stepper"><button type="button" id="rot-minus" aria-label="向左转">↺</button><span id="rot-label">角度</span><button type="button" id="rot-plus" aria-label="向右转">↻</button></div>
@@ -557,9 +568,9 @@ body #stage-0{padding-top:5px}
       <button type="button" class="back-fab" id="back-4" aria-label="返回排布">←</button>
     </section>
 
-    <dialog class="sheet-dialog" id="share-dialog">
+    <dialog class="sheet-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
       <div class="dialog-inner">
-        <div class="dialog-header"><h3 class="dialog-title">分享我的痛包</h3><button type="button" class="dialog-close" id="close-share" aria-label="关闭">×</button></div>
+        <div class="dialog-header"><h3 class="dialog-title" id="share-dialog-title">分享我的痛包</h3><button type="button" class="dialog-close" id="close-share" aria-label="关闭">×</button></div>
         <p class="comment-box" id="comment-text"></p>
         <p class="dialog-note" id="share-note">图片在本机生成。浏览器如不支持分享，会下载 PNG。</p>
         <button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button>
@@ -568,7 +579,7 @@ body #stage-0{padding-top:5px}
     </dialog>
 
     <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
-  </div>
+  </main>
 <dialog class="studio" id="planner" aria-label="容量与补购">
 <header class="studio-head"><h2>容量与补购</h2><button class="close-studio" aria-label="关闭容量与补购">×</button></header>
 <div class="inner"><p>量透明窗内部的平直区域。按矩形直排计算，尺寸单位为毫米。</p>
@@ -671,8 +682,9 @@ body #stage-0{padding-top:5px}
 <p>上面的徽章遮住下面的徽章。点缩略图选中，顺序保持不变。</p>
 <div id="layer-list"></div><div class="ribbon-picker"></div><div class="charm-picker"></div>
 <div id="layer-actions"><button>置顶</button><button>上移</button><button>下移</button><button>置底</button></div>
+<div id="layer-nudge" role="group" aria-label="微调选中吧唧位置"><button type="button" data-nudge="up">↑ 上移</button><button type="button" data-nudge="down">↓ 下移</button><button type="button" data-nudge="left">← 左移</button><button type="button" data-nudge="right">→ 右移</button></div>
 <div id="layer-tone" style="grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0"><label>调色 <select aria-label="调色预设"></select></label><label style="flex:1;min-width:110px">强度 <output></output><input style="display:block;width:100%" aria-label="调色强度" type="range" min="0" max="100" step="5"></label></div>
-<p id="layer-state" role="status"></p>
+<p id="layer-state" role="status" aria-live="polite"></p>
 </dialog>
 <dialog id="bag-transfer" aria-labelledby="bag-file-title">
 <h2 id="bag-file-title">我的痛包工程</h2>

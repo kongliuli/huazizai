@@ -1,0 +1,483 @@
+{
+  "meta": {
+    "title": "乙方改稿地狱：感觉不对再调一版",
+    "stats": [
+      {
+        "id": "sanity",
+        "name": "心态稳值",
+        "init": 35,
+        "max": 100,
+        "unit": ""
+      },
+      {
+        "id": "fee",
+        "name": "锁住增项",
+        "init": 0,
+        "max": 20,
+        "unit": "千"
+      }
+    ]
+  },
+  "nodes": {
+    "start": {
+      "speaker": "甲方张经理",
+      "text": "这版整体很高级，就是缺了一点五彩斑斓的松弛感，再把 Logo 放大一点显得小众些？",
+      "chat": {
+        "room": "品牌视觉对接群（9）",
+        "time": "周四 16:40",
+        "messages": [
+          {
+            "speaker": "甲方张经理",
+            "text": "这版整体很高级，就是缺了一点五彩斑斓的松弛感，再把 Logo 放大一点显得小众些？"
+          },
+          {
+            "speaker": "内部设计阿林",
+            "text": "（小窗）这是第 8 版了……合同只包 3 次免费修改。"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "今晚辛苦再出一版，明天一早我们老板还要看。"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "反正尾款 60% 还没走流程，你们配合度高点好签字。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“收到收到，今晚通宵给您再调两版！”",
+          "effect": {
+            "sanity": -20,
+            "fee": 0
+          },
+          "barrage": "你一口答应了第 9 版免费通宵改稿。",
+          "next": "node_endless_v9",
+          "shareLabel": "为了尾款先答应通宵改稿"
+        },
+        {
+          "label": "“可以调，麻烦先按合同确认这是第 8 版新增需求及工期哦。”",
+          "effect": {
+            "sanity": 25,
+            "fee": 6
+          },
+          "barrage": "你在大群温和点明了合同次数。",
+          "next": "node_contract_talk",
+          "shareLabel": "温和点明合同修改次数"
+        },
+        {
+          "label": "先私聊内部 PM，把前 7 版修改记录和审批截图整理出来。",
+          "effect": {
+            "sanity": 20,
+            "fee": 4
+          },
+          "barrage": "你先在内部整理好了修改铁证。",
+          "next": "node_dm_pm",
+          "shareLabel": "私聊PM先梳理修改铁证"
+        }
+      ]
+    },
+    "node_endless_v9": {
+      "speaker": "甲方张经理",
+      "text": "第 9 版看过了，怎么好像没第 1 版大气？要不你再揉合一下。",
+      "chat": {
+        "room": "品牌视觉对接群（9）",
+        "time": "周五 09:15",
+        "messages": [
+          {
+            "speaker": "甲方张经理",
+            "text": "第 9 版看过了，怎么好像没第 1 版大气？要不你再揉合一下。"
+          },
+          {
+            "speaker": "内部设计阿林",
+            "text": "（小窗）我真想当场把 PSD 删了……"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "对了，顺手帮我们把线下展架也延展 4 个尺寸吧，同一套图不难的。"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "弄完一起走尾款。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“行……我把展架也一起做了吧。”",
+          "effect": {
+            "sanity": -25,
+            "fee": 0
+          },
+          "barrage": "你连免费展架也接了下来。",
+          "next": "node_burnout",
+          "shareLabel": "继续免费接下展架延展"
+        },
+        {
+          "label": "“展架不在原报价内，我们发个补充报价单，主视觉锁定第 1 版微调。”",
+          "effect": {
+            "sanity": 30,
+            "fee": 8
+          },
+          "barrage": "你及时刹车，把新需求拉回报价单。",
+          "next": "node_contract_talk",
+          "shareLabel": "及时刹车要求补充报价"
+        }
+      ]
+    },
+    "node_dm_pm": {
+      "speaker": "内部 PM",
+      "text": "第 2 版和第 5 版甲方其实都发过“OK 很好看”，后来是张经理自己推翻的。",
+      "chat": {
+        "room": "内部 PM · 私聊",
+        "time": "周四 16:55",
+        "messages": [
+          {
+            "speaker": "内部 PM",
+            "text": "第 2 版和第 5 版甲方其实都发过“OK 很好看”，后来是张经理自己推翻的。"
+          },
+          {
+            "speaker": "内部 PM",
+            "text": "我把带日期的确认截图打包好了。"
+          },
+          {
+            "speaker": "内部 PM",
+            "text": "你要直接发大群，还是约张经理私聊对齐标准？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "约张经理私聊对齐：只收具体书面修改点，拒绝玄学形容词。",
+          "effect": {
+            "sanity": 25,
+            "fee": 5
+          },
+          "barrage": "你决定私聊把“感觉”翻译成清单。",
+          "next": "node_dm_client",
+          "shareLabel": "私聊把玄学需求变清单"
+        },
+        {
+          "label": "先回内部设计救急群对齐工时和底价，再统一发大群。",
+          "effect": {
+            "sanity": 15,
+            "fee": 4
+          },
+          "barrage": "你先在内部群统一了口径和报价底线。",
+          "next": "node_design_sos",
+          "shareLabel": "先在内部群统一报价口径"
+        }
+      ]
+    },
+    "node_design_sos": {
+      "speaker": "内部设计阿林",
+      "text": "我拉了个表，前 8 版光重做就花了 22 个工时，按市价至少该补 8 千。",
+      "chat": {
+        "room": "内部设计救急群（3）",
+        "time": "周四 17:08",
+        "messages": [
+          {
+            "speaker": "内部设计阿林",
+            "text": "我拉了个表，前 8 版光重做就花了 22 个工时，按市价至少该补 8 千。"
+          },
+          {
+            "speaker": "内部 PM",
+            "text": "行，我刚确认合同第 4 条，超 3 次修改确实要书面确认增项。"
+          },
+          {
+            "speaker": "内部设计阿林",
+            "text": "老板说了，咱们别吵架，但绝不能白干。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "按 8 千工时单价发出正式报价，同步甲方群。",
+          "effect": {
+            "sanity": 15,
+            "fee": 4
+          },
+          "barrage": "你带着团队核定的工时单价回到大群。",
+          "next": "node_contract_talk",
+          "shareLabel": "亮出内部工时核算表"
+        },
+        {
+          "label": "把截图打包先发张经理私聊，给对方一个体面下台的台阶。",
+          "effect": {
+            "sanity": 10,
+            "fee": 2
+          },
+          "barrage": "你先私聊给了张经理最后的面子。",
+          "next": "node_dm_client",
+          "shareLabel": "带着核算表私聊对齐"
+        }
+      ]
+    },
+    "node_contract_talk": {
+      "speaker": "甲方张经理",
+      "text": "哎呀都是长期合作，这点小改动还要另算钱？",
+      "chat": {
+        "room": "品牌视觉对接群（9）",
+        "time": "周四 17:30",
+        "messages": [
+          {
+            "speaker": "甲方张经理",
+            "text": "哎呀都是长期合作，这点小改动还要另算钱？"
+          },
+          {
+            "speaker": "甲方老板",
+            "text": "@张经理 怎么还没定稿？下周一要印了，别耽误上线。"
+          },
+          {
+            "speaker": "内部 PM",
+            "text": "老板好，目前已完成 8 版，若需新增风格方向，按合同走增项即可，明天出图。"
+          },
+          {
+            "speaker": "甲方老板",
+            "text": "这样，把所有意见一次汇总清楚，别来回折腾。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "顺势发定稿确认表 + 增项报价 8 千，让甲方老板一锤定音。",
+          "effect": {
+            "sanity": 30,
+            "fee": 8
+          },
+          "barrage": "你借甲方老板之手锁死了定稿范围。",
+          "next": "node_lock_final",
+          "shareLabel": "发定稿表和增项单请老板拍板"
+        },
+        {
+          "label": "给个折中方案：免费改最后一版小字，展架单独走增项。",
+          "effect": {
+            "sanity": 15,
+            "fee": 4
+          },
+          "barrage": "你保住了节奏也留住了合作面子。",
+          "next": "node_lock_final",
+          "shareLabel": "小字免费收尾保住尾款"
+        }
+      ]
+    },
+    "node_dm_client": {
+      "speaker": "甲方张经理",
+      "text": "好吧……其实是我们内部没对齐，老板说“看着高级就行”，我也不知道他要啥。",
+      "chat": {
+        "room": "甲方张经理 · 私聊",
+        "time": "周四 17:20",
+        "messages": [
+          {
+            "speaker": "甲方张经理",
+            "text": "好吧……其实是我们内部没对齐，老板说“看着高级就行”，我也不知道他要啥。"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "你要不给我 2 个具体对比方向，我拿去让老板二选一？"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "展架延展我帮你申请 6 千增项费。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "同意做二选一拍板表，并要求邮件确认增项 6 千与尾款日期。",
+          "effect": {
+            "sanity": 30,
+            "fee": 6
+          },
+          "barrage": "你用选择题治好了甲方的选择困难症。",
+          "next": "node_lock_final",
+          "shareLabel": "用二选一+书面增项锁死定稿"
+        },
+        {
+          "label": "口头答应先做二选一，增项回头再说。",
+          "effect": {
+            "sanity": 5,
+            "fee": 2
+          },
+          "barrage": "你忘了把口头承诺落成邮件。",
+          "endingId": "end_cl_safe_close",
+          "shareLabel": "做了二选一但没落书面增项"
+        }
+      ]
+    },
+    "node_lock_final": {
+      "speaker": "甲方老板",
+      "text": "就按 B 方案定稿，张经理去走增项和尾款审批吧。",
+      "chat": {
+        "room": "品牌视觉对接群（9）",
+        "time": "周五 11:10",
+        "messages": [
+          {
+            "speaker": "甲方老板",
+            "text": "就按 B 方案定稿，张经理去走增项和尾款审批吧。"
+          },
+          {
+            "speaker": "内部设计阿林",
+            "text": "（小窗）我竟然活着看到了定稿两个字……"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "收到！增项单我已盖章回传。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "归档全部确认截图和源文件，安心等款项到账。",
+          "effect": {
+            "sanity": 15,
+            "fee": 4
+          },
+          "barrage": "大获全胜，源文件与尾款两手抓。",
+          "next": "AUTO_ENDING",
+          "shareLabel": "归档铁证安心等尾款"
+        },
+        {
+          "label": "顺手在群里感谢各方，顺便约下季度新项目。",
+          "effect": {
+            "sanity": 10,
+            "fee": 2
+          },
+          "barrage": "你优雅收尾，顺带锁定下期合作。",
+          "endingId": "end_cl_paid_extra",
+          "shareLabel": "加钱定稿还顺手锁了下期"
+        }
+      ]
+    },
+    "node_burnout": {
+      "speaker": "甲方张经理",
+      "text": "展架挺不错，就是感觉少了点春天的呼吸感，周末再顺一下哈。",
+      "chat": {
+        "room": "品牌视觉对接群（9）",
+        "time": "周五 18:50",
+        "messages": [
+          {
+            "speaker": "甲方张经理",
+            "text": "展架挺不错，就是感觉少了点春天的呼吸感，周末再顺一下哈。"
+          },
+          {
+            "speaker": "内部设计阿林",
+            "text": "（小窗）我已经不知道什么是春天了……"
+          },
+          {
+            "speaker": "甲方张经理",
+            "text": "快弄完就打款，加油。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "默默回复“好的”，周末继续调“春天的呼吸感”。",
+          "effect": {
+            "sanity": -20,
+            "fee": 0
+          },
+          "barrage": "你在五彩斑斓的改稿里迷失了方向。",
+          "endingId": "end_cl_rainbow",
+          "shareLabel": "通宵寻找春天的呼吸感"
+        },
+        {
+          "label": "“再改就是第 12 版了，下周必须先付首期增项。”",
+          "effect": {
+            "sanity": 20,
+            "fee": 4
+          },
+          "barrage": "你终于在崩溃前把门关上了。",
+          "endingId": "end_cl_last_one",
+          "shareLabel": "濒临崩溃前强行叫停"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "end_cl_contract_master",
+      "rules": [
+        {
+          "stat": "sanity",
+          "op": ">=",
+          "val": 80
+        },
+        {
+          "stat": "fee",
+          "op": ">=",
+          "val": 12
+        }
+      ],
+      "rank": "SSR · 职场法神",
+      "title": "合同法护体大宗师",
+      "tag": "需求有边界，加班有报价",
+      "comment": "本剧情为虚构互动故事。你用清晰的版本记录、选择题与书面增项单化解了玄学改稿，专业度拉满。",
+      "shareTitle": "改稿可以，先把增项单签了",
+      "shareColor": "#355c48",
+      "shareSummary": "靠流程和合同，体面终结无限改稿。"
+    },
+    {
+      "id": "end_cl_paid_extra",
+      "rules": [
+        {
+          "stat": "fee",
+          "op": ">=",
+          "val": 8
+        }
+      ],
+      "rank": "SR · 加钱爽翻",
+      "title": "加钱重做爽翻天",
+      "tag": "只要预算到位，呼吸感也能画",
+      "comment": "本剧情为虚构互动故事。增项顺利落袋，甲方也学会了先理清意见再开口，双赢收场。",
+      "shareTitle": "增项到账，松弛感立刻有了",
+      "shareColor": "#526fa2",
+      "shareSummary": "保住尾款，还多拿了一笔合理增项。"
+    },
+    {
+      "id": "end_cl_safe_close",
+      "rules": [
+        {
+          "stat": "sanity",
+          "op": ">=",
+          "val": 35
+        }
+      ],
+      "rank": "SR · 顺利交差",
+      "title": "体面交付保住尾款",
+      "tag": "虽有小让步，总算活着下班",
+      "comment": "本剧情为虚构互动故事。你在合作关系和自我保护间找到了平衡，按时定稿拿到了应得尾款。",
+      "shareTitle": "活着定稿，就是乙方的胜利",
+      "shareColor": "#9b7148",
+      "shareSummary": "见招拆招，平稳收官。"
+    },
+    {
+      "id": "end_cl_last_one",
+      "rules": [
+        {
+          "stat": "sanity",
+          "op": ">=",
+          "val": 10
+        }
+      ],
+      "rank": "R · 勉强刹车",
+      "title": "再改最后亿版",
+      "tag": "差点真成了免费素材库",
+      "comment": "本剧情为虚构互动故事。你终于在第 12 版喊停，但前面消耗了太多精力。下次记得第 4 版就亮合同。",
+      "shareTitle": "我叫停了第 12 版免费改稿",
+      "shareColor": "#77638e",
+      "shareSummary": "刹车有点晚，但总算踩住了。"
+    },
+    {
+      "id": "end_cl_rainbow",
+      "rules": [],
+      "rank": "N · 设计圣体",
+      "title": "五彩斑斓的冤种",
+      "tag": "至今没搞懂什么叫小众大气",
+      "comment": "本剧情为虚构互动故事。文件夹已躺满《最终版_真最终版_绝对不改版》。快重开试试先发一份修改确认表。",
+      "shareTitle": "我正在寻找五彩斑斓的松弛感",
+      "shareColor": "#977581",
+      "shareSummary": "重开一局，别再无条件说收到。"
+    }
+  ]
+}

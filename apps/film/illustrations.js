@@ -1,5 +1,21 @@
 /* Individually composed screen-print illustrations. No fonts, photos or remote requests. */
 const sceneCache=new Map();
+let _printGrainTile;
+function getPrintGrainTile(){
+ if(_printGrainTile)return _printGrainTile;
+ const s=256,tile=document.createElement('canvas');
+ tile.width=tile.height=s;
+ const g=tile.getContext('2d'),im=g.createImageData(s,s),d=im.data;
+ let seed=973;
+ for(let i=0;i<d.length;i+=4){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;const r1=seed/4294967296;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;const r2=seed/4294967296;
+  const v=128+Math.round((r1+r2-1)*96);
+  d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;
+ }
+ g.putImageData(im,0,0);
+ return _printGrainTile=tile;
+}
 function printScene(set,n,size=920){
  const key=set+':'+n+':'+size;
  if(sceneCache.has(key))return sceneCache.get(key);
@@ -286,9 +302,17 @@ function printScene(set,n,size=920){
   }
   for(let i=0;i<124;i++)oval('#fffefa99',rand()*800,rand()*800,rand()*3+.5)
  }
- const im=g.getImageData(0,0,size,size),d=im.data;
- for(let j=0;j<d.length;j+=4){let grain=(rand()+rand()-1)*31;for(let i=0;i<3;i++)d[j+i]+=grain}
- g.putImageData(im,0,0);
+ const pat=g.createPattern(getPrintGrainTile(),'repeat');
+ if(pat){
+  const ox=-(((set*67+n*43)%256+256)%256),oy=-(((set*113+n*89)%256+256)%256);
+  g.save();
+  g.setTransform(1,0,0,1,ox,oy);
+  g.globalCompositeOperation='overlay';
+  g.globalAlpha=.28;
+  g.fillStyle=pat;
+  g.fillRect(-ox,-oy,size,size);
+  g.restore();
+ }
  if(sceneCache.size>=48)sceneCache.delete(sceneCache.keys().next().value);
  sceneCache.set(key,a);
  return a;

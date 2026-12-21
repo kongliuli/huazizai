@@ -102,7 +102,7 @@ function syncStrip(){
     if(tile.photo===photo&&tile.tone===tone&&tile.crop===[photo?.x,photo?.y,photo?.scale].join())continue;
     tile.photo=photo;tile.tone=tone;tile.crop=[photo?.x,photo?.y,photo?.scale].join();
     tile.classList.toggle('vacant',!photo);
-    tile.setAttribute('aria-label',(photo?'编辑':'补选')+'第 '+(i+1)+' 张');
+    tile.setAttribute('aria-label',(photo?'编辑':'补选')+'第 '+String(i+1).padStart(2,'0')+' 张');
     const ctx=tile.firstChild.getContext('2d');
     ctx.clearRect(0,0,152,152);
     if(photo)drawImage(ctx,photo,0,0,152,152,tone);

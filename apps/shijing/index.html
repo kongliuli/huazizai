@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="./mirror.css"><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><script defer src="../../selection.js"></script></head>
   <body class="antialiased">
     <div id="root"></div>
+    <script>(()=>{if(window.__SHIJING_CATALOG__)return;const base=location.href,cache=new Map();function loadJson(path,pkgKey){const pkg=window.__MIRROR_PACKAGE__?.table?.[pkgKey];if(pkg)return Promise.resolve(pkg);let p=cache.get(path);if(p)return p;p=fetch(new URL(path,base)).then(r=>{if(!r.ok)throw Error('Failed to load '+path+': '+r.status);return r.json()}).catch(e=>{cache.delete(path);throw e});cache.set(path,p);return p}window.__SHIJING_CATALOG__={getFiguresIndex:()=>loadJson('data/figures/index.json','/data/figures/index.json'),getPortraitCredits:()=>loadJson('portraits/credits.json','/portraits/credits.json')}})()</script>
     <script type="module" src="./mirror.js"></script>
   <script src="./workbench.js" defer></script><link rel="stylesheet" href="./revisit.css"><script src="./revisit.js" defer></script><link href="./collection.css" rel="stylesheet"><script defer src="./collection.js"></script></body>
 </html>

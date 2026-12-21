@@ -150,13 +150,15 @@
  reader.setAttribute('aria-label','随身人物志');
  document.body.append(reader);
  const fetchLocal=async(path)=>{const r=await fetch(new URL(path,script));if(!r.ok)throw Error();return r.json()};
+ const loadIndex=()=>{const pkg=window.__MIRROR_PACKAGE__?.table?.['/data/figures/index.json'];if(pkg)return Promise.resolve(pkg);return window.__SHIJING_CATALOG__?.getFiguresIndex?window.__SHIJING_CATALOG__.getFiguresIndex():fetchLocal('data/figures/index.json')};
+ const loadCredits=()=>{const pkg=window.__MIRROR_PACKAGE__?.table?.['/portraits/credits.json'];if(pkg)return Promise.resolve(pkg);return window.__SHIJING_CATALOG__?.getPortraitCredits?window.__SHIJING_CATALOG__.getPortraitCredits():fetchLocal('portraits/credits.json')};
  let index=[],map=new Map(),credits=[],nowId='',step=0,trigger=null;
  const saved=shelf('history_mirror_reading_v1',r=>!!r&&typeof r.id==='string'&&map.has(r.id)&&Number.isInteger(r.n)&&r.n>=0&&r.n<4,120);
  saved.inspect();
  const sections=new Map();let serial=0;
  let featured=null;
  const photo=person=>new URL(person.portraitUrl.replace(/^\//,''),script).href;
- const coverCard=(r,n)=>`<button type="button" data-sj-book="${esc(r.id)}" aria-label="阅读${esc(r.name)}"><img alt="" loading="lazy" src="${esc(photo(r))}"><span><b>${esc(r.name)}</b><small>${n!=null?'上次读到第 '+(n+1)+' 节':esc(r.role)}</small></span></button>`;
+ const coverCard=(r,n)=>`<button type="button" data-sj-book="${esc(r.id)}" aria-label="阅读 ${esc(r.name)} ${n!=null?'上次读到第 '+(n+1)+' 节':esc(r.role)}"><img alt="" loading="lazy" src="${esc(photo(r))}"><span><b>${esc(r.name)}</b><small>${n!=null?'上次读到第 '+(n+1)+' 节':esc(r.role)}</small></span></button>`;
  function byName(e){
    if(!e)return;
    const name=e.textContent.trim();
@@ -204,9 +206,13 @@
    const chapter=newStep??record?.n??0;
    const key=person.shardId;
    try{
+     const creditsPromise=credits.length?Promise.resolve():loadCredits().then(pics=>{if(Array.isArray(pics?.entries))credits=pics.entries}).catch(()=>{});
      if(!sections.has(key)){
        reader.innerHTML='<p class="shelf-privacy">正在翻开档案…</p>';focusModal(reader);
-       sections.set(key,await fetchLocal('data/figures/shards/'+encodeURIComponent(key)+'.json'));
+       const [shard]=await Promise.all([fetchLocal('data/figures/shards/'+encodeURIComponent(key)+'.json'),creditsPromise]);
+       sections.set(key,shard);
+     }else{
+       await creditsPromise;
      }
      if(token!==serial)return;
      const full=sections.get(key).find(r=>r.id===id);
@@ -251,8 +257,8 @@
  });
  reader.addEventListener('close',()=>{serial++;reader.replaceChildren();if(trigger?.isConnected)trigger.focus({preventScroll:true})});
  window.addEventListener('storage',event=>{if(event.key===saved.key){update();if(reader.open&&!nowId)showShelf()}});
- Promise.all([fetchLocal('data/figures/index.json'),fetchLocal('portraits/credits.json')]).then(([data,pics])=>{
-   index=data.figures;map=new Map(index.map(r=>[r.id,r]));credits=pics.entries;
+ loadIndex().then(data=>{
+   index=data.figures;map=new Map(index.map(r=>[r.id,r]));
    const d=new Date();
    featured=index[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%index.length];
    onRoot(update)

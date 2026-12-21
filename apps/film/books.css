@@ -13,7 +13,7 @@
 #story-library h2{font-size:23px;margin:0}#story-library h3{font-size:21px;margin:0}#story-library .note{line-height:1.7;margin:6px 0 14px;color:#5c5041}
 #story-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #story-list button{position:relative;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border:1px solid #cbb69295;border-left:3px solid var(--spot);border-radius:6px;background:#fffbf2;color:var(--spot);font-size:15px;font-weight:650;min-height:54px;padding:8px 12px;text-align:left;box-shadow:0 1px 3px #3b2a140d}
-#story-list button::before{content:attr(data-vol-no);font:600 10px/1.2 Consolas,"Courier New",monospace;letter-spacing:.08em;opacity:.72}
+#story-list button::before{content:attr(data-vol-no);font:600 12px/1.2 Consolas,"Courier New",monospace;letter-spacing:.08em;opacity:.72}
 #story-list button:hover:not([aria-pressed=true]){background:#faf0dc;border-color:var(--spot);transform:translateY(-1px);box-shadow:0 4px 10px #3b2a1418}
 #story-list button[aria-pressed=true]{color:#fffaf0;background:var(--spot);border-color:var(--spot);box-shadow:0 4px 14px #1f170f2e,inset 0 0 0 1px #fffaf040}
 #story-list button[aria-pressed=true]::before{opacity:.88}
@@ -24,7 +24,7 @@
 #trail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px;list-style:none;padding:0}
 #trail li{position:relative;background:#faf3e4;border:1px solid #d4c09e80;border-radius:5px;padding:6px 6px 8px;transition:transform .16s ease,box-shadow .16s ease}
 #trail li:hover{transform:translateY(-2px);box-shadow:0 6px 14px #3b2a141a}
-#trail li::after{content:attr(data-frame);position:absolute;top:10px;left:10px;padding:1px 5px;border-radius:3px;background:#142529cc;color:#f5e2ba;font:600 10px/1.3 Consolas,"Courier New",monospace;letter-spacing:.05em}
+#trail li::after{content:attr(data-frame);position:absolute;top:10px;left:10px;padding:1px 5px;border-radius:3px;background:#142529cc;color:#f5e2ba;font:600 12px/1.3 Consolas,"Courier New",monospace;letter-spacing:.05em}
 #trail canvas{width:100%;border-radius:2px;box-shadow:0 1px 4px #5e371624;margin-bottom:7px}
 #trail li span{font-size:12.5px;color:#4a3d30;line-height:1.55;display:block}
 #end-opts{display:grid;gap:6px;margin-top:12px}

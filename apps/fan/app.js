@@ -1924,29 +1924,53 @@ const webOutput = (() => {
 
     const sealSubpage = document.getElementById('seal-subpage');
     let sealTriggerEl = null;
+    function setSealBackgroundInert(isInert) {
+      document.querySelectorAll('#app > :not(#seal-subpage)').forEach(el => {
+        el.inert = isInert;
+      });
+      document.querySelectorAll('body > :not(#main-content)').forEach(el => {
+        if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') el.inert = isInert;
+      });
+    }
+    sealSubpage.inert = true;
     document.getElementById('btn-open-seal').addEventListener('click', (event) => {
       sealTriggerEl = event.currentTarget;
       draftMode=state.sealMode;
       document.getElementById('seal-text-input').value = state.sealText;
       updateSealPreview();
+      sealSubpage.inert = false;
       sealSubpage.classList.add('is-open');
-      sealSubpage.setAttribute('aria-hidden', 'false');
+      setSealBackgroundInert(true);
       document.getElementById('seal-text-input').focus();
     });
 
     function closeSealSubpage() {
       if (!sealSubpage.classList.contains('is-open')) return;
       sealSubpage.classList.remove('is-open');
-      sealSubpage.setAttribute('aria-hidden', 'true');
+      sealSubpage.inert = true;
+      setSealBackgroundInert(false);
       const target = sealTriggerEl || document.getElementById('btn-open-seal');
       sealTriggerEl = null;
       if (target && typeof target.focus === 'function') target.focus();
     }
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && sealSubpage.classList.contains('is-open')) {
+      if (!sealSubpage.classList.contains('is-open')) return;
+      if (event.key === 'Escape') {
         event.preventDefault();
         closeSealSubpage();
+      } else if (event.key === 'Tab') {
+        const focusables = Array.from(sealSubpage.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter(el => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !sealSubpage.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !sealSubpage.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     });
 
@@ -2248,8 +2272,6 @@ const webOutput = (() => {
    const out=document.querySelector('#comment-text,#comment-preview-text');
    shareNote(await webOutput.copy(out.textContent,out));
  }
- const initial=document.getElementById('stage-0');
- initial.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();initial.click()}});
  document.getElementById('share-dialog').addEventListener('close',()=>{const p=document.querySelector('.web-status');if(p)p.remove()});
 const desk=document.querySelector('#ink-studio');
 const byId=id=>document.getElementById(id);
@@ -2422,7 +2444,6 @@ function synchronizeHidden(){
     if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
     else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
    });
-   if(s.id==='stage-0')s.tabIndex=hide?-1:0;
  });
 }
 document.querySelectorAll('.stage').forEach(section=>new MutationObserver(synchronizeHidden).observe(section,{attributes:true,attributeFilter:['class']}));

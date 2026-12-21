@@ -53,7 +53,8 @@
     .dialog-header { display: flex; justify-content: space-between; align-items: center; }
     .dialog-title { margin: 0; font-family: var(--font-calligraphy); font-size: 20px; letter-spacing: 0.16em; font-weight: 400; }
     .dialog-close { width: 42px; height: 42px; min-height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--line-hairline); background: transparent; color: var(--ink-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-    .line-input { width: 100%; border: none; border-bottom: 1px solid var(--line-hairline); background: transparent; padding: 8px 2px; text-align: center; font-family: var(--font-calligraphy); font-size: 19px; color: var(--ink-primary); outline: none; }
+    .line-input { width: 100%; border: none; border-bottom: 1px solid var(--line-hairline); background: transparent; padding: 8px 2px; text-align: center; font-family: var(--font-calligraphy); font-size: 19px; color: var(--ink-primary); }
+    .line-input:focus-visible { outline: 2px solid var(--accent-seal); outline-offset: 2px; border-radius: 3px; }
     .seal-primary-btn { width: 78%; max-width: 240px; height: 46px; border-radius: 999px; border: none; background: var(--accent-seal); color: #F6F2EA; font-family: var(--font-serif); font-size: 15px; letter-spacing: 0.22em; cursor: pointer; align-self: center; }
     .comment-box { padding: 14px; border-radius: 8px; border: 1px solid var(--line-hairline); background: rgba(242,236,224,0.72); font-family: var(--font-sans); font-size: 13px; line-height: 1.6; }
     .ghost-btn { background: transparent; border: none; color: var(--ink-secondary); font-family: var(--font-serif); font-size: 12px; cursor: pointer; align-self: center; }
@@ -692,13 +693,16 @@ dialog.studio{
     transition:none!important;
   }
 }
+.skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#1d4e4a;color:#faf7f0;font:600 14px/1.2 var(--fine-body);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);transform:translateY(-200%)}.skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:3px solid var(--focus-ring);outline-offset:2px}
+#stage-0 .cover-cta{border:none;cursor:pointer}#stage-0 .cover-cta:focus-visible{outline:3px solid #fff6e1;outline-offset:3px}
 </style><script defer src="../../selection.js"></script></head>
 <body>
-  <div class="theater-root">
+  <a class="skip-link" href="#main-content">跳到主内容</a>
+  <main class="theater-root" id="main-content" tabindex="-1">
     <div class="paper-grain" aria-hidden="true"></div>
     <input type="file" id="card-file" accept="image/*" hidden />
 
-    <section class="stage is-active" id="stage-0" role="button" tabindex="0" aria-label="开始制作小卡">
+    <section class="stage is-active" id="stage-0">
 <div class="mini-archive"><span>THE POSTCARD CLUB</span><span>Nº 04</span></div>
 <h1 class="cover-title">小卡工作室</h1>
 <div class="archive-scene" aria-hidden="true">
@@ -709,7 +713,7 @@ dialog.studio{
  <div class="file-tab">JOURNAL</div>
 </div>
 <p class="cover-desc">把喜欢的瞬间，做成能续写的小卡集。</p>
-<div class="cover-cta">挑一款图框 <i>→</i></div>
+<button type="button" class="cover-cta">挑一款图框 <i aria-hidden="true">→</i></button>
 </section>
 
 
@@ -755,7 +759,7 @@ dialog.studio{
 <dialog class="sheet-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="edit-dialog-title">小卡题字</h3><button type="button" class="dialog-close" data-close="edit-dialog" aria-label="关闭">×</button></div><label class="edit-field" for="in-title"><span class="edit-field-head"><span>主标题</span><span class="char-count tabular-nums" id="in-title-count">4 / 10</span></span><input type="text" id="in-title" class="line-input" maxlength="10" value="春日来信" placeholder="输入主标题（最多 10 字）" /></label><label class="edit-field" for="in-sub"><span class="edit-field-head"><span>副题 · 边注</span><span class="char-count tabular-nums" id="in-sub-count">9 / 16</span></span><input type="text" id="in-sub" class="line-input is-sub" maxlength="16" value="风轻云淡 · 见字如面" placeholder="输入副标题（最多 16 字）" /></label><div class="sheet-actions"><button type="button" class="sheet-secondary-btn" data-close="edit-dialog">取消</button><button type="button" class="seal-primary-btn" id="btn-confirm-edit">应用题字</button></div></div></dialog>
     <dialog class="sheet-dialog" id="share-dialog" aria-labelledby="share-dialog-title"><div class="dialog-inner"><div class="dialog-header"><h3 class="dialog-title" id="share-dialog-title">分享我的小卡</h3><button type="button" class="dialog-close" data-close="share-dialog" aria-label="关闭">×</button></div><div class="comment-box" id="comment-text"></div><button type="button" class="seal-primary-btn" id="btn-publish-comment">分享图片或下载</button><button type="button" class="ghost-btn" id="btn-copy-comment">复制分享文字</button></div></dialog>
     <div class="toast-pill" id="toast" role="status" aria-live="polite"></div>
-  </div>
+  </main>
 <dialog class="studio" id="serial-desk" aria-label="小卡套印">
 <header class="studio-head"><h2>四格套印</h2><div class="edit-history"><button id="card-undo" disabled>撤销</button><button id="card-redo" disabled>重做</button></div><button class="close-studio" aria-label="关闭四格套印">×</button></header>
 <div class="inner">
@@ -823,5 +827,8 @@ dialog.studio{
 <script src="../../shared/runtime.js"></script>
 <script src="../../shared/editions.js"></script>
 <script src="./app.js"></script>
+<script>
+(()=>{const s=document.getElementById('stage-0');if(!s)return;const strip=()=>{if(s.hasAttribute('tabindex'))s.removeAttribute('tabindex')};strip();new MutationObserver(strip).observe(s,{attributes:true,attributeFilter:['tabindex']});})();
+</script>
 </body>
 </html>

@@ -836,13 +836,15 @@
       justify-content: space-between;
       padding: calc(22px + var(--host-top) + var(--safe-top)) 24px calc(30px + var(--safe-bottom));
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       transform: translateY(18px);
-      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease;
     }
 
     .subpage-overlay.is-open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
       transform: translateY(0);
     }
@@ -888,12 +890,19 @@
       letter-spacing: 0.28em;
       color: var(--ink-primary);
       padding: 8px 4px;
-      outline: none;
       transition: border-color 0.2s ease;
     }
 
     .seal-input-line:focus {
       border-bottom-color: var(--accent-seal);
+    }
+
+    .seal-input-line:focus-visible,
+    .text-line-input:focus-visible,
+    .studio .ink-shapes button[aria-pressed=true]:focus-visible,
+    #stage-0 .invitation:focus-visible {
+      outline: 2px solid var(--accent-seal);
+      outline-offset: 2px;
     }
 
     .seal-mode-row {
@@ -963,7 +972,6 @@
       font-size: 19px;
       letter-spacing: 0.16em;
       color: var(--ink-primary);
-      outline: none;
     }
 
     .text-line-input:focus {
@@ -1616,7 +1624,6 @@ dialog.sheet-dialog::backdrop{
   background:#F6EDD8;
   color:#144037;
   border-color:#16483E;
-  outline:none;
   box-shadow:inset 0 0 0 1.5px #16483E,0 4px 10px rgba(22,72,62,.10);
 }
 .studio .rule{
@@ -1855,9 +1862,10 @@ dialog.sheet-dialog::backdrop{
 }
 #app #stage-0{z-index:12;background:transparent;display:block;cursor:pointer;transition:opacity .6s}
 #app #stage-0::before,#app #stage-0::after{display:none}
-#stage-0 .invitation{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);color:#5e452a;font:17px var(--font-serif);letter-spacing:.34em;white-space:nowrap}
+#stage-0 .invitation{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);color:#5e452a;font:17px var(--font-serif);letter-spacing:.34em;white-space:nowrap;background:transparent;border:none;padding:10px 16px;min-height:44px;cursor:pointer}
 #stage-0 .invitation:before,#stage-0 .invitation:after{content:"";display:inline-block;width:26px;border-top:1px solid #9b7844;vertical-align:middle;margin:0 12px}
-#app:has(#stage-0.is-active) #stage-1 :is(.top-right-tools,.pool-line,#tool-btn,.slip:not(#library-btn .slip)){opacity:0}
+#stage-0 .cover-title{position:absolute;top:calc(12px + var(--safe-top) + var(--host-top));left:6%;writing-mode:vertical-rl;letter-spacing:.16em;color:#193d36;font:clamp(20px,3.6dvh,30px)/1.1 var(--font-serif);margin:0;z-index:4;transform:translate(-7px,0px)}
+#app:has(#stage-0.is-active) #stage-1 :is(.top-right-tools,.pool-line,#tool-btn,.slip:not(#library-btn .slip),.work-title){opacity:0}
 #app:has(#stage-0.is-active) #stage-1 .work-title{transform:translate(-7px,0px);font-size:clamp(20px,3.6dvh,30px)}
 #app:has(#stage-0.is-active) #stage-1 #objects{transform:translateY(-5dvh) scale(.93)}
 #app:has(#stage-0.is-active) #stage-1 .step1-bottom-bar{transform:translateY(-6.6dvh)}
@@ -2061,8 +2069,14 @@ dialog.sheet-dialog::backdrop{
 #app #stage-5 .corner-brand{max-height:55%;pointer-events:none}
 #stage-5 .vertical-title{word-break:keep-all}
 @media(max-width:520px){html,body,#app{width:100%;max-width:100%;overflow-x:clip}#app{box-shadow:none}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#193d36;color:#fbf7ef;font:600 14px/1.2 var(--font-sans);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);transform:translateY(-200%)}
+.skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:2px solid var(--accent-seal);outline-offset:2px}
+.field-group-set{border:0;padding:0;margin:0}
 </style></head>
 <body>
+  <a class="skip-link" href="#main-content">跳到主内容</a>
+  <main id="main-content" tabindex="-1" style="width:100%;height:100%;">
   <div class="theater-root" id="app">
     <div class="paper-grain" aria-hidden="true"></div>
 
@@ -2082,14 +2096,15 @@ dialog.sheet-dialog::backdrop{
 
     
     <div id="scenery" aria-hidden="true"><canvas id="tabletop" width="980" height="1720"></canvas></div>
-    <section class="stage is-active" id="stage-0" role="button" tabindex="0" aria-label="水拓漆扇，轻触启案">
-<span class="invitation">轻触启案</span>
-</section>
+    <section class="stage is-active" id="stage-0">
+      <h1 class="work-title cover-title"><span>水拓漆扇</span><i>漆</i></h1>
+      <button type="button" class="invitation">轻触启案</button>
+    </section>
 
 
     
     <section class="stage" id="stage-1" aria-label="瓷盆滴漆与选色">
-      <h1 class="work-title"><span id="act">水拓漆扇</span><i>漆</i></h1>
+      <h2 class="work-title"><span id="act">水拓漆扇</span><i>漆</i></h2>
       <canvas id="held" aria-hidden="true" width="152" height="356"></canvas>
       <div class="top-right-tools"><div class="water-tools"><button id="water-undo" aria-label="撤销水纹">↶</button><button id="water-redo" aria-label="重做水纹">↷</button></div>
         <button id="quiet" aria-label="沉浸模式">⛶</button>
@@ -2125,14 +2140,14 @@ dialog.sheet-dialog::backdrop{
       </div>
 
       <div class="pool-line">
-        <button id="open-folio" aria-label="打开漆谱"><span id="active-palette-label"></span> ﹀</button>
+        <button id="open-folio" title="打开漆谱"><span id="active-palette-label"></span> ﹀</button>
         <button id="new-pool">⟳ 换一池</button>
       </div>
       <div hidden><button id="golden-water">描金</button><button id="water-open">我的水纹</button></div>
       <div id="objects" role="group" aria-label="案上器物">
         <button id="library-btn" aria-label="漆谱"><span class="slip">漆谱</span></button>
         <button id="ink-btn" aria-label="漆料"><i></i><span class="slip">漆料</span></button>
-        <button id="tool-btn" aria-label="全部工具"><span class="slip">工具</span></button>
+        <button id="tool-btn" aria-label="工具 · 全部工具"><span class="slip">工具</span></button>
         <button id="btn-to-step2" aria-label="择扇"><canvas id="blank-prop" width="300" height="434"></canvas><span class="slip">择扇 →</span></button>
       </div>
       <div class="step1-bottom-bar">
@@ -2295,7 +2310,7 @@ dialog.sheet-dialog::backdrop{
     </section>
 
     
-    <div class="subpage-overlay" id="seal-subpage" role="dialog" aria-modal="true" aria-labelledby="seal-subpage-title" aria-hidden="true">
+    <div class="subpage-overlay" id="seal-subpage" role="dialog" aria-modal="true" aria-labelledby="seal-subpage-title" inert>
       <div class="subpage-top">
         <button type="button" class="dialog-close" id="btn-close-seal" aria-label="返回">
           <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>
@@ -2325,10 +2340,10 @@ dialog.sheet-dialog::backdrop{
     </div>
 
     
-    <dialog class="sheet-dialog" id="inscription-dialog">
+    <dialog class="sheet-dialog" id="inscription-dialog" aria-labelledby="inscription-dialog-title">
       <div class="dialog-inner">
         <div class="dialog-header">
-          <h3 class="dialog-title">扇面题款</h3>
+          <h3 class="dialog-title" id="inscription-dialog-title">扇面题款</h3>
           <button type="button" class="dialog-close" data-close-dialog="inscription-dialog" aria-label="关闭">
             <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -2340,11 +2355,13 @@ dialog.sheet-dialog::backdrop{
           <div class="chip-wrap" id="title-chips"></div>
         </div>
 
-        <div class="field-group">
-          <label class="field-label" for="input-line1">副句（两行极细小字）</label>
+        <fieldset class="field-group field-group-set">
+          <legend class="field-label">副句（两行极细小字）</legend>
+          <label class="sr-only" for="input-line1">副句第一行</label>
           <input type="text" id="input-line1" class="text-line-input" maxlength="10" value="落色于水" style="font-size:15px;" />
+          <label class="sr-only" for="input-line2">副句第二行</label>
           <input type="text" id="input-line2" class="text-line-input" maxlength="10" value="浮光入扇" style="font-size:15px;" />
-        </div>
+        </fieldset>
 
         <div style="display:flex;justify-content:center;padding-top:6px;">
           <button type="button" class="seal-primary-btn" id="btn-confirm-inscription">确认题款</button>
@@ -2353,10 +2370,10 @@ dialog.sheet-dialog::backdrop{
     </dialog>
 
     
-    <dialog class="sheet-dialog" id="fanbox-dialog">
+    <dialog class="sheet-dialog" id="fanbox-dialog" aria-labelledby="fanbox-dialog-title">
       <div class="dialog-inner">
         <div class="dialog-header">
-          <h3 class="dialog-title">个人扇匣</h3>
+          <h3 class="dialog-title" id="fanbox-dialog-title">个人扇匣</h3>
           <button type="button" class="dialog-close" data-close-dialog="fanbox-dialog" aria-label="关闭">
             <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -2366,10 +2383,10 @@ dialog.sheet-dialog::backdrop{
     </dialog>
 
     
-    <dialog class="sheet-dialog" id="share-dialog">
+    <dialog class="sheet-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
       <div class="dialog-inner">
         <div class="dialog-header">
-          <h3 class="dialog-title">分享我的漆扇</h3>
+          <h3 class="dialog-title" id="share-dialog-title">分享我的漆扇</h3>
           <button type="button" class="dialog-close" data-close-dialog="share-dialog" aria-label="关闭">
             <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -2384,6 +2401,7 @@ dialog.sheet-dialog::backdrop{
 
     <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
   </div>
+  </main>
 
 <dialog class="studio" id="water-book" aria-label="留存水纹"><header class="studio-head"><h2>我的水纹</h2><button class="close-studio" aria-label="关闭我的水纹">×</button></header>
   <div class="inner"><div class="recipe-detail"><img id="water-preview" alt="当前水面"><label>给这池水纹起名<input id="water-name" maxlength="18"></label></div>
@@ -2428,7 +2446,7 @@ dialog.sheet-dialog::backdrop{
 </dialog>
 
 <dialog id="workbench" aria-labelledby="bench-title">
-  <section><header><strong id="bench-title"></strong><button aria-label="收起" id="bench-close">完成</button></header>
+  <section><header><strong id="bench-title">工具</strong><button id="bench-close">完成</button></header>
   <div id="bench-content"></div></section>
 </dialog>
 <script src="./app.js"></script>

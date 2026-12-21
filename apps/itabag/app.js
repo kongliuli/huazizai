@@ -847,8 +847,8 @@ const webOutput = (() => {
     el.btnDelete.disabled = !selected;
     el.btnAdd.disabled = state.badges.length >= MAX_BADGES;
     el.hint3.textContent = selected
-      ? '已选中 1 个吧唧 · 共 ' + state.badges.length + ' 个：拖它，或用下面的按钮缩放、转角度'
-      : '按住吧唧拖动；点选后可缩放、微调角度';
+      ? '已选中第 ' + (state.selected + 1) + ' / ' + state.badges.length + ' 个吧唧：拖动、用方向键（Shift 精细）或在排版面板微调'
+      : '按住吧唧拖动，或聚焦画布用方向键微调；点选后可缩放、转角度';
     el.hint3.classList.toggle('is-selected-hint', Boolean(selected));
   }
 
@@ -1260,8 +1260,6 @@ const webOutput = (() => {
    const out=document.querySelector('#comment-text,#comment-preview-text');
    shareNote(await webOutput.copy(out.textContent,out));
  }
- const initial=document.getElementById('stage-0');
- initial.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();initial.click()}});
  document.getElementById('share-dialog').addEventListener('close',()=>{const p=document.querySelector('.web-status');if(p)p.remove()});
 const planner=$('planner'),ids=['win-w','win-h','margin','gutter','win-d','owned','cost'];
 let lastPlan=null;
@@ -1369,7 +1367,6 @@ function synchronizeHidden(){
     if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
     else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
    });
-   if(s.id==='stage-0')s.tabIndex=hide?-1:0;
  });
 }
 document.querySelectorAll('.stage').forEach(section=>new MutationObserver(synchronizeHidden).observe(section,{attributes:true,attributeFilter:['class']}));
@@ -1573,6 +1570,95 @@ function openTransfer(){
  transfer.scrollTop=0;
 }
 const layerPanel=$('layer-panel'),layerActions=Array.from($('layer-actions').children);
+const layerNudgeButtons=Array.from(document.querySelectorAll('#layer-nudge button[data-nudge]'));
+const canvasStatus=$('canvas-status');
+function announceCanvas(msg){
+ if(canvasStatus)canvasStatus.textContent=msg;
+}
+function badgeBounds(badge){
+ const margin=badge.r*0.42;
+ return {
+  minX:L.win.x+margin,
+  maxX:L.win.x+L.win.w-margin,
+  minY:L.win.y+margin,
+  maxY:L.win.y+L.win.h-margin
+ };
+}
+function moveSelectedBadge(dx,dy){
+ const badge=state.selected>=0?state.badges[state.selected]:null;
+ if(!badge){
+  const msg='请先选择一枚吧唧。';
+  announceCanvas(msg);
+  return msg;
+ }
+ const prevX=badge.x,prevY=badge.y;
+ const nextX=clamp(prevX+dx,L.win.x+badge.r*0.42,L.win.x+L.win.w-badge.r*0.42);
+ const nextY=clamp(prevY+dy,L.win.y+badge.r*0.42,L.win.y+L.win.h-badge.r*0.42);
+ if(Math.abs(nextX-prevX)<0.01&&Math.abs(nextY-prevY)<0.01){
+  const msg='第 '+(state.selected+1)+' 层吧唧已到达透明窗边缘。';
+  announceCanvas(msg);
+  return msg;
+ }
+ checkpoint();
+ badge.x+=dx;
+ badge.y+=dy;
+ clampBadge(badge);
+ state.card=null;
+ paintPreview();
+ syncUI();
+ const dir=dx<0?'左移':dx>0?'右移':dy<0?'上移':'下移';
+ const msg='第 '+(state.selected+1)+' 层吧唧已'+dir+'，位置 ('+Math.round(badge.x)+', '+Math.round(badge.y)+')。';
+ announceCanvas(msg);
+ return msg;
+}
+const bagCanvasEl=$('bag-canvas');
+if(bagCanvasEl){
+ bagCanvasEl.addEventListener('keydown',function(event){
+  if(state.step!==2&&state.step!==3)return;
+  const key=event.key;
+  const handled=['Enter',' ','[',']','PageUp','PageDown','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  if(!handled.includes(key))return;
+  event.preventDefault();
+  const count=state.badges.length;
+  if(!count){
+   announceCanvas('当前没有吧唧，请先添加吧唧。');
+   return;
+  }
+  if(key==='Enter'||key===' '){
+   if(state.selected<0||!state.badges[state.selected]){
+    state.selected=count-1;
+    syncUI();
+    paintPreview();
+   }
+   announceCanvas('已选中第 '+(state.selected+1)+' / '+count+' 枚吧唧，可用方向键移动位置。');
+   return;
+  }
+  if(key==='['||key==='PageUp'){
+   state.selected=state.selected<0?count-1:(state.selected-1+count)%count;
+   syncUI();
+   paintPreview();
+   announceCanvas('已切换到第 '+(state.selected+1)+' / '+count+' 枚吧唧。');
+   return;
+  }
+  if(key===']'||key==='PageDown'){
+   state.selected=state.selected<0?0:(state.selected+1)%count;
+   syncUI();
+   paintPreview();
+   announceCanvas('已切换到第 '+(state.selected+1)+' / '+count+' 枚吧唧。');
+   return;
+  }
+  if(state.selected<0||!state.badges[state.selected]){
+   state.selected=count-1;
+   syncUI();
+   paintPreview();
+  }
+  const step=event.shiftKey?4:16;
+  if(key==='ArrowUp')moveSelectedBadge(0,-step);
+  else if(key==='ArrowDown')moveSelectedBadge(0,step);
+  else if(key==='ArrowLeft')moveSelectedBadge(-step,0);
+  else if(key==='ArrowRight')moveSelectedBadge(step,0);
+ });
+}
 const syncTone=HZZ.toneControl($('layer-tone'),tone=>{
  const badge=state.badges[state.selected];
  if(!badge)return;
@@ -1712,6 +1798,30 @@ function renderLayers(){
    checkpoint();state.badges=HZZ.reorder(state.badges,i,to);state.selected=to;
    state.card=null;syncUI();paintPreview();renderLayers();
    list.children[top-to].scrollIntoView({block:'nearest'});
+  };
+ });
+ const selectedBadge=i>=0?state.badges[i]:null;
+ const bounds=selectedBadge?badgeBounds(selectedBadge):null;
+ const nudgeMap={
+  up:{dx:0,dy:-16,atEdge:bounds?selectedBadge.y<=bounds.minY+0.5:true},
+  down:{dx:0,dy:16,atEdge:bounds?selectedBadge.y>=bounds.maxY-0.5:true},
+  left:{dx:-16,dy:0,atEdge:bounds?selectedBadge.x<=bounds.minX+0.5:true},
+  right:{dx:16,dy:0,atEdge:bounds?selectedBadge.x>=bounds.maxX-0.5:true}
+ };
+ layerNudgeButtons.forEach(btn=>{
+  const dir=btn.dataset.nudge;
+  const spec=nudgeMap[dir];
+  btn.disabled=!selectedBadge||spec.atEdge;
+  btn.onclick=()=>{
+   const msg=moveSelectedBadge(spec.dx,spec.dy);
+   renderLayers();
+   $('layer-state').textContent=msg;
+   if(!btn.disabled){
+    btn.focus({preventScroll:true});
+   }else{
+    const fallback=layerNudgeButtons.find(b=>!b.disabled)||$('layer-done');
+    if(fallback)fallback.focus({preventScroll:true});
+   }
   };
  });
  $('layer-state').textContent=top<0?'添加徽章后就能调整图层。':i<0?'请选择一枚徽章。':'当前选中第 '+(i+1)+' 层，共 '+(top+1)+' 层。';

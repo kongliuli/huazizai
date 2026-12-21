@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>老板来了 · 工位伪装大作战</title>
+  <link rel="icon" href="../../icon.svg">
+  <script src="../../support.js" defer></script>
+  <script src="../../return.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell" class="game-shell" data-phase="ready" data-danger="0" data-done-count="0" data-ending="">
+    <!-- Top HUD -->
+    <header class="hud-bar" aria-label="游戏状态栏">
+      <div class="hud-brand">
+        <span class="brand-badge">下午 5:48</span>
+        <h1 class="brand-title">老板来了</h1>
+      </div>
+
+      <div class="hud-timer-wrap" aria-live="polite">
+        <span class="timer-label" id="alert-pill">走廊安静</span>
+        <div class="timer-readout" id="timer-readout">12.0s</div>
+      </div>
+
+      <div class="hud-controls">
+        <button type="button" id="mute-btn" class="hud-btn" aria-pressed="false" title="切换音效">
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+          <span class="btn-text">音效开</span>
+        </button>
+        <button type="button" id="quick-restart-btn" class="hud-btn hud-btn-ghost" title="重新开始">
+          <span class="btn-icon" aria-hidden="true">↻</span>
+          <span class="btn-text">重来</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 4-Task Checklist Strip -->
+    <section class="task-strip" aria-label="工位伪装进度">
+      <div class="task-pill" data-task-pill="gameWindow" data-done="false">
+        <span class="pill-dot" aria-hidden="true">🎮</span>
+        <span class="pill-label">拖走小游戏</span>
+      </div>
+      <div class="task-pill" data-task-pill="snacks" data-done="false">
+        <span class="pill-dot" aria-hidden="true">🍿</span>
+        <span class="pill-label">零食藏抽屉</span>
+      </div>
+      <div class="task-pill" data-task-pill="phone" data-done="false">
+        <span class="pill-dot" aria-hidden="true">📱</span>
+        <span class="pill-label">手机翻扣桌</span>
+      </div>
+      <div class="task-pill" data-task-pill="workDoc" data-done="false">
+        <span class="pill-dot" aria-hidden="true">📊</span>
+        <span class="pill-label">打开工作表</span>
+      </div>
+    </section>
+
+    <!-- Main Interactive Office Scene -->
+    <main class="stage-viewport" id="stage-viewport">
+      <div class="office-stage" id="office-stage">
+        <!-- Warm Desk Lamp Glow & Sunset Backlight -->
+        <div class="sunset-glow" aria-hidden="true"></div>
+        <div class="lamp-head" aria-hidden="true">
+          <div class="lamp-shade"></div>
+          <div class="lamp-cone"></div>
+        </div>
+
+        <!-- Corridor Glass Partition & Approaching Boss Radar -->
+        <section class="corridor-band" aria-label="走廊脚步雷达">
+          <div class="corridor-blinds" aria-hidden="true"></div>
+          <div class="corridor-track">
+            <div class="corridor-distance-bar">
+              <div class="corridor-fill" id="corridor-fill"></div>
+            </div>
+            <div class="boss-walker" id="boss-walker" aria-hidden="true">
+              <div class="boss-bubble" id="boss-bubble">哒…哒…</div>
+              <svg class="boss-svg" viewBox="0 0 64 76" width="56" height="66">
+                <ellipse cx="32" cy="70" rx="18" ry="5" fill="rgba(26,16,12,0.28)"/>
+                <path d="M18 38 C18 28 46 28 46 38 L50 64 L14 64 Z" fill="#231916"/>
+                <circle cx="32" cy="18" r="12" fill="#231916"/>
+                <path d="M25 14 L39 14" stroke="#f7e6cf" stroke-width="2" stroke-linecap="round"/>
+                <rect x="44" y="42" width="12" height="14" rx="2" fill="#d99b52" stroke="#1f1714" stroke-width="2"/>
+                <rect x="9" y="43" width="10" height="10" rx="2" fill="#fffdf7" stroke="#1f1714" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="door-marker" aria-hidden="true">
+              <span class="door-tag">你的工位</span>
+            </div>
+          </div>
+          <div class="warning-burst" id="warning-burst" aria-hidden="true">!</div>
+        </section>
+
+        <!-- Desk Surface -->
+        <section class="desk-surface" id="desk-surface" aria-label="办公桌面互动区">
+          <!-- Left / Main Area: Desktop Monitor -->
+          <div class="monitor-rig">
+            <div class="monitor-bezel" id="monitor-bezel">
+              <div class="monitor-camera" aria-hidden="true"></div>
+              <div class="monitor-screen" id="monitor-screen">
+                <!-- Wallpaper + Desktop Icons -->
+                <div class="desktop-wallpaper">
+                  <div class="wallpaper-clock">17:48</div>
+                  <button
+                    type="button"
+                    id="work-doc-icon"
+                    class="desktop-shortcut"
+                    data-prop="workDoc"
+                    aria-label="打开 Q4 业务周报工作文档"
+                  >
+                    <span class="shortcut-badge">XLS</span>
+                    <span class="shortcut-name">Q4 业务周报.xlsx</span>
+                    <span class="action-hint">点我打开</span>
+                  </button>
+                </div>
+
+                <!-- Work Document Window (revealed when workDoc is completed) -->
+                <div class="work-doc-window" id="work-doc-window" hidden>
+                  <div class="win-bar work-win-bar">
+                    <span class="win-title">📊 Q4 运营增长复盘表.xlsx — 正在编辑</span>
+                    <span class="win-status-chip">自动保存中</span>
+                  </div>
+                  <div class="sheet-body">
+                    <div class="sheet-kpi-row">
+                      <div class="kpi-box"><span>本周完成率</span><strong>108.4%</strong></div>
+                      <div class="kpi-box"><span>环比增长</span><strong>+24.6%</strong></div>
+                      <div class="kpi-box"><span>专注指数</span><strong>MAX</strong></div>
+                    </div>
+                    <table class="mini-sheet" aria-hidden="true">
+                      <thead>
+                        <tr><th>项目模块</th><th>进度</th><th>状态</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>渠道复盘</td><td><i style="width:92%"></i></td><td>稳步推进</td></tr>
+                        <tr><td>周会材料</td><td><i style="width:84%"></i></td><td>待终审</td></tr>
+                        <tr><td>下周排期</td><td><i style="width:76%"></i></td><td>梳理中</td></tr>
+                      </tbody>
+                    </table>
+                    <div class="typing-line">正在输入复盘结论：整体转化稳中有升<span class="blink-cursor">|</span></div>
+                  </div>
+                </div>
+
+                <!-- Draggable Mini-Game Window (Task 1) -->
+                <div
+                  id="game-window"
+                  class="arcade-window"
+                  role="button"
+                  tabindex="0"
+                  aria-label="拖走或关闭摸鱼小游戏窗口"
+                >
+                  <div class="win-bar arcade-win-bar" id="game-window-handle">
+                    <span class="win-title">🕹️ 摸鱼消消乐 · LV.99</span>
+                    <button
+                      type="button"
+                      id="game-window-close"
+                      class="win-close-btn"
+                      aria-label="关闭小游戏窗口"
+                      title="拖走或点此关闭"
+                    >×</button>
+                  </div>
+                  <div class="arcade-body">
+                    <div class="combo-banner">COMBO ×12!</div>
+                    <div class="arcade-grid" aria-hidden="true">
+                      <span class="gem g1"></span><span class="gem g2"></span><span class="gem g3"></span><span class="gem g2"></span>
+                      <span class="gem g3"></span><span class="gem g1"></span><span class="gem g1"></span><span class="gem g4"></span>
+                      <span class="gem g4"></span><span class="gem g2"></span><span class="gem g3"></span><span class="gem g1"></span>
+                    </div>
+                    <div class="drag-cue">✋ 按住拖出屏幕！</div>
+                  </div>
+                </div>
+
+                <!-- Monitor Taskbar -->
+                <div class="monitor-taskbar">
+                  <span class="taskbar-start" aria-hidden="true">⊞</span>
+                  <button
+                    type="button"
+                    id="work-doc-taskbar-btn"
+                    class="taskbar-tab"
+                    aria-label="切换到 Q4 业务周报工作表"
+                  >
+                    <span>📊 Q4 业务周报</span>
+                  </button>
+                  <span class="taskbar-game-tab" id="taskbar-game-tab">🕹️ 消消乐</span>
+                </div>
+              </div>
+            </div>
+            <div class="monitor-stand" aria-hidden="true">
+              <div class="stand-neck"></div>
+              <div class="stand-base"></div>
+            </div>
+            <!-- Decorative Keyboard + Sticky Note -->
+            <div class="desk-keyboard" aria-hidden="true">
+              <div class="kb-keys">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Area: Smartphone, Snacks, Desk Drawer -->
+          <div class="desk-right-zone">
+            <!-- Coffee Mug & Sticky Note Prop -->
+            <div class="ambient-props" aria-hidden="true">
+              <div class="sticky-note">周五前交周报！</div>
+              <div class="coffee-mug">
+                <div class="mug-steam"><i></i><i></i></div>
+              </div>
+            </div>
+
+            <!-- Flippable Smartphone (Task 3) -->
+            <div class="phone-slot">
+              <button
+                type="button"
+                id="phone-prop"
+                class="phone-prop"
+                data-flipped="false"
+                aria-label="点击或滑动将亮屏手机翻扣在桌面上"
+              >
+                <div class="phone-inner">
+                  <div class="phone-face phone-front">
+                    <div class="phone-notch" aria-hidden="true"></div>
+                    <div class="phone-app-head">
+                      <span>摸鱼小分队</span>
+                      <em class="unread-badge">99+</em>
+                    </div>
+                    <div class="phone-msg m1">下午茶拼单吗？🧋</div>
+                    <div class="phone-msg m2">刚出新皮肤快看！🔥</div>
+                    <div class="phone-cue">👆 点或滑翻扣</div>
+                  </div>
+                  <div class="phone-face phone-back">
+                    <div class="phone-camera-bump" aria-hidden="true">
+                      <i></i><i></i>
+                    </div>
+                    <div class="phone-back-badge">已扣桌静音 ✓</div>
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Snacks + Desk Drawer (Task 2) -->
+            <div class="snack-drawer-zone">
+              <div
+                id="snack-bag"
+                class="snack-bag"
+                role="button"
+                tabindex="0"
+                aria-label="把桌上的香脆薯片袋拖进或收进抽屉"
+              >
+                <div class="bag-crimp top"></div>
+                <div class="bag-body">
+                  <span class="bag-tag">咔哧脆</span>
+                  <strong class="bag-title">摸鱼薯片</strong>
+                  <span class="bag-sub">烧烤味 · 拖进抽屉</span>
+                </div>
+                <div class="bag-crimp bottom"></div>
+              </div>
+
+              <div
+                id="desk-drawer"
+                class="desk-drawer"
+                data-open="false"
+                data-stashed="false"
+                role="button"
+                tabindex="0"
+                aria-label="工位抽屉：打开并收纳零食"
+              >
+                <div class="drawer-cavity">
+                  <span class="drawer-drop-hint" id="drawer-drop-hint">塞进这里！</span>
+                  <span class="drawer-stashed-chip" aria-hidden="true">🍿 已藏妥</span>
+                </div>
+                <div class="drawer-front">
+                  <div class="drawer-handle"></div>
+                  <span class="drawer-label" id="drawer-label">工位抽屉</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Canvas Particle & Comic Burst Layer -->
+        <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+        <!-- Zero-Friction Start Banner Overlay -->
+        <div id="start-overlay" class="start-overlay" role="dialog" aria-modal="false" aria-labelledby="start-title">
+          <div class="start-card">
+            <div class="start-kicker">⚠️ 走廊传来熟悉的脚步声</div>
+            <h2 id="start-title" class="start-title">12 秒内收拾工位！</h2>
+            <p class="start-desc">
+              拖走小游戏、把薯片藏进抽屉、手机翻扣桌面、切回工作表——动作要快，表情要淡定。
+            </p>
+            <div class="start-actions">
+              <button type="button" id="start-btn" class="primary-cta">立刻开始伪装</button>
+            </div>
+            <p class="start-tip">支持鼠标拖拽、触屏操作，也支持键盘 Tab / Enter 快速操作</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Shareable Result Card Modal -->
+    <div id="result-modal" class="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="result-card" id="result-card">
+        <div class="result-top">
+          <span class="result-stamp" id="result-stamp">SSS 级伪装</span>
+          <h2 id="result-title" class="result-title">完美摸鱼王</h2>
+          <p id="result-subtitle" class="result-subtitle"></p>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-tile">
+            <span>伪装评分</span>
+            <strong id="stat-score">100</strong>
+          </div>
+          <div class="stat-tile">
+            <span id="stat-time-label">剩余时间</span>
+            <strong id="stat-time">6.2s</strong>
+          </div>
+          <div class="stat-tile">
+            <span>完成项目</span>
+            <strong id="stat-done">4/4</strong>
+          </div>
+        </div>
+
+        <div class="result-checklist" id="result-checklist"></div>
+        <p class="result-exposed" id="result-exposed" hidden></p>
+        <blockquote class="result-quote" id="result-quote"></blockquote>
+
+        <div class="result-actions">
+          <button type="button" id="replay-btn" class="primary-cta">再来一局</button>
+          <button type="button" id="copy-result-btn" class="secondary-cta">复制战绩文案</button>
+          <button type="button" id="download-card-btn" class="secondary-cta">保存结果卡 PNG</button>
+        </div>
+        <p id="share-status" class="share-status" role="status" aria-live="polite"></p>
+        <canvas id="card-export-canvas" class="sr-only" width="720" height="960" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <div id="live-announcer" class="sr-only" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -31,17 +31,188 @@
   petThemes.unshift(space)
   let active=space, category='全部'
   const total=t=>t.routes.reduce((a,r)=>a+r.choices.length,0)
+  const isPlainObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
+  const corruptKeys=new Map()
+  let storageRestricted=false
+  let quotaExceeded=false
+  function isQuotaError(err){
+    if(!err)return false
+    const name=String(err.name||'')
+    const msg=String(err.message||'')
+    return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg)
+  }
+  function isSecurityError(err){
+    if(!err)return false
+    const name=String(err.name||'')
+    const msg=String(err.message||'')
+    return name==='SecurityError'||/security|storage|denied|disabled|access/i.test(msg)
+  }
+  function getStorage(){
+    try{return localStorage}catch{storageRestricted=true;return null}
+  }
+  function readStorageJson(key){
+    const st=getStorage()
+    if(!st)return {ok:false,unavailable:true,value:null}
+    let raw=null
+    try{raw=st.getItem(key)}catch{storageRestricted=true;return {ok:false,unavailable:true,value:null}}
+    if(raw===null||raw==='')return {ok:true,value:null}
+    try{
+      const parsed=JSON.parse(raw)
+      if(!isPlainObject(parsed))throw Error('invalid')
+      return {ok:true,value:parsed}
+    }catch{
+      if(!corruptKeys.has(key))corruptKeys.set(key,String(raw))
+      return {ok:false,corrupt:true,value:null}
+    }
+  }
+  function writeStorageJson(key,value){
+    if(corruptKeys.has(key))return false
+    const st=getStorage()
+    if(!st){mountCStorageGuard();return false}
+    try{
+      st.setItem(key,JSON.stringify(value))
+      return true
+    }catch(err){
+      if(isQuotaError(err)){
+        quotaExceeded=true
+        mountCStorageGuard()
+      }else if(isSecurityError(err)){
+        storageRestricted=true
+        mountCStorageGuard()
+      }
+      return false
+    }
+  }
+  function formatCorruptDump(){
+    const entries=[...corruptKeys.entries()]
+    if(entries.length===1)return entries[0][1]
+    return entries.map(([k,v])=>'['+k+']\n'+v).join('\n\n')
+  }
+  function mountCStorageGuard(){
+    const existing=document.getElementById('pets-c-storage-guard')
+    if(!corruptKeys.size&&!storageRestricted&&!quotaExceeded){
+      if(existing)existing.remove()
+      return
+    }
+    if(!document.body){
+      document.addEventListener('DOMContentLoaded',mountCStorageGuard,{once:true})
+      return
+    }
+    if(!document.getElementById('pets-c-storage-guard-style')){
+      const st=document.createElement('style')
+      st.id='pets-c-storage-guard-style'
+      st.textContent='#pets-c-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:12px 0 16px;padding:14px 16px;border-radius:14px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#pets-c-storage-guard *{box-sizing:border-box}#pets-c-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#pets-c-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#pets-c-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#pets-c-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#pets-c-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#pets-c-storage-guard button:hover{background:#fdebe4}#pets-c-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#pets-c-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#pets-c-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#pets-c-storage-guard .guard-confirm[hidden]{display:none}#pets-c-storage-guard details{margin-top:10px}#pets-c-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:34px;display:inline-flex;align-items:center}#pets-c-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}'
+      document.head.append(st)
+    }
+    if(existing)existing.remove()
+    const banner=document.createElement('div')
+    banner.id='pets-c-storage-guard'
+    banner.setAttribute('role','alert')
+    banner.setAttribute('aria-live','assertive')
+    banner.setAttribute('aria-label','平行世界本机数据提醒')
+    if(storageRestricted){
+      const block=document.createElement('div')
+      block.className='guard-block'
+      const h=document.createElement('h2')
+      h.textContent='本地存储受限，仅本次会话有效'
+      const p=document.createElement('p')
+      p.textContent='当前浏览器禁用了本地存储（隐私模式或存储权限受限），记录仅在本次会话中生效，刷新后不会保留。'
+      block.append(h,p)
+      banner.append(block)
+    }
+    if(corruptKeys.size){
+      const block=document.createElement('div')
+      block.className='guard-block'
+      const keysList=[...corruptKeys.keys()].join('、')
+      const dump=formatCorruptDump()
+      const h=document.createElement('h2')
+      h.textContent='本机保存的平行世界数据似乎已损坏，已暂停自动保存'
+      const p=document.createElement('p')
+      p.textContent='为避免覆盖原始记录（键名：'+keysList+'），当前平行世界改动暂不会自动写入对应本机存储。你可以先导出或查看原始数据，或在确认无需保留后重置损坏记录以恢复保存。'
+      const actions=document.createElement('div')
+      actions.className='guard-actions'
+      const exportBtn=document.createElement('button')
+      exportBtn.type='button';exportBtn.id='pets-c-storage-export-raw';exportBtn.textContent='导出原始数据'
+      exportBtn.onclick=()=>{
+        const url=URL.createObjectURL(new Blob([dump],{type:'text/plain;charset=utf-8'}))
+        const a=document.createElement('a');a.href=url;a.download='毛孩子平行世界-损坏原始数据-'+new Date().toISOString().slice(0,10)+'.txt';a.click()
+        setTimeout(()=>URL.revokeObjectURL(url),30000)
+      }
+      const resetTrigger=document.createElement('button')
+      resetTrigger.type='button';resetTrigger.id='pets-c-storage-reset-trigger';resetTrigger.textContent='清空损坏数据并重置'
+      actions.append(exportBtn,resetTrigger)
+      const confirmBox=document.createElement('div')
+      confirmBox.id='pets-c-storage-reset-confirm';confirmBox.className='guard-confirm';confirmBox.hidden=true
+      const confirmText=document.createElement('p')
+      confirmText.textContent='确认清除损坏的本机记录（'+keysList+'）并恢复自动保存吗？此操作无法撤销，建议先导出原始数据。'
+      const confirmActions=document.createElement('div')
+      confirmActions.className='guard-actions'
+      const confirmBtn=document.createElement('button')
+      confirmBtn.type='button';confirmBtn.id='pets-c-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置'
+      const cancelBtn=document.createElement('button')
+      cancelBtn.type='button';cancelBtn.id='pets-c-storage-reset-cancel-btn';cancelBtn.textContent='取消'
+      resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus()}
+      cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus()}
+      confirmBtn.onclick=()=>{
+        const keys=[...corruptKeys.keys()]
+        corruptKeys.clear()
+        const st=getStorage()
+        if(st){for(const k of keys){try{st.removeItem(k)}catch{}}}
+        mountCStorageGuard()
+        if(typeof render==='function')render()
+      }
+      confirmActions.append(confirmBtn,cancelBtn)
+      confirmBox.append(confirmText,confirmActions)
+      const details=document.createElement('details')
+      details.id='pets-c-storage-raw-details'
+      const summary=document.createElement('summary')
+      summary.textContent='查看原始数据'
+      const pre=document.createElement('pre')
+      pre.id='pets-c-storage-raw-content'
+      pre.textContent=dump
+      details.append(summary,pre)
+      block.append(h,p,actions,confirmBox,details)
+      banner.append(block)
+    }
+    if(quotaExceeded){
+      const block=document.createElement('div')
+      block.className='guard-block'
+      const h=document.createElement('h2')
+      h.textContent='本地存储空间已满'
+      const p=document.createElement('p')
+      p.textContent='浏览器本地存储空间已满，本次更改未能保存（已有记录未受影响）。建议导出备份并清理旧记录后重试。'
+      block.append(h,p)
+      banner.append(block)
+    }
+    const aGuard=document.getElementById('pets-storage-guard')
+    const header=document.querySelector('main > header')
+    if(aGuard)aGuard.after(banner)
+    else if(header)header.after(banner)
+    else document.body.prepend(banner)
+  }
   function state(t){
     const key=t===space?'petOrbit.v1':'petWorld.'+t.id
-    let saved={}
-    try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+    const res=readStorageJson(key)
+    const saved=res.ok&&res.value?res.value:{}
     return {key,log:new Set((Array.isArray(saved.log)?saved.log:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<total(t))),
       selected:t.routes.map((_,i)=>[0,1].includes(saved.selected?.[i])?saved.selected[i]:-1)}
   }
   const records=new Map(petThemes.map(t=>[t,state(t)]))
   const resumeKey='petWorld.resume.v1'
   let last={}
-  try{last=JSON.parse(localStorage.getItem(resumeKey))||{}}catch{}
+  {
+    const resumeRes=readStorageJson(resumeKey)
+    if(resumeRes.ok&&resumeRes.value)last=resumeRes.value
+  }
+  mountCStorageGuard()
+  window.__petsCStorageGuard={
+    isPlainObject,
+    isBlocked:key=>corruptKeys.has(key),
+    getCorruptKeys:()=>[...corruptKeys.keys()],
+    isRestricted:()=>storageRestricted,
+    isQuotaExceeded:()=>quotaExceeded,
+    mountGuard:mountCStorageGuard
+  }
   const notes={
     space:'在月背捡到一封来自地球的问候',wuxia:'披一身月色，追一段江湖奇缘',
     court:'跟随小小的爪印，看宫墙内的春天',wilds:'翻开山海图，与奇兽结伴而行',
@@ -58,7 +229,7 @@
   }
   function remember(t,n){
     last={id:t.id,scenes:{...last.scenes,[t.id]:n}}
-    try{localStorage.setItem(resumeKey,JSON.stringify(last))}catch{}
+    writeStorageJson(resumeKey,last)
   }
   window.petCatalog??={}
   window.petCatalog.c=()=>petThemes.map(t=>({
@@ -83,7 +254,7 @@
     if(n!==undefined){
       selected[i]=n
       if(n>=0)log.add(i*2+n)
-      try{localStorage.setItem(key,JSON.stringify({selected,log:[...log]}))}catch{}
+      writeStorageJson(key,{selected,log:[...log]})
     }
     history.replaceState(null,'','#c/'+active.id+'/'+i)
     render()

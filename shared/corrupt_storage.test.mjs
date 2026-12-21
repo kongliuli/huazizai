@@ -468,3 +468,314 @@ test('products/pets/a.js: accepts "null" for pet.medals.card.v1 and blocks write
   assert.equal(corrupt.removals.includes('pet.medals.v1'), true);
   assert.equal(corrupt.map.has('pet.medals.v1'), false);
 });
+
+test('apps/pair/index.html: storage guard handles SecurityError, corrupt JSON/enum, healthy keys, QuotaExceededError, and two-step reset', () => {
+  const html = fs.readFileSync(path.join(root, 'apps/pair/index.html'), 'utf8');
+  const match = html.match(/<script>((?:(?!<\/script>)[\s\S])*?window\.__pairStorageGuard[\s\S]*?)<\/script>/);
+  assert.ok(match, 'apps/pair/index.html should contain inline __pairStorageGuard script');
+  const guardSrc = match[1];
+
+  function runPairGuard(storage, { throwOnGetter = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const events = [];
+    const blobs = [];
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => findOne(body, sel),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      scrollY: 0,
+      scrollTo() {},
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-pair'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      Event: class MockEvent { constructor(type) { this.type = type; } },
+      dispatchEvent(evt) { events.push(evt.type); },
+      addEventListener() {},
+      setTimeout: () => 0,
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(windowObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      windowObj.localStorage = storage;
+    }
+    windowObj.window = windowObj;
+
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      Event: windowObj.Event,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Error, console,
+    });
+    vm.runInContext(guardSrc, ctx);
+    return { guard: windowObj.__pairStorageGuard, body, events, blobs };
+  }
+
+  // U1: SecurityError (both getter throw and getItem throw) -> restricted notice, NO reset button, graceful fallback
+  const rGetterDenied = runPairGuard(null, { throwOnGetter: true });
+  assert.deepEqual(rGetterDenied.guard.readJson('sizhu_resonance_history_v1', [], Array.isArray), []);
+  assert.equal(rGetterDenied.guard.isRestricted(), true);
+  assert.equal(rGetterDenied.guard.isBlocked('sizhu_resonance_history_v1'), false);
+  const secBanner1 = findOne(rGetterDenied.body, '#pair-storage-guard');
+  assert.ok(secBanner1, 'restricted notice should mount on getter SecurityError');
+  assert.equal(secBanner1.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner1, '#pair-storage-reset-trigger'), null, 'must NOT show reset button on SecurityError');
+
+  const unavail = makeMockStorage({}, { throwOnGet: true });
+  const rGetDenied = runPairGuard(unavail);
+  assert.equal(rGetDenied.guard.readRaw('resonance-note-paper', 'clean'), 'clean');
+  assert.equal(rGetDenied.guard.isRestricted(), true);
+  const secBanner2 = findOne(rGetDenied.body, '#pair-storage-guard');
+  assert.ok(secBanner2, 'restricted notice should mount on getItem SecurityError');
+  assert.equal(findOne(secBanner2, '#pair-storage-reset-trigger'), null);
+
+  // U2 & U3: Corrupt JSON + wrong root type + invalid enum preserve raw data & block writes ONLY for corrupt keys
+  const mixed = makeMockStorage({
+    sizhu_resonance_history_v1: '{broken-json',
+    'resonance:quick:v1': '{"not":"array"}',
+    sizhu_resonance_theme_v1: 'invalid-theme',
+    'resonance-four-week-notes-v1': JSON.stringify([{ id: 'w1', text: 'valid note' }]),
+    'resonance-note-paper': 'grid',
+  });
+  const rMixed = runPairGuard(mixed);
+  const { guard } = rMixed;
+
+  assert.deepEqual(guard.readJson('sizhu_resonance_history_v1', [], Array.isArray), []);
+  assert.deepEqual(guard.readJson('resonance:quick:v1', [], Array.isArray), []);
+  assert.equal(guard.readEnum('sizhu_resonance_theme_v1', ['paper', 'cyber'], 'paper'), 'paper');
+  assert.deepEqual(guard.readJson('resonance-four-week-notes-v1', [], Array.isArray), [{ id: 'w1', text: 'valid note' }]);
+  assert.equal(guard.readRaw('resonance-note-paper', 'clean'), 'grid');
+
+  // Corrupt keys are blocked from writes and removals; raw strings remain intact
+  assert.equal(guard.isBlocked('sizhu_resonance_history_v1'), true);
+  assert.equal(guard.isBlocked('resonance:quick:v1'), true);
+  assert.equal(guard.isBlocked('sizhu_resonance_theme_v1'), true);
+  assert.equal(guard.writeJson('sizhu_resonance_history_v1', [{ id: 1 }]), false);
+  assert.equal(guard.removeKey('sizhu_resonance_history_v1'), false);
+  assert.equal(mixed.map.get('sizhu_resonance_history_v1'), '{broken-json');
+  assert.equal(mixed.map.get('resonance:quick:v1'), '{"not":"array"}');
+  assert.equal(mixed.map.get('sizhu_resonance_theme_v1'), 'invalid-theme');
+
+  // Healthy keys remain writable
+  assert.equal(guard.isBlocked('resonance-four-week-notes-v1'), false);
+  assert.equal(guard.writeJson('resonance-four-week-notes-v1', [{ id: 'w1', text: 'updated' }]), true);
+  assert.equal(mixed.map.get('resonance-four-week-notes-v1'), JSON.stringify([{ id: 'w1', text: 'updated' }]));
+
+  // Banner displays raw corrupt content and supports export
+  const banner = findOne(rMixed.body, '#pair-storage-guard');
+  assert.ok(banner);
+  assert.equal(banner.getAttribute('role'), 'alert');
+  const rawPre = findOne(banner, '#pair-storage-raw-content');
+  assert.ok(rawPre && rawPre.textContent.includes('{broken-json') && rawPre.textContent.includes('invalid-theme'));
+  const exportBtn = findOne(banner, '#pair-storage-export-raw');
+  assert.ok(exportBtn);
+  exportBtn.click();
+  assert.equal(rMixed.blobs.length, 1);
+  assert.ok(rMixed.blobs[0].parts[0].includes('{broken-json'));
+
+  // U5: Two-step confirm reset — cancel keeps corrupt data; confirm deletes ONLY corrupt keys
+  const resetTrigger = findOne(banner, '#pair-storage-reset-trigger');
+  const confirmBox = findOne(banner, '#pair-storage-reset-confirm');
+  const cancelBtn = findOne(banner, '#pair-storage-reset-cancel-btn');
+  const confirmBtn = findOne(banner, '#pair-storage-reset-confirm-btn');
+  assert.equal(confirmBox.hidden, true);
+  resetTrigger.click();
+  assert.equal(confirmBox.hidden, false);
+  cancelBtn.click();
+  assert.equal(confirmBox.hidden, true);
+  assert.equal(mixed.map.get('sizhu_resonance_history_v1'), '{broken-json');
+
+  resetTrigger.click();
+  confirmBtn.click();
+  assert.equal(findOne(rMixed.body, '#pair-storage-guard'), null);
+  assert.equal(mixed.map.has('sizhu_resonance_history_v1'), false);
+  assert.equal(mixed.map.has('resonance:quick:v1'), false);
+  assert.equal(mixed.map.has('sizhu_resonance_theme_v1'), false);
+  // Healthy keys preserved
+  assert.equal(mixed.map.get('resonance-four-week-notes-v1'), JSON.stringify([{ id: 'w1', text: 'updated' }]));
+  assert.equal(mixed.map.get('resonance-note-paper'), 'grid');
+  assert.equal(rMixed.events.includes('pair-storage-recovered'), true);
+  // Writes unblocked after reset
+  assert.equal(guard.writeJson('sizhu_resonance_history_v1', [{ ok: true }]), true);
+
+  // U4: QuotaExceededError aborts write, preserves existing data, and shows quota notice
+  const quotaStore = makeMockStorage({ sizhu_resonance_history_v1: '[{"keep":1}]' }, { throwOnSet: true });
+  const rQuota = runPairGuard(quotaStore);
+  assert.equal(rQuota.guard.writeJson('sizhu_resonance_history_v1', [{ keep: 2 }]), false);
+  assert.equal(rQuota.guard.isQuotaExceeded(), true);
+  assert.equal(quotaStore.map.get('sizhu_resonance_history_v1'), '[{"keep":1}]');
+  const quotaBanner = findOne(rQuota.body, '#pair-storage-guard');
+  assert.ok(quotaBanner, 'quota notice should mount on QuotaExceededError');
+  assert.equal(findOne(quotaBanner, '#pair-storage-reset-trigger'), null);
+});
+
+test('products/pets/c.js: storage guard handles SecurityError, corrupt JSON/wrong type, QuotaExceededError, and coexists with pets/a.js', () => {
+  const src = fs.readFileSync(path.join(root, 'products/pets/c.js'), 'utf8');
+
+  function runPetsC(storage, { throwOnGetter = false, withAGuard = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    let aGuardEl = null;
+    if (withAGuard) {
+      aGuardEl = makeElement('div');
+      aGuardEl.id = 'pets-storage-guard';
+      main.appendChild(aGuardEl);
+    }
+    body.appendChild(main);
+
+    const blobs = [];
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      petThemes: [],
+      petCatalog: {},
+      petViews: {},
+      history: { replaceState() {} },
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-pets-c'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0,
+      addEventListener() {},
+    };
+    windowObj.window = windowObj;
+
+    const ctxObj = {
+      window: windowObj,
+      document,
+      petThemes: windowObj.petThemes,
+      history: windowObj.history,
+      render() {},
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(ctxObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      ctxObj.localStorage = storage;
+    }
+    const ctx = vm.createContext(ctxObj);
+    vm.runInContext(src, ctx);
+    return { windowObj, body, main, aGuardEl, blobs };
+  }
+
+  // U1: SecurityError (getter throw & getItem throw) -> restricted notice, NO reset button
+  const rSecGetter = runPetsC(null, { throwOnGetter: true });
+  assert.equal(rSecGetter.windowObj.__petsCStorageGuard.isRestricted(), true);
+  const secBanner1 = findOne(rSecGetter.body, '#pets-c-storage-guard');
+  assert.ok(secBanner1, 'pets/c restricted notice should mount on getter SecurityError');
+  assert.equal(secBanner1.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner1, '#pets-c-storage-reset-trigger'), null);
+
+  const unavail = makeMockStorage({}, { throwOnGet: true });
+  const rSecGet = runPetsC(unavail);
+  assert.equal(rSecGet.windowObj.__petsCStorageGuard.isRestricted(), true);
+  assert.ok(findOne(rSecGet.body, '#pets-c-storage-guard'));
+  assert.equal(findOne(rSecGet.body, '#pets-c-storage-reset-trigger'), null);
+
+  // U2, U3, U5 + coexistence with a.js: corrupt petOrbit.v1 + wrong-type petWorld.resume.v1 alongside a.js's pet.medals.v1
+  const corrupt = makeMockStorage({
+    'petOrbit.v1': '{corrupt-orbit',
+    'petWorld.resume.v1': '[1,2,3]',
+    'pet.medals.v1': '{corrupt-medals',
+  });
+  const rCorrupt = runPetsC(corrupt, { withAGuard: true });
+  const cGuard = rCorrupt.windowObj.__petsCStorageGuard;
+  assert.equal(cGuard.isBlocked('petOrbit.v1'), true);
+  assert.equal(cGuard.isBlocked('petWorld.resume.v1'), true);
+  assert.equal(corrupt.map.get('petOrbit.v1'), '{corrupt-orbit');
+  assert.equal(corrupt.map.get('petWorld.resume.v1'), '[1,2,3]');
+
+  // Attempting to make a choice must NOT overwrite corrupt petOrbit.v1
+  rCorrupt.windowObj.orbitGo(0, 0);
+  assert.equal(corrupt.map.get('petOrbit.v1'), '{corrupt-orbit');
+
+  // Banner coexists after #pets-storage-guard without clobbering it
+  const cBanner = findOne(rCorrupt.body, '#pets-c-storage-guard');
+  assert.ok(cBanner);
+  assert.ok(findOne(rCorrupt.body, '#pets-storage-guard'), 'a.js guard must remain intact');
+  const rawPre = findOne(cBanner, '#pets-c-storage-raw-content');
+  assert.ok(rawPre && rawPre.textContent.includes('{corrupt-orbit') && rawPre.textContent.includes('[1,2,3]'));
+
+  // Export raw data
+  findOne(cBanner, '#pets-c-storage-export-raw').click();
+  assert.equal(rCorrupt.blobs.length, 1);
+  assert.ok(rCorrupt.blobs[0].parts[0].includes('{corrupt-orbit'));
+
+  // Cancel reset preserves data
+  const trigger = findOne(cBanner, '#pets-c-storage-reset-trigger');
+  const confirmBox = findOne(cBanner, '#pets-c-storage-reset-confirm');
+  const cancelBtn = findOne(cBanner, '#pets-c-storage-reset-cancel-btn');
+  const confirmBtn = findOne(cBanner, '#pets-c-storage-reset-confirm-btn');
+  trigger.click();
+  assert.equal(confirmBox.hidden, false);
+  cancelBtn.click();
+  assert.equal(confirmBox.hidden, true);
+  assert.equal(corrupt.map.get('petOrbit.v1'), '{corrupt-orbit');
+
+  // Confirm reset clears ONLY c.js corrupt keys; a.js key & guard stay untouched
+  trigger.click();
+  confirmBtn.click();
+  assert.equal(findOne(rCorrupt.body, '#pets-c-storage-guard'), null);
+  assert.equal(corrupt.map.has('petOrbit.v1'), false);
+  assert.equal(corrupt.map.has('petWorld.resume.v1'), false);
+  assert.equal(corrupt.map.get('pet.medals.v1'), '{corrupt-medals', 'a.js key must NOT be touched by c.js reset');
+  assert.ok(findOne(rCorrupt.body, '#pets-storage-guard'), 'a.js guard must remain after c.js reset');
+
+  // Subsequent orbitGo persists normally
+  rCorrupt.windowObj.orbitGo(0, 1);
+  const savedOrbit = JSON.parse(corrupt.map.get('petOrbit.v1'));
+  assert.equal(savedOrbit.selected[0], 1);
+
+  // U4: QuotaExceededError aborts write, preserves existing records, mounts quota notice
+  const quotaStore = makeMockStorage(
+    { 'petOrbit.v1': JSON.stringify({ selected: [0, -1, -1], log: [0] }) },
+    { throwOnSet: true }
+  );
+  const rQuota = runPetsC(quotaStore);
+  assert.equal(findOne(rQuota.body, '#pets-c-storage-guard'), null);
+  rQuota.windowObj.orbitGo(1, 0);
+  assert.equal(rQuota.windowObj.__petsCStorageGuard.isQuotaExceeded(), true);
+  assert.equal(quotaStore.map.get('petOrbit.v1'), JSON.stringify({ selected: [0, -1, -1], log: [0] }));
+  assert.ok(findOne(rQuota.body, '#pets-c-storage-guard'));
+  assert.equal(findOne(rQuota.body, '#pets-c-storage-reset-trigger'), null);
+});
+

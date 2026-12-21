@@ -28,7 +28,15 @@ function mountDinnerMatch(){
   el('feature').append(panel)
   const mine=el('myMenu'),peer=el('theirMenu'),results=el('results')
   mine.onclick=()=>mine.select()
+  let dirty=true
+  function syncMenuCode(){
+    const selected=new Set<string>(state.items)
+    const current=encode(selected)
+    if(current!==mine.value){mine.value=current;el('copied').textContent=''}
+    return selected
+  }
   el('copyMenu').onclick=async()=>{
+    syncMenuCode()
     const value=mine.value
     try{
       await navigator.clipboard.writeText(value)
@@ -38,9 +46,8 @@ function mountDinnerMatch(){
     }
   }
   function refresh(){
-    const selected=new Set<string>(state.items)
-    const current=encode(selected)
-    if(current!==mine.value){mine.value=current;el('copied').textContent=''}
+    dirty=false
+    const selected=syncMenuCode()
     results.replaceChildren()
     if(!peer.value.trim())return
     const other=decode(peer.value)
@@ -71,9 +78,15 @@ function mountDinnerMatch(){
     })
     results.append(btn('清除朋友的菜单',()=>{peer.value='';refresh()}))
   }
-  peer.oninput=refresh
-  new MutationObserver(refresh).observe(el('profile'),{childList:true})
-  refresh()
+  function markDirty(){
+    dirty=true
+    if(panel.open)refresh()
+    else syncMenuCode()
+  }
+  panel.addEventListener('toggle',()=>{if(panel.open&&dirty)refresh()})
+  peer.oninput=()=>{if(panel.open)refresh();else dirty=true}
+  onSync(markDirty)
+  markDirty()
 }
 mountDinnerMatch()
 

@@ -142,6 +142,7 @@ function mountMeals(){
  }
  function commit(next:MealEntry[]){
   try{
+   flushSave()
    const key=kind+'-v1',data=JSON.stringify({...state,meals:next})
    localStorage.setItem(key,data)
    if(localStorage.getItem(key)!==data)throw Error()

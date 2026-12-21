@@ -79,6 +79,7 @@ function mountMemoir(){
     const src=state.storyPhotos.find(item=>item.note===note)?.src
     return src&&next.some(item=>item.note===note&&item.src===src)?p:{...p,cover:-1}
    })
+   flushSave()
    const raw=JSON.stringify({...state,storyPhotos:next,projects})
    localStorage.setItem(kind+'-v1',raw)
    state.storyPhotos=next
@@ -141,6 +142,7 @@ function mountMemoir(){
  updateManage()
  function saveProfiles(profiles:FamilyProfile[],info:HTMLElement){
   try{
+   flushSave()
    const key=kind+'-v1'
    if(localStorage.getItem(key)!==JSON.stringify(state)){info.textContent='记录已变化，请先复制输入内容，刷新后再试。';return false}
    const raw=JSON.stringify({...state,profiles})
@@ -187,6 +189,7 @@ function mountMemoir(){
  const projectMsg=el('project-status'),projectName=el('project-name')
  function persistProjects(next:BookProject[]){
   try{
+   flushSave()
    const key=kind+'-v1'
    if(localStorage.getItem(key)!==JSON.stringify(state)){projectMsg.textContent='本机记录有变化，请刷新后重试。';return}
    const raw=JSON.stringify({...state,projects:next})
@@ -1078,6 +1081,7 @@ function editFamilyStory(index:number,refresh:()=>void){
   const notes=state.notes.slice();notes[index]=next
   const storyPhotos=state.storyPhotos.map(p=>p.note===original?{...p,note:next}:p)
   try{
+   flushSave()
    const key=kind+'-v1',stored=JSON.parse(localStorage.getItem(key)||'null')
    if(!stored||JSON.stringify(stored)!==JSON.stringify(state)){
     info.textContent='记录已变更，请复制当前文字并刷新后重试。';return

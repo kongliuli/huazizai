@@ -1,0 +1,520 @@
+{
+  "meta": {
+    "title": "聚餐AA刺客：4328.65元怎么算",
+    "stats": [
+      {
+        "id": "calm",
+        "name": "清醒度",
+        "init": 30,
+        "max": 100,
+        "unit": ""
+      },
+      {
+        "id": "wallet",
+        "name": "守住钱包",
+        "init": 0,
+        "max": 1000,
+        "unit": "元"
+      }
+    ]
+  },
+  "nodes": {
+    "start": {
+      "speaker": "组局老陈",
+      "text": "昨晚大家吃得挺开心哈，账单刚拉出来，一共 4328.65，6 个人一人 721.44，直接转我吧。",
+      "chat": {
+        "room": "老友干饭小分队（6）",
+        "time": "周日 11:20",
+        "messages": [
+          {
+            "speaker": "组局老陈",
+            "text": "昨晚大家吃得挺开心哈，账单刚拉出来，一共 4328.65，6 个人一人 721.44，直接转我吧。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "先转我的我顺手把酒钱和伴手礼也结了，省得麻烦。"
+          },
+          {
+            "speaker": "小陈",
+            "text": "等等，我昨晚就吃了两份刺身和一杯乌龙茶啊……"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "嗨，出来聚嘛，计较那么细多伤感情。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "（拍了拍你）你不是先垫了押金 500 嘛，怎么还让你转？"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "@小周 你先带个头转一下呗，大伙都在看呢。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“行吧，我先把 721 转过去，别伤和气。”",
+          "effect": {
+            "calm": -15,
+            "wallet": 0
+          },
+          "barrage": "你咬牙先转了 721.44 元。",
+          "next": "node_after_pay",
+          "shareLabel": "为了面子先转了AA钱"
+        },
+        {
+          "label": "“方便把水单发群里吗？我顺便核对下我那 500 押金。”",
+          "effect": {
+            "calm": 25,
+            "wallet": 300
+          },
+          "barrage": "你在群里礼貌要了水单明细。",
+          "next": "node_receipt_group",
+          "shareLabel": "在群里礼貌索要水单"
+        },
+        {
+          "label": "先不急着在群里回，私聊阿凯问问昨晚谁点的酒。",
+          "effect": {
+            "calm": 20,
+            "wallet": 200
+          },
+          "barrage": "你切去私聊先摸了摸底。",
+          "next": "node_dm_akai",
+          "shareLabel": "私聊朋友先摸清底细"
+        }
+      ]
+    },
+    "node_after_pay": {
+      "speaker": "组局老陈",
+      "text": "还是小周爽快！对了，昨晚 KTV 续摊我先刷了 1800，你顺手再转 300 哈。",
+      "chat": {
+        "room": "KTV续摊小群（4）",
+        "time": "周日 13:05",
+        "messages": [
+          {
+            "speaker": "组局老陈",
+            "text": "还是小周爽快！对了，昨晚 KTV 续摊我先刷了 1800，你顺手再转 300 哈。"
+          },
+          {
+            "speaker": "小陈",
+            "text": "我也没去 KTV 啊？"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "啊这，名单顺手拉的，但小周不是坐了半小时嘛。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "怎么说，300 也一并清了？"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "（私聊提示）刚看到店员发的朋友圈，那瓶红酒 1980 是他自己带走的。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“我真不想惹事，300 也转了吧……”",
+          "effect": {
+            "calm": -25,
+            "wallet": 0
+          },
+          "barrage": "你又默默转了 300 元。",
+          "next": "node_final_push",
+          "shareLabel": "继续默默转账息事宁人"
+        },
+        {
+          "label": "“打住！我没去酒局，顺便把刚才的水单明细也对清楚。”",
+          "effect": {
+            "calm": 35,
+            "wallet": 450
+          },
+          "barrage": "你终于喊停，要求重新对账。",
+          "next": "node_receipt_group",
+          "shareLabel": "及时止损，喊停要求对账"
+        }
+      ]
+    },
+    "node_dm_akai": {
+      "speaker": "阿凯",
+      "text": "我正想找你呢，老陈昨晚拿了两瓶红酒直接塞后备箱了，根本没开。",
+      "chat": {
+        "room": "阿凯 · 私聊",
+        "time": "周日 11:28",
+        "messages": [
+          {
+            "speaker": "阿凯",
+            "text": "我正想找你呢，老陈昨晚拿了两瓶红酒直接塞后备箱了，根本没开。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "还有前台那个伴手礼礼盒，也是他送客户的。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "小票在我这拍了一张，你要不要直接拿去对账？"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "不过他这人特爱面子，你发群里估计得冷场。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "你打算怎么弄？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "把小票按项拆好，发大群礼貌重算餐费。",
+          "effect": {
+            "calm": 30,
+            "wallet": 400
+          },
+          "barrage": "你拿到了阿凯的小票证据。",
+          "next": "node_receipt_group",
+          "shareLabel": "拿到小票直接群内拆账"
+        },
+        {
+          "label": "先私聊老陈，给他台阶让他主动改账单。",
+          "effect": {
+            "calm": 20,
+            "wallet": 250
+          },
+          "barrage": "你决定先私聊留点体面。",
+          "next": "node_dm_chen",
+          "shareLabel": "私聊老陈给台阶重算"
+        }
+      ]
+    },
+    "node_receipt_group": {
+      "speaker": "组局老陈",
+      "text": "哎呀你这么较真干嘛，图在这，反正我也是随手拍的。",
+      "chat": {
+        "room": "老友干饭小分队（6）",
+        "time": "周日 12:10",
+        "messages": [
+          {
+            "speaker": "组局老陈",
+            "text": "哎呀你这么较真干嘛，图在这，反正我也是随手拍的。"
+          },
+          {
+            "speaker": "小陈",
+            "text": "哇……里面两瓶红酒 1980，还有两盒伴手礼 480。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "纯吃喝其实就 1868.65，人均才 311 啊。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "……我垫了那么久，算点跑腿和人情成本怎么了？"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "行吧行吧，你们觉得贵那就扣掉，别说我占便宜。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "发出精准分账表：餐费每人 311，酒礼自付，退我押金差额 189。",
+          "effect": {
+            "calm": 30,
+            "wallet": 400
+          },
+          "barrage": "你甩出了精准到角的分账表。",
+          "next": "node_settlement",
+          "shareLabel": "甩出精确分账表讨回押金"
+        },
+        {
+          "label": "见好就收：“算了算了，那我转你 350，剩下的不用退了。”",
+          "effect": {
+            "calm": 10,
+            "wallet": 150
+          },
+          "barrage": "你象征性让了一小步。",
+          "next": "node_soft_close",
+          "shareLabel": "按 350 折中了结"
+        }
+      ]
+    },
+    "node_dm_chen": {
+      "speaker": "组局老陈",
+      "text": "咳，兄弟你眼神真尖。酒确实是我顺手带的，算我疏忽。",
+      "chat": {
+        "room": "组局老陈 · 私聊",
+        "time": "周日 12:35",
+        "messages": [
+          {
+            "speaker": "组局老陈",
+            "text": "咳，兄弟你眼神真尖。酒确实是我顺手带的，算我疏忽。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "但我在群里话都放出去了，现在改口太丢人了。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "要不这样，我私下给你退 400，你别在群里声张了？"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "（你心想）要是只退我，那小陈他们不还是被坑了？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“私退不合适，你在群里发个更正吧，我也好帮你说句圆场话。”",
+          "effect": {
+            "calm": 35,
+            "wallet": 350
+          },
+          "barrage": "你拒绝了单独私了，帮大家一起追回。",
+          "next": "node_settlement",
+          "shareLabel": "拒绝独退，要求群内公开更正"
+        },
+        {
+          "label": "接受私退 400，顺手把小群消息免打扰。",
+          "effect": {
+            "calm": 5,
+            "wallet": 250
+          },
+          "barrage": "你拿回了自己的钱但留了点疙瘩。",
+          "next": "node_soft_close",
+          "shareLabel": "收下私退并潜水免打扰"
+        }
+      ]
+    },
+    "node_settlement": {
+      "speaker": "小陈",
+      "text": "太解气了！押金退回来我就把这群静音了。",
+      "chat": {
+        "room": "老友干饭小分队（6）",
+        "time": "周日 14:20",
+        "messages": [
+          {
+            "speaker": "小陈",
+            "text": "太解气了！押金退回来我就把这群静音了。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "已按实际餐费重算，多收的都退回原账户了哈，是我粗心。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "下次聚餐还是用小程序扫码点单各付各的吧。"
+          },
+          {
+            "speaker": "小陈",
+            "text": "同意！@小周 要不要拉个新群，没刺客的那种？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "收款核对无误后，干脆利落退出旧群。",
+          "effect": {
+            "calm": 20,
+            "wallet": 100
+          },
+          "barrage": "你体面退出了旧群。",
+          "next": "AUTO_ENDING",
+          "shareLabel": "核对收款后优雅退群"
+        },
+        {
+          "label": "先留在群里，发句“下不为例”留作历史记录。",
+          "effect": {
+            "calm": 10,
+            "wallet": 50
+          },
+          "barrage": "你选择留在群里立好了规矩。",
+          "endingId": "end_aa_leave_group",
+          "shareLabel": "立好规矩再也不当冤种"
+        }
+      ]
+    },
+    "node_soft_close": {
+      "speaker": "阿凯",
+      "text": "行吧，反正钱没全亏就行。下次老陈再组局你去不去？",
+      "chat": {
+        "room": "阿凯 · 私聊",
+        "time": "周日 15:00",
+        "messages": [
+          {
+            "speaker": "阿凯",
+            "text": "行吧，反正钱没全亏就行。下次老陈再组局你去不去？"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "小陈刚刚跟我说，以后这种人情局能推就推。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "你觉得这事算翻篇了吗？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“翻篇是不可能的，先标记避雷，以后只吃各付各的。”",
+          "effect": {
+            "calm": 15,
+            "wallet": 50
+          },
+          "barrage": "你把教训记进了避雷小本本。",
+          "endingId": "end_aa_lesson",
+          "shareLabel": "吃一堑长一智标记避雷"
+        },
+        {
+          "label": "“糊涂账就糊涂过吧，少想点不内耗。”",
+          "effect": {
+            "calm": -10,
+            "wallet": 0
+          },
+          "barrage": "你决定不再纠结这笔小账。",
+          "endingId": "end_aa_blur",
+          "shareLabel": "算成糊涂账不再内耗"
+        }
+      ]
+    },
+    "node_final_push": {
+      "speaker": "组局老陈",
+      "text": "收到！下周末还有个露营局，老规矩先收人均 600 哈。",
+      "chat": {
+        "room": "老友干饭小分队（6）",
+        "time": "周日 16:40",
+        "messages": [
+          {
+            "speaker": "组局老陈",
+            "text": "收到！下周末还有个露营局，老规矩先收人均 600 哈。"
+          },
+          {
+            "speaker": "阿凯",
+            "text": "（小窗）你还真转啊……你快成全场提款机了。"
+          },
+          {
+            "speaker": "组局老陈",
+            "text": "@小周 你先接个龙？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“行，下周露营我也参加……”",
+          "effect": {
+            "calm": -20,
+            "wallet": 0
+          },
+          "barrage": "你又在接龙里写下了自己的名字。",
+          "endingId": "end_aa_atm",
+          "shareLabel": "继续接龙当了提款机"
+        },
+        {
+          "label": "“抱歉不去了，顺便把上次多算的账再翻出来问一句。”",
+          "effect": {
+            "calm": 25,
+            "wallet": 150
+          },
+          "barrage": "你在最后关头学会了拒绝。",
+          "endingId": "end_aa_lesson",
+          "shareLabel": "拒绝新局及时长了记性"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "end_aa_judge",
+      "rules": [
+        {
+          "stat": "calm",
+          "op": ">=",
+          "val": 80
+        },
+        {
+          "stat": "wallet",
+          "op": ">=",
+          "val": 600
+        }
+      ],
+      "rank": "SSR · 账目判官",
+      "title": "AA界清算判官",
+      "tag": "账单面前不谈模糊人情",
+      "comment": "本剧情为虚构互动故事。你凭水单和精确算账拆穿了隐形消费，既拿回了自己的押金，也没让同行朋友背冤枉锅。",
+      "shareTitle": "这顿饭，一分冤枉钱没花",
+      "shareColor": "#355c48",
+      "shareSummary": "核对水单、拆分酒礼，体面守住钱包。"
+    },
+    {
+      "id": "end_aa_leave_group",
+      "rules": [
+        {
+          "stat": "calm",
+          "op": ">=",
+          "val": 55
+        },
+        {
+          "stat": "wallet",
+          "op": ">=",
+          "val": 350
+        }
+      ],
+      "rank": "SR · 边界清晰",
+      "title": "优雅退群保平安",
+      "tag": "把不合适的饭局礼貌请出生活",
+      "comment": "本剧情为虚构互动故事。你把规矩立在了明处，不再为“怕尴尬”买单，朋友圈清净了不少。",
+      "shareTitle": "不合适的局，礼貌退出",
+      "shareColor": "#526fa2",
+      "shareSummary": "账算明白了，关系也筛明白了。"
+    },
+    {
+      "id": "end_aa_lesson",
+      "rules": [
+        {
+          "stat": "calm",
+          "op": ">=",
+          "val": 35
+        }
+      ],
+      "rank": "SR · 长了记性",
+      "title": "小亏换清醒",
+      "tag": "从此点单扫码各付各的",
+      "comment": "本剧情为虚构互动故事。虽然没追回每一分差价，但你成功止损并拉响了避雷警报，以后不会再掉进同样的坑。",
+      "shareTitle": "吃一堑，以后只吃各付各的",
+      "shareColor": "#9b7148",
+      "shareSummary": "学会在饭局里先看水单再转账。"
+    },
+    {
+      "id": "end_aa_blur",
+      "rules": [
+        {
+          "stat": "calm",
+          "op": ">=",
+          "val": 10
+        }
+      ],
+      "rank": "R · 佛系翻篇",
+      "title": "一笔糊涂账",
+      "tag": "花钱买了点社交经验值",
+      "comment": "本剧情为虚构互动故事。你不想为了几百块耗尽情绪，选择翻篇。下次记得先问清楚再点头。",
+      "shareTitle": "这笔糊涂账，就当买清净",
+      "shareColor": "#77638e",
+      "shareSummary": "虽然有点肉疼，好在不内耗了。"
+    },
+    {
+      "id": "end_aa_atm",
+      "rules": [],
+      "rank": "N · 慈善家",
+      "title": "全场最佳提款机",
+      "tag": "老陈朋友圈最受欢迎的兄弟",
+      "comment": "本剧情为虚构互动故事。你的好说话换来了下周 600 元的露营接龙。快点重开，试试先要一张水单。",
+      "shareTitle": "我又给组局老哥冲业绩了",
+      "shareColor": "#977581",
+      "shareSummary": "重开一局，别再急着第一个转账。"
+    }
+  ]
+}

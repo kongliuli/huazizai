@@ -5,7 +5,7 @@
 <script>
   // The same page is also opened standalone from a folder or an app-only server.
   if (/\/apps\/fan\//i.test(location.pathname)) {
-    for (const name of ['support','selection']) {
+    for (const name of ['support','selection','return']) {
       const script=document.createElement('script');
       script.src='../../'+name+'.js';
       script.async=false;

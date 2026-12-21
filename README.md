@@ -19,6 +19,10 @@
 | 毛孩子成就 | [收藏相伴时光](https://kongliuli.github.io/huazizai/apps/pet/) | 勾选快乐瞬间与相遇纪念日，制作宠物纪念海报 |
 | 家庭回忆录 | [和家人接着写](https://kongliuli.github.io/huazizai/apps/book/) | 按年代勾起老物件记忆，支持导出与合并家庭接力文件 |
 
+纪念册也分别提供独立的[家庭回忆录产品页](./products/book/)、[吃货图鉴产品页](./products/food/)和[年度总结产品页](./products/year/)，方便从介绍页直接进入对应应用。
+
+同频的两个玩法也分别提供[同频配对产品页](./products/pair/)和[好友猜题产品页](./products/quiz/)。
+
 ### 经典作品（10 款）
 
 | 作品 | 入口 |

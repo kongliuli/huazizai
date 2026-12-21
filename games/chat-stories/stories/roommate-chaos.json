@@ -1,0 +1,510 @@
+{
+  "meta": {
+    "title": "合租崩坏夜：狗上我床了还不开窗",
+    "stats": [
+      {
+        "id": "boundary",
+        "name": "边界感",
+        "init": 25,
+        "max": 100,
+        "unit": ""
+      },
+      {
+        "id": "peace",
+        "name": "居住安宁",
+        "init": 40,
+        "max": 100,
+        "unit": ""
+      }
+    ]
+  },
+  "nodes": {
+    "start": {
+      "speaker": "主卧阿杰",
+      "text": "你今天提前回来啦？顺手帮我把猫砂铲一下呗，我晚上十一点才到。",
+      "chat": {
+        "room": "302合租小窝（3）",
+        "time": "周三 19:25",
+        "messages": [
+          {
+            "speaker": "主卧阿杰",
+            "text": "你今天提前回来啦？顺手帮我把猫砂铲一下呗，我晚上十一点才到。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "水槽里那口螺蛳粉锅放三天了，刚开门我都差点晕过去。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "哎呀忙嘛，大家住一起搭把手的事。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "对了，他那只柯基刚才溜进你房间，趴你新换的被子上了……"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "狗子干净着呢，没事的～别这么小气。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“算了，我先拍个照，顺便帮他把门关好别吵架。”",
+          "effect": {
+            "boundary": -10,
+            "peace": -10
+          },
+          "barrage": "你忍下脾气先拍了照片留底。",
+          "next": "node_endure_night",
+          "shareLabel": "忍气吞声先拍照留底"
+        },
+        {
+          "label": "直接在群里甩照片：“狗在床上、锅发霉了，今晚回来自己清。”",
+          "effect": {
+            "boundary": 30,
+            "peace": 5
+          },
+          "barrage": "你在合租群直接亮明了底线。",
+          "next": "node_group_confront",
+          "shareLabel": "合租群直接甩图立规矩"
+        },
+        {
+          "label": "私聊次卧林林，确认要不要一起找房东沟通。",
+          "effect": {
+            "boundary": 20,
+            "peace": 15
+          },
+          "barrage": "你决定先联合靠谱室友。",
+          "next": "node_dm_linlin",
+          "shareLabel": "私聊次卧室友结成同盟"
+        }
+      ]
+    },
+    "node_endure_night": {
+      "speaker": "主卧阿杰",
+      "text": "谢谢啊！对了，我朋友周末来借住三天，沙发借他睡一下哈。",
+      "chat": {
+        "room": "302合租小窝（3）",
+        "time": "周四 22:10",
+        "messages": [
+          {
+            "speaker": "主卧阿杰",
+            "text": "谢谢啊！对了，我朋友周末来借住三天，沙发借他睡一下哈。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "上周你说朋友来一天，结果住了整整一周。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "客厅是公区，我花房租的，带个朋友怎么了？"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "@小周 你昨晚挺好说话的，应该不介意吧？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“我也不方便说啥，早点睡就行……”",
+          "effect": {
+            "boundary": -20,
+            "peace": -20
+          },
+          "barrage": "你又退了一步，家里快成民宿了。",
+          "next": "node_late_regret",
+          "shareLabel": "再次退让客厅变民宿"
+        },
+        {
+          "label": "“介意！昨晚没吵是留面子，宠物和访客现在必须立规矩。”",
+          "effect": {
+            "boundary": 35,
+            "peace": 15
+          },
+          "barrage": "你终于硬气反击，叫停无底线借住。",
+          "next": "node_group_confront",
+          "shareLabel": "及时止损硬气立规矩"
+        }
+      ]
+    },
+    "node_dm_linlin": {
+      "speaker": "次卧林林",
+      "text": "我早受不了了！合同第 6 条明明写着不能养宠物、公区轮流清洁。",
+      "chat": {
+        "room": "次卧林林 · 私聊",
+        "time": "周三 19:40",
+        "messages": [
+          {
+            "speaker": "次卧林林",
+            "text": "我早受不了了！合同第 6 条明明写着不能养宠物、公区轮流清洁。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "我拍了前两周公区的照片，也有房东王叔微信。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "你是想先拉阿杰谈公约，还是直接找房东介入？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "整理照片发房东王叔，按合同把问题说清楚。",
+          "effect": {
+            "boundary": 20,
+            "peace": 15
+          },
+          "barrage": "你带着合同条款找到了房东。",
+          "next": "node_property_check",
+          "shareLabel": "带合同和照片找物业核查"
+        },
+        {
+          "label": "先在群里和阿杰摊牌，最后给一次改过的机会。",
+          "effect": {
+            "boundary": 25,
+            "peace": 10
+          },
+          "barrage": "你决定在群里最后给一次机会。",
+          "next": "node_group_confront",
+          "shareLabel": "先群内摊牌给次机会"
+        }
+      ]
+    },
+    "node_group_confront": {
+      "speaker": "主卧阿杰",
+      "text": "至于嘛，拍那么清楚发群里，搞得像我住不起房似的。",
+      "chat": {
+        "room": "302合租小窝（3）",
+        "time": "周三 20:15",
+        "messages": [
+          {
+            "speaker": "主卧阿杰",
+            "text": "至于嘛，拍那么清楚发群里，搞得像我住不起房似的。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "不是钱的问题，是被子被踩脏、厨房发臭真的没法住。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "行，我今晚回来洗锅还不行？但狗是我家人，不可能送走。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "你要非闹到房东那，大家押金都别想痛快退！"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "不吃威胁，直接转发合租记录请房东王叔进群。",
+          "effect": {
+            "boundary": 30,
+            "peace": 20
+          },
+          "barrage": "你拒绝被押金威胁，请出了房东。",
+          "next": "node_landlord",
+          "shareLabel": "不吃威胁请房东介入"
+        },
+        {
+          "label": "签书面《302合租公约》：锁门禁入、48小时必洗锅、访客报备。",
+          "effect": {
+            "boundary": 25,
+            "peace": 15
+          },
+          "barrage": "你拿出了白纸黑字的合租公约。",
+          "next": "node_house_rules",
+          "shareLabel": "立下白纸黑字合租公约"
+        }
+      ]
+    },
+    "node_property_check": {
+      "speaker": "物业小刘",
+      "text": "收到反馈，302 这周确实有两次深夜异味和犬吠投诉。",
+      "chat": {
+        "room": "小区物业管家 · 私聊",
+        "time": "周四 14:20",
+        "messages": [
+          {
+            "speaker": "物业小刘",
+            "text": "收到反馈，302 这周确实有两次深夜异味和犬吠投诉。"
+          },
+          {
+            "speaker": "物业小刘",
+            "text": "我可以帮你们在工单里登记时间线，同步给房东核实。"
+          },
+          {
+            "speaker": "物业小刘",
+            "text": "你看是先让我转达房东王叔，还是你直接拿工单号找他？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "拿物业工单号直接联系房东王叔，事实更硬气。",
+          "effect": {
+            "boundary": 15,
+            "peace": 15
+          },
+          "barrage": "你拿到了带时间戳的第三方投诉工单。",
+          "next": "node_landlord",
+          "shareLabel": "拿着物业工单去找房东"
+        },
+        {
+          "label": "让物业先在群里发个文明养宠提醒，给阿杰最后缓冲。",
+          "effect": {
+            "boundary": 10,
+            "peace": 5
+          },
+          "barrage": "物业提醒发了，但阿杰开始阴阳怪气。",
+          "next": "node_group_confront",
+          "shareLabel": "借物业公告委婉提醒"
+        }
+      ]
+    },
+    "node_landlord": {
+      "speaker": "房东王叔",
+      "text": "合同上写得明明白白，不准散养宠物，地板和家具抓坏谁赔？",
+      "chat": {
+        "room": "房东王叔 · 私聊",
+        "time": "周五 10:00",
+        "messages": [
+          {
+            "speaker": "房东王叔",
+            "text": "合同上写得明明白白，不准散养宠物，地板和家具抓坏谁赔？"
+          },
+          {
+            "speaker": "房东王叔",
+            "text": "你们留的照片和时间都很清楚，我不是讲不清道理的人。"
+          },
+          {
+            "speaker": "房东王叔",
+            "text": "两个方案：一是他按约整改签保证书；二是给你无损退押搬走。"
+          },
+          {
+            "speaker": "房东王叔",
+            "text": "你选哪个？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "要求他签署书面整改并由房东监督，保住自己住着省心。",
+          "effect": {
+            "boundary": 25,
+            "peace": 25
+          },
+          "barrage": "房东敲定了书面整改方案。",
+          "next": "node_house_rules",
+          "shareLabel": "借房东力量敲定整改"
+        },
+        {
+          "label": "直接无损退押，和林林一起换个安静的新两居。",
+          "effect": {
+            "boundary": 20,
+            "peace": 30
+          },
+          "barrage": "你拿回全额押金准备搬新家。",
+          "endingId": "end_rm_deposit_safe",
+          "shareLabel": "无损退押金换新房"
+        }
+      ]
+    },
+    "node_house_rules": {
+      "speaker": "次卧林林",
+      "text": "哇，厨房终于见底了！阿杰还买了除味喷雾放门口。",
+      "chat": {
+        "room": "302合租小窝（3）",
+        "time": "周日 17:30",
+        "messages": [
+          {
+            "speaker": "次卧林林",
+            "text": "哇，厨房终于见底了！阿杰还买了除味喷雾放门口。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "公约我打印贴冰箱上了，狗子也买了围栏只放我屋里。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "之前是我欠考虑，抱歉啊。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "这下总算像个正常人住的家了。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "把公约拍进群并置顶：“照着执行，大家都能舒坦。”",
+          "effect": {
+            "boundary": 20,
+            "peace": 20
+          },
+          "barrage": "公约正式置顶，秩序回归。",
+          "next": "AUTO_ENDING",
+          "shareLabel": "公约置顶彻底回归安宁"
+        },
+        {
+          "label": "虽然缓和了，还是留心观察一周再决定续不续租。",
+          "effect": {
+            "boundary": 10,
+            "peace": 5
+          },
+          "barrage": "你保持清醒，先观望一周。",
+          "endingId": "end_rm_peace_barely",
+          "shareLabel": "维持表面和平继续观望"
+        }
+      ]
+    },
+    "node_late_regret": {
+      "speaker": "次卧林林",
+      "text": "我周末直接住公司附近酒店了，真的受不了。",
+      "chat": {
+        "room": "302合租小窝（3）",
+        "time": "周六 23:40",
+        "messages": [
+          {
+            "speaker": "次卧林林",
+            "text": "我周末直接住公司附近酒店了，真的受不了。"
+          },
+          {
+            "speaker": "主卧阿杰",
+            "text": "小周，明天顺便帮我拿两个大件快递呗，我朋友在打游戏。"
+          },
+          {
+            "speaker": "次卧林林",
+            "text": "（私聊）你再不管，这屋子真成免费招待所了。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "认栽了，戴上降噪耳机躲房间里加班算了。",
+          "effect": {
+            "boundary": -15,
+            "peace": -15
+          },
+          "barrage": "你选择每天躲回房间避开现实。",
+          "endingId": "end_rm_hide_office",
+          "shareLabel": "戴耳机躲房间逃避合租"
+        },
+        {
+          "label": "“我真不是保姆！”现在就把快递退回驿站。",
+          "effect": {
+            "boundary": 25,
+            "peace": 10
+          },
+          "barrage": "你在最后关头拒绝了当免费保姆。",
+          "endingId": "end_rm_peace_barely",
+          "shareLabel": "拒绝代拿快递守住底线"
+        },
+        {
+          "label": "彻底躺平帮他拿快递，顺便把锅也刷了。",
+          "effect": {
+            "boundary": -25,
+            "peace": -25
+          },
+          "barrage": "你荣获302免费保姆勋章。",
+          "endingId": "end_rm_maid",
+          "shareLabel": "连锅带快递全包揽"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "end_rm_rule_maker",
+      "rules": [
+        {
+          "stat": "boundary",
+          "op": ">=",
+          "val": 80
+        },
+        {
+          "stat": "peace",
+          "op": ">=",
+          "val": 75
+        }
+      ],
+      "rank": "SSR · 秩序之光",
+      "title": "合租公约制定者",
+      "tag": "先小人后君子，回家终于能喘气",
+      "comment": "本剧情为虚构互动故事。你用留证、合同和白纸黑字的公约把失控的合租屋拉回正轨，边界感拉满。",
+      "shareTitle": "出租屋的秩序，是我亲手立的",
+      "shareColor": "#355c48",
+      "shareSummary": "留证立规，成功整顿奇葩合租环境。"
+    },
+    {
+      "id": "end_rm_deposit_safe",
+      "rules": [
+        {
+          "stat": "boundary",
+          "op": ">=",
+          "val": 60
+        },
+        {
+          "stat": "peace",
+          "op": ">=",
+          "val": 70
+        }
+      ],
+      "rank": "SR · 潇洒换房",
+      "title": "无损退押全身而退",
+      "tag": "花钱买委屈不如换个好邻居",
+      "comment": "本剧情为虚构互动故事。你果断靠合同和房东协调拿回全额押金，告别糟心环境。",
+      "shareTitle": "押金一分不少，我先润了",
+      "shareColor": "#526fa2",
+      "shareSummary": "证据在手，无损退押搬进新家。"
+    },
+    {
+      "id": "end_rm_peace_barely",
+      "rules": [
+        {
+          "stat": "boundary",
+          "op": ">=",
+          "val": 35
+        }
+      ],
+      "rank": "SR · 暂时安全",
+      "title": "勉强和平共处",
+      "tag": "至少狗不上床了，先观察一阵",
+      "comment": "本剧情为虚构互动故事。矛盾暂时压下去了，你也亮明了底线，但合租长期仍需保持清晰边界。",
+      "shareTitle": "先维持表面和平，随时准备跑路",
+      "shareColor": "#9b7148",
+      "shareSummary": "虽有波折，好在守住了基本底线。"
+    },
+    {
+      "id": "end_rm_hide_office",
+      "rules": [
+        {
+          "stat": "peace",
+          "op": ">=",
+          "val": 10
+        }
+      ],
+      "rank": "R · 委屈求全",
+      "title": "天天加班躲房间",
+      "tag": "花着房租却不敢回自己家",
+      "comment": "本剧情为虚构互动故事。忍让没有换来自觉，反而让你连客厅都不想踏足。重开一局试试亮出合同。",
+      "shareTitle": "房租我交着，房间我躲着",
+      "shareColor": "#77638e",
+      "shareSummary": "下次别再靠戴降噪耳机解决问题。"
+    },
+    {
+      "id": "end_rm_maid",
+      "rules": [],
+      "rank": "N · 冤种室友",
+      "title": "免费保姆体验卡",
+      "tag": "锅你洗、狗你遛、快递你拿",
+      "comment": "本剧情为虚构互动故事。恭喜成为 302 室友最贴心的生活管家。快点击重开，先学会说“不”。",
+      "shareTitle": "交着房租干着保姆的活",
+      "shareColor": "#977581",
+      "shareSummary": "重开一局，先把自己的门锁好。"
+    }
+  ]
+}

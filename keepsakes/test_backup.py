@@ -34,6 +34,19 @@ with sync_playwright() as pw:
   expect(c.locator('#backup-info')).to_contain_text('无法读取')
   load(dict(src,data={}))
   expect(c.locator('#backup-actions')).to_be_hidden()
+  c.evaluate('''() => {
+    window.__origGetItem = Storage.prototype.getItem
+    Storage.prototype.getItem = function(){
+     throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+  }''')
+  load(src)
+  expect(c.locator('#backup-info')).to_contain_text('当前浏览器禁用了本地存储')
+  assert '无法读取' not in c.locator('#backup-info').inner_text()
+  expect(c.locator('#backup-actions')).to_be_hidden()
+  load(dict(src,kind='other'))
+  expect(c.locator('#backup-info')).to_contain_text('无法读取')
+  c.evaluate('() => { Storage.prototype.getItem = window.__origGetItem }')
   load(src)
   c.click('#backup-cancel')
   assert backup(c)==before

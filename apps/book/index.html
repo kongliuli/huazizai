@@ -439,7 +439,7 @@ const prompts=[
 ]
 let cueIndex=0
 const SAVE_DELAY=280
-let saveTimer            =null,saveDirty=false
+let saveTimer            =null,saveDirty=false,saveFailed=false
 const narrowViewport=window.matchMedia('(max-width: 920px)')
 let posterRaf            =null,posterDirty=true
 const onSyncCallbacks             =[]
@@ -450,8 +450,17 @@ function onSync(fn         ){
 function writeState(){
  saveDirty=false
  if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
- if(storageBlocked)return
- try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
+ if(storageBlocked)return false
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(state))
+  saveFailed=false
+  return true
+ }catch{
+  saveFailed=true
+  const meta=$('.meta-note')
+  if(meta)meta.textContent='当前浏览器无法保存进度'
+  return false
+ }
 }
 function scheduleSave(){
  if(storageBlocked)return
@@ -460,8 +469,8 @@ function scheduleSave(){
  saveTimer=window.setTimeout(writeState,SAVE_DELAY)
 }
 function flushSave(){
- if(!saveDirty||storageBlocked)return
- writeState()
+ if(!saveDirty||storageBlocked)return !saveFailed
+ return writeState()
 }
 function mountStorageGuard(){
  if(!storageBlocked||el('storage-guard'))return
@@ -977,9 +986,25 @@ if(B){
   const speaker=el('author').value.trim()||'家人',place=el('place').value.trim()
   const entry=(place?'['+place+'] ':'')+speaker+'说：'+txt
   if(state.notes.includes(entry)){notify('已收录相同故事，可在原故事中编辑时间。');return}
-  dates.push(el('story-when').value);state.notes.push(entry)
+  const nextWhen=el('story-when').value
+  if(!storageBlocked){
+   const nextNotes=[...state.notes,entry],nextDates=[...dates,nextWhen]
+   try{
+    const raw=JSON.stringify({...state,notes:nextNotes,storyDates:nextDates})
+    localStorage.setItem(storageKey,raw)
+    if(localStorage.getItem(storageKey)!==raw)throw Error()
+    saveDirty=false;saveFailed=false
+    if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
+   }catch{
+    const meta=$('.meta-note')
+    if(meta)meta.textContent='当前浏览器无法保存进度'
+    notify('当前本地存储不可用或已满，请先释放空间后重试。')
+    return
+   }
+  }
+  dates.push(nextWhen);state.notes.push(entry)
   el('story-when').value=''
-  el('note').value='';el('place').value='';renderNotes();notify('已记入家庭故事。')
+  el('note').value='';el('place').value='';renderNotes(false);notify('已记入家庭故事。')
  }
  el('send').onclick=()=>{
   file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes,...(dates.some(Boolean)?{storyDates:dates}:{})}))
@@ -1354,7 +1379,7 @@ function mountMemoir(){
  updateManage()
  function saveProfiles(profiles                ,info            ){
   try{
-   flushSave()
+   if(!flushSave())throw Error()
    const key=kind+'-v1'
    if(localStorage.getItem(key)!==JSON.stringify(state)){info.textContent='记录已变化，请先复制输入内容，刷新后再试。';return false}
    const raw=JSON.stringify({...state,profiles})
@@ -1401,7 +1426,7 @@ function mountMemoir(){
  const projectMsg=el('project-status'),projectName=el('project-name')
  function persistProjects(next              ){
   try{
-   flushSave()
+   if(!flushSave())throw Error()
    const key=kind+'-v1'
    if(localStorage.getItem(key)!==JSON.stringify(state)){projectMsg.textContent='本机记录有变化，请刷新后重试。';return}
    const raw=JSON.stringify({...state,projects:next})
@@ -1988,7 +2013,7 @@ function mountInterview(){
   const before=state.notes.length
   el('put').click()
   count()
-  status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':'家书里已有这段话。'
+  status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':(el('toast').textContent?.includes('本地存储')?'当前本地存储不可用或已满，请先释放空间后重试。':'家书里已有这段话。')
  }
  el('interview-close').onclick=()=>panel.close()
  panel.onclose=()=>{home.prepend(fields,el('story-when').parentElement,note);start.focus({preventScroll:true})}
@@ -2293,7 +2318,10 @@ function editFamilyStory(index       ,refresh         ){
   const notes=state.notes.slice();notes[index]=next
   const storyPhotos=state.storyPhotos.map(p=>p.note===original?{...p,note:next}:p)
   try{
-   flushSave()
+   if(storageBlocked){
+    info.textContent='本机数据异常，已暂停保存，请先处理顶部提醒或导出备份。';return
+   }
+   if(!flushSave())throw Error()
    const key=kind+'-v1',stored=JSON.parse(localStorage.getItem(key)||'null')
    if(!stored||JSON.stringify(stored)!==JSON.stringify(state)){
     info.textContent='记录已变更，请复制当前文字并刷新后重试。';return
@@ -2302,7 +2330,7 @@ function editFamilyStory(index       ,refresh         ){
    const raw=JSON.stringify({...state,notes,storyPhotos,storyDates:changed})
    localStorage.setItem(key,raw)
    if(localStorage.getItem(key)!==raw)throw Error()
-  }catch{info.textContent='未能保存，请检查存储空间。原故事和本次输入已保留。';return}
+  }catch{info.textContent='未能保存：当前本地存储不可用或已满，请先释放空间后重试。原故事和本次输入已保留。';return}
   dates[index]=when.value;state.notes=notes;state.storyPhotos=storyPhotos
   box.close();refresh();notify('已更新这段家庭故事。')
  }
@@ -2483,8 +2511,9 @@ function mountBackup(){
  }
  async function preview(raw       ){
   const token=generation
+  let d
   try{
-   const d=validate(raw)
+   d=validate(raw)
    if(B)for(const photo of d.storyPhotos){
     const image=new Image()
     image.src=photo.src
@@ -2500,13 +2529,19 @@ function mountBackup(){
     if(token!==generation)return
     if(Math.max(image.naturalWidth,image.naturalHeight)>480)throw Error()
    }
-   flushSave()
-   snapshot=pack()
+  }catch{if(token===generation)clear('无法读取，请选择「'+title+'」导出的完整备份文件。');return}
+  if(token!==generation)return
+  flushSave()
+  snapshot=pack()
+  try{
    stored=localStorage.getItem(key)
-   pending=JSON.stringify(d)
-   info.textContent='当前为 '+summary(current())+'。恢复后为 '+summary(d)+'。'
-   actions.hidden=false
-  }catch{if(token===generation)clear('无法读取，请选择「'+title+'」导出的完整备份文件。')}
+  }catch{
+   if(token===generation)clear('当前浏览器禁用了本地存储，无法完成恢复，请检查隐私设置后重试。')
+   return
+  }
+  pending=JSON.stringify(d)
+  info.textContent='当前为 '+summary(current())+'。恢复后为 '+summary(d)+'。'
+  actions.hidden=false
  }
  el('backup-save').onclick=()=>{
   flushSave()

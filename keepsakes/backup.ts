@@ -90,8 +90,9 @@ function mountBackup(){
  }
  async function preview(raw:string){
   const token=generation
+  let d:any
   try{
-   const d=validate(raw)
+   d=validate(raw)
    if(B)for(const photo of d.storyPhotos){
     const image=new Image()
     image.src=photo.src
@@ -107,13 +108,19 @@ function mountBackup(){
     if(token!==generation)return
     if(Math.max(image.naturalWidth,image.naturalHeight)>480)throw Error()
    }
-   flushSave()
-   snapshot=pack()
+  }catch{if(token===generation)clear('无法读取，请选择「'+title+'」导出的完整备份文件。');return}
+  if(token!==generation)return
+  flushSave()
+  snapshot=pack()
+  try{
    stored=localStorage.getItem(key)
-   pending=JSON.stringify(d)
-   info.textContent='当前为 '+summary(current())+'。恢复后为 '+summary(d)+'。'
-   actions.hidden=false
-  }catch{if(token===generation)clear('无法读取，请选择「'+title+'」导出的完整备份文件。')}
+  }catch{
+   if(token===generation)clear('当前浏览器禁用了本地存储，无法完成恢复，请检查隐私设置后重试。')
+   return
+  }
+  pending=JSON.stringify(d)
+  info.textContent='当前为 '+summary(current())+'。恢复后为 '+summary(d)+'。'
+  actions.hidden=false
  }
  el('backup-save').onclick=()=>{
   flushSave()

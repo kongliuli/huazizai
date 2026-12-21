@@ -5,13 +5,30 @@ const field=id=>sheet.querySelector('#'+id)
 function petName(i){
  if(i===3)return bookPet()
  if(i===1)return '大橘'
- const key=i===2?themeImage(currentTheme(),world):document.querySelector('.a-athlete img').getAttribute('src').split('/').pop().split('.')[0]
+ const key=i===2?themeImage(currentTheme(),world):(document.querySelector('.a-athlete img')?.getAttribute('src')?.split('/').pop().split('.')[0]||petCatalog.a?.()[printVariant()]?.art||'')
  if(key==='corgi')return '芝士'
  if(['orange','paw','love','shy'].includes(key))return '大橘'
  if(['gaze','awake','curl','book','sleep','home'].includes(key))return '炭团'
  return '夜泊'
 }
-let slot,photo,original,prop,revision=0
+let slot,photo,original,prop,revision=0,printReady=false,exportBusy=false,currentFilename=''
+function setPrintReady(ready){
+ printReady=ready
+ const saveEl=field('save')
+ if(ready)saveEl.setAttribute('href','#export-png')
+ else saveEl.removeAttribute('href')
+ field('keep').disabled=!ready||exportBusy
+}
+function canvasToPngBlob(target){
+ return new Promise((resolve,reject)=>target.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG export failed')),'image/png'))
+}
+function triggerBlobDownload(blob,filename){
+ const url=URL.createObjectURL(blob)
+ const link=document.createElement('a')
+ link.href=url;link.download=filename;link.style.display='none'
+ document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
 function rect(color,x=0,y=0,w=1080,h=1440){
  ctx.fillStyle=color
  ctx.fillRect(x,y,w,h)
@@ -95,17 +112,18 @@ function drawCard(){
   words('0'+(page+1),990,1390,38,'#36564b',mono,'right')
  }
  if(drag)return
- field('save').download=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:slot===1?petCatalog.b()[variant].title:petCatalog.a()[variant].title)+'.png'
- field('save').href=canvas.toDataURL('image/png')
- field('keep').disabled=false
+ currentFilename=name+'-'+(slot===2?window.orbitTitle():slot===3?bookPage().title:slot===1?petCatalog.b()[variant].title:petCatalog.a()[variant].title)+'.png'
+ field('save').download=currentFilename
+ setPrintReady(true)
  field('status').textContent='加入作品夹会在此浏览器保留成品，含图中照片。'
 }
 async function makePrint(i){
  slot=i
  const request=++revision
+ exportBusy=false
+ currentFilename=''
  field('nickname').value=petName(i)
- field('keep').disabled=true
- field('save').removeAttribute('href')
+ setPrintReady(false)
  field('status').textContent='正在排版…'
  ctx.clearRect(0,0,1080,1440)
  sheet.querySelector('h2').textContent=['我的荣誉卡','我的来信','我的电影海报','我的绘本单页'][i]
@@ -113,7 +131,7 @@ async function makePrint(i){
  const img=new Image()
  const art=document.createElement('div')
  art.innerHTML=i===3?bookPicture():i<2?document.querySelector('.stage .poster').outerHTML:poster(i)
- const key=i===1?petCatalog.b()[printVariant()].art:i===2?themeImage(currentTheme(),world):art.querySelector('img')?.getAttribute('src').split('/').pop().split('.')[0]
+ const key=i===1?petCatalog.b()[printVariant()].art:i===2?themeImage(currentTheme(),world):(art.querySelector('img')?.getAttribute('src')?.split('/').pop().split('.')[0]||petCatalog.a?.()[printVariant()]?.art||'')
  const svg=art.querySelector('svg').cloneNode(true)
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
  svg.setAttribute('width',720);svg.setAttribute('height',840)
@@ -133,12 +151,47 @@ async function makePrint(i){
   field('status').textContent='仅主动加入作品夹才会保留成品，含图中照片。'
  }catch{field('status').textContent='插画加载失败，请关闭后重试。'}
 }
+field('save').onclick=async e=>{
+ e.preventDefault()
+ if(!printReady||exportBusy||!original||drag)return
+ const version=revision,filename=currentFilename
+ exportBusy=true
+ field('keep').disabled=true
+ field('save').setAttribute('aria-busy','true')
+ try{
+  const blob=await canvasToPngBlob(canvas)
+  if(version!==revision||!sheet.open)return
+  triggerBlobDownload(blob,filename)
+ }catch{
+  if(version===revision)field('status').textContent='导出 PNG 失败，请重试。'
+ }finally{
+  exportBusy=false
+  field('save').removeAttribute('aria-busy')
+  if(version===revision&&printReady&&!drag&&original)field('keep').disabled=false
+ }
+}
+window.exportPrintCard=async()=>{
+ if(!printReady||exportBusy||!original||drag)return
+ const version=revision,filename=currentFilename
+ exportBusy=true
+ field('keep').disabled=true
+ try{
+  const blob=await canvasToPngBlob(canvas)
+  if(version!==revision||!sheet.open)return
+  await savePetPrint(blob,filename,slot)
+  if(version===revision&&sheet.open)field('status').innerHTML='成品已留在这台设备。 <a href="#album" onclick="document.querySelector(\'#print\').close()">查看作品夹 →</a>'
+ }catch{
+  if(version===revision)field('status').textContent='浏览器未能保存，请直接下载 PNG。'
+ }finally{
+  exportBusy=false
+  if(version===revision&&printReady&&!drag&&original)field('keep').disabled=false
+ }
+}
 field('nickname').oninput=drawCard
 field('exit').onclick=()=>sheet.close()
 sheet.onclose=()=>{
- revision++;original=photo=null
- field('keep').disabled=true
- field('save').removeAttribute('href')
+ revision++;original=photo=null;exportBusy=false;currentFilename=''
+ setPrintReady(false)
  field('nickname').value=''
  ctx.clearRect(0,0,1080,1440)
 }

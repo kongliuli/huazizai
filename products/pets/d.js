@@ -17,9 +17,56 @@ const endings=[[
 let route=0,toc=false,bookmark=null,volume=-1
 const reading=()=>bookshelf[volume]
 const marker=(i)=>i?'petBookV6.'+i:'petBookV4'
-function readPoint(key){
+function getBookStorage(){
+ try{return localStorage}catch{return null}
+}
+function mountBookSaveWarning(err){
+ if(!document.body){document.addEventListener('DOMContentLoaded',()=>mountBookSaveWarning(err),{once:true});return}
+ if(!document.getElementById('pets-save-warning-style')){
+  const st=document.createElement('style')
+  st.id='pets-save-warning-style'
+  st.textContent='.pets-save-warning{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;max-width:100%;margin:10px 0 14px;padding:12px 16px;border-radius:12px;border:1.5px solid #b45309;background:#fffbeb;color:#451a03;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 4px 14px rgba(180,83,9,.08)}.pets-save-warning p{margin:0;flex:1 1 240px;font-size:13.5px;overflow-wrap:anywhere}.pets-save-warning button{cursor:pointer;font:inherit;font-size:13px;min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid rgba(180,83,9,.45);background:#fff;color:#78350f}.pets-save-warning button:hover{background:#fef3c7}'
+  document.head.append(st)
+ }
+ const restricted=!err||String(err.name||'')==='SecurityError'||/security|storage|denied|disabled|access/i.test(String(err.message||''))
+ let box=document.getElementById('pets-d-storage-warning')
+ if(!box){
+  box=document.createElement('div')
+  box.id='pets-d-storage-warning'
+  box.className='pets-save-warning'
+  box.setAttribute('role','status')
+  box.setAttribute('aria-live','polite')
+  const p=document.createElement('p')
+  const close=document.createElement('button')
+  close.type='button';close.textContent='知道了';close.onclick=()=>box.remove()
+  box.append(p,close)
+  const anchor=document.getElementById('pets-c-storage-guard')||document.getElementById('pets-storage-guard')||document.querySelector('main > header')
+  if(anchor)anchor.after(box)
+  else document.body.prepend(box)
+ }
+ box.querySelector('p').textContent=restricted?'本地存储受限，刚才的阅读进度或书签未能保存到本机（当前页面进度仍保留，可打印或导出留存）。':'本地存储空间已满，刚才的阅读进度或书签未能保存到本机（当前页面进度仍保留，请清理空间或打印备份）。'
+}
+function clearBookSaveWarning(){
+ const box=document.getElementById('pets-d-storage-warning')
+ if(box)box.remove()
+}
+function writeBookStorage(key,value){
+ const st=getBookStorage()
+ if(!st){mountBookSaveWarning(null);return false}
  try{
-  const m=JSON.parse(localStorage.getItem(key))
+  st.setItem(key,JSON.stringify(value))
+  clearBookSaveWarning()
+  return true
+ }catch(err){
+  mountBookSaveWarning(err)
+  return false
+ }
+}
+function readPoint(key){
+ const st=getBookStorage()
+ if(!st)return
+ try{
+  const m=JSON.parse(st.getItem(key))
   if(m&&[0,1].includes(m.route)&&Number.isInteger(m.page)&&chapterNums[m.page])return m
  }catch{}
 }
@@ -62,13 +109,13 @@ function bookPicture(n=page){
 }
 function turnBook(n,r=route){
  page=n;route=r;toc=false
- try{localStorage.setItem(marker(volume)+'.auto',JSON.stringify({page,route}))}catch{}
+ writeBookStorage(marker(volume)+'.auto',{page,route})
  render()
  if(matchMedia('(max-width:850px)').matches)scrollTo(0,0)
 }
 function saveMark(){
  bookmark={page,route}
- try{localStorage.setItem(marker(volume),JSON.stringify(bookmark))}catch{}
+ writeBookStorage(marker(volume),bookmark)
  render()
 }
 function printBook(deluxe=false){

@@ -1,7 +1,7 @@
 ;(()=>{
  const axes=['休息距离','遇到新物','活动方式','互动开场']
  const labels=[['同屋','贴身'],['先看','先探'],['定点','跑动'],['响应','发起']]
- let species='cat',nickname='',started=false,history=[],result,model,art=null,source=null,seq=0
+ let species='cat',nickname='',started=false,history=[],result,model,art=null,source=null,seq=0,exportBusy=false,currentFilename=''
  const el=id=>document.getElementById('pq-'+id)
  const themeName=id=>petThemes.find(t=>t.id===id)?.name||'日常'
  const neutral={name:'日常场景卡',role:'日常观察手记',theme:'',place:'',scene:'',line:'今天的我，也有不同的一面。'}
@@ -94,9 +94,13 @@
  function paint(){
   const card=el('card')
   drawPersonality(card,{...model,caption:model.ai?'AI 插画':art?'导入成图':reference?'照片预览':sample?'身份试阅':'本地预览'},art||reference)
-  el('download').href=card.toDataURL('image/png')
-  el('download').download=model.name+'-'+model.role+(model.ai?'-AI':art?'-导入成图':reference?'-照片':'-本地预览')+'.png'
+  currentFilename=model.name+'-'+model.role+(model.ai?'-AI':art?'-导入成图':reference?'-照片':'-本地预览')+'.png'
+  el('download').download=currentFilename
+  el('download').setAttribute('href','#export-png')
   el('saved').textContent=''
+ }
+ function exportCardBlob(card){
+  return new Promise((resolve,reject)=>card.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG export failed')),'image/png'))
  }
  function syncBrief(){
   const parts=promptParts()
@@ -248,10 +252,10 @@
   }
   el('reset').onclick=()=>{rememberTrial();started=false;if(!sample)nickname='';sample='';history=[];previous.clear();lastResult=null;refresh()}
   el('line').value=model.line
-  el('line').oninput=e=>{model.line=e.target.value;paint()}
+  el('line').oninput=e=>{seq++;model.line=e.target.value;paint()}
   el('hide').parentElement.hidden=!result.evidence.length
   el('hide').checked=!model.evidence.length
-  el('hide').onchange=e=>{model.hide=e.target.checked;model.evidence=model.hide?[]:result.evidence;paint()}
+  el('hide').onchange=e=>{seq++;model.hide=e.target.checked;model.evidence=model.hide?[]:result.evidence;paint()}
   const update=()=>{seq++;pending++;model.ai=false;art=null;syncBrief();paint();feedback()}
   el('fur').value=model.fur
   el('fur').onchange=e=>{model.fur=e.target.value;update()}
@@ -263,12 +267,47 @@
    menu.onchange=()=>{custom.hidden=menu.value!=='custom';model.details[i]=custom.hidden?menu.value:custom.value.trim();update()}
   })
   paint()
-  el('keep').onclick=async()=>{
-   const msg=el('saved')
+  el('download').onclick=async e=>{
+   e.preventDefault()
+   const card=el('card')
+   if(exportBusy||!card)return
+   const token=seq,filename=currentFilename
+   exportBusy=true
+   el('keep').disabled=true
+   el('download').setAttribute('aria-busy','true')
    try{
-    await savePetPrint(el('download').href,el('download').download,2)
-    msg.innerHTML='已保存。<a href="#album">查看作品夹 →</a>'
-   }catch{msg.textContent='未能保存，请下载 PNG。'}
+    const blob=await exportCardBlob(card)
+    if(token!==seq||!el('card'))return
+    const url=URL.createObjectURL(blob)
+    const link=document.createElement('a')
+    link.href=url;link.download=filename;link.style.display='none'
+    document.body.append(link);link.click();link.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+   }catch{
+    if(token===seq&&el('saved'))el('saved').textContent='导出 PNG 失败，请重试。'
+   }finally{
+    exportBusy=false
+    if(el('download'))el('download').removeAttribute('aria-busy')
+    if(el('keep'))el('keep').disabled=false
+   }
+  }
+  el('keep').onclick=async()=>{
+   const card=el('card'),msg=el('saved')
+   if(exportBusy||!card)return
+   const token=seq,filename=currentFilename
+   exportBusy=true
+   el('keep').disabled=true
+   try{
+    const blob=await exportCardBlob(card)
+    if(token!==seq||!el('card'))return
+    await savePetPrint(blob,filename,2)
+    if(token===seq&&el('saved'))msg.innerHTML='已保存。<a href="#album">查看作品夹 →</a>'
+   }catch{
+    if(token===seq&&el('saved'))msg.textContent='未能保存，请下载 PNG。'
+   }finally{
+    exportBusy=false
+    if(el('keep'))el('keep').disabled=false
+   }
   }
   el('ai').onclick=generate
   wireEditor(update)

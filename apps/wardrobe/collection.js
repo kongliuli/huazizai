@@ -402,7 +402,7 @@ function openFree(parent){
      controls.append(button)
     }
     action('对比',()=>{
-     const pair=document.createElement('dialog');pair.className='edition mix-board';
+     const pair=document.createElement('dialog');pair.className='edition mix-board';pair.setAttribute('aria-label','两套对比');
      pair.innerHTML='<header><h2>两套对比</h2><button>返回</button></header><div class="mix-inner"></div>';
      [current,look].forEach((row,i)=>{
       const group=document.createElement('div'),head=document.createElement('strong'),label=document.createElement('p');

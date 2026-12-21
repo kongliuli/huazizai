@@ -30,14 +30,17 @@
    }
    function put(items){
       if(!Array.isArray(items)||!items.every(valid))throw Error('无法识别这条记录');
-      if(items.length>max)return '已到 '+max+' 条。请先移除一条不再需要的记录。';
+      if(items.length>max)return {ok:false,persisted:false,message:'已到 '+max+' 条。请先移除一条不再需要的记录。'};
       if(fallback===null){
         try{
-          localStorage.setItem(key,JSON.stringify(items));return '';
-        }catch{}
+          localStorage.setItem(key,JSON.stringify(items));
+          return {ok:true,persisted:true,message:''};
+        }catch{
+          return {ok:false,persisted:false,message:'未能写入本机存储，本次变更未保存，原色组已保留。'};
+        }
       }
       fallback=items;
-      return '本机存储不可用，这次变更仅在当前页面有效。';
+      return {ok:true,persisted:false,message:'本机存储不可用，这次变更仅在当前页面有效。'};
    }
    return {read,put,key,temporary:()=>fallback!==null};
  }
@@ -125,21 +128,22 @@ document.addEventListener('click',event=>{
  const data=palettes.read(),c=colors();
  if(b.dataset.hzFav!==undefined){
    if(c.length!==3||!c.every(Boolean)||data.some(r=>eq(r.colors,c)))return;
-   lastRemoved=null;
-   msg=palettes.put([{colors:c,rank:active},...data])||'已收藏。下次选择另一天来试搭。';selected=0;
+   const result=palettes.put([{colors:c,rank:active},...data]);
+   if(result.ok){lastRemoved=null;selected=0}
+   msg=result.message||'已收藏。下次选择另一天来试搭。';
  }else if(b.dataset.hzDelete!==undefined){
    const idx=Number(b.dataset.hzDelete),removed=data[idx];
-   const err=palettes.put(data.filter((_,i)=>i!==idx));
-   if(!err&&removed)lastRemoved={item:removed,index:idx};
-   msg=err||'已移出色夹，七日计划未改动。';if(data.length===1)selected=0;
+   const result=palettes.put(data.filter((_,i)=>i!==idx));
+   if(result.ok&&removed){lastRemoved={item:removed,index:idx};if(data.length===1)selected=0}
+   msg=result.message||'已移出色夹，七日计划未改动。';
  }else if(b.dataset.hzUndo!==undefined){
    if(lastRemoved){
      if(data.some(r=>eq(r.colors,lastRemoved.item.colors))){lastRemoved=null;msg='这组配色已在色夹中。'}
      else{
        const next=data.slice();
        next.splice(Math.min(lastRemoved.index,next.length),0,lastRemoved.item);
-       const err=palettes.put(next);
-       if(!err){lastRemoved=null;msg='已恢复刚才移除的配色。'}else msg=err;
+       const result=palettes.put(next);
+       if(result.ok){lastRemoved=null;msg=result.message||'已恢复刚才移除的配色。'}else msg=result.message;
      }
    }
  }else if(b.dataset.hzDrawer!==undefined){visible=!visible;msg='';if(!visible)lastRemoved=null}

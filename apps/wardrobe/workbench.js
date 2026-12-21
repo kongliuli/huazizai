@@ -206,7 +206,6 @@ const init=(selector,label,small,palette,load)=>{
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
  });
  d.addEventListener('close',()=>{run++;body.replaceChildren();if(entry.isConnected)entry.focus({preventScroll:true})});
- entry.setAttribute('aria-label',label);
  entry.addEventListener('click',async()=>{
    const id=++run;
    body.innerHTML='<p>正在整理画面…</p>';d.showModal();d.scrollTop=0;

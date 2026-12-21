@@ -1792,7 +1792,7 @@ dialog.sheet-dialog::backdrop{
 #stage-1 .top-right-tools{gap:3px;align-items:center;flex-direction:row}
 #stage-1 .top-right-tools>.hairline-btn,#stage-1 #basin-hint{display:none}
 #stage-1 .water-tools{display:flex;flex-direction:row;gap:0}
-#stage-1 .top-right-tools button:not(.hairline-btn){width:41px;height:43px;background:none;border:none;box-shadow:none;font:22px/1 serif;color:#244f43;padding:0}
+#stage-1 .top-right-tools button:not(.hairline-btn){width:41px;height:43px;background:none;border:none;border-radius:999px;box-shadow:none;font:22px/1 serif;color:#1d463c;padding:0}
 #stage-1 .top-right-tools #extra{letter-spacing:2px;font-weight:bold}
 #stage-1 .basin-stage-wrap{position:absolute;inset:var(--top) 0 var(--foot);padding:0;display:grid;place-items:center;height:auto}
 #stage-1 .porcelain-basin{width:var(--bowl);height:var(--bowl);max-width:none;max-height:none}
@@ -1833,7 +1833,7 @@ dialog.sheet-dialog::backdrop{
 </style><style>
 #stage-1 .top-right-tools #extra{font:16px/1 sans-serif;letter-spacing:1px;white-space:nowrap}
 #stage-1 .top-right-tools #quiet{font:18px/1 var(--font-serif);white-space:nowrap}
-#stage-1 .water-tools button:disabled{opacity:.32}
+#stage-1 .water-tools button:disabled{opacity:.42}
 #stage-1 #pearl-row .pearl-dot{width:32px!important;height:32px!important;min-width:32px;flex:none;touch-action:manipulation}
 #stage-1 #pearl-row .pearl-dot:before{content:"";position:absolute;inset:-5px;border-radius:50%}
 #stage-1 .pool-line #active-palette-label{font:16px var(--font-serif);letter-spacing:.13em}
@@ -1876,7 +1876,7 @@ dialog.sheet-dialog::backdrop{
 #stage-1 :is(.basin-stage-wrap,.step1-bottom-bar,#objects,.work-title,#basin-canvas,.top-right-tools,.pool-line){transition:transform 1s cubic-bezier(.23,.75,.25,1),opacity .75s}
 #stage-1 .work-title{position:absolute;top:calc(22px + var(--host-top) + var(--safe-top));left:6%;writing-mode:vertical-rl;letter-spacing:.16em;color:#193d36;font:clamp(21px,3dvh,25px)/1.1 var(--font-serif);margin:0;z-index:4}
 .work-title i{font:13px var(--font-serif);font-style:normal;color:#ffefd5;background:#a53723;border:1px solid #943221;box-shadow:inset 0 0 0 1px #e6a484;letter-spacing:0;margin-top:8px;padding:4px 3px;align-self:center;border-radius:3px}
-#stage-1 .top-right-tools{opacity:.84;top:calc(18px + var(--safe-top) + var(--host-top))}
+#stage-1 .top-right-tools{opacity:1;top:calc(18px + var(--safe-top) + var(--host-top));padding:2px 6px;border-radius:999px;background:rgba(248,243,232,.86);border:1px solid rgba(136,114,82,.24);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #app #stage-1 .porcelain-basin{position:relative;padding:0;background:linear-gradient(140deg,#fffef6,#c3c5b4 58%,#92a498);box-shadow:3px 8px 7px #33291640,12px 21px 27px #402a1840,inset 2px 3px 4px white,inset -3px -4px 6px #5268626e;border:0}
 #app #stage-1 .porcelain-basin:before{content:"";position:absolute;inset:1.6%;border-radius:50%;border:1px solid #b3965a;background:linear-gradient(142deg,#8e9e95,#e6e6d7 39%,#fffef5 70%);box-shadow:0 0 0 2px #fffdf0ab,inset 4px 6px 8px #71766775;pointer-events:none}
 #app #basin-well{position:absolute;inset:5%;width:auto;height:auto;border:0;isolation:isolate;cursor:crosshair}
@@ -1918,7 +1918,7 @@ dialog.sheet-dialog::backdrop{
 #stage-1.quiet :is(#objects,.work-title){display:none}
 #app #stage-1.quiet .step1-bottom-bar{bottom:calc(33px + var(--safe-bottom))}
 #stage-1 #open-folio,#stage-1 #new-pool{min-height:43px}
-#app #stage-1.working .top-right-tools{opacity:.28}
+#app #stage-1.working .top-right-tools{opacity:.55}
 @media(max-height:620px){#app #stage-1{--top:64px;--tray:102px}#objects #ink-btn i{width:42px;left:calc(50% - 21px)}#objects #ink-btn .slip{bottom:-12px}}
 @media(prefers-reduced-motion:reduce){#app #stage-1,#stage-1 *,#scenery:after{animation:none!important;transition:none!important}}
 
@@ -1955,9 +1955,9 @@ dialog.sheet-dialog::backdrop{
 }
 #app #stage-1 #objects .slip,#app #stage-1 #objects #btn-to-step2 .slip,
 #app #stage-1 #objects #library-btn .slip,#app #stage-1 #objects #ink-btn .slip,#app #stage-1 #objects #tool-btn .slip{
-  position:absolute;top:auto;bottom:var(--line);left:50%;transform:translateX(-50%);background:none;border:0;
-  writing-mode:horizontal-tb;letter-spacing:.08em;font:15px/1.2 var(--font-serif);white-space:nowrap;
-  color:#432c17;box-shadow:none;padding:0
+  position:absolute;top:auto;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(250,245,234,.9);border:1px solid rgba(154,126,86,.35);
+  border-radius:999px;writing-mode:horizontal-tb;letter-spacing:.08em;font:15px/1.2 var(--font-serif);white-space:nowrap;
+  color:#3a2a18;box-shadow:none;padding:2px 9px
 }
 #objects #library-btn{left:1%;width:18%}
 #objects #library-btn:before{content:"漆 譜";writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;
@@ -1968,7 +1968,7 @@ dialog.sheet-dialog::backdrop{
 #app #objects #ink-btn i{position:relative;inset:auto;width:min(82%,7.5dvh)}
 #app #stage-1 #objects #btn-to-step2{left:73%;width:26%;padding-bottom:34px}
 #app #stage-1 #objects #btn-to-step2 canvas{transform:rotate(14deg);height:93%;filter:drop-shadow(3px 5px 4px #56341c45)}
-#app #stage-1 #objects #btn-to-step2 .slip{color:#fff6dc;background:#214f43;border-radius:22px;bottom:calc(var(--line) - 6px);padding:6px 11px;font-size:14px}
+#app #stage-1 #objects #btn-to-step2 .slip{color:#fff6dc;background:#214f43;border:1px solid rgba(212,179,114,.55);border-radius:22px;bottom:6px;padding:6px 11px;font-size:14px}
 #app #stage-1 #objects #tool-btn{width:36%;left:37%;height:39px;padding:0}
 #objects .utensil{top:6%;height:calc(94% - 43px);width:11%;transform:rotate(12deg)}
 #objects .utensil[aria-pressed=true]{transform:rotate(4deg) translateY(-4%)}
@@ -2001,6 +2001,7 @@ dialog.sheet-dialog::backdrop{
 #app #stage-5 .ink-launch{bottom:calc(89px + var(--safe-bottom));min-height:36px;padding:7px 20px}
 #stage-5 .step5-actions{gap:12px;left:47%;bottom:calc(12px + var(--safe-bottom))}
 #stage-5 .corner-brand{pointer-events:none}
+@media(max-width:390px){#app #stage-1 #objects #btn-to-step2{left:auto;right:12px;width:27%}}
 @media(max-width:360px){#app #stage-1 #objects #btn-to-step2 .slip{font-size:13px;padding-inline:8px}#stage-5 .step5-actions{gap:5px;left:45%}}
 @media(prefers-reduced-motion:reduce){.shape-card canvas{transition:none}}
 </style><style>
@@ -2048,7 +2049,7 @@ dialog.sheet-dialog::backdrop{
 #lacquer-folio #next-view{padding:8px 18px}
 #lacquer-folio #palette-details{margin-top:8px}
 #app #stage-1 .top-right-tools{align-items:center}
-#app #stage-1 .top-right-tools button[disabled]{opacity:.3}
+#app #stage-1 .top-right-tools button[disabled]{opacity:.42}
 #workbench .choices button{min-height:44px}
 #app #stage-5 .ink-launch{font-family:var(--font-serif)}
 #app #step5-tiny-seal[data-mode="yin"]{color:#f6f2ea;background:#a93b2f}

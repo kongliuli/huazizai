@@ -16,10 +16,13 @@ const readCanonical = fileUrl => {
 vm.runInNewContext(fs.readFileSync(collectionPath, 'utf8'), sandbox, {filename: collectionPath.pathname});
 const packs = sandbox.self.HZZ_PACKS;
 
-assert.equal(packs.length, 14, 'Pocket must contain exactly 14 packs');
+assert.equal(packs.length, 15, 'Pocket must contain exactly 15 packs');
 assert.ok(packs.find(pack => pack.id === 'fan')?.files.includes('return.js'), 'fan pack must include return.js');
 const fanIndex = fs.readFileSync(new URL('../apps/fan/index.html', import.meta.url), 'utf8');
 assert.match(fanIndex, /(?:src|\+\+).*return\.js|\['support','selection','return'\]/, 'fan must load return.js');
+assert.ok(packs.find(pack => pack.id === 'outfit-microscope')?.files.includes('return.js'), 'outfit-microscope pack must include return.js');
+const outfitIndex = fs.readFileSync(new URL('../apps/outfit-microscope/index.html', import.meta.url), 'utf8');
+assert.match(outfitIndex, /src=.*return\.js/, 'outfit-microscope must load return.js');
 
 for (const pack of packs) {
   let total = 0;
@@ -36,4 +39,4 @@ for (const pack of packs) {
   console.log(`PASS ${pack.id.padEnd(12)} files=${String(pack.files.length).padStart(3)} total=${String(total).padStart(8)} version=${pack.version}`);
 }
 
-console.log('ALL 14 POCKET PACKS VERIFIED');
+console.log('ALL 15 POCKET PACKS VERIFIED');

@@ -54,6 +54,21 @@ const webOutput = (() => {
     let toastT = null;
     function toast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('is-visible'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('is-visible'), 2200); }
 
+    function renderStage2Layouts() {
+      const box = document.getElementById('stage2-layouts');
+      if (!box) return;
+      if (!box.childElementCount) {
+        LAYOUTS.forEach((l, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = l.name;
+          b.onclick = () => { state.layoutIdx = i; renderStage2Layouts(); buildPoster(); };
+          box.appendChild(b);
+        });
+      }
+      box.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === state.layoutIdx)));
+    }
+
     function renderLayouts() {
       const g = document.getElementById('layout-grid'); g.innerHTML = '';
       LAYOUTS.forEach((l, i) => {
@@ -64,6 +79,7 @@ const webOutput = (() => {
         b.onclick = () => { state.layoutIdx = i; renderLayouts();  };
         g.appendChild(b);
       });
+      renderStage2Layouts();
     }
 
     const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1011,9 +1011,11 @@ const webOutput = (() => {
 
   function pointToDesign(event) {
     var rect = canvas.getBoundingClientRect();
+    var contentW = canvas.clientWidth || rect.width || 1;
+    var contentH = canvas.clientHeight || rect.height || 1;
     return {
-      x: ((event.clientX - rect.left) / rect.width) * CARD_W,
-      y: ((event.clientY - rect.top) / rect.height) * CARD_H
+      x: ((event.clientX - rect.left - (canvas.clientLeft || 0)) / contentW) * CARD_W,
+      y: ((event.clientY - rect.top - (canvas.clientTop || 0)) / contentH) * CARD_H
     };
   }
 
@@ -1224,12 +1226,21 @@ const webOutput = (() => {
     }
     window.addEventListener('resize', function () {
       if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(relayout, 140);
+      resizeTimer = setTimeout(relayout, 80);
     });
     window.addEventListener('orientationchange', function () {
       if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(relayout, 260);
+      resizeTimer = setTimeout(relayout, 220);
     });
+    if (window.ResizeObserver && el.canvasWrap) {
+      new ResizeObserver(function () { relayout(); }).observe(el.canvasWrap);
+    }
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(min-width: 960px)');
+      var onBp = function () { relayout(); };
+      if (mq.addEventListener) mq.addEventListener('change', onBp);
+      else if (mq.addListener) mq.addListener(onBp);
+    }
   }
 
   function init() {

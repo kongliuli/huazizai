@@ -142,7 +142,7 @@ function mountMemoir(){
  updateManage()
  function saveProfiles(profiles:FamilyProfile[],info:HTMLElement){
   try{
-   flushSave()
+   if(!flushSave())throw Error()
    const key=kind+'-v1'
    if(localStorage.getItem(key)!==JSON.stringify(state)){info.textContent='记录已变化，请先复制输入内容，刷新后再试。';return false}
    const raw=JSON.stringify({...state,profiles})
@@ -189,7 +189,7 @@ function mountMemoir(){
  const projectMsg=el('project-status'),projectName=el('project-name')
  function persistProjects(next:BookProject[]){
   try{
-   flushSave()
+   if(!flushSave())throw Error()
    const key=kind+'-v1'
    if(localStorage.getItem(key)!==JSON.stringify(state)){projectMsg.textContent='本机记录有变化，请刷新后重试。';return}
    const raw=JSON.stringify({...state,projects:next})
@@ -776,7 +776,7 @@ function mountInterview(){
   const before=state.notes.length
   el('put').click()
   count()
-  status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':'家书里已有这段话。'
+  status.textContent=state.notes.length>before?'已写进家书。可以接着聊，或换一问。':(el('toast').textContent?.includes('本地存储')?'当前本地存储不可用或已满，请先释放空间后重试。':'家书里已有这段话。')
  }
  el('interview-close').onclick=()=>panel.close()
  panel.onclose=()=>{home.prepend(fields,el('story-when').parentElement,note);start.focus({preventScroll:true})}
@@ -1081,7 +1081,10 @@ function editFamilyStory(index:number,refresh:()=>void){
   const notes=state.notes.slice();notes[index]=next
   const storyPhotos=state.storyPhotos.map(p=>p.note===original?{...p,note:next}:p)
   try{
-   flushSave()
+   if(storageBlocked){
+    info.textContent='本机数据异常，已暂停保存，请先处理顶部提醒或导出备份。';return
+   }
+   if(!flushSave())throw Error()
    const key=kind+'-v1',stored=JSON.parse(localStorage.getItem(key)||'null')
    if(!stored||JSON.stringify(stored)!==JSON.stringify(state)){
     info.textContent='记录已变更，请复制当前文字并刷新后重试。';return
@@ -1090,7 +1093,7 @@ function editFamilyStory(index:number,refresh:()=>void){
    const raw=JSON.stringify({...state,notes,storyPhotos,storyDates:changed})
    localStorage.setItem(key,raw)
    if(localStorage.getItem(key)!==raw)throw Error()
-  }catch{info.textContent='未能保存，请检查存储空间。原故事和本次输入已保留。';return}
+  }catch{info.textContent='未能保存：当前本地存储不可用或已满，请先释放空间后重试。原故事和本次输入已保留。';return}
   dates[index]=when.value;state.notes=notes;state.storyPhotos=storyPhotos
   box.close();refresh();notify('已更新这段家庭故事。')
  }

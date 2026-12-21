@@ -49,7 +49,7 @@ const prompts=[
 ]
 let cueIndex=0
 const SAVE_DELAY=280
-let saveTimer:number|null=null,saveDirty=false
+let saveTimer:number|null=null,saveDirty=false,saveFailed=false
 const narrowViewport=window.matchMedia('(max-width: 920px)')
 let posterRaf:number|null=null,posterDirty=true
 const onSyncCallbacks:(()=>void)[]=[]
@@ -60,8 +60,17 @@ function onSync(fn:()=>void){
 function writeState(){
  saveDirty=false
  if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
- if(storageBlocked)return
- try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{$('.meta-note').textContent='当前浏览器无法保存进度'}
+ if(storageBlocked)return false
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(state))
+  saveFailed=false
+  return true
+ }catch{
+  saveFailed=true
+  const meta=$('.meta-note')
+  if(meta)meta.textContent='当前浏览器无法保存进度'
+  return false
+ }
 }
 function scheduleSave(){
  if(storageBlocked)return
@@ -70,8 +79,8 @@ function scheduleSave(){
  saveTimer=window.setTimeout(writeState,SAVE_DELAY)
 }
 function flushSave(){
- if(!saveDirty||storageBlocked)return
- writeState()
+ if(!saveDirty||storageBlocked)return !saveFailed
+ return writeState()
 }
 function mountStorageGuard(){
  if(!storageBlocked||el('storage-guard'))return
@@ -587,9 +596,25 @@ if(B){
   const speaker=el('author').value.trim()||'家人',place=el('place').value.trim()
   const entry=(place?'['+place+'] ':'')+speaker+'说：'+txt
   if(state.notes.includes(entry)){notify('已收录相同故事，可在原故事中编辑时间。');return}
-  dates.push(el('story-when').value);state.notes.push(entry)
+  const nextWhen=el('story-when').value
+  if(!storageBlocked){
+   const nextNotes=[...state.notes,entry],nextDates=[...dates,nextWhen]
+   try{
+    const raw=JSON.stringify({...state,notes:nextNotes,storyDates:nextDates})
+    localStorage.setItem(storageKey,raw)
+    if(localStorage.getItem(storageKey)!==raw)throw Error()
+    saveDirty=false;saveFailed=false
+    if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
+   }catch{
+    const meta=$('.meta-note')
+    if(meta)meta.textContent='当前浏览器无法保存进度'
+    notify('当前本地存储不可用或已满，请先释放空间后重试。')
+    return
+   }
+  }
+  dates.push(nextWhen);state.notes.push(entry)
   el('story-when').value=''
-  el('note').value='';el('place').value='';renderNotes();notify('已记入家庭故事。')
+  el('note').value='';el('place').value='';renderNotes(false);notify('已记入家庭故事。')
  }
  el('send').onclick=()=>{
   file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes,...(dates.some(Boolean)?{storyDates:dates}:{})}))

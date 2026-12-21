@@ -2,6 +2,17 @@
 'use strict';
 const script=document.currentScript.src,root=document.getElementById('root'),$=(s,c=document)=>c.querySelector(s),all=(s,c=document)=>[...c.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
+const STORAGE_ERROR='未能保存到本机，请检查浏览器存储空间或权限后重试。';
+const READ_ERROR='未能读取本机收藏记录，请检查浏览器存储权限或重试。';
+function formatError(err,fallback=STORAGE_ERROR){
+ if(!err||typeof err!=='object')return fallback;
+ if(typeof DOMException!=='undefined'&&err instanceof DOMException)return fallback;
+ const name=typeof err.name==='string'?err.name:'';
+ if(name&&name!=='Error')return fallback;
+ const msg=typeof err.message==='string'?err.message.trim():'';
+ if(!msg||!/[\u4e00-\u9fff]/.test(msg))return fallback;
+ return msg;
+}
 function watch(update){
  let raf=false;
  const again=()=>{if(!raf){raf=true;requestAnimationFrame(()=>{raf=false;update()})}};
@@ -275,7 +286,7 @@ function openWeek(driver,favorites,base,assemble){
  };
  $('[data-keep]',d).onclick=()=>{
   try{saved=store.save({days:plan.map(p=>p.slice())},saved);dirty=false;draw()}
-  catch(err){status.textContent=err.message}
+  catch(err){status.textContent=formatError(err)}
  };
  const leave=()=>!dirty||confirm('放弃未保存的周计划修改？');
  $('[data-exit]',d).onclick=()=>{if(leave())d.close()};
@@ -372,7 +383,7 @@ function openFree(parent){
     const controls=document.createElement('div');
     function action(label,fn){
      const button=document.createElement('button');button.textContent=label;
-     button.onclick=()=>{try{fn()}catch(err){note.textContent=err.message}};
+     button.onclick=()=>{try{fn()}catch(err){note.textContent=formatError(err)}};
      controls.append(button)
     }
     action('对比',()=>{
@@ -395,7 +406,7 @@ function openFree(parent){
     action('删除',()=>{if(confirm('删除搭配「'+item.name+'」？')){library.remove(item);saved()}});
     article.append(open,controls);list.append(article)
    }
-  }catch(err){note.textContent=err.message}
+  }catch(err){note.textContent=formatError(err,READ_ERROR)}
  }
  $('[data-store]',panel).onclick=()=>{
   const name=input.value.trim();
@@ -404,11 +415,11 @@ function openFree(parent){
    if(library.read().some(v=>v.name===name))throw Error('名称已使用，请换名或更新原搭配。');
    library.save({name,parts:allFields.map(s=>Number(s.value))});
    input.value='';saved()
-  }catch(err){note.textContent=err.message}
+  }catch(err){note.textContent=formatError(err)}
  };
  $('.week-open',panel).onclick=()=>{
   try{openWeek(driver,library.read(),allFields.map(s=>Number(s.value)),assemble)}
-  catch(err){note.textContent=err.message;shelf.open=true}
+  catch(err){note.textContent=formatError(err,READ_ERROR);shelf.open=true}
  };
  saved();
  function render(){

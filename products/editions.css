@@ -21,11 +21,11 @@ h1,h2,h3{font-family:var(--head);line-height:1.28;text-wrap:balance}
 h1{font-size:clamp(40px,4.75vw,70px);letter-spacing:.035em}
 .headline{font:600 clamp(19px,1.88vw,26px)/1.45 var(--head);color:var(--accent);margin:21px 0 15px}
 .story{font-size:clamp(15px,1.26vw,17px);line-height:2.05;max-width:25em}
-.showpiece{position:relative;display:grid;place-items:center;min-height:100%;padding:52px 0;isolation:isolate;overflow:hidden}
+.showpiece{position:relative;display:grid;place-items:center;min-height:100%;padding:56px 24px;isolation:isolate;overflow:clip}
 .mount{position:relative;width:min(72%,393px);z-index:2}
-.enlarge{display:block;width:100%;position:relative;cursor:zoom-in;transition:transform .25s}
+.enlarge{display:flex;flex-direction:column;align-items:flex-end;gap:10px;width:100%;position:relative;cursor:zoom-in;transition:transform .25s}
 .enlarge img{display:block;width:100%;height:auto;box-shadow:2px 14px 22px #33261930,1px 1px 2px #33261923}
-.enlarge>span{position:absolute;bottom:10px;right:10px;color:white;background:#192c28db;font-size:13px;padding:4px 13px;border-radius:25px;backdrop-filter:blur(5px)}
+.enlarge>span{position:static;display:inline-flex;align-items:center;gap:4px;color:var(--paper);background:var(--ink);border:1px solid var(--rule);font-size:13px;font-weight:600;line-height:1.4;padding:5px 14px;border-radius:25px;box-shadow:0 3px 10px #0000001f}
 .enlarge:hover{transform:translateY(-4px)}
 .start{margin-top:29px;gap:28px;flex-wrap:wrap}
 .start a:first-child,.versions a.web{background:var(--ink);color:var(--paper);padding:12px 21px;display:inline-flex;align-items:center;justify-content:space-between;gap:30px;font-weight:600;border-radius:4px}
@@ -120,6 +120,52 @@ dialog::backdrop{background:#101916df;backdrop-filter:blur(8px)}
 .kline .mount{border:1px solid var(--rule)}
 .kline .category{font-family:monospace}
 .kline .category:before{content:"↗";color:#fff;padding:5px 8px;margin-right:12px;background:var(--accent)}
+/* Bespoke keepsake & companion showcase themes */
+.book{--paper:#f6f0e4;--ink:#3b2b22;--accent:#8f462c;--rule:#6e4f3b38}
+.book .intro{background:linear-gradient(120deg,#efe6d5 0%,#f6f0e4 62%)}
+.book .showpiece{background:radial-gradient(circle at 52% 45%,#e9dac2,#d9c5a6 78%)}
+.book .mount{padding:14px;background:#fbf6ec;border:1px solid #c5ad8c;box-shadow:0 14px 28px #3b2b2228}
+.book .mount:before,.book .mount:after{content:"";position:absolute;width:24px;height:24px;border:3px solid var(--accent);pointer-events:none;z-index:3}
+.book .mount:before{top:-5px;left:-5px;border-right:0;border-bottom:0}
+.book .mount:after{bottom:-5px;right:-5px;border-left:0;border-top:0}
+.book .enlarge img{filter:sepia(.12) contrast(1.02)}
+.book .category:before{content:"册";display:inline-block;padding:3px 7px;margin-right:12px;border:1px solid var(--accent);color:var(--accent);font-size:14px;vertical-align:1px}
+.food{--paper:#fbf6ec;--ink:#2b211c;--accent:#b33b24;--rule:#7c473433}
+.food .intro{background:#f8efe0;border:4px double #b33b2466;margin-top:14px}
+.food .showpiece{background:radial-gradient(circle at 50% 45%,#f3dfc6 0%,#ead0b0 85%)}
+.food .mount{transform:rotate(-2.5deg);padding:11px;background:#fffdf7;border:1px solid #c89d76;box-shadow:8px 14px 26px #2b211c26}
+.food .category{letter-spacing:.2em}
+.food .category:before{content:"✦";margin-right:10px;color:var(--accent)}
+.year{--paper:#162235;--ink:#f5edd9;--accent:#d9b26f;--rule:#d9b26f44}
+.year .intro{background:linear-gradient(135deg,#1b2b42 0%,#121c2c 100%)}
+.year .showpiece{background:radial-gradient(ellipse at center,#243754 0%,#131d2e 78%)}
+.year .showpiece:before{content:"";position:absolute;inset:18px;border:1px solid #d9b26f55;pointer-events:none}
+.year .mount{padding:10px;background:#101a2a;border:1px solid #d9b26f88;box-shadow:0 18px 34px #060b1466}
+.year .category:after{content:"　·　ANNUAL ALMANAC";font:italic 13px Georgia,serif;letter-spacing:.12em;opacity:.88}
+.year .issue-panel{background:linear-gradient(125deg,#d9b26f14 25%,transparent 80%)}
+.year .start a:first-child:hover,.year .versions a.web:hover,.year .issue-text a.action:hover{color:#162235}
+.pair{--paper:#faf6f0;--ink:#243832;--accent:#b83b2a;--rule:#7d5e4c36}
+.pair .intro{background:#f7efe4}
+.pair .showpiece{background:repeating-linear-gradient(180deg,transparent 0 27px,#b83b2a17 27px 28px),#f5ecdf}
+.pair .mount{transform:rotate(2.6deg);padding:10px;background:#fffdf9;border:1px solid #d5bca6;box-shadow:6px 14px 26px #3a231824}
+.pair .category:before{content:"信";display:inline-block;padding:2px 6px;margin-right:12px;border:1px solid var(--accent);border-radius:3px;font-size:14px}
+.quiz{--paper:#fdf9f2;--ink:#243b53;--accent:#c43b2b;--rule:#243b532e}
+.quiz .intro{background:linear-gradient(135deg,#f6f0e5 0%,#fdf9f2 65%)}
+.quiz .showpiece{background:radial-gradient(circle at 50% 45%,#ebeef3 0%,#e0e6ee 80%)}
+.quiz .mount{padding:10px;background:#fff;border:1px solid #243b5333;box-shadow:7px 7px 0 #f4eadb,8px 8px 0 #243b5338,14px 14px 0 #ece1cf,15px 15px 0 #c43b2b44}
+.quiz .category:before{content:"♠";margin-right:10px;color:var(--accent)}
+/* Editorial overview card inside .issue-panel */
+.editorial-card{border:1px solid var(--rule);border-radius:12px;padding:24px 26px;background:color-mix(in srgb,var(--paper) 92%,var(--ink) 8%);box-shadow:0 10px 26px #00000012;min-width:0}
+.editorial-card__kicker{font:600 13px/1.5 var(--head);letter-spacing:.14em;color:var(--accent);margin-bottom:10px}
+.editorial-card__title{font:600 20px/1.4 var(--head);color:var(--ink);margin-bottom:14px}
+.editorial-card__list{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.editorial-card__list li{padding:10px 0 0;border-top:1px solid var(--rule);display:flex;align-items:baseline;gap:12px}
+.editorial-card__list li:first-child{border-top:0;padding-top:0}
+.editorial-card__list b{font:600 14px/1.5 var(--head);color:var(--accent);flex:none}
+.editorial-card__list span{font-size:14px;line-height:1.65;color:var(--ink)}
+.editorial-card__tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.editorial-card__tags span{font-size:13px;line-height:1.4;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--ink);background:var(--paper)}
+.editorial-card__meta{margin-top:14px;padding-top:12px;border-top:1px dashed var(--rule);font-size:13px;color:var(--accent)}
 @media(min-width:1000px){
  .shijing .showpiece,.photocard .showpiece,.stars .showpiece,.film .showpiece{grid-row:1;grid-column:1}
  .shijing .lead-copy,.photocard .lead-copy,.stars .lead-copy,.film .lead-copy{grid-column:2;padding-left:0;padding-right:var(--pad)}

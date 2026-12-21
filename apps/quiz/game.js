@@ -72,8 +72,8 @@
       <div class="picks">${topics.map((t,i)=>`<button class="topic" data-do="topic" data-i="${i}" aria-pressed="${game.themes.includes(i)}" ${n===3&&!game.themes.includes(i)?'disabled':''}>${t.name}<i aria-hidden="true">${game.themes.includes(i)?'✓':''}</i></button>`).join('')}</div>
       <div class="legend"><h2>这局玩几题？</h2><span class="label">两个人各答一次</span></div>
       <div class="amount">${[5,10,15].map(k=>`<button aria-pressed="${k===game.count}" data-do="count" data-i="${k}">${k} 题</button>`).join('')}</div>
-      ${primary(n<2?'至少选两个主题':'我先答 '+game.count+' 题','start',n<2)}
-      <p class="center">猜完会向双方展示每道题的答案，请先确认彼此愿意。</p>
+      <div class="setup-actions">${primary(n<2?'至少选两个主题':'我先答 '+game.count+' 题','start',n<2)}
+      <p class="center">猜完会向双方展示每道题的答案，请先确认彼此愿意。</p></div>
     </section>`;
   }
   function question(){

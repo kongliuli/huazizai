@@ -79,19 +79,26 @@ nav button[aria-pressed=true]:hover{background:#194e44}
  #tool .paper-only .label-sheet>div:first-line{font-weight:bold;font-size:14pt}
 }
 #filters{margin:18px 0 10px;gap:6px}
-#filters button{min-height:42px;border-radius:11px;background:#edf3ee;color:#234b40}
+#filters button{min-height:42px;border-radius:11px;background:#edf3ee;color:#234b40;border:1px solid transparent;transition:background-color .16s ease,border-color .16s ease,color .16s ease}
 #filters button[aria-pressed=true]{background:#154c40;color:white}
+#filters button[data-cat]:hover:not([aria-pressed=true]){background:var(--tint);color:var(--tone);border-color:color-mix(in srgb,var(--tone) 32%,transparent)}
+#filters button[data-cat][aria-pressed=true],#filters button[data-cat][aria-pressed=true]:hover{background:var(--tone);color:#fff;border-color:var(--tone)}
+.top a{font-family:"Songti SC",STSong,"Noto Serif CJK SC",SimSun,Georgia,serif;font-weight:700;letter-spacing:.08em;color:#173830}
 .personal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dbe6dd;padding:0 0 10px}
 .personal button,.personal a{background:transparent;color:#285a4c;font-size:14px;font-weight:500;padding:7px 10px;min-height:40px;line-height:26px}
 .personal button[aria-pressed=true],.personal button:hover,.personal a:hover{background:#e1eee6}
 .personal small,#catalog h2 small{margin:0;color:inherit;font:600 13px/1.7 system-ui}
 .personal small{margin-left:3px}
 .personal a{margin-left:auto;border-radius:10px}
-#catalog h2{display:flex;align-items:center;gap:9px;letter-spacing:.03em;margin-top:24px}
+#catalog h2{display:flex;align-items:center;gap:9px;font-family:"Songti SC",STSong,"Noto Serif CJK SC",SimSun,Georgia,serif;font-size:21px;font-weight:700;letter-spacing:.04em;margin-top:24px}
 #catalog h2:before{content:"";width:5px;height:19px;border-radius:4px;background:var(--tone)}
 #catalog h2 small{padding:0 8px;border-radius:15px;background:var(--tint);color:var(--tone)}
+.item{border:1px solid #dde7df;border-top:3px solid color-mix(in srgb,var(--tone,#245746) 55%,transparent);border-radius:16px;overflow:hidden;transition:border-color .16s ease,box-shadow .16s ease}
+.item:hover,.item:focus-within{border-color:color-mix(in srgb,var(--tone,#245746) 52%,#dde7df);border-top-color:var(--tone,#245746);box-shadow:0 6px 18px color-mix(in srgb,var(--tone,#245746) 11%,transparent)}
+.item a{padding-right:44px;transition:background-color .16s ease}
+.item a:hover,.item a:focus-visible{background:color-mix(in srgb,var(--tint,#e2f1e8) 38%,#ffffff)}
+.item .icon{border:1px solid color-mix(in srgb,var(--tone,#245746) 24%,transparent)}
 .item .star.on{color:#946007}
-.item a{padding-right:44px}
 @media(max-width:760px){
  #filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 5px;gap:5px}
  #filters button{padding:5px 1px;font-size:14px}
@@ -350,7 +357,7 @@ nav button[aria-pressed=true]:hover{background:#194e44}
 .skip-link:focus,.skip-link:focus-visible{position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;padding:10px 16px;background:#113d39;color:#fff;border-radius:8px;z-index:9999;font-size:14px;font-weight:600;text-decoration:none;outline:3px solid #c7f288;outline-offset:2px}
 </style>
 <a class="skip-link" href="#main-content">跳到主内容</a>
-<header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#185c50"/><path d="M6 16q4-12 10 0t10 0M6 22q4-12 10 0t10 0" stroke="#d6ff91" stroke-width="2.8" fill="none"/><circle cx="22" cy="8" r="3" fill="#fff"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
+<header class="top"><a href="#" aria-label="工具箱首页"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" aria-hidden="true"><g stroke="#b5462a" stroke-width="3.2" stroke-linejoin="round"><path d="M23 43C12 28 8 21 3 20 8 10 17 6 24 6s16 4 21 14C36 24 30 34 23 43Z"/><path d="M24 40 11 12m13 28V7m0 33 13-28M13 32q11-11 22 0"/></g><circle cx="24" cy="41" r="4" fill="#b5462a"/></svg>化自在</a><span>本机使用 · 无需联网</span></header>
 <div class="notices no-print"><p id="storageScope" hidden></p><p id="storageStatus" role="status" hidden></p></div>
 <main id="main-content" tabindex="-1">
 <div id="home">
@@ -1047,7 +1054,8 @@ function boot(){
  }
  function item(i){
   const star=pins.includes(i);
-  return `<div class="item"><a href="#${i}">${icon(i)}<div><b>${titles[i-1]}</b><span>${descriptions[i-1]}</span></div></a><button aria-label="收藏${titles[i-1]}" aria-pressed="${star}" class="star ${star?'on':''}" data-id="${i}">${star?'★':'☆'}</button></div>`;
+  const [,,bg,fg]=groups.find(g=>g[1].includes(i))||[,,'#e2f1e8','#245746'];
+  return `<div class="item" style="--tone:${fg};--tint:${bg}"><a href="#${i}">${icon(i)}<div><b>${titles[i-1]}</b><span>${descriptions[i-1]}</span></div></a><button aria-label="收藏${titles[i-1]}" aria-pressed="${star}" class="star ${star?'on':''}" data-id="${i}">${star?'★':'☆'}</button></div>`;
  }
  const personal=document.createElement('div')
  personal.className='personal'
@@ -1056,6 +1064,12 @@ function boot(){
   const button=document.createElement('button');
   button.dataset.label=name;
   button.textContent=name;
+  const grp=groups.find(g=>g[0]===name);
+  if(grp){
+   button.dataset.cat='1';
+   button.style.setProperty('--tint',grp[2]);
+   button.style.setProperty('--tone',grp[3]);
+  }
   button.onclick=()=>{selection=name;draw()};
   if(name==='收藏'||name==='最近')personal.append(button);
   else nav.append(button);
@@ -1090,7 +1104,10 @@ function boot(){
    if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
    const matches=ids.filter(i=>found.has(i));
    total+=matches.length;
-   if(matches.length)html+='<h2 style="--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8')+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
+   if(matches.length){
+    const vars='--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8');
+    html+='<h2 style="'+vars+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf" style="'+vars+'">'+matches.map(item).join('')+'</div>';
+   }
   }
   $id('summary').hidden=!words[0] && selection==='全部';
   $id('count').textContent=selection+' · '+total+' 款工具';

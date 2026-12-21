@@ -42,6 +42,22 @@ main{border:1px solid #ab866066;background-image:linear-gradient(148deg,#fffdf8,
 #promise input:not([type=checkbox]){font-family:inherit;font-size:16px;transition:border-color .16s ease,box-shadow .16s ease}
 #promise input:not([type=checkbox]):focus-visible{border-color:var(--green);box-shadow:0 0 0 3px #14584f22;outline:none}
 @supports not (height:100svh){dialog{max-height:86vh}}
+@media(min-width:851px){
+ main{margin:clamp(10px,1.8vh,20px) auto;min-height:min(92vh,740px)}
+ .art .poem{bottom:28px;font-size:32px;line-height:1.42}
+ .page{padding:18px clamp(26px,4vw,52px) 16px}
+ .top{padding-bottom:9px;margin-bottom:14px}
+ .postcard h1{font-size:clamp(26px,2.3vw,34px)}
+ .postcard .intro{margin:4px 0 10px}
+ .today-post{padding:12px 15px;margin:8px 0 10px}
+ .today-post strong{font-size:20px;line-height:1.4}
+ .postcard .mode{padding:10px 14px;margin:7px 0;min-height:44px}
+ .mode .glyph{width:44px;height:44px}
+ .more-games{margin-top:10px}
+ .more-games a{padding:7px 4px}
+ .preview{margin-top:4px;min-height:44px}
+ footer{margin-top:10px;padding-top:9px}
+}
 @media(max-width:670px){
  main{border:0;border-radius:0;box-shadow:none}
  .page{padding-bottom:calc(20px + env(safe-area-inset-bottom))}

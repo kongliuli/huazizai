@@ -12,22 +12,35 @@ const items=[
  ['stars','星星发牌了','看看自己','看一处平常会略过的牌画细节。','day'],
  ['kline','人生 K 线','看看自己','选一件具体的小事，写下这一年。','year']
 ];
-const img=(n,cls='')=>'<img loading="lazy" class="'+cls+'" alt="" src="./images/'+n+'">';
+const img=(n,cls='',defer=false)=>'<img loading="lazy" class="'+cls+'" alt="" '+(defer?'data-src':'src')+'="./images/'+n+'">';
 const filmArt='<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'.webp')).join('')+'</div>';
 const artwork={
- film:filmArt,
- cups:img('two.jpg','fill'),
- history:'<div class="portraits"><img loading="lazy" alt="" src="./apps/shijing/portraits/su-shi.jpg"><img loading="lazy" alt="" src="./apps/shijing/portraits/marie-curie.jpg"></div>',
- fan:img('lacquer-800.webp','fill'),
- bag:img('bag.webp','fill'),
- card:'<div class="polaroid">'+img('scene-2.webp')+'<span>风吹过麦田</span></div><div class="polaroid">'+img('scene-0.webp')+'<span>寄自海边</span></div>',
- wear:img('knit.webp','garment')+'<div class="swatches"><i></i><i></i><i></i></div>',
- night:img('star.webp','arcana'),
- day:'<div class="reading">'+img('temperance.webp')+img('fool.webp')+img('wheel.webp')+'</div>',
- year:img('years.jpg','fill')
+ film:'<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'.webp','',true)).join('')+'</div>',
+ cups:img('two.jpg','fill',true),
+ history:'<div class="portraits"><img loading="lazy" alt="" data-src="./apps/shijing/portraits/su-shi.jpg"><img loading="lazy" alt="" data-src="./apps/shijing/portraits/marie-curie.jpg"></div>',
+ fan:img('lacquer-800.webp','fill',true),
+ bag:img('bag.webp','fill',true),
+ card:'<div class="polaroid">'+img('scene-2.webp','',true)+'<span>风吹过麦田</span></div><div class="polaroid">'+img('scene-0.webp','',true)+'<span>寄自海边</span></div>',
+ wear:img('knit.webp','garment',true)+'<div class="swatches"><i></i><i></i><i></i></div>',
+ night:img('star.webp','arcana',true),
+ day:'<div class="reading">'+img('temperance.webp','',true)+img('fool.webp','',true)+img('wheel.webp','',true)+'</div>',
+ year:img('years.jpg','fill',true)
 };
-q('.gallery-film').innerHTML=filmArt;
 q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><a class="learn" href="./products/'+id+'/">看做法与成品<span class="sr-only">（'+name+'）</span> <span aria-hidden="true">↗</span></a><button class="piece-play" data-reel="'+id+'"><span class="play-mark" aria-hidden="true"></span>短片<span class="sr-only">（'+name+'）</span></button></article>').join('');
+const hydrateImg=im=>{if(im.dataset.src){im.src=im.dataset.src;im.removeAttribute('data-src')}};
+const lazyImgs=q('#collection').querySelectorAll('img[data-src]');
+if('IntersectionObserver' in window){
+ const io=new IntersectionObserver(entries=>{
+  for(const e of entries){
+   if(!e.isIntersecting)continue;
+   hydrateImg(e.target);
+   io.unobserve(e.target);
+  }
+ },{rootMargin:'120px 0px'});
+ lazyImgs.forEach(im=>io.observe(im));
+}else{
+ lazyImgs.forEach(hydrateImg);
+}
 const groups=Array.from(document.querySelectorAll('.filters button'));
 groups.forEach((b,i)=>b.onclick=()=>{
  groups.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -49,7 +62,14 @@ let index=0;
 function select(n){
  index=(n+3)%3;
  const [path,title,copy,label]=covers[index];
- document.querySelectorAll('.feature').forEach((el,i)=>el.classList.toggle('current',i===index));
+ const features=document.querySelectorAll('.feature');
+ features.forEach((el,i)=>el.classList.toggle('current',i===index));
+ const activeSlide=features[index];
+ if(activeSlide){
+  const gf=activeSlide.querySelector('.gallery-film');
+  if(gf&&!gf.childElementCount)gf.innerHTML=filmArt;
+  activeSlide.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;im.removeAttribute('data-src')});
+ }
  document.querySelectorAll('#steps button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
  q('h1').textContent=title;q('.intro p').textContent=copy;
  q('.feature-play').dataset.reel=path;

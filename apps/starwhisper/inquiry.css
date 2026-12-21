@@ -35,6 +35,6 @@
 }
 
 .life-intro #use-question{background:none;border:0;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(245,214,160,.52)}
-.letter-desk .inscription-counter{font:12px/1.45 sans-serif!important;color:#38535a!important;background:transparent!important;bottom:50%!important;top:auto!important;transform:translateY(50%)!important;right:8px!important;opacity:1}
+.letter-desk .inscription-counter{font:12px/1.45 sans-serif!important;color:#d8c59e!important;background:transparent!important;bottom:50%!important;top:auto!important;transform:translateY(50%)!important;right:10px!important;opacity:1}
 body .letter-desk .inscription-input{padding-right:64px}
 @media(max-width:375px){body .letter-desk .inscription-input{padding-right:51px;font-size:16px}}

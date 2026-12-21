@@ -41,7 +41,7 @@ globalThis.HZZ_PROFILE = {
 |---|---|---|
 | tools/build.mjs、tools/化自在工具箱.html | HTML 内联脚本和样式，已有完整工具箱 | 用作独立文件基准，补资源检查和无存储模式。现有 a/b/c 按组注册，单款交付前须拆分注册与依赖 |
 | tools/app.js | 读写 hzz: 前缀，进入工具时写最近使用，清除按前缀遍历 | 把读写和清理收敛到受范围约束的接口，保留旧键读取和明确迁移 |
-| pocket/collection.js、pocket/shelf.js、worker.js | 14 个作品包，作品夹依赖先下载和缓存 | 复用文件清单作输入，校验动态依赖；公开站保留原流程，沙箱不注册服务工作线程 |
+| pocket/collection.js、pocket/shelf.js、worker.js | 15 个作品包，作品夹依赖先下载和缓存 | 复用文件清单作输入，校验动态依赖；公开站保留原流程，沙箱不注册服务工作线程 |
 | apps/shijing/ 下的 collection.js、workbench.js、revisit.js | 通过 fetch 读本地 JSON，另有外部原文链接 | 资源接口按逻辑 ID 读取，单文件内置数据，屏蔽外跳，以本地出处文本替代 |
 | return.js、support.js | 回到站点的浮钮及兼容性处理 | 兼容代码按需引入，返回目标改为包内目录或由宿主关闭，单作品不生成无效入口 |
 

@@ -44,11 +44,17 @@
   note.className='unavailable';note.textContent='短片暂未加载，请检查网络或打开加长版。';
   $('.clip').append(note);
  });
- document.querySelectorAll('.enlarge').forEach(button=>button.onclick=()=>{
-  lastTrigger=button;
-  video.pause();img.alt=button.querySelector("img").alt;img.src=button.dataset.image;
-  box.showModal();
-  box.scrollTop=0;box.scrollLeft=0;
+ document.querySelectorAll('.enlarge').forEach(button=>{
+  const label=button.getAttribute('aria-label');
+  if(label&&!label.startsWith('放大查看')){
+   button.setAttribute('aria-label',label.startsWith('放大')?'放大查看'+label.slice(2):'放大查看'+label);
+  }
+  button.onclick=()=>{
+   lastTrigger=button;
+   video.pause();img.alt=button.querySelector("img").alt;img.src=button.dataset.image;
+   box.showModal();
+   box.scrollTop=0;box.scrollLeft=0;
+  };
  });
  function toggle(){
   img.classList.toggle('zoom');img.setAttribute('aria-pressed',String(img.classList.contains('zoom')));

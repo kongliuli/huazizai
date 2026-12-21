@@ -17,8 +17,9 @@
 <script defer src="./storage.js"></script>
 </head>
 <body>
-<header><a href="../" class="brand"><img src="../icon.svg" width="34" height="34" alt="">化自在</a><a href="../" class="back">返回首页 ↗</a></header>
-<main>
+<a class="skip-link" href="#main-content">跳到主内容</a>
+<header><a href="../" class="brand"><img src="../icon.svg" width="34" height="34" alt="">化自在</a><a href="../" class="back">返回首页 <span aria-hidden="true">↗</span></a></header>
+<main id="main-content" tabindex="-1">
 <section class="welcome">
 <div><p id="count">挑几件，留在手边</p><h1>随身作品夹</h1><p>把常用的作品存到这个浏览器。下次没网时，也能继续上色、排照片、读故事。</p></div>
 <svg viewBox="0 0 320 230" aria-hidden="true"><defs><pattern patternUnits="userSpaceOnUse" id="paper" width="7" height="7"><path d="M0 7 7 0" stroke="#e5cc9d" opacity=".4"/></pattern></defs>
@@ -71,6 +72,6 @@
 <div id="updates" role="status"></div>
 <div id="all"></div>
 <details><summary>离线包和我的作品有什么区别？</summary><p>离线包包含网页、图像和程序。移除离线包不会删除你在应用内保存的个人记录，删除记录请进入相应作品操作。书签、回看夹、复搭色夹和同频话题不包含在旧版备份里。浏览器之间不会自动同步。请在安装后实际使用的浏览器或桌面图标内下载。</p></details>
-<dialog id="guide"><form method="dialog"><button aria-label="关闭说明">×</button></form><h2>下次从桌面打开</h2><p>在支持安装的浏览器菜单里选择「添加到主屏幕」或「安装应用」。iPhone 或 iPad 可在 Safari 的分享菜单里找「添加到主屏幕」。如果当前内置浏览器没有这个选项，可以在系统浏览器打开本页。</p><p>安装入口不会自动带走所有作品。请从桌面图标打开后，选择喜欢的作品下载，在这里确认「已离线保存」。</p></dialog>
+<dialog id="guide" aria-labelledby="guide-title"><form method="dialog"><button aria-label="关闭说明">×</button></form><h2 id="guide-title">下次从桌面打开</h2><p>在支持安装的浏览器菜单里选择「添加到主屏幕」或「安装应用」。iPhone 或 iPad 可在 Safari 的分享菜单里找「添加到主屏幕」。如果当前内置浏览器没有这个选项，可以在系统浏览器打开本页。</p><p>安装入口不会自动带走所有作品。请从桌面图标打开后，选择喜欢的作品下载，在这里确认「已离线保存」。</p></dialog>
 </main>
 </body></html>

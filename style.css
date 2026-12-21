@@ -4,6 +4,10 @@ body,h1,h2,h3,p{margin:0}
 a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button{border:0;background:transparent;padding:0}
 :focus-visible{outline:3px solid #ce6745;outline-offset:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip-link:focus,.skip-link:focus-visible{position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;padding:10px 16px;background:#113d39;color:#fff;border-radius:8px;z-index:9999;font-size:14px;font-weight:600;text-decoration:none;outline:3px solid #ce6745;outline-offset:2px}
+#my-pocket,#toolbox{min-height:24px;align-items:center}
 .wrap{width:min(91%,1240px);margin:auto}
 header,header nav,.logo,.toolbar,.filters,.caption,.pages,#steps,footer,#random{display:flex;align-items:center}
 header,.toolbar,.caption{justify-content:space-between}
@@ -32,7 +36,7 @@ h1{font-weight:600;font-size:clamp(44px,5vw,74px);margin:15px 0;letter-spacing:.
 .pages{position:absolute;bottom:6.2%;right:3.5%;gap:12px}
 .pages>button{height:36px;width:36px;background:#12342f52;border:1px solid #fff5db99;color:#fff8df;border-radius:50%;font:21px/1 Arial}
 .pages>button:hover{background:#112b29}
-#steps button{display:grid;place-items:center;width:19px;height:34px}
+#steps button{display:grid;place-items:center;min-width:24px;width:24px;height:34px}
 #steps button:before{content:"";height:6px;width:6px;border-radius:50%;background:#fff6dc7d}
 #steps button[aria-pressed=true]:before{background:#fff6dc}
 .toolbar{padding:42px 0 23px}
@@ -103,7 +107,7 @@ dialog a{text-decoration:underline;color:var(--accent)}
  .gallery-film{width:100%;inset:43% 0 0;height:56%;mask-image:none}
  #open{margin-top:14px;font-size:14px;padding:7px 14px;gap:16px}#open span{font-size:19px}
  .pages{top:4.8%;right:5%;bottom:auto;gap:4px}.pages>button{height:31px;width:31px;font-size:17px}
- #steps button{width:13px}
+ #steps button{width:24px}
  .toolbar{padding:28px 0 14px;align-items:start;flex-direction:column;gap:10px}
  h2{font-size:26px}.filters{gap:24px;font-size:14px}
  #collection{grid-template-columns:1fr;gap:26px}.art{aspect-ratio:1.9}.caption{margin:12px 0 4px}.caption h3{font-size:22px}

@@ -18,9 +18,10 @@
 <script defer src="./cinema.js"></script>
 <link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./pocket/icon192.png"><link rel="stylesheet" href="./pocket/home.css"><link rel="stylesheet" href="./volumes.css"></head>
 <body>
+<a class="skip-link" href="#main-content">跳到主内容</a>
 <header class="wrap">
  <a class="logo" href="./"><img src="./icon.svg" width="38" height="38" alt="">化自在</a>
- <nav aria-label="主导航"><a href="./pocket/" id="my-pocket"><svg width="18" height="19" viewBox="0 0 22 23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h14v17l-7-4-7 4z M8 8h6" stroke-linejoin="round"/></svg>随身作品夹</a><a id="toolbox" href="./tools/index.html">工具箱</a><a href="#showroom">成品展</a><a href="#keepsakes">生活纪念册</a><a href="#works">经典作品</a><a href="#cinema">短片放映室</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button><button id="find-open" aria-label="搜索作品和工具" aria-haspopup="dialog" aria-controls="finder"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></nav>
+ <nav aria-label="主导航"><a href="./pocket/" id="my-pocket"><svg width="18" height="19" viewBox="0 0 22 23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h14v17l-7-4-7 4z M8 8h6" stroke-linejoin="round"/></svg>随身作品夹</a><a id="toolbox" href="./tools/index.html">工具箱</a><a href="#showroom">成品展</a><a href="#keepsakes">生活纪念册</a><a href="#works">经典作品</a><a href="#cinema">短片放映室</a><button id="about">关于</button><button id="random"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3 3 3-3-3-3M3 18h2c2 0 3-1 5-4M14 9q2-3 5-3h2m-3-3 3 3-3 3"/></svg>随便玩玩</button><button id="find-open" aria-label="搜索作品和工具" aria-haspopup="dialog" aria-controls="finder"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></nav>
 </header>
 <dialog id="finder" aria-label="搜索作品和工具">
  <div class="find-head"><input type="search" aria-label="搜索作品和工具" placeholder="搜索作品和工具" autofocus autocomplete="off" maxlength="100"><button aria-label="关闭搜索">关闭</button></div>
@@ -28,7 +29,7 @@
  <p role="status"></p>
  <div class="find-list"></div>
 </dialog>
-<main class="wrap">
+<main id="main-content" tabindex="-1" class="wrap">
  <section class="hero" aria-label="推荐作品">
   <div class="feature current" data-theme="fan"><img class="lead" alt="" src="./images/lacquer-1600.webp" srcset="./images/lacquer-800.webp 800w, ./images/lacquer-1200.webp 1200w, ./images/lacquer-1600.webp 1600w" sizes="(max-width: 1362px) 91vw, 1240px" fetchpriority="high"><canvas id="surface" aria-hidden="true"></canvas></div>
   <div class="feature" data-theme="film"><div class="flair gallery-film"></div></div>
@@ -37,36 +38,36 @@
    <div class="rubric"><span>本期推荐</span><i></i><b id="serial">01 / 03</b></div>
    <h1>水拓漆扇</h1>
    <p>在扇面上轻轻划过，看水纹荡开。再试试亲手调色、入水、提扇。</p>
-   <div class="hero-actions"><a id="open" href="./apps/fan/">开始制扇 <span>↗</span></a>
-    <button class="feature-play" data-reel="fan"><span class="play-mark"></span>看短片 <small>0:15</small></button></div>
+   <div class="hero-actions"><a id="open" href="./apps/fan/">开始制扇 <span aria-hidden="true">↗</span></a>
+    <button class="feature-play" data-reel="fan"><span class="play-mark" aria-hidden="true"></span>看短片 <small>0:15</small><span class="sr-only">，水拓漆扇</span></button></div>
   </div>
-  <div class="water-tools"><button id="drop" aria-label="在扇面落一滴水">落一滴水</button><button id="water" aria-pressed="true">水纹已开</button></div>
-  <div class="pages"><button id="prev" aria-label="上一件作品">←</button><div id="steps" aria-label="推荐轮播"></div><button id="next" aria-label="下一件作品">→</button></div>
+  <div class="water-tools"><button id="drop">落一滴水<span class="sr-only">（在扇面）</span></button><button id="water" aria-pressed="true">水纹已开</button></div>
+  <div class="pages"><button id="prev" aria-label="上一件作品">←</button><div id="steps" role="group" aria-label="推荐轮播"></div><button id="next" aria-label="下一件作品">→</button></div>
  </section>
  <section class="quick-tools" aria-labelledby="quick-title">
   <h2 id="quick-title">随身工具箱<sup>30</sup></h2>
   <div class="quick-list">
-   <a href="./tools/index.html#4" aria-label="多人旅行分账"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 7l3 3 3-3m-6 4h6m-6 3h6m-3-4v7"/></svg>旅行分账</a>
-   <a href="./tools/index.html#7" aria-label="轮班族休息日历"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>轮班日历</a>
-   <a href="./tools/index.html#16" aria-label="口播时长校准"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg>口播计时</a>
-   <a href="./tools/index.html#26" aria-label="报名照体积达标"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg>报名照压缩</a>
+   <a href="./tools/index.html#4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 7l3 3 3-3m-6 4h6m-6 3h6m-3-4v7"/></svg>旅行分账<span class="sr-only">（多人旅行分账）</span></a>
+   <a href="./tools/index.html#7"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>轮班日历<span class="sr-only">（轮班族休息日历）</span></a>
+   <a href="./tools/index.html#16"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg>口播计时<span class="sr-only">（口播时长校准）</span></a>
+   <a href="./tools/index.html#26"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg>报名照压缩<span class="sr-only">（报名照体积达标）</span></a>
   </div>
   <a class="quick-all" href="./tools/index.html">全部工具 <span aria-hidden="true">↗</span></a>
  </section>
  <section id="mini-games" class="quick-tools" aria-labelledby="mini-games-title">
   <h2 id="mini-games-title">互动小游戏<sup>4</sup></h2>
   <div class="quick-list">
-   <a href="./apps/boss-coming/" title="老板来了 · 工位伪装大作战" aria-label="老板来了：工位伪装大作战"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM2 19h20M9 16v3m6-3v3"/></svg>老板来了</a>
-   <a href="./apps/battery-8/" title="你的手机电量还能撑多久 · 8% 低电量生存" aria-label="你的手机电量还能撑多久：8% 深夜通勤生存"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM18 10h2v4h-2M6 12h4"/></svg>手机电量 8%</a>
-   <a href="./apps/madness-quota/" title="今天发疯额度 · 20 秒情绪球释放" aria-label="今天发疯额度：20 秒情绪球释放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-11h-6z"/></svg>今天发疯额度</a>
-   <a href="./apps/chat-stories/" title="群聊互动剧 · 五套聊天分支故事" aria-label="群聊互动剧：五套聊天分支故事"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H8l-4 3zM8 10h8M8 13h5"/></svg>群聊互动剧</a>
+   <a href="./apps/boss-coming/" title="老板来了 · 工位伪装大作战"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM2 19h20M9 16v3m6-3v3"/></svg>老板来了<span class="sr-only">（工位伪装大作战）</span></a>
+   <a href="./apps/battery-8/" title="你的手机电量还能撑多久 · 8% 低电量生存"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM18 10h2v4h-2M6 12h4"/></svg>手机电量 8%<span class="sr-only">（你的手机电量还能撑多久：深夜通勤生存）</span></a>
+   <a href="./apps/madness-quota/" title="今天发疯额度 · 20 秒情绪球释放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-11h-6z"/></svg>今天发疯额度<span class="sr-only">（20 秒情绪球释放）</span></a>
+   <a href="./apps/chat-stories/" title="群聊互动剧 · 五套聊天分支故事"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H8l-4 3zM8 10h8M8 13h5"/></svg>群聊互动剧<span class="sr-only">（五套聊天分支故事）</span></a>
   </div>
  </section>
  <section id="showroom" aria-labelledby="salon-title">
- <div class="rail-top"><div class="salon-head"><h2 id="salon-title">成品展<sup>10</sup></h2><div class="view-tabs" aria-label="展示内容"><button aria-pressed="true" id="recent">本期新作</button><button id="memories" aria-pressed="false">生活手记</button><button id="classic" aria-pressed="false">往期精选</button></div></div><div class="rail-tools">
+ <div class="rail-top"><div class="salon-head"><h2 id="salon-title">成品展<sup>10</sup></h2><div class="view-tabs" role="group" aria-label="展示内容"><button aria-pressed="true" id="recent">本期新作</button><button id="memories" aria-pressed="false">生活手记</button><button id="classic" aria-pressed="false">往期精选</button></div></div><div class="rail-tools">
  <button class="all-samples" aria-controls="exhibits" aria-expanded="false">展开全部</button>
  <button class="arrow" id="earlier" aria-label="向前浏览成品">←</button><button class="arrow" id="later" aria-label="向后浏览成品">→</button></div></div>
- <div id="exhibits" tabindex="0" aria-label="十款作品的真实示例，可横向滑动"><article class="display" data-project="fan" data-old="千山入梦" data-current="金桂夜航" data-cta="试做金桂夜航" data-caption="作品导出示例">
+ <div id="exhibits" role="region" tabindex="0" aria-label="十款作品的真实示例，可横向滑动"><article class="display" data-project="fan" data-old="千山入梦" data-current="金桂夜航" data-cta="试做金桂夜航" data-caption="作品导出示例">
    <button class="sample" data-large="./exhibit/volumes/fan.webp" aria-label="放大查看水拓漆扇作品导出示例"><img src="./exhibit/volumes/fan-small.webp" loading="lazy" alt="金桂夜航" width="424" height="562"></button>
    <h3>金桂夜航</h3><a href="./products/fan/#volume">水拓漆扇 · 看做法 ↗</a></article><article class="display" data-project="film" data-old="从海边到山间" data-current="渡口以南" data-cta="打开渡口以南" data-caption="作品导出示例">
    <button class="sample" data-large="./exhibit/volumes/film.webp" aria-label="放大查看胶卷档案袋作品导出示例"><img src="./exhibit/volumes/film-small.webp" loading="lazy" alt="渡口以南" width="424" height="562"></button>
@@ -111,19 +112,19 @@
  <button class="sample" data-large="./exhibit/memories/bouquet.png" aria-label="放大查看谢谢自己"><img src="./exhibit/memories/bouquet-small.webp" width="424" height="562" alt="谢谢自己" loading="lazy"></button>
  <h3>谢谢自己</h3><a href="./apps/year/">年度总结 · 去制作 ↗</a></article>
 </template>
- <dialog id="artview"><button aria-label="关闭成品" autofocus>×</button><img alt=""><p id="art-title"></p><div><a class="see"></a><a class="play"></a></div></dialog>
+ <dialog id="artview" aria-labelledby="art-title"><button aria-label="关闭成品" autofocus>×</button><img alt=""><p id="art-title"></p><div><a class="see"></a><a class="play"></a></div></dialog>
  <section id="cinema" aria-labelledby="theater-title">
   <div class="rail-top">
    <h2 id="theater-title">短片放映室<sup>12</sup></h2>
    <div class="rail-tools"><button class="all-films" aria-expanded="false" aria-controls="posters">展开全部</button>
     <button id="backward" class="arrow" aria-label="向前浏览短片">←</button><button id="forward" class="arrow" aria-label="向后浏览短片">→</button></div>
   </div>
-  <div id="posters" tabindex="0" aria-label="短片列表，可横向滚动"></div>
+  <div id="posters" role="region" tabindex="0" aria-label="短片列表，可横向滚动"></div>
  </section>
- <section id="keepsakes" aria-labelledby="keepsakes-title"><div class="ks-head"><h2 id="keepsakes-title">生活纪念册<sup>4</sup></h2><a class="ks-hub" href="./keepsakes/">查看合集 ↗</a></div><div class="keepsake-grid"><a class="ks-card" href="./apps/food/"><div class="ks-art"><img src="./exhibit/food-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>吃货图鉴</strong><span>百道风味口味码 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/year/"><div class="ks-art"><img src="./exhibit/year-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>年度总结</strong><span>八段岁末好回答 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/pet/"><div class="ks-art"><img src="./exhibit/pet-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>毛孩子成就</strong><span>收藏相伴的日子 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/book/"><div class="ks-art"><img src="./exhibit/book-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>家庭回忆录</strong><span>和家人接着写故事 <i aria-hidden="true">↗</i></span></div></a></div></section>
+ <section id="keepsakes" aria-labelledby="keepsakes-title"><div class="ks-head"><h2 id="keepsakes-title">生活纪念册<sup>4</sup></h2><a class="ks-hub" href="./keepsakes/">查看合集 <span aria-hidden="true">↗</span></a></div><div class="keepsake-grid"><a class="ks-card" href="./apps/food/"><div class="ks-art"><img src="./exhibit/food-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>吃货图鉴</strong><span>百道风味口味码 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/year/"><div class="ks-art"><img src="./exhibit/year-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>年度总结</strong><span>八段岁末好回答 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/pet/"><div class="ks-art"><img src="./exhibit/pet-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>毛孩子成就</strong><span>收藏相伴的日子 <i aria-hidden="true">↗</i></span></div></a><a class="ks-card" href="./apps/book/"><div class="ks-art"><img src="./exhibit/book-small.jpg" loading="lazy" width="640" height="853" alt=""></div><div class="ks-copy"><strong>家庭回忆录</strong><span>和家人接着写故事 <i aria-hidden="true">↗</i></span></div></a></div></section>
  <section id="works">
    <div class="toolbar"><h2>经典作品<sup>10</sup></h2>
-    <button hidden id="random-small">随便玩玩 ↗</button><div class="filters" aria-label="作品分类"><button aria-pressed="true">全部</button><button aria-pressed="false">动手做</button><button aria-pressed="false">一起玩</button><button aria-pressed="false">看看自己</button></div>
+    <button hidden id="random-small">随便玩玩 <span aria-hidden="true">↗</span></button><div class="filters" role="group" aria-label="作品分类"><button aria-pressed="true">全部</button><button aria-pressed="false">动手做</button><button aria-pressed="false">一起玩</button><button aria-pressed="false">看看自己</button></div>
    </div>
    <div id="collection"></div>
    <noscript>请开启 JavaScript 以运行网页作品。<a href="./apps/shijing/">史镜</a>　<a href="./apps/tongpin/">同频</a></noscript>
@@ -141,8 +142,8 @@
    <div class="movie-label"><span id="reel-position"></span><span id="reel-type"></span></div>
    <h2 id="now-title" aria-live="polite"></h2>
    <p id="synopsis"></p>
-   <div id="durations" aria-label="短片时长"><button data-length="15" aria-pressed="true">15 秒</button><button data-length="18" aria-pressed="false">18 秒</button></div>
-   <a id="try-now" href="./apps/fan/">去体验 <span>↗</span></a>
+   <div id="durations" role="group" aria-label="短片时长"><button data-length="15" aria-pressed="true">15 秒</button><button data-length="18" aria-pressed="false">18 秒</button></div>
+   <a id="try-now" href="./apps/fan/">去体验 <span aria-hidden="true">↗</span></a>
    <div class="prev-next">
     <button id="last-film" aria-label="上一支短片">← 上一支</button>
     <button id="next-film" aria-label="下一支短片">下一支 →</button>
@@ -157,9 +158,9 @@
  </div>
 </dialog>
 
-<dialog id="note">
+<dialog id="note" aria-labelledby="note-title">
  <form method="dialog"><button aria-label="关闭说明">×</button></form>
- <h2>关于化自在</h2>
+ <h2 id="note-title">关于化自在</h2>
  <p>这里收集了十八款可以直接在浏览器里玩的作品（十款经典作品、四款生活纪念册与四款互动小游戏及群聊互动剧）。你可以用一张照片做小卡，把手机递给朋友，体验工位伪装、低电量夜归、发疯额度与群聊分支剧，记录一年的回答或家庭故事，也可以一个人慢慢读一张牌。</p>
  <p><a href="./tools/index.html">随身工具箱</a>收录了 30 款工具，可以分账、安排轮班、压缩报名照。收藏和部分工具记录保存在当前浏览器，重要结果请另存。</p>
  <h3>你的内容留在哪里？</h3>

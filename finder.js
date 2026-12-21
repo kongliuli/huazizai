@@ -53,6 +53,7 @@
  ]
  const suggestions=document.createElement('div')
  suggestions.className='find-suggestions'
+ suggestions.setAttribute('role','group')
  suggestions.setAttribute('aria-label','快捷搜索')
  modal.querySelector('.find-filters').after(suggestions)
  const fold=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'')

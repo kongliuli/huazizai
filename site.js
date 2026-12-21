@@ -27,7 +27,7 @@ const artwork={
  year:img('years.jpg','fill')
 };
 q('.gallery-film').innerHTML=filmArt;
-q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><a class="learn" href="./products/'+id+'/" aria-label="查看'+name+'专题">看做法与成品 ↗</a><button class="piece-play" data-reel="'+id+'" aria-label="播放'+name+'短片"><span class="play-mark"></span>短片</button></article>').join('');
+q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><a class="learn" href="./products/'+id+'/">看做法与成品<span class="sr-only">（'+name+'）</span> <span aria-hidden="true">↗</span></a><button class="piece-play" data-reel="'+id+'"><span class="play-mark" aria-hidden="true"></span>短片<span class="sr-only">（'+name+'）</span></button></article>').join('');
 const groups=Array.from(document.querySelectorAll('.filters button'));
 groups.forEach((b,i)=>b.onclick=()=>{
  groups.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -53,7 +53,8 @@ function select(n){
  document.querySelectorAll('#steps button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
  q('h1').textContent=title;q('.intro p').textContent=copy;
  q('.feature-play').dataset.reel=path;
- q('.feature-play').setAttribute('aria-label','播放'+title+'短片');
+ const fpExtra=q('.feature-play .sr-only');
+ if(fpExtra)fpExtra.textContent='，'+title;
  q('#serial').textContent='0'+(index+1)+' / 03';
  q('#open').firstChild.nodeValue=label+' ';q('#open').href='./apps/'+path+'/';
 }

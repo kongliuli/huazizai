@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body data-phase="ready" data-quota="0">
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <div class="ambient-backdrop" aria-hidden="true"></div>
 
   <div class="app-shell">
@@ -22,7 +23,7 @@
         <span class="date-pill" id="today-date">----</span>
       </div>
       <div class="top-actions">
-        <button type="button" id="btn-sound" class="icon-pill" aria-pressed="false" aria-label="切换音效">
+        <button type="button" id="btn-sound" class="icon-pill" aria-pressed="false" title="切换音效">
           <span class="dot" aria-hidden="true"></span>
           <span id="sound-label">音效开</span>
         </button>
@@ -59,7 +60,7 @@
       </div>
     </section>
 
-    <main class="stage-wrap">
+    <main class="stage-wrap" id="main-content" tabindex="-1">
       <canvas
         id="orb-canvas"
         class="orb-canvas"
@@ -77,9 +78,9 @@
     </main>
 
     <section class="gesture-dock" aria-label="四种释放手势">
-      <button type="button" class="gesture-chip" data-gesture="tap" aria-label="连续点击（快捷键 Space）">
+      <button type="button" class="gesture-chip" data-gesture="tap">
         <span class="chip-top">
-          <span class="chip-dot" style="--dot:#ff5ea8"></span>
+          <span class="chip-dot" aria-hidden="true" style="--dot:#ff5ea8"></span>
           <span class="chip-name">连续点击</span>
         </span>
         <span class="chip-meta">
@@ -88,9 +89,9 @@
         </span>
       </button>
 
-      <button type="button" class="gesture-chip" data-gesture="charge" aria-label="长按蓄力（快捷键按住 C）">
+      <button type="button" class="gesture-chip" data-gesture="charge">
         <span class="chip-top">
-          <span class="chip-dot" style="--dot:#a855f7"></span>
+          <span class="chip-dot" aria-hidden="true" style="--dot:#a855f7"></span>
           <span class="chip-name">长按蓄力</span>
         </span>
         <span class="chip-meta">
@@ -99,9 +100,9 @@
         </span>
       </button>
 
-      <button type="button" class="gesture-chip" data-gesture="drag" aria-label="左右拖拽（快捷键 左右方向键）">
+      <button type="button" class="gesture-chip" data-gesture="drag">
         <span class="chip-top">
-          <span class="chip-dot" style="--dot:#22d3ee"></span>
+          <span class="chip-dot" aria-hidden="true" style="--dot:#22d3ee"></span>
           <span class="chip-name">左右拖拽</span>
         </span>
         <span class="chip-meta">
@@ -110,9 +111,9 @@
         </span>
       </button>
 
-      <button type="button" class="gesture-chip" data-gesture="swipe" aria-label="快速滑动（快捷键 S）">
+      <button type="button" class="gesture-chip" data-gesture="swipe">
         <span class="chip-top">
-          <span class="chip-dot" style="--dot:#facc15"></span>
+          <span class="chip-dot" aria-hidden="true" style="--dot:#facc15"></span>
           <span class="chip-name">快速滑动</span>
         </span>
         <span class="chip-meta">
@@ -145,7 +146,7 @@
 
       <p id="result-copy" class="result-copy"></p>
 
-      <div class="breakdown-box" id="result-breakdown" aria-label="四种手势释放统计"></div>
+      <div class="breakdown-box" id="result-breakdown" role="region" aria-label="四种手势释放统计"></div>
 
       <div class="result-meta-line" id="result-meta-line"></div>
 

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <div id="game-shell" class="game-shell" data-phase="ready" data-danger="0" data-done-count="0" data-ending="">
     <!-- Top HUD -->
     <header class="hud-bar" aria-label="游戏状态栏">
@@ -57,7 +58,7 @@
     </section>
 
     <!-- Main Interactive Office Scene -->
-    <main class="stage-viewport" id="stage-viewport">
+    <main class="stage-viewport" id="main-content" tabindex="-1">
       <div class="office-stage" id="office-stage">
         <!-- Warm Desk Lamp Glow & Sunset Backlight -->
         <div class="sunset-glow" aria-hidden="true"></div>
@@ -100,13 +101,12 @@
               <div class="monitor-screen" id="monitor-screen">
                 <!-- Wallpaper + Desktop Icons -->
                 <div class="desktop-wallpaper">
-                  <div class="wallpaper-clock">17:48</div>
+                  <div class="wallpaper-clock" aria-hidden="true">17:48</div>
                   <button
                     type="button"
                     id="work-doc-icon"
                     class="desktop-shortcut"
                     data-prop="workDoc"
-                    aria-label="打开 Q4 业务周报工作文档"
                   >
                     <span class="shortcut-badge">XLS</span>
                     <span class="shortcut-name">Q4 业务周报.xlsx</span>
@@ -146,7 +146,6 @@
                   class="arcade-window"
                   role="button"
                   tabindex="0"
-                  aria-label="拖走或关闭摸鱼小游戏窗口"
                 >
                   <div class="win-bar arcade-win-bar" id="game-window-handle">
                     <span class="win-title">🕹️ 摸鱼消消乐 · LV.99</span>
@@ -214,7 +213,6 @@
                 id="phone-prop"
                 class="phone-prop"
                 data-flipped="false"
-                aria-label="点击或滑动将亮屏手机翻扣在桌面上"
               >
                 <div class="phone-inner">
                   <div class="phone-face phone-front">
@@ -244,7 +242,6 @@
                 class="snack-bag"
                 role="button"
                 tabindex="0"
-                aria-label="把桌上的香脆薯片袋拖进或收进抽屉"
               >
                 <div class="bag-crimp top"></div>
                 <div class="bag-body">
@@ -262,7 +259,6 @@
                 data-stashed="false"
                 role="button"
                 tabindex="0"
-                aria-label="工位抽屉：打开并收纳零食"
               >
                 <div class="drawer-cavity">
                   <span class="drawer-drop-hint" id="drawer-drop-hint">塞进这里！</span>

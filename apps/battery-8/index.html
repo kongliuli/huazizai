@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-power-zone="warn" data-battery="8">
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <div class="oled-ambient" aria-hidden="true"></div>
   <div class="oled-scanlines" aria-hidden="true"></div>
   <div class="oled-vignette" aria-hidden="true"></div>
@@ -29,7 +30,7 @@
           <span id="pill-text">8% 低电量夜归</span>
         </div>
         <div class="status-right">
-          <span class="signal-bars" id="hud-signal" aria-label="信号强度 4 格" data-bars="4">
+          <span class="signal-bars" id="hud-signal" role="img" aria-label="信号强度 4 格" data-bars="4">
             <i></i><i></i><i></i><i></i>
           </span>
           <span class="mini-batt" id="mini-batt">8%</span>
@@ -104,7 +105,7 @@
       </section>
 
       <!-- 主互动区：开局直达第一道抉择卡 -->
-      <main class="main-stage">
+      <main class="main-stage" id="main-content" tabindex="-1">
         <section class="play-view" id="play-view" aria-label="深夜通勤抉择">
           <div class="reaction-strip" id="reaction-strip" hidden>
             <span class="reaction-tag" id="reaction-tag">上一步结果</span>

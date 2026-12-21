@@ -13,6 +13,7 @@ let currentMeta = null;
 let busy = false;
 let poster = '';
 let playback = 0;
+let loadSeq = 0;
 let fastForward = false;
 let following = true;
 
@@ -185,44 +186,76 @@ function fillStorySelect() {
 }
 
 function showCatalog() {
+  loadSeq += 1;
   playback += 1;
   busy = false;
+  currentMeta = null;
+  engine = null;
+  poster = '';
+  $('site-title').textContent = '群聊互动剧';
   $('game').hidden = true;
   $('catalog').hidden = false;
   $('game-menu').hidden = true;
+  $('game-menu').open = false;
   $('ending').hidden = true;
   $('dialogue').replaceChildren();
+  say('');
   history.replaceState(null, '', './');
 }
 
 async function loadStory(id, { replace = true } = {}) {
   const meta = getStoryMeta(id);
   if (!meta) return showCatalog();
-  playback += 1;
-  busy = true;
-  currentMeta = meta;
-  $('story-select').value = meta.id;
-  $('site-title').textContent = meta.title;
-  $('catalog').hidden = true;
-  $('game').hidden = false;
-  $('game-menu').hidden = false;
-  $('ending').hidden = true;
-  $('dialogue').replaceChildren();
-  $('barrage').textContent = '这一次，试试不同的选择。';
-  if (replace) history.replaceState(null, '', `?story=${encodeURIComponent(meta.id)}`);
+  const seq = ++loadSeq;
   try {
+    say('正在加载剧本…');
     const response = await fetch(storyUrl(meta));
+    if (seq !== loadSeq) return;
     if (!response.ok) throw new Error('剧本加载失败，请刷新重试。');
-    engine = new MiniAvgEngine(await response.json(), {
-      getStorage: (key, fallback) => bridge.getStorage(`${storageKey()}:${key}`, fallback),
-      setStorage: (key, value) => bridge.setStorage(`${storageKey()}:${key}`, value),
+    const storyData = await response.json();
+    if (seq !== loadSeq) return;
+    const storyStorageKey = `unlocked_endings:${meta.id}`;
+    const nextEngine = new MiniAvgEngine(storyData, {
+      getStorage: (key, fallback) => bridge.getStorage(`${storyStorageKey}:${key}`, fallback),
+      setStorage: (key, value) => bridge.setStorage(`${storyStorageKey}:${key}`, value),
     });
+    playback += 1;
+    busy = true;
+    currentMeta = meta;
+    engine = nextEngine;
+    poster = '';
+    $('story-select').value = meta.id;
+    $('site-title').textContent = meta.title;
+    $('catalog').hidden = true;
+    $('game').hidden = false;
+    $('game-menu').hidden = false;
+    $('ending').hidden = true;
+    $('dialogue').replaceChildren();
+    $('barrage').textContent = '这一次，试试不同的选择。';
+    say('');
+    if (replace) history.replaceState(null, '', `?story=${encodeURIComponent(meta.id)}`);
     following = true;
     $('new-message').hidden = true;
     node(engine.reset());
   } catch (error) {
-    $('dialogue').textContent = `无法启动：${error.message}`;
-    say('请通过 HTTP 服务打开页面并刷新。');
+    if (seq !== loadSeq) return;
+    const detail = error?.message || '剧本加载失败，请刷新重试。';
+    if (currentMeta && engine) {
+      $('story-select').value = currentMeta.id;
+      say(`无法切换到「${meta.title}」：${detail}（已保留当前剧本）`);
+      return;
+    }
+    currentMeta = null;
+    engine = null;
+    poster = '';
+    $('site-title').textContent = '群聊互动剧';
+    $('game').hidden = true;
+    $('catalog').hidden = false;
+    $('game-menu').hidden = true;
+    $('game-menu').open = false;
+    $('ending').hidden = true;
+    $('dialogue').replaceChildren();
+    say(`无法加载「${meta.title}」：${detail} 请检查网络后重试或重新选择剧本。`);
   }
 }
 
@@ -230,7 +263,7 @@ $('reset').addEventListener('click', () => { if (engine) { following = true; $('
 $('sound').addEventListener('click', () => { audio.muted = !audio.muted; $('sound').textContent = `音效：${audio.muted ? '关' : '开'}`; $('sound').setAttribute('aria-pressed', String(!audio.muted)); });
 $('save').addEventListener('click', async () => { if (!poster) return; $('save').disabled = true; try { say(await bridge.saveDataUrlToAlbum(poster, resultFile())); } catch { say('保存未完成，请重试，预览仍保留。'); } finally { $('save').disabled = false; } });
 $('copy').addEventListener('click', async () => { try { say(await bridge.shareToNote({ text: $('copy-text').value })); } catch { say('复制未完成，可手动选择上方文案。'); } });
-$('gallery').addEventListener('click', async () => { if (!engine) return; const raw = await bridge.getStorage(`${storageKey()}:unlocked_endings`, []); const ids = Array.isArray(raw) ? raw : []; $('collection-title').textContent = `${currentMeta.title} · 结局图鉴`; $('list').replaceChildren(); for (const ending of engine.story.endings) { const row = document.createElement('p'); row.className = 'gallery-item'; row.textContent = ids.includes(ending.id) ? `${ending.rank} · ${ending.title}` : '??? · 未解锁'; $('list').append(row); } $('collection').showModal(); });
+$('gallery').addEventListener('click', async () => { if (!engine || !currentMeta) return; const seq = loadSeq; const meta = currentMeta; const activeEngine = engine; const raw = await bridge.getStorage(`unlocked_endings:${meta.id}:unlocked_endings`, []); if (seq !== loadSeq || currentMeta !== meta || engine !== activeEngine) return; const ids = Array.isArray(raw) ? raw : []; $('collection-title').textContent = `${meta.title} · 结局图鉴`; $('list').replaceChildren(); for (const ending of activeEngine.story.endings) { const row = document.createElement('p'); row.className = 'gallery-item'; row.textContent = ids.includes(ending.id) ? `${ending.rank} · ${ending.title}` : '??? · 未解锁'; $('list').append(row); } $('collection').showModal(); });
 $('close').addEventListener('click', () => $('collection').close());
 $('back-catalog').addEventListener('click', showCatalog);
 $('story-select').addEventListener('change', (event) => loadStory(event.target.value));

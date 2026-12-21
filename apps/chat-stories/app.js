@@ -73,6 +73,17 @@ $('replay-log').addEventListener('click', () => {
   $('play').hidden = false;
   $('ending').hidden = true;
   $('choices').replaceChildren();
+  const backBtn = document.createElement('button');
+  backBtn.id = 'return-ending';
+  backBtn.type = 'button';
+  backBtn.className = 'choice-btn';
+  backBtn.textContent = '返回结局';
+  backBtn.addEventListener('click', () => {
+    $('play').hidden = true;
+    $('ending').hidden = false;
+    $('choices').replaceChildren();
+  });
+  $('choices').append(backBtn);
   document.querySelector('.reply-label').hidden = true;
   $('skip').hidden = true;
   scrollChat();
@@ -141,6 +152,7 @@ async function choose(index, button) {
     $('comment').textContent = ending.comment;
     stats();
     poster = PosterExporter.renderCard({
+      ...(currentMeta && currentMeta.title ? { brand: `${currentMeta.title} / 我的故事结局` } : {}),
       badge: ending.rank.split(' · ')[0],
       color: ending.shareColor,
       summary: ending.shareSummary,

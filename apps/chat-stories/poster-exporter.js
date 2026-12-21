@@ -13,10 +13,10 @@ export class PosterExporter {
   static renderCard(spec = {}) {
     const canvas = document.createElement('canvas');
     const result = renderChatEndingCard(canvas, {
-      brand: '大厂牛马整顿职场 / 我的故事结局',
       footerTitle: '虚构互动故事 · 结局由游戏选择决定',
       footerNote: '不构成职场、法律或赔偿建议',
       ...spec,
+      brand: spec.brand || '聊天剧场 / 我的故事结局',
     });
     return result.toDataURL();
   }

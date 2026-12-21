@@ -36,6 +36,8 @@ jobs:
 
       - name: Run shared runtime unit tests
         run: node --test shared/runtime.test.mjs
+      - name: Verify Pocket manifest freshness
+        run: node pocket/manifest_test.mjs
 
       - name: Run shared chat unit tests
         run: |

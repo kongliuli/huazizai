@@ -6,7 +6,7 @@
 .edition button,.edition a,.edition select{min-height:44px;cursor:pointer;touch-action:manipulation}
 .edition button{padding:4px 10px;background:transparent}
 .edition button:disabled{cursor:default;opacity:.5}
-.edition button:focus-visible,.edition a:focus-visible,.edition select:focus-visible,.edition textarea:focus-visible{
+.edition button:focus-visible,.edition a:focus-visible,.edition select:focus-visible,.edition input:focus-visible,.edition textarea:focus-visible,.edition summary:focus-visible{
  outline:2px solid #8a5a32;
  outline-offset:2px;
 }
@@ -393,7 +393,7 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
 .free-items span{font:12px monospace;line-height:21px;padding-left:5px}
 .free-studio button[data-print]{width:100%;border-radius:10px;background:#843f2a;color:white;padding:12px 4px;font:600 15px system-ui;margin-bottom:8px}
 .look-library{padding:10px;background:#eee6d4;border-radius:12px;margin:10px 0}
-.look-library summary{cursor:pointer;font-weight:600}
+.look-library summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .look-library button,.look-save input{font:14px system-ui;min-height:38px;border:1px solid #cbbca1;background:#fffaf0;color:#23473c;border-radius:8px;min-width:0;padding:6px}
 .look-save,.look-saved article>div{display:flex;gap:4px;margin:6px 0}
 .look-save input,.look-saved article>div button{flex:1}
@@ -410,7 +410,7 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
 .capsule-week select{display:block;width:100%;min-width:0;font:14px system-ui;background:#fffdf7;border-radius:8px;border:1px solid #cbbfa7;min-height:43px;color:#254a40}
 .week-fields{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}
 .week-total{font-weight:bold;color:#864024}
-.capsule-week summary{cursor:pointer;padding:6px 0}
+.capsule-week summary{cursor:pointer;padding:6px 0;min-height:44px;display:flex;align-items:center}
 .capsule-week small{display:block;margin-top:8px}
 @media(max-width:500px){.week-fields{grid-template-columns:1fr}.week-art svg{max-height:20dvh}}
 .capsule-week .week-days button{min-width:0;width:100%;padding:4px 0;letter-spacing:0}.capsule-week .week-days{gap:3px}

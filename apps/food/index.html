@@ -11,24 +11,23 @@
 <style>
 :root{
  --bg:#f7f3ea;--paper:#fffdf8;--ink:#24211d;--a:#a83b24;
- --muted:color-mix(in srgb,var(--ink) 64%,transparent);
+ --muted:color-mix(in srgb,var(--ink) 76%,transparent);
  --line:color-mix(in srgb,var(--ink) 14%,transparent);
  --soft:color-mix(in srgb,var(--a) 9%,transparent);
  --serif:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;
  --sans:"PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
  background:var(--bg);color:var(--ink);
  font:15.5px/1.65 var(--sans);
  min-height:100dvh;
- background-image:radial-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);
- background-size:22px 22px;
 }
 a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
-:focus-visible{outline:2.5px solid var(--a);outline-offset:2px}
+:focus-visible{outline:2.5px solid var(--focus-ring,var(--a));outline-offset:2px}
 .shell{width:min(1220px,93%);margin:0 auto;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 header.topbar{
  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -51,10 +50,6 @@ header.topbar{
  background:#1d2522;padding:16px;border-radius:14px;
  box-shadow:0 18px 40px rgba(24,22,18,.14),inset 0 1px 0 rgba(255,255,255,.08);
 }
-body.year .poster-frame{background:#121b33}
-body.food .poster-frame{background:#2d2018}
-body.pet .poster-frame{background:#31251d}
-body.book .poster-frame{background:#1b3029}
 #preview-canvas{
  display:block;width:100%;height:auto;aspect-ratio:3/4;
  border-radius:6px;background:#fffdf8;box-shadow:0 6px 20px rgba(0,0,0,.28);
@@ -71,7 +66,6 @@ body.book .poster-frame{background:#1b3029}
  background:#fffdf8;border:1px solid var(--line);border-radius:14px;
  padding:22px 24px;box-shadow:0 6px 22px rgba(28,24,18,.04);
 }
-body.book .card{border-radius:8px;background:#fcfbf6}
 .intro-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .intro-head h1{margin:0;font:700 clamp(26px,3vw,36px)/1.2 var(--serif);letter-spacing:.04em}
 #intro{margin:6px 0 0;font-size:14.5px;color:var(--muted)}
@@ -83,13 +77,16 @@ body.book .card{border-radius:8px;background:#fcfbf6}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #extra{margin-top:16px}
 #extra:empty{display:none}
-input[type=text],input[type=search],input[type=date],select,textarea{
+input:not([type]),input[type=text],input[type=search],input[type=date],select,textarea{
  border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);
  border-radius:10px;background:#fff;padding:10px 14px;min-height:44px;
  max-width:100%;transition:border-color .18s ease,box-shadow .18s ease;
 }
 input:focus,select:focus,textarea:focus{
- border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 15%,transparent);outline:none;
+ border-color:var(--focus-ring,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--focus-ring,var(--a)) 18%,transparent);
+}
+input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2.5px solid var(--focus-ring,var(--a));outline-offset:1px;
 }
 #find,#nick{flex:1;min-width:180px}
 button,.upload{
@@ -149,14 +146,10 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .tools-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .tools-bar small{font-size:13px;color:var(--muted)}
 .item-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-body.book .item-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-body.pet .item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .item-grid button{
  justify-content:flex-start;text-align:left;min-height:52px;padding:10px 12px;
  border-radius:10px;background:#fff;border:1px solid var(--line);font-weight:500;
 }
-body.pet .item-grid button{border-radius:14px;min-height:56px;padding:12px 14px}
-body.book .item-grid button{border-radius:6px;min-height:54px}
 .item-grid button:before{
  content:'';width:18px;height:18px;border-radius:50%;flex:none;
  border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);
@@ -179,8 +172,6 @@ progress{appearance:none;-webkit-appearance:none;width:100%;height:7px;border:0;
 progress::-webkit-progress-bar{background:color-mix(in srgb,var(--ink) 11%,transparent);border-radius:99px}
 progress::-webkit-progress-value{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 72%,#e2b472));border-radius:99px;transition:width .25s ease}
 progress::-moz-progress-bar{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 72%,#e2b472));border-radius:99px}
-body.year progress::-webkit-progress-value{background:linear-gradient(90deg,#c68642,#e5b271)}
-body.year progress::-moz-progress-bar{background:linear-gradient(90deg,#c68642,#e5b271)}
 details.fold{
  margin-top:14px;border:1px solid var(--line);border-radius:12px;
  padding:12px 16px;background:color-mix(in srgb,var(--bg) 60%,#fff);
@@ -290,6 +281,263 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
  #extra small{font-size:12px}
 }
 @media(min-width:921px){.intro-head img{display:none}}
+/* Vintage street-food menu craft skin (/apps/food/) */
+body.food{
+ --skin-bg:#f5eedf;
+ --skin-surface:#faf5e8;
+ --skin-surface-alt:#f4ead5;
+ --skin-ink:#241b15;
+ --skin-muted:#5c4d3f;
+ --skin-accent:#b83b2b;
+ --skin-accent-dark:#962b1e;
+ --skin-border:#cbbba0;
+ --skin-border-soft:#dfd2b8;
+ --focus-ring:#b83b2b;
+ background-color:var(--skin-bg);
+ color:var(--skin-ink);
+ background-image:
+  radial-gradient(rgba(138,114,84,.08) 1px,transparent 0),
+  radial-gradient(rgba(184,59,43,.035) 1px,transparent 0),
+  linear-gradient(180deg,#f7f1e5 0%,#f2e9d6 100%);
+ background-size:24px 24px,37px 37px,100% 100%;
+ background-position:0 0,11px 13px,0 0;
+}
+body.food header.topbar{
+ border-bottom:1px solid var(--skin-border);
+ box-shadow:0 3px 0 -1px var(--skin-bg),0 4px 0 -1px var(--skin-border-soft);
+}
+@media(min-width:921px){
+ body.food header.topbar{padding:18px 0 14px;margin-bottom:26px}
+ body.food .stage-bar{position:relative;padding:13px 16px}
+ body.food .card{padding:24px 26px}
+}
+body.food .home-link{
+ font:700 19px/1 var(--serif);
+ letter-spacing:.1em;
+ color:var(--skin-ink);
+}
+body.food #brand{
+ color:var(--skin-accent);
+ letter-spacing:.14em;
+ font-size:12.5px;
+}
+body.food .meta-note{color:var(--skin-muted)}
+body.food .poster-frame{
+ background:linear-gradient(145deg,#2d2017 0%,#1e150f 55%,#2b1e15 100%);
+ padding:18px;
+ border-radius:12px;
+ border:1px solid #4e3929;
+ box-shadow:
+  inset 0 1px 0 rgba(214,180,138,.24),
+  inset 0 -1px 0 rgba(0,0,0,.6),
+  0 16px 32px -8px rgba(36,27,21,.36),
+  0 4px 10px -2px rgba(36,27,21,.22);
+}
+body.food #preview-canvas{
+ border-radius:3px;
+ border:1px solid #d9ccb3;
+ box-shadow:0 0 0 3px #f4ece0,0 6px 18px rgba(0,0,0,.32);
+}
+body.food .card{position:relative}
+body.food .card,
+body.food .stage-bar{
+ background-color:var(--skin-surface);
+ border:1px solid var(--skin-border);
+ border-radius:2px;
+ box-shadow:
+  inset 0 0 0 3px var(--skin-surface),
+  inset 0 0 0 4px #e2d6c1,
+  0 4px 14px -4px rgba(56,40,26,.09);
+}
+body.food .card::before,
+body.food .card::after,
+body.food .stage-bar::before,
+body.food .stage-bar::after{
+ content:"";
+ position:absolute;
+ width:9px;height:9px;
+ pointer-events:none;
+ opacity:.55;
+}
+body.food .card::before,
+body.food .stage-bar::before{
+ top:7px;left:7px;
+ border-top:1.5px solid var(--skin-accent);
+ border-left:1.5px solid var(--skin-accent);
+}
+body.food .card::after,
+body.food .stage-bar::after{
+ bottom:7px;right:7px;
+ border-bottom:1.5px solid var(--skin-accent);
+ border-right:1.5px solid var(--skin-accent);
+}
+body.food .intro-head h1{
+ font:700 clamp(24px,2.4vw,29px)/1.25 var(--serif);
+ letter-spacing:.06em;
+ color:var(--skin-ink);
+}
+body.food #intro{color:var(--skin-muted);font-size:13.5px}
+body.food #tag{
+ border-radius:2px;
+ padding:5px 11px;
+ border:1.5px solid var(--skin-accent);
+ background:rgba(184,59,43,.05);
+ color:var(--skin-accent);
+ font:700 12.5px/1.3 var(--serif);
+ letter-spacing:.08em;
+ box-shadow:inset 0 0 0 1px rgba(184,59,43,.22);
+}
+body.food button,
+body.food .upload{
+ border-radius:2px;
+ border-color:var(--skin-border);
+ background:#fbf7ee;
+ color:var(--skin-ink);
+}
+body.food button:hover,
+body.food .upload:hover{
+ border-color:var(--skin-accent);
+ background:var(--skin-surface-alt);
+}
+body.food .primary{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent-dark);
+ color:#faf5e8;
+ letter-spacing:.06em;
+}
+body.food .primary:hover{
+ background:var(--skin-accent-dark);
+ border-color:var(--skin-accent-dark);
+ color:#faf5e8;
+}
+body.food input[type=text],
+body.food input[type=search],
+body.food input[type=date],
+body.food select,
+body.food textarea{
+ border-radius:2px;
+ border-color:var(--skin-border);
+ background:#fbf7ee;
+ color:var(--skin-ink);
+}
+body.food #food-shortcuts{gap:10px;margin-top:16px}
+body.food #food-shortcuts button{
+ border-radius:2px;
+ border:1px solid var(--skin-border);
+ background:var(--skin-surface-alt);
+ color:var(--skin-ink);
+ padding:11px 4px;
+ font:600 13px/1.3 var(--sans);
+}
+body.food #food-shortcuts button svg{color:var(--skin-accent)}
+body.food #food-shortcuts button:first-of-type{
+ background:#233d33;
+ border-color:#172821;
+ color:#faf5e8;
+}
+body.food #food-shortcuts button:first-of-type svg{color:#e6c79c}
+body.food #food-shortcuts button:hover{
+ border-color:var(--skin-accent);
+ box-shadow:inset 0 0 0 1px rgba(184,59,43,.35);
+}
+body.food #profile{
+ gap:0;
+ border:1px solid #d4c5aa;
+ background:#f5ecd9;
+}
+body.food #profile span{
+ border-radius:0;
+ border:0;
+ border-right:1px solid #d4c5aa;
+ background:transparent;
+ color:var(--skin-muted);
+ padding:10px 11px;
+}
+body.food #profile span:last-child{border-right:0}
+body.food #profile b{
+ font:700 17px/1.2 var(--serif);
+ color:var(--skin-accent);
+}
+body.food #profile i{
+ border-radius:0;
+ height:3px;
+ background:linear-gradient(90deg,var(--skin-accent) var(--score),rgba(138,114,84,.2) var(--score));
+}
+body.food details.fold{
+ border-radius:2px;
+ border-color:#d4c5aa;
+ background:#fbf7ee;
+}
+body.food details.fold summary::after{color:var(--skin-accent)}
+body.food .tabs{
+ gap:4px;
+ border-bottom:1px solid #d4c5aa;
+ padding-bottom:0;
+ margin-bottom:16px;
+}
+body.food .tabs button{
+ border-radius:0;
+ border:0;
+ border-bottom:2.5px solid transparent;
+ background:transparent;
+ color:var(--skin-muted);
+ padding:9px 14px;
+ margin-bottom:-1px;
+ font-weight:600;
+}
+body.food .tabs button:hover{
+ color:var(--skin-ink);
+ background:rgba(244,234,213,.55);
+}
+body.food .tabs button.on{
+ background:rgba(244,234,213,.82);
+ color:var(--skin-accent);
+ border-bottom-color:var(--skin-accent);
+}
+body.food .tabs button.on::before{
+ content:"";
+ width:6px;height:6px;
+ background:var(--skin-accent);
+ display:inline-block;
+ margin-right:2px;
+}
+body.food .tools-bar small{color:var(--skin-muted)}
+body.food .item-grid button{
+ border-radius:2px;
+ background:#fbf7ee;
+ border:1px solid #d9ccb3;
+ color:var(--skin-ink);
+}
+body.food .item-grid button::before{
+ border-radius:2px;
+ border-color:#b5a284;
+}
+body.food .item-grid button.on{
+ background:#f6e6dc;
+ border-color:var(--skin-accent);
+ color:var(--skin-accent-dark);
+}
+body.food .item-grid button.on::before{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#faf5e8;
+}
+@media(max-width:920px){
+ body.food #profile{
+  gap:6px;
+  border:0;
+  background:transparent;
+ }
+ body.food #profile span{
+  border:1px solid #d4c5aa;
+  background:#f5ecd9;
+ }
+ body.food .stage-bar::before,
+ body.food .stage-bar::after{display:none}
+ body.food .stage-bar{
+  box-shadow:0 -4px 16px rgba(36,27,21,.12);
+ }
+}
 @media(max-width:359px),(max-height:700px) and (max-width:520px){
  header.topbar{padding:8px 0;margin:0 0 8px}
  .topbar .meta-note{font-size:11px}
@@ -322,7 +570,7 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
  <div class="workspace">
   <aside class="stage-col" aria-label="实时海报预览">
    <div class="poster-frame">
-    <canvas id="preview-canvas" width="1080" height="1440" title="点击放大查看海报"></canvas>
+    <canvas id="preview-canvas" width="1080" height="1440" tabindex="0" role="button" aria-label="放大预览海报" title="点击放大查看海报"></canvas>
    </div>
    <div class="stage-bar">
     <b id="count"></b>
@@ -647,7 +895,7 @@ function rank(){
 
 const feature=el('feature')
 if(F){
- feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
+ feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" aria-label="朋友的口味码" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
  el('peer').oninput=compare
  el('copy-taste').onclick=async()=>{
   const code=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length).join('-')
@@ -846,7 +1094,7 @@ function draw(){
  const box=el('editor');box.replaceChildren()
 
  if(Y){
-  box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
+  box.innerHTML='<div class="year-box"><h2 class="year-prompt" id="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" aria-labelledby="year-prompt" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
   yearWritingCue(step)
   const t=$('textarea')
   const updateCount=()=>{el('char-count').textContent=t.value.length+' / 60';$('progress').value=state.answers.filter(x=>x.trim()).length}
@@ -1201,7 +1449,11 @@ const dlg=$('dialog')
 dlg.addEventListener('click',(e    )=>{if(e.target===dlg)dlg.close()})
 dlg.addEventListener('close',()=>{if(lastTrigger&&lastTrigger.isConnected)lastTrigger.focus()})
 el('make').onclick=()=>openDialog(el('make'))
-el('preview-canvas').onclick=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+const openPreviewCanvas=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+el('preview-canvas').onclick=openPreviewCanvas
+el('preview-canvas').addEventListener('keydown',(e              )=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreviewCanvas()}
+})
 el('back').onclick=()=>dlg.close()
 
 mountStorageGuard()
@@ -2235,18 +2487,40 @@ function mountBackup(){
   if(!pending)return
   flushSave()
   if(snapshot!==pack())return clear('记录已有变化，请重新选择文件再确认。')
+  let withoutUndo=false
   try{
    if(stored!==localStorage.getItem(key))return clear('其他页面已更改记录，请先刷新本页。')
    const old=localStorage.getItem(previous)
-   localStorage.setItem(previous,snapshot)
-   try{localStorage.setItem(key,pending)}catch(error){
-    if(old===null)localStorage.removeItem(previous)
-    else localStorage.setItem(previous,old)
-    throw error
+   try{
+    localStorage.setItem(previous,snapshot)
+    localStorage.setItem(key,pending)
+   }catch{
+    try{localStorage.removeItem(previous)}catch{}
+    try{
+     localStorage.setItem(key,pending)
+     withoutUndo=true
+    }catch(error){
+     try{
+      if(old===null)localStorage.removeItem(previous)
+      else localStorage.setItem(previous,old)
+     }catch{}
+     throw error
+    }
    }
   }catch{return clear('本机存储不足或不可用，未替换当前记录。')}
+  if(withoutUndo){
+   try{sessionStorage.setItem(key+'-restore-notice','1')}catch{}
+  }
   location.reload()
  }
+ try{
+  if(sessionStorage.getItem(key+'-restore-notice')){
+   sessionStorage.removeItem(key+'-restore-notice')
+   const notice='已恢复记录。因本机存储空间紧张，未保留恢复前的本地撤销副本。'
+   info.textContent=notice
+   notify(notice)
+  }
+ }catch{}
  try{el('backup-undo').hidden=!localStorage.getItem(previous)}catch{}
  el('backup-undo').onclick=()=>{
   clear()

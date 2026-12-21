@@ -284,7 +284,7 @@ function rank(){
 
 const feature=el('feature')
 if(F){
- feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
+ feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" aria-label="朋友的口味码" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
  el('peer').oninput=compare
  el('copy-taste').onclick=async()=>{
   const code=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length).join('-')
@@ -483,7 +483,7 @@ function draw(){
  const box=el('editor');box.replaceChildren()
 
  if(Y){
-  box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
+  box.innerHTML='<div class="year-box"><h2 class="year-prompt" id="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" aria-labelledby="year-prompt" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
   yearWritingCue(step)
   const t=$('textarea')
   const updateCount=()=>{el('char-count').textContent=t.value.length+' / 60';$('progress').value=state.answers.filter(x=>x.trim()).length}
@@ -838,7 +838,11 @@ const dlg=$('dialog')
 dlg.addEventListener('click',(e:any)=>{if(e.target===dlg)dlg.close()})
 dlg.addEventListener('close',()=>{if(lastTrigger&&lastTrigger.isConnected)lastTrigger.focus()})
 el('make').onclick=()=>openDialog(el('make'))
-el('preview-canvas').onclick=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+const openPreviewCanvas=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+el('preview-canvas').onclick=openPreviewCanvas
+el('preview-canvas').addEventListener('keydown',(e:KeyboardEvent)=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreviewCanvas()}
+})
 el('back').onclick=()=>dlg.close()
 
 mountStorageGuard()

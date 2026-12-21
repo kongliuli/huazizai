@@ -5,6 +5,7 @@ function mountMemoir(){
  el('notes').after(launcher)
  const modal=document.createElement('dialog')
  modal.id='edition-modal'
+ modal.setAttribute('aria-label','家庭纪念册')
  modal.style.cssText='width:min(94vw,880px);max-width:94vw;max-height:92vh;padding:18px;overflow:auto'
  modal.innerHTML=`<div class="row"><strong>家庭纪念册</strong><button id="edition-close">返回编辑</button></div>
  <p style="font-size:14px">每则故事可配一张照片。图片和题注自动保存在本机，备份包含压缩图。取消勾选后，本次纪念册会略过整则故事及配图。</p>
@@ -71,6 +72,63 @@ function mountMemoir(){
  document.body.append(modal)
  const frame=modal.querySelector('iframe')!
  const busy=new Set<string>()
+ const blobCache=new Map<string,string>()
+ function dataUrlToBlobUrl(src:string){
+  if(!src.startsWith('data:'))return src
+  const cached=blobCache.get(src)
+  if(cached)return cached
+  const comma=src.indexOf(',')
+  const mime=/^data:([^;]+)/.exec(src)?.[1]||'image/jpeg'
+  const bin=atob(src.slice(comma+1))
+  const bytes=new Uint8Array(bin.length)
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}))
+  blobCache.set(src,url)
+  return url
+ }
+ function syncBlobCache(){
+  const active=new Set(state.storyPhotos.map(p=>p.src))
+  for(const [src,url] of blobCache){
+   if(!active.has(src)){URL.revokeObjectURL(url);blobCache.delete(src)}
+  }
+ }
+ function clearBlobCache(){
+  for(const url of blobCache.values())URL.revokeObjectURL(url)
+  blobCache.clear()
+ }
+ const persistedCaptions=new Map<string,string>()
+ const dirtyCaptions=new Map<string,{input:HTMLInputElement,status:HTMLElement}>()
+ let captionTimer:number|null=null
+ function syncPersistedCaptions(){
+  persistedCaptions.clear()
+  for(const photo of state.storyPhotos)persistedCaptions.set(photo.note,photo.caption)
+ }
+ function flushCaptions(){
+  if(captionTimer!==null){clearTimeout(captionTimer);captionTimer=null}
+  if(!dirtyCaptions.size)return true
+  const pendingEntries=Array.from(dirtyCaptions.entries())
+  dirtyCaptions.clear()
+  const ok=savePictures(state.storyPhotos)
+  if(ok){
+   for(const [note,{status}] of pendingEntries){
+    const photo=state.storyPhotos.find(p=>p.note===note)
+    if(photo)persistedCaptions.set(note,photo.caption)
+    status.textContent='已保存到本机'
+   }
+   return true
+  }
+  state.storyPhotos=state.storyPhotos.map(photo=>{
+   if(!pendingEntries.some(([note])=>note===photo.note))return photo
+   return {...photo,caption:persistedCaptions.get(photo.note)??''}
+  })
+  for(const [note,{input,status}] of pendingEntries){
+   input.value=persistedCaptions.get(note)??''
+   status.textContent='未保存，原记录已保留。请检查浏览器存储空间。'
+  }
+  patchPreviewText()
+  return false
+ }
+ window.addEventListener('pagehide',flushCaptions)
  function savePictures(next:typeof state.storyPhotos){
   try{
    const projects=projectData.projects?.map(p=>{
@@ -87,7 +145,7 @@ function mountMemoir(){
    return true
   }catch{return false}
  }
- let edition='',sequence=0
+ let sequence=0,lastWallKey=''
  function updateLauncher(){
   launcher.disabled=!state.notes.length
   launcher.textContent=state.notes.length?'编排家庭纪念册 · '+state.notes.length+' 则':'写入故事后可编排纪念册'
@@ -100,6 +158,7 @@ function mountMemoir(){
  const manage=btn('管理已保存的人物档案',()=>{
   const panel=document.createElement('dialog')
   panel.id='profile-manager'
+  panel.setAttribute('aria-label','人物档案')
   panel.style.cssText='width:min(94vw,560px);padding:18px;max-height:90dvh;overflow:auto'
   panel.innerHTML='<div class="row"><strong>人物档案</strong><button id="profiles-close">返回</button></div><p>改名只调整档案对应的称呼，不会改动原故事。可填写已有讲述人的称呼。</p><div id="profiles-list"></div><p id="profiles-result" role="status"></p>'
   document.body.append(panel)
@@ -184,7 +243,7 @@ function mountMemoir(){
   preview()
  }
  person.onchange=()=>switchProfile()
- intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);statusProfile();preview()}
+ intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);statusProfile();patchPreviewText()}
  const projectData=state as typeof state & {projects?:BookProject[]}
  const projectMsg=el('project-status'),projectName=el('project-name')
  function persistProjects(next:BookProject[]){
@@ -201,8 +260,10 @@ function mountMemoir(){
   }catch{projectMsg.textContent='保存失败，请检查可用空间。原工程保留。'}
  }
  function storeProject(old?:BookProject){
+  flushCaptions()
   const name=old?.name||projectName.value.trim(),list=projectData.projects||[]
-  if(busy.size||!edition){projectMsg.textContent='请选中故事并等待配图处理完成。';return}
+  const selected=getSelectedNotes()
+  if(busy.size||!selected.length){projectMsg.textContent='请选中故事并等待配图处理完成。';return}
   if(!name||list.some(p=>p!==old&&p.name===name)){projectMsg.textContent='请填写不重复的工程名称。';return}
   const ids=Array.from(el('edition-list').children as HTMLCollectionOf<HTMLElement>).flatMap((row,i)=>!row.hidden&&row.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked?[i]:[])
   const bio=isBio()
@@ -215,6 +276,7 @@ function mountMemoir(){
  }
  el('project-save').onclick=()=>storeProject()
  function loadProject(p:BookProject,confirmed=false){
+  flushCaptions()
   if(busy.size){projectMsg.textContent='请等待照片处理完成。';return}
   if(!confirmed&&!confirm('打开「'+p.name+'」并替换当前编排？未保存的版式和选篇会丢失。'))return false
   projectName.value=p.name
@@ -317,6 +379,8 @@ function mountMemoir(){
   }
  }
  function openEdition(){
+  syncPersistedCaptions()
+  lastWallKey=''
   projectMsg.textContent=projectName.value='';renderProjects()
   const previous=who()
   names=[...new Set(state.notes.map(note=>storyParts(note).speaker))]
@@ -359,7 +423,8 @@ function mountMemoir(){
     return ok
    }
    const remove=btn('移除配图',()=>{
-    if(persist(others())){refresh();preview()}
+    flushCaptions()
+    if(persist(others())){syncPersistedCaptions();syncBlobCache();refresh();preview()}
    })
    function refresh(){
     const photo=get()
@@ -373,10 +438,15 @@ function mountMemoir(){
    caption.oninput=()=>{
     const photo=get()
     if(!photo)return
-    if(persist(state.storyPhotos.map(x=>x===photo?{...photo,caption:caption.value}:x)))preview()
-    else caption.value=photo.caption
+    state.storyPhotos=state.storyPhotos.map(x=>x===photo?{...photo,caption:caption.value}:x)
+    dirtyCaptions.set(note,{input:caption,status})
+    patchPreviewText(note)
+    if(captionTimer!==null)clearTimeout(captionTimer)
+    captionTimer=window.setTimeout(flushCaptions,300)
    }
+   caption.onblur=()=>flushCaptions()
    pick.onchange=async()=>{
+    flushCaptions()
     const file=pick.files?.[0];pick.value=''
     if(!file||busy.has(note))return
     busy.add(note);upload.disabled=remove.disabled=caption.disabled=true
@@ -395,7 +465,7 @@ function mountMemoir(){
      g.drawImage(image,0,0,canvas.width,canvas.height)
      const src=canvas.toDataURL('image/jpeg',.82)
      if(!src.startsWith('data:image/jpeg;base64,'))throw Error()
-     if(persist([...others(),{note,src,caption:get()?.caption||''}]))refresh()
+     if(persist([...others(),{note,src,caption:get()?.caption||''}])){syncPersistedCaptions();syncBlobCache();refresh()}
     }catch{status.textContent='无法读取，请选择有效的 JPG、PNG 或 WebP 图片。'}
     finally{
      if(row.isConnected){busy.delete(note);upload.disabled=remove.disabled=caption.disabled=false;preview()}
@@ -411,10 +481,20 @@ function mountMemoir(){
   preview()
  }
  el('edition-order').onchange=()=>switchProfile()
- for(const field of ['binding-style','binding-title','binding-editor','binding-line'])el(field).oninput=preview
+ el('binding-style').oninput=preview
+ for(const field of ['binding-title','binding-editor','binding-line'])el(field).oninput=()=>patchPreviewText()
  let selectedCover:typeof state.storyPhotos[number]|undefined
  const wall=el('wall-add')
  wall.onchange=preview
+ function getSelectedNotes(){
+  const bio=isBio()
+  const rows=el('edition-list').children
+  return state.notes.filter((note,i)=>{
+   const hidden=bio&&storyParts(note).speaker!==who()
+   if(rows[i])rows[i].hidden=hidden
+   return !hidden&&rows[i]?.querySelector('input[type=checkbox]')?.checked
+  })
+ }
  function refreshWall(selected:string[]){
   const options=state.storyPhotos.filter(p=>selected.includes(p.note))
   if(selectedCover&&!options.includes(selectedCover)){
@@ -422,49 +502,138 @@ function mountMemoir(){
   }
   wall.disabled=!options.length
   if(!options.length)wall.checked=false
-  const picks=el('wall-picks'),scroll=picks.scrollLeft
-  picks.replaceChildren()
-  for(const [i,item] of [undefined,...options].entries()){
-   const button=document.createElement('button'),img=new Image()
-   img.src=item?.src||preCover.src
-   img.alt=item?.caption||''
-   button.setAttribute('aria-pressed',String(item===selectedCover))
-   button.append(img,i?'照片 '+i:'内置封面')
-   button.onclick=()=>{selectedCover=item;preview();picks.children[i]?.focus({preventScroll:true})}
-   picks.append(button)
+  const picks=el('wall-picks')
+  const wallKey=options.map(p=>p.note+'\0'+p.src).join('\x01')+'\x02'+(selectedCover?selectedCover.note+'\0'+selectedCover.src:'')
+  if(wallKey===lastWallKey&&picks.children.length===options.length+1){
+   options.forEach((item,idx)=>{
+    const img=picks.children[idx+1]?.querySelector('img')
+    if(img)img.alt=item.caption||''
+   })
+  }else{
+   lastWallKey=wallKey
+   const scroll=picks.scrollLeft
+   picks.replaceChildren()
+   for(const [i,item] of [undefined,...options].entries()){
+    const button=document.createElement('button'),img=new Image()
+    img.src=item?.src||preCover.src
+    img.alt=item?.caption||''
+    button.setAttribute('aria-pressed',String(item===selectedCover))
+    button.append(img,i?'照片 '+i:'内置封面')
+    button.onclick=()=>{selectedCover=item;preview();picks.children[i]?.focus({preventScroll:true})}
+    picks.append(button)
+   }
+   picks.scrollLeft=scroll
   }
-  picks.scrollLeft=scroll
   el('wall-tip').textContent=options.length?'已收录 '+options.length+' 张 · '+(selectedCover?'已选照片 '+(options.indexOf(selectedCover)+1):'内置封面')+'。取消收录或换图后恢复默认封面。':'请在下方为勾选的故事添加照片。'
  }
- modal.addEventListener('close',()=>{selectedCover=undefined;wall.checked=false;el('wall-picks').replaceChildren()})
+ function patchPreviewText(changedNote?:string){
+  const selected=getSelectedNotes()
+  const options=state.storyPhotos.filter(p=>selected.includes(p.note))
+  const picks=el('wall-picks')
+  if(picks.children.length===options.length+1){
+   options.forEach((item,idx)=>{
+    if(changedNote!==undefined&&item.note!==changedNote)return
+    const img=picks.children[idx+1]?.querySelector('img')
+    if(img)img.alt=item.caption||''
+   })
+  }
+  const doc=frame.contentDocument
+  if(!doc||!doc.body||!doc.documentElement.dataset.edition)return
+  const bio=isBio(),speakerName=who()||'未署名'
+  const title=bio?speakerName+'小传':el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
+  const editor=bio?'':el('binding-editor').value.trim()
+  const dedication=bio?greeting.value.trim():el('binding-line').value.trim()
+  doc.title=title+' · 家庭纪念册'
+  const titleEl=doc.querySelector('[data-slot="cover-title"]')
+  if(titleEl)titleEl.textContent=title
+  const coverEl=doc.querySelector('section.cover')
+  if(coverEl){
+   let lineEl=coverEl.querySelector<HTMLElement>('[data-slot="cover-line"]')
+   if(dedication){
+    if(!lineEl){
+     lineEl=doc.createElement('p')
+     lineEl.className='message'
+     lineEl.dataset.slot='cover-line'
+     coverEl.insertBefore(lineEl,coverEl.querySelector('footer'))
+    }
+    lineEl.textContent=dedication
+   }else if(lineEl)lineEl.remove()
+   const colophon=coverEl.querySelector('footer')
+   if(colophon){
+    let editorEl=colophon.querySelector<HTMLElement>('[data-slot="cover-editor"]')
+    if(editor){
+     if(!editorEl){
+      editorEl=doc.createElement('span')
+      editorEl.dataset.slot='cover-editor'
+      colophon.prepend(editorEl)
+     }
+     editorEl.textContent='编者 · '+editor
+    }else if(editorEl)editorEl.remove()
+   }
+  }
+  if(bio){
+   const bioPage=doc.querySelector('#life')
+   if(bioPage){
+    const introText=intro.value.trim()
+    let introEl=bioPage.querySelector<HTMLElement>('[data-slot="bio-intro"]')
+    if(introText){
+     if(!introEl){
+      introEl=doc.createElement('p')
+      introEl.dataset.slot='bio-intro'
+      bioPage.querySelector('h2')?.after(introEl)
+     }
+     introEl.textContent=introText
+    }else if(introEl)introEl.remove()
+   }
+  }
+  const indices=changedNote!==undefined?[state.notes.indexOf(changedNote)]:state.notes.map((_,i)=>i)
+  for(const idx of indices){
+   if(idx<0)continue
+   const note=state.notes[idx]
+   const photo=state.storyPhotos.find(p=>p.note===note)
+   const fig=doc.querySelector<HTMLElement>('figure[data-story-index="'+idx+'"]')
+   if(fig&&photo){
+    let cap=fig.querySelector<HTMLElement>('[data-slot="caption"]')
+    if(photo.caption){
+     if(!cap){cap=doc.createElement('figcaption');cap.dataset.slot='caption';fig.append(cap)}
+     cap.textContent=photo.caption
+    }else if(cap)cap.remove()
+   }
+   const gal=doc.querySelector<HTMLElement>('[data-gallery-note="'+idx+'"]')
+   if(gal&&photo){
+    const num=gal.dataset.galleryNum||''
+    gal.textContent=num+' · '+(photo.caption||storyParts(note).speaker||'家书')
+   }
+  }
+ }
+ modal.addEventListener('close',()=>{selectedCover=undefined;wall.checked=false;lastWallKey='';el('wall-picks').replaceChildren()})
  function preview(){
   const bio=isBio()
   el('bio-fields').hidden=!bio
   el('binding').querySelector('summary').textContent=bio?'小传装帧 · 选择封面风格':'封面装帧 · 书名、编者与寄语'
   for(const id of ['binding-title','binding-line','binding-editor'])el(id).parentElement.hidden=bio
-  const rows=el('edition-list').children
-  const selected=state.notes.filter((note,i)=>{
-   const hidden=bio&&storyParts(note).speaker!==who()
-   rows[i].hidden=hidden
-   return !hidden&&rows[i].querySelector('input[type=checkbox]').checked
-  })
+  const selected=getSelectedNotes()
   el('bio-count').textContent='已选 '+selected.length+' 则 · 按故事时间排列，未注明时间的放在最后。'
   el('edition-save').textContent=bio?'保存人物小传':'保存离线纪念册'
   refreshWall(selected)
   const version=++sequence
   if(busy.size){
-   edition='';el('edition-save').disabled=el('edition-print').disabled=true
+   el('edition-save').disabled=el('edition-print').disabled=true
    return
   }
   el('edition-print').disabled=true
   el('edition-save').disabled=!selected.length
-  edition=selected.length?makeEdition(selected):''
+  const html=selected.length?makeEdition(selected,true):''
   frame.onload=()=>{
-   if(version===sequence&&edition&&frame.contentDocument?.documentElement.dataset.edition===String(version))el('edition-print').disabled=false
+   if(version===sequence&&html&&frame.contentDocument?.documentElement.dataset.edition===String(version)){
+    el('edition-print').disabled=false
+    patchPreviewText()
+   }
   }
-  frame.srcdoc=edition?edition.replace('<html lang=', '<html data-edition="'+version+'" lang='):'<p>请至少选一则故事。</p>'
+  frame.srcdoc=html?html.replace('<html lang=','<html data-edition="'+version+'" lang='):'<p>请至少选一则故事。</p>'
  }
- function makeEdition(notes:string[]){
+ function makeEdition(notes:string[],previewMode=false){
+  const photoSrc=(src:string)=>previewMode?dataUrlToBlobUrl(src):src
   const doc=document.implementation.createHTMLDocument('家庭纪念册')
   doc.documentElement.lang='zh-CN'
   doc.head.insertAdjacentHTML('afterbegin','<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">')
@@ -519,9 +688,10 @@ function mountMemoir(){
   doc.body.append(main)
   function line(parent:HTMLElement,tag:string,value:string){
    const node=doc.createElement(tag);node.textContent=value;parent.append(node)
+   return node
   }
   const cover=doc.createElement('section'),photo=doc.createElement('img')
-  photo.alt='家庭纪念册封面';photo.src=selectedCover?.src||preCover.src
+  photo.alt='家庭纪念册封面';photo.src=selectedCover?photoSrc(selectedCover.src):preCover.src
   const title=bio?speakerName+'小传':el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
   const editor=bio?'':el('binding-editor').value.trim(),dedication=bio?greeting.value.trim():el('binding-line').value.trim()
   const design=el('binding-style').value
@@ -565,13 +735,19 @@ function mountMemoir(){
   `
   if(design==='album')cover.append(photo)
   line(cover,'small',bio?'人 物 小 传　／　口 述 实 录':design==='report'?'家庭口述档案   /   FAMILY RECORDS':design==='album'?'岁月留影　／　家庭相册':'一家人的时光　／　口述故事集')
-  line(cover,'h1',title)
+  const h1=line(cover,'h1',title)
+  if(previewMode)h1.dataset.slot='cover-title'
   if(design!=='album')cover.append(photo)
   if(dedication){
-   const quote=doc.createElement('p');quote.className='message';quote.textContent=dedication;cover.append(quote)
+   const quote=doc.createElement('p');quote.className='message';quote.textContent=dedication
+   if(previewMode)quote.dataset.slot='cover-line'
+   cover.append(quote)
   }
   const colophon=doc.createElement('footer')
-  if(editor)line(colophon,'span','编者 · '+editor)
+  if(editor){
+   const ed=line(colophon,'span','编者 · '+editor)
+   if(previewMode)ed.dataset.slot='cover-editor'
+  }
   line(colophon,'span',(bio?'个人口述 · 共 ':'家庭纪念册 · 共 ')+notes.length+' 则')
   cover.append(colophon)
   main.append(cover)
@@ -589,7 +765,10 @@ function mountMemoir(){
    const page=doc.createElement('section');page.id='life';page.className='bio'
    line(page,'small','人物记　／　'+notes.length+' 段往事')
    line(page,'h2',speakerName)
-   if(intro.value.trim())line(page,'p',intro.value.trim())
+   if(intro.value.trim()){
+    const introP=line(page,'p',intro.value.trim())
+    if(previewMode)introP.dataset.slot='bio-intro'
+   }
    line(page,'h3','故事年表')
    notes.forEach((note,i)=>{
     const a=doc.createElement('a');a.setAttribute('href','#story-'+(i+1))
@@ -646,9 +825,14 @@ function mountMemoir(){
     const picture=state.storyPhotos.find(p=>p.note===note)
     if(!picture)return
     const anchor=doc.createElement('a'),image=doc.createElement('img')
-    anchor.setAttribute('href','#story-'+(i+1));image.src=picture.src;image.alt='家书配图'
+    anchor.setAttribute('href','#story-'+(i+1));image.src=photoSrc(picture.src);image.alt='家书配图'
     anchor.append(image)
-    line(anchor,'span',String(i+1).padStart(2,'0')+' · '+(picture.caption||storyParts(note).speaker||'家书'))
+    const num=String(i+1).padStart(2,'0')
+    const galSpan=line(anchor,'span',num+' · '+(picture.caption||storyParts(note).speaker||'家书'))
+    if(previewMode){
+     galSpan.dataset.galleryNote=String(state.notes.indexOf(note))
+     galSpan.dataset.galleryNum=num
+    }
     grid.append(anchor)
    })
    gallery.append(grid);cover.after(gallery)
@@ -687,9 +871,13 @@ function mountMemoir(){
      link(page,'#family-photos','↑ 返回影集　')
     }
     const figure=doc.createElement('figure'),img=doc.createElement('img')
-    img.src=picture.src;img.alt='家书配图'
+    if(previewMode)figure.dataset.storyIndex=String(state.notes.indexOf(note))
+    img.src=photoSrc(picture.src);img.alt='家书配图'
     figure.append(img)
-    if(picture.caption)line(figure,'figcaption',picture.caption)
+    if(picture.caption){
+     const cap=line(figure,'figcaption',picture.caption)
+     if(previewMode)cap.dataset.slot='caption'
+    }
     page.insertBefore(figure,page.querySelector('p'))
    }
    if(bio)link(page,'#life','↑ 返回故事年表')
@@ -698,15 +886,18 @@ function mountMemoir(){
   })
   return '<!doctype html>'+doc.documentElement.outerHTML
  }
- el('edition-print').onclick=()=>frame.contentWindow?.print()
+ el('edition-print').onclick=()=>{flushCaptions();frame.contentWindow?.print()}
  el('edition-save').onclick=()=>{
-  if(!edition)return
-  const url=URL.createObjectURL(new Blob([edition],{type:'text/html;charset=utf-8'}))
+  flushCaptions()
+  const selected=getSelectedNotes()
+  if(busy.size||!selected.length)return
+  const html=makeEdition(selected,false)
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
   download(url,isBio()?'家庭人物小传.html':'家庭纪念册.html')
   setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
  el('edition-close').onclick=()=>modal.close()
- modal.onclose=()=>{busy.clear();sequence++;edition='';frame.srcdoc='';el('edition-list').replaceChildren()}
+ modal.onclose=()=>{flushCaptions();busy.clear();sequence++;lastWallKey='';clearBlobCache();frame.srcdoc='';el('edition-list').replaceChildren()}
 }
 mountMemoir()
 

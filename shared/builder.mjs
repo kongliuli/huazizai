@@ -92,27 +92,39 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
   }
   const config='globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\u003c')+';\n';
   if(volumes.includes(id)){
-    const start='<script>const [title,kind,palette,brand,desc,data]=';
-    if(!html.includes(start)||!html.includes('location.reload()'))throw Error('纪念册模板已变化');
-    html=html.replace('<link rel="icon" href="../../icon.svg">','')
-      .replace('<script src="../../support.js" defer></script>','<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>')
-      .replace('<script src="../../return.js" defer></script>','')
-      .replace('<a class="home-link" href="../../">化自在</a>','<span class="home-link">化自在</span>')
-      .replace(start,()=>`<script>(()=>{const localStorage=HZZ.storage('${id}.records');
+    const marker='const [title,kind,palette,brand,desc,data]=';
+    const markerAt=html.indexOf(marker);
+    const scriptAt=markerAt<0?-1:html.lastIndexOf('<script>',markerAt);
+    const scriptEnd=markerAt<0?-1:html.indexOf('</script>',markerAt);
+    if(markerAt<0||scriptAt<0||scriptEnd<0)throw Error('纪念册模板已变化');
+    const prefix=html.slice(scriptAt+'<script>'.length,markerAt);
+    const body=html.slice(markerAt,scriptEnd);
+    if(!body.includes('location.reload()'))throw Error('纪念册模板已变化');
+    if(!/\bmountBackup\(\)/.test(body))throw Error('纪念册备份入口缺失');
+    const wrappedBody=body.replace(/window\.addEventListener\(\s*(['"])hashchange\1\s*,\s*([^)]+)\)/g,
+      "if(onHashChange)window.removeEventListener('hashchange',onHashChange);onHashChange=$2;window.addEventListener('hashchange',onHashChange)");
+    const wrapped=`<script>${prefix}(()=>{const localStorage=HZZ.storage('${id}.records');
 const initial=Array.from(document.body.children).filter(e=>e.tagName!=='SCRIPT').map(e=>e.cloneNode(true));
+let onHashChange=null;
 function restart(){
+ if(onHashChange){window.removeEventListener('hashchange',onHashChange);onHashChange=null;}
  document.body.replaceChildren(...initial.map(e=>e.cloneNode(true)));
  window.scrollTo(0,0);mount();
 }
 function mount(){
  if(localStorage.mode==='memory')document.querySelector('.meta-note').textContent='仅本页暂存 · 刷新前请备份';
- const [title,kind,palette,brand,desc,data]=`)
+ ${wrappedBody}
+}
+mount();})();</script>`;
+    html=(html.slice(0,scriptAt)+wrapped+html.slice(scriptEnd+'</script>'.length))
+      .replace('<link rel="icon" href="../../icon.svg">','')
+      .replace('<script src="../../support.js" defer></script>','<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>')
+      .replace('<script src="../../return.js" defer></script>','')
+      .replace('<a class="home-link" href="../../">化自在</a>','<span class="home-link">化自在</span>')
       .replaceAll('保存在本机','保存在当前工作区')
       .replaceAll('已保存到本机','已保存到当前工作区')
       .replace('系统会在本机保留','当前工作区会保留')
-      .replace('location.reload()','restart()')
-      .replace(/mountBackup\(\)\s*<\/script>/,'mountBackup()\n}\nmount();})();</script>');
-    if(!html.includes('mount();})();'))throw Error('纪念册备份入口缺失');
+      .replace('location.reload()','restart()');
   }
   if(id==='film'){
     const deferred=[];

@@ -157,7 +157,7 @@
     <div class="mail-body"><div class="stops">${stops}</div>
      <h2 tabindex="-1">${title}</h2>${body}
      <div class="mail-edit">${n?btn('← 上一幕',"mailStep('back')"):''}${n||note?btn('清空此信',"mailStep('reset')"):''}</div>
-     <small class="mail-status">${storageMessage()}</small>
+     <small class="mail-status" role="status" aria-live="polite">${storageMessage()}</small>
     </div></div>`
  }
 })()

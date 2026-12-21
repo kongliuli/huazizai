@@ -164,13 +164,77 @@ function paintTheme(g,t,scene,img,title,signature,custom=false){
  g.restore()
 }
 function themeImage(t,n){return t.skin==='space'?['moon','nebula','ocean'][n]:t.art}
-function fillCovers(){
- document.querySelectorAll('canvas[data-theme]').forEach(el=>{
-  const t=petThemes.find(x=>x.id===el.dataset.theme),n=Number(el.dataset.scene)
-  const image=new Image()
-  function paint(){paintTheme(el.getContext('2d'),t,n,image,el.dataset.title,el.dataset.sub)}
-  image.onload=paint
-  image.onerror=()=>{image.onerror=null;image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(2,n).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" '))}
-  image.src=window.petArt?.[themeImage(t,n)]||'media/'+themeImage(t,n)+'.png'
+const sourceImageCache=new Map()
+const coverBitmapCache=new Map()
+const COVER_CACHE_MAX=128
+function loadThemeImage(t,n,cb){
+ const name=themeImage(t,n)
+ const artSrc=window.petArt?.[name]
+ const key=artSrc?'art:'+name:'media:'+name+':'+n
+ let entry=sourceImageCache.get(key)
+ if(entry){
+  if(entry.ready){cb(entry.img);return}
+  entry.cbs.push(cb)
+  return
+ }
+ const img=new Image()
+ entry={img,ready:false,cbs:[cb]}
+ sourceImageCache.set(key,entry)
+ const done=()=>{
+  if(entry.ready)return
+  entry.ready=true
+  const cbs=entry.cbs.splice(0)
+  for(const fn of cbs)fn(img)
+ }
+ img.onload=done
+ img.onerror=()=>{
+  img.onerror=null
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(2,n).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" '))
+ }
+ img.src=artSrc||'media/'+name+'.png'
+ if(img.complete&&img.naturalWidth>0)done()
+}
+function getCachedCover(key){
+ const cached=coverBitmapCache.get(key)
+ if(!cached)return null
+ coverBitmapCache.delete(key)
+ coverBitmapCache.set(key,cached)
+ return cached
+}
+function setCachedCover(key,bmp){
+ if(coverBitmapCache.has(key))coverBitmapCache.delete(key)
+ else if(coverBitmapCache.size>=COVER_CACHE_MAX){
+  const oldest=coverBitmapCache.keys().next().value
+  if(oldest!==undefined)coverBitmapCache.delete(oldest)
+ }
+ coverBitmapCache.set(key,bmp)
+}
+function blitCover(el,bmp){
+ const g=el.getContext('2d')
+ if(!g)return
+ g.clearRect(0,0,el.width,el.height)
+ g.drawImage(bmp,0,0)
+}
+function fillCovers(root=document){
+ const nodes=root&&root.matches&&root.matches('canvas[data-theme]')?[root]:(root||document).querySelectorAll('canvas[data-theme]')
+ nodes.forEach(el=>{
+  const themeId=el.dataset.theme,t=petThemes.find(x=>x.id===themeId),n=Number(el.dataset.scene)
+  if(!t)return
+  const title=el.dataset.title||'',sub=el.dataset.sub||'',w=el.width,h=el.height
+  const cacheKey=themeId+'\0'+n+'\0'+title+'\0'+sub+'\0'+w+'x'+h
+  const hit=getCachedCover(cacheKey)
+  if(hit){blitCover(el,hit);return}
+  loadThemeImage(t,n,image=>{
+   if(el.dataset.theme!==themeId||Number(el.dataset.scene)!==n||(el.dataset.title||'')!==title||(el.dataset.sub||'')!==sub||el.width!==w||el.height!==h)return
+   let bmp=getCachedCover(cacheKey)
+   if(!bmp){
+    const off=document.createElement('canvas')
+    off.width=w;off.height=h
+    paintTheme(off.getContext('2d'),t,n,image,title,sub)
+    setCachedCover(cacheKey,off)
+    bmp=off
+   }
+   blitCover(el,bmp)
+  })
  })
 }

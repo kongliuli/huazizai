@@ -111,8 +111,9 @@
    corruptKeys.clear()
    for(const k of keys){try{localStorage.removeItem(k)}catch{}}
    if(earned.size){
-    try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}
-    try{localStorage.setItem(selectionKey,JSON.stringify(manual))}catch{}
+    const ok1=writeStorage(storage,[...earned])
+    const ok2=writeStorage(selectionKey,manual)
+    if(ok1&&ok2)clearSaveWarning()
    }
    banner.remove()
    if(typeof render==='function')render()
@@ -132,6 +133,46 @@
   if(header)header.after(banner)
   else document.body.prepend(banner)
  }
+ function mountSaveWarning(err){
+  if(!document.body){document.addEventListener('DOMContentLoaded',()=>mountSaveWarning(err),{once:true});return}
+  if(!document.getElementById('pets-save-warning-style')){
+   const st=document.createElement('style')
+   st.id='pets-save-warning-style'
+   st.textContent='.pets-save-warning{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;max-width:100%;margin:10px 0 14px;padding:12px 16px;border-radius:12px;border:1.5px solid #b45309;background:#fffbeb;color:#451a03;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 4px 14px rgba(180,83,9,.08)}.pets-save-warning p{margin:0;flex:1 1 240px;font-size:13.5px;overflow-wrap:anywhere}.pets-save-warning button{cursor:pointer;font:inherit;font-size:13px;min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid rgba(180,83,9,.45);background:#fff;color:#78350f}.pets-save-warning button:hover{background:#fef3c7}'
+   document.head.append(st)
+  }
+  const restricted=err&&(String(err.name||'')==='SecurityError'||/security|storage|denied|disabled|access/i.test(String(err.message||'')))
+  let box=document.getElementById('pets-a-storage-warning')
+  if(!box){
+   box=document.createElement('div')
+   box.id='pets-a-storage-warning'
+   box.className='pets-save-warning'
+   box.setAttribute('role','status')
+   box.setAttribute('aria-live','polite')
+   const p=document.createElement('p')
+   const close=document.createElement('button')
+   close.type='button';close.textContent='知道了';close.onclick=()=>box.remove()
+   box.append(p,close)
+   const anchor=document.getElementById('pets-storage-guard')||document.querySelector('main > header')
+   if(anchor)anchor.after(box)
+   else document.body.prepend(box)
+  }
+  box.querySelector('p').textContent=restricted?'本地存储受限，刚才的勋章改动未能保存到本机（当前页面进度仍保留，可导出或制作卡片留存）。':'本地存储空间已满，刚才的勋章改动未能保存到本机（当前页面进度仍保留，请清理空间或导出卡片备份）。'
+ }
+ function clearSaveWarning(){
+  const box=document.getElementById('pets-a-storage-warning')
+  if(box)box.remove()
+ }
+ function writeStorage(key,value){
+  if(corruptKeys.has(key))return true
+  try{
+   localStorage.setItem(key,JSON.stringify(value))
+   return true
+  }catch(err){
+   mountSaveWarning(err)
+   return false
+  }
+ }
  mountStorageGuard()
  window.cardMedals=()=>manual===null?[...earned].slice(-3):manual.slice()
  current=[...earned].pop()
@@ -149,8 +190,9 @@
   document.querySelector(selector)?.focus()
  }
  const redraw=selector=>{
-  if(!corruptKeys.has(storage)){try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}}
-  if(!corruptKeys.has(selectionKey)){try{localStorage.setItem(selectionKey,JSON.stringify(manual))}catch{}}
+  const ok1=writeStorage(storage,[...earned])
+  const ok2=writeStorage(selectionKey,manual)
+  if(ok1&&ok2)clearSaveWarning()
   refresh(selector)
  }
  const changeTeam=t=>{

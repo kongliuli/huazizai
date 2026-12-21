@@ -2,20 +2,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
 <title>毛孩子平行世界 · 单宠十六型</title>
-<style>*{box-sizing:border-box}
-body{margin:0;background:#f8f6ef;color:#21231f;font:16px/1.6 "Microsoft YaHei",sans-serif}
+<style>:root{--serif:"Songti SC","STSong","Noto Serif SC","Noto Serif CJK SC",SimSun,serif;--paper:#f8f5ee;--paper-card:#fffdf9;--ink:#2b2825;--ink-muted:#6a635a;--hairline:#ddd4c3;--forest:#2a3931}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 main{width:min(90%,1300px);margin:auto}
 header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header,footer{padding:22px 0;font-weight:600}
-footer{border-top:1px solid #8886;margin-top:32px;font-size:14px}
+header{padding:18px 0;font-weight:500;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+footer{padding:22px 0;font-weight:600;border-top:1px solid #8886;margin-top:32px;font-size:14px}
+header .brand-id{display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+header .mark{display:inline-flex;align-items:center;gap:10px;font:600 19px/1.2 var(--serif);letter-spacing:.05em}
+header .mark img{width:28px;height:28px;border-radius:5px;display:block;flex-shrink:0}
+header .crumb-sep{opacity:.42;font-size:14px}
+header .crumb-sub{font-size:14px;opacity:.76}
+header .crumb-sub:hover,header .mark:hover{opacity:.85}
 a{color:inherit;text-decoration:none}
-button,nav a{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:30px;padding:9px 18px}
-nav a{padding:4px 14px}
-button:hover,.on,nav a:hover{color:white;background:#242621;border-color:#242621}
-h1,h2{line-height:1.2;letter-spacing:-.04em;margin:0}
+button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 26%,transparent);border-radius:30px;padding:9px 18px;transition:background .18s,border-color .18s,color .18s}
+nav{gap:8px;flex-wrap:wrap}
+nav a{cursor:pointer;font:500 14px/1.2 inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;transition:background .18s,border-color .18s,color .18s}
+nav a:hover{background:color-mix(in srgb,currentColor 8%,transparent);border-color:color-mix(in srgb,currentColor 16%,transparent)}
+nav a.on{background:var(--forest);color:#fdfbf7;border-color:var(--forest)}
+nav a.album-link{border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 4%,transparent);padding:7px 14px}
+body.gallery nav a.album-link{border-color:var(--hairline);background:var(--paper-card);color:#3a352f;box-shadow:0 1px 2px rgba(45,38,28,.05)}
+body.gallery nav a.album-link:hover{border-color:#c5bba8;background:#fff;color:#24211e}
+body.gallery nav a.album-link.on{background:var(--forest);color:#fdfbf7;border-color:var(--forest)}
+button:hover,.on{color:#fdfbf7;background:var(--forest);border-color:var(--forest)}
+h1,h2{line-height:1.2;letter-spacing:-.02em;margin:0}
 h1{font-size:clamp(34px,4vw,70px)}
+body.gallery h1,body.gallery .opening h1{font-family:var(--serif);font-weight:700;letter-spacing:.01em;color:#221f1c;font-size:clamp(32px,3.4vw,46px)}
+body.gallery .opening p{color:var(--ink-muted);margin:10px 0 0}
 h2{font-size:clamp(26px,2.6vw,44px);margin:16px 0}
-.gallery h1{margin-top:3vh}
+.gallery h1{margin-top:2vh}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw;margin:32px 0}
 article a{display:block;transition:transform .2s}
 article a:hover{transform:translateY(-5px)}
@@ -111,8 +127,11 @@ body.d{background:#345147;color:#ffefcf}
 .c .stage{padding:0}
 .c .actions{gap:6px}
 .c .actions button{font-size:13px;padding:8px 5px}
-header,footer{padding:16px 0;font-size:13px}
-nav{gap:4px}nav a{padding:4px 9px}
+header,footer{padding:14px 0;font-size:13px}
+header{flex-wrap:wrap;gap:10px}
+header .mark,header .crumb-sub{min-height:44px;display:inline-flex;align-items:center}
+nav{gap:6px;width:100%;justify-content:flex-start}
+nav a{min-height:44px;padding:10px 12px;font-size:14px}
 article small,footer small{font-size:12px}
 h2{margin:10px 0;font-size:24px}
 p,.actions{margin:12px 0}
@@ -150,32 +169,39 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 #print h2{display:none}#print input{width:70%}#print label{margin:10px 0}#print .file{display:inline-block;margin-right:14px}
 }
 .gallery .opening,.gallery .switcher{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.gallery .opening a{background:#173f35;color:#fff7da;border-radius:36px;padding:12px 20px}
-.gallery .switcher{justify-content:flex-start;margin:24px 0}
-.gallery .switcher button{font-size:15px}
-.library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 22px}
+.gallery .opening{margin-top:18px}
+.gallery .opening a{background:var(--forest);color:#fdfbf7;border-radius:999px;padding:11px 20px;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:500}
+.gallery .switcher{justify-content:flex-start;margin:22px 0;gap:10px}
+.gallery .switcher button{font-size:14px;font-weight:500;padding:9px 18px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--hairline);background:rgba(253,251,247,.88);color:#5c554d}
+.gallery .switcher button:hover{border-color:#c5bba8;background:#fffdf9;color:#24211e}
+.gallery .switcher button.on{background:var(--forest);border-color:var(--forest);color:#fdfbf7;box-shadow:0 2px 6px rgba(42,57,49,.16)}
+.library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px}
 .volume{display:block}
-.volume small{display:flex;justify-content:space-between;margin-top:13px;font-size:13px;color:#5e655c}
-.volume b{font-size:clamp(18px,1.65vw,26px)}
-.volume p{margin:4px 0;color:#575747;font-size:14px}
-.volume canvas,.jacket{display:block;aspect-ratio:3/4;width:100%;border-radius:10px;box-shadow:none;transition:transform .25s}
-.volume:hover :is(canvas,.jacket){transform:translateY(-4px)}
-.jacket{position:relative;overflow:hidden;container-type:inline-size}
-.jacket img,.jacket svg{position:absolute;bottom:0;left:0;width:100%;height:82%;object-fit:contain;object-position:center bottom}
-.jacket strong{position:absolute;top:2%;left:8%;font:bold 24cqw Georgia}
-.jacket.a{background:linear-gradient(155deg,#fac43e 45%,#fff7d5 45% 48%,#3952a1 48%);color:#b9231b}
-.jacket.b{background:radial-gradient(ellipse at bottom,#ffe9ce 62%,#efb3a1 62%);color:#853835}
-.jacket.b strong{font:italic 17cqw Georgia;top:6%}
-.jacket.d{background:#b6d3bc;color:#2f5543}
-.jacket.d strong{font:14cqw KaiTi;top:6%}
-.jacket.d img{object-fit:cover;height:78%}
-.jacket.d.color1 img,.jacket.d.color2 img{object-fit:contain}
-.jacket.color1{background:repeating-linear-gradient(-45deg,#f5c99c 0 15px,#ffe0b8 15px 30px)}
-.jacket.color2{background:radial-gradient(circle,#fbda94 47%,#a1b9cd 47%)}
-.jacket.color3{background:linear-gradient(135deg,#b8dcce 50%,#006a60 50%)}
-.jacket.color4{background:linear-gradient(20deg,#ffba9e 60%,#fff3bf 60%)}
-.jacket.color5{background:repeating-linear-gradient(90deg,#bab4ed 0 30px,#d8cefd 30px 60px)}
-@media(max-width:760px){.library{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.gallery .switcher{gap:6px}.gallery .switcher button{padding:6px 7px;font-size:12px}.gallery .opening p{font-size:14px}.volume p{font-size:13px}}
+.volume small{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#7d756b}
+.volume b{display:block;font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(17px,1.45vw,21px);margin:4px 0 2px}
+.volume p{margin:4px 0;color:#6a635a;font-size:13.5px;line-height:1.55}
+.volume canvas,.jacket{display:block;aspect-ratio:3/4;width:100%;border-radius:15px;padding:9px;background:var(--paper-card);border:1px solid rgba(212,202,184,.78);box-shadow:0 6px 20px -6px rgba(45,38,28,.08),0 2px 6px -2px rgba(45,38,28,.04);transition:transform .25s,box-shadow .25s}
+.volume:hover :is(canvas,.jacket){transform:translateY(-4px);box-shadow:0 14px 28px -8px rgba(45,38,28,.12),0 4px 10px -2px rgba(45,38,28,.06)}
+.jacket{position:relative;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size;--jacket-bg:#f4efe4}
+.jacket::before{content:"";position:absolute;inset:9px;border-radius:10px;background:var(--jacket-bg);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 0 0 1px rgba(43,40,37,.06);z-index:0}
+.jacket strong{position:relative;z-index:1;flex:0 0 22%;display:flex;align-items:center;justify-content:center;padding:5% 8% 0;margin:0;font:700 18cqw/1.1 var(--serif);letter-spacing:.03em;text-align:center}
+.jacket img,.jacket span{position:relative;z-index:1;flex:1 1 0;min-height:0;width:100%;height:auto;padding:2% 10% 8%;object-fit:contain;object-position:center bottom}
+.jacket span{display:flex;align-items:flex-end;justify-content:center}
+.jacket [hidden]{display:none!important}
+.jacket span svg{position:static;width:100%;height:100%;max-height:100%;display:block}
+.jacket.a{--jacket-bg:#f6c954;color:#a82c23}
+.jacket.a strong{font:700 17cqw/1 Georgia,serif}
+.jacket.b{--jacket-bg:#f4c0c2;color:#7a3538}
+.jacket.b strong{font:italic 15cqw/1.1 Georgia,var(--serif)}
+.jacket.d{--jacket-bg:#a2c9bf;color:#264e46}
+.jacket.d strong{font:600 13cqw/1.1 var(--serif);justify-content:flex-start;padding-left:11%;letter-spacing:.06em}
+.jacket.d img{object-fit:contain}
+.jacket.color1{--jacket-bg:#f4d8b8}
+.jacket.color2{--jacket-bg:#cbd9e3}
+.jacket.color3{--jacket-bg:#c2dcd3}
+.jacket.color4{--jacket-bg:#f3d2c5}
+.jacket.color5{--jacket-bg:#d8d2ec}
+@media(max-width:760px){.library{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.gallery .switcher{gap:8px}.gallery .switcher button{padding:10px 14px;font-size:13.5px;min-height:44px}.gallery .opening p{font-size:14px}.volume p{font-size:13px}}
 .album .tabs,.prints article div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .album .tabs{margin:20px 0}
 .prints{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 22px}
@@ -191,7 +217,7 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 #artwork img{display:block;max-width:80vw;max-height:75dvh;margin-bottom:10px}
 #print #keep{background:#173f35;color:white;margin:10px 8px 10px 0}
 #print #keep:disabled{opacity:.5}
-@media(max-width:800px){.prints{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.prints a{font-size:13px}.prints article div{gap:0}.album .tabs button{padding:5px 9px;font-size:14px}header{flex-wrap:wrap}header nav a{padding:4px 8px}}
+@media(max-width:800px){.prints{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.prints a{font-size:13px}.prints article div{gap:0}.album .tabs button{padding:8px 12px;min-height:44px;font-size:14px}header{flex-wrap:wrap}header nav a{min-height:44px;padding:10px 12px}}
 #print canvas.movable{touch-action:none;cursor:grab}
 #print canvas.movable:active{cursor:grabbing}
 #print #framing label{display:flex;align-items:center;gap:10px;font-size:14px;margin:6px 0}
@@ -436,12 +462,10 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 .persona .studioBox summary{color:var(--apricot)}
 .persona .quizResult>div{min-width:0}
 
-.persona>a{display:none}body.gallery header{color:#23443a}footer{flex-wrap:wrap}footer a{white-space:nowrap}
-.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-.skip-link:focus,.skip-link:focus-visible{position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;padding:10px 16px;background:#131e40;color:#fff;border-radius:8px;z-index:9999;font-size:14px;font-weight:600;text-decoration:none;outline:3px solid #ffce9e;outline-offset:2px}
-</style><a class="skip-link" href="#main-content">跳到主内容</a><main id="main-content" tabindex="-1"><header><span><a href="../../../#works">← 化自在</a>　/　<a href="#home">毛孩子平行世界 · 单宠十六型</a></span><nav><a href="../../../#works">全部作品</a><a href="#album">作品夹</a></nav></header>
-<section></section><footer><span>单文件离线版 · 不联网，参考图只在本机处理。</span><span><a href="../../../#works">← 返回作品集</a>　·　<a href="#home">返回测评</a></span></footer></main>
-<dialog id="artwork" aria-label="放大查看作品图"><img alt=""><form method="dialog"><button>关闭</button></form></dialog>
+.persona>a{display:none}body.gallery header{color:#23443a}
+</style><main><header><a href="#home">毛孩子平行世界 · 单宠十六型</a><nav><a href="#album">作品夹</a></nav></header>
+<section></section><footer>单文件离线版 · 不联网，参考图只在本机处理。<a href="#home">返回测评</a></footer></main>
+<dialog id="artwork"><img alt=""><form method="dialog"><button>关闭</button></form></dialog>
 <script>
 window.petStandalone=true
 const petThemes=[{"name":"星际远航","id":"space"},{"name":"江湖夜行","id":"wuxia"},{"name":"宫墙春晓","id":"court"},{"name":"山海奇游","id":"wilds"},{"name":"江南慢笺","id":"canal"},{"name":"巷口面包房","id":"bakery"},{"name":"慢车旅行社","id":"railtrip"},{"name":"放学后学园","id":"campus"},{"name":"屋顶小乐队","id":"garageband"},{"name":"月光魔法班","id":"spell"},{"name":"雾巷侦探社","id":"clue"},{"name":"发条机械城","id":"clockwork"}],$=s=>document.querySelector(s)
@@ -472,25 +496,22 @@ const petThemes=[{"name":"星际远航","id":"space"},{"name":"江湖夜行","id
  }
  window.savePetPrint=async(src,filename,slot)=>{
   const entry={filename,slot,when:Date.now()}
+  let bytes
+  if(src instanceof Blob){
+   bytes=new Uint8Array(await src.arrayBuffer())
+   entry.image=src.type==='image/png'?src:new Blob([bytes],{type:'image/png'})
+  }else{
    const data=atob(src.split(',')[1])
-   const bytes=Uint8Array.from(data,c=>c.charCodeAt(0))
+   bytes=Uint8Array.from(data,c=>c.charCodeAt(0))
    entry.image=new Blob([bytes],{type:'image/png'})
-   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
-   entry.key=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')
-   await transact('readwrite',store=>store.put(entry))
+  }
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+  entry.key=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')
+  await transact('readwrite',store=>store.put(entry))
  }
  const keep=document.getElementById('keep')
- if(keep)keep.onclick=async()=>{
-  if(!field('save').hasAttribute('href'))return
-  const version=revision,src=field('save').href,filename=field('save').download
-
-  keep.disabled=true
-  try{
-   await savePetPrint(src,filename,slot)
-   if(version===revision&&src===field('save').href)field('status').innerHTML='成品已留在这台设备。 <a href="#album" onclick="document.querySelector(\'#print\').close()">查看作品夹 →</a>'
-  }catch{
-   if(version===revision)field('status').textContent='浏览器未能保存，请直接下载 PNG。'
-  }finally{keep.disabled=false}
+ if(keep)keep.onclick=()=>{
+  if(typeof window.exportPrintCard==='function')return window.exportPrintCard()
  }
  window.exitAlbum=()=>{token++;release()}
  window.renderAlbum=async(reset=false)=>{
@@ -1409,7 +1430,7 @@ window.drawPersonality=(canvas,model,photo)=>{
 ;(()=>{
  const axes=['休息距离','遇到新物','活动方式','互动开场']
  const labels=[['同屋','贴身'],['先看','先探'],['定点','跑动'],['响应','发起']]
- let species='cat',nickname='',started=false,history=[],result,model,art=null,source=null,seq=0
+ let species='cat',nickname='',started=false,history=[],result,model,art=null,source=null,seq=0,exportBusy=false,currentFilename=''
  const el=id=>document.getElementById('pq-'+id)
  const themeName=id=>petThemes.find(t=>t.id===id)?.name||'日常'
  const neutral={name:'日常场景卡',role:'日常观察手记',theme:'',place:'',scene:'',line:'今天的我，也有不同的一面。'}
@@ -1502,9 +1523,13 @@ window.drawPersonality=(canvas,model,photo)=>{
  function paint(){
   const card=el('card')
   drawPersonality(card,{...model,caption:model.ai?'AI 插画':art?'导入成图':reference?'照片预览':sample?'身份试阅':'本地预览'},art||reference)
-  el('download').href=card.toDataURL('image/png')
-  el('download').download=model.name+'-'+model.role+(model.ai?'-AI':art?'-导入成图':reference?'-照片':'-本地预览')+'.png'
+  currentFilename=model.name+'-'+model.role+(model.ai?'-AI':art?'-导入成图':reference?'-照片':'-本地预览')+'.png'
+  el('download').download=currentFilename
+  el('download').setAttribute('href','#export-png')
   el('saved').textContent=''
+ }
+ function exportCardBlob(card){
+  return new Promise((resolve,reject)=>card.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG export failed')),'image/png'))
  }
  function syncBrief(){
   const parts=promptParts()
@@ -1656,10 +1681,10 @@ window.drawPersonality=(canvas,model,photo)=>{
   }
   el('reset').onclick=()=>{rememberTrial();started=false;if(!sample)nickname='';sample='';history=[];previous.clear();lastResult=null;refresh()}
   el('line').value=model.line
-  el('line').oninput=e=>{model.line=e.target.value;paint()}
+  el('line').oninput=e=>{seq++;model.line=e.target.value;paint()}
   el('hide').parentElement.hidden=!result.evidence.length
   el('hide').checked=!model.evidence.length
-  el('hide').onchange=e=>{model.hide=e.target.checked;model.evidence=model.hide?[]:result.evidence;paint()}
+  el('hide').onchange=e=>{seq++;model.hide=e.target.checked;model.evidence=model.hide?[]:result.evidence;paint()}
   const update=()=>{seq++;pending++;model.ai=false;art=null;syncBrief();paint();feedback()}
   el('fur').value=model.fur
   el('fur').onchange=e=>{model.fur=e.target.value;update()}
@@ -1671,12 +1696,47 @@ window.drawPersonality=(canvas,model,photo)=>{
    menu.onchange=()=>{custom.hidden=menu.value!=='custom';model.details[i]=custom.hidden?menu.value:custom.value.trim();update()}
   })
   paint()
-  el('keep').onclick=async()=>{
-   const msg=el('saved')
+  el('download').onclick=async e=>{
+   e.preventDefault()
+   const card=el('card')
+   if(exportBusy||!card)return
+   const token=seq,filename=currentFilename
+   exportBusy=true
+   el('keep').disabled=true
+   el('download').setAttribute('aria-busy','true')
    try{
-    await savePetPrint(el('download').href,el('download').download,2)
-    msg.innerHTML='已保存。<a href="#album">查看作品夹 →</a>'
-   }catch{msg.textContent='未能保存，请下载 PNG。'}
+    const blob=await exportCardBlob(card)
+    if(token!==seq||!el('card'))return
+    const url=URL.createObjectURL(blob)
+    const link=document.createElement('a')
+    link.href=url;link.download=filename;link.style.display='none'
+    document.body.append(link);link.click();link.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+   }catch{
+    if(token===seq&&el('saved'))el('saved').textContent='导出 PNG 失败，请重试。'
+   }finally{
+    exportBusy=false
+    if(el('download'))el('download').removeAttribute('aria-busy')
+    if(el('keep'))el('keep').disabled=false
+   }
+  }
+  el('keep').onclick=async()=>{
+   const card=el('card'),msg=el('saved')
+   if(exportBusy||!card)return
+   const token=seq,filename=currentFilename
+   exportBusy=true
+   el('keep').disabled=true
+   try{
+    const blob=await exportCardBlob(card)
+    if(token!==seq||!el('card'))return
+    await savePetPrint(blob,filename,2)
+    if(token===seq&&el('saved'))msg.innerHTML='已保存。<a href="#album">查看作品夹 →</a>'
+   }catch{
+    if(token===seq&&el('saved'))msg.textContent='未能保存，请下载 PNG。'
+   }finally{
+    exportBusy=false
+    if(el('keep'))el('keep').disabled=false
+   }
   }
   el('ai').onclick=generate
   wireEditor(update)

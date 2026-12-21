@@ -42,8 +42,7 @@ canvas.onpointerdown=e=>{
  const z=Math.max(w/sourcePhoto.width,h/sourcePhoto.height)*field('scale').value/100
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:+field('horizontal').value,top:+field('vertical').value,
   dx:(sourcePhoto.width*z-w)*width/1080,dy:(sourcePhoto.height*z-h)*height/1440}
- field('save').removeAttribute('href')
- field('keep').disabled=true
+ setPrintReady(false)
  canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{

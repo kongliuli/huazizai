@@ -73,11 +73,11 @@
       st.setItem(key,JSON.stringify(value))
       return true
     }catch(err){
-      if(isQuotaError(err)){
-        quotaExceeded=true
-        mountCStorageGuard()
-      }else if(isSecurityError(err)){
+      if(isSecurityError(err)){
         storageRestricted=true
+        mountCStorageGuard()
+      }else{
+        quotaExceeded=true
         mountCStorageGuard()
       }
       return false
@@ -89,6 +89,7 @@
     return entries.map(([k,v])=>'['+k+']\n'+v).join('\n\n')
   }
   function mountCStorageGuard(){
+    if(typeof document==='undefined')return
     const existing=document.getElementById('pets-c-storage-guard')
     if(!corruptKeys.size&&!storageRestricted&&!quotaExceeded){
       if(existing)existing.remove()
@@ -113,6 +114,8 @@
     if(storageRestricted){
       const block=document.createElement('div')
       block.className='guard-block'
+      block.setAttribute('role','status')
+      block.setAttribute('aria-live','polite')
       const h=document.createElement('h2')
       h.textContent='本地存储受限，仅本次会话有效'
       const p=document.createElement('p')
@@ -177,6 +180,8 @@
     if(quotaExceeded){
       const block=document.createElement('div')
       block.className='guard-block'
+      block.setAttribute('role','status')
+      block.setAttribute('aria-live','polite')
       const h=document.createElement('h2')
       h.textContent='本地存储空间已满'
       const p=document.createElement('p')
@@ -261,13 +266,79 @@
   }
   let query='', suggested=''
   const norm=s=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase()
+  const themeById=new Map(petThemes.map(t=>[t.id,t]))
+  const emptyHint=q=>q?'没有匹配项。试试场景名，或搜已获得的称号。':category==='身份收藏册'?'还没有收藏，完成一次选择就能点亮第一个身份。':'这个分类暂时空着，换个题材看看吧。'
   window.themeFilter=tag=>{category=tag;render()}
+  const renderRoleCard=(t,j,hidden=false)=>{
+    const n=Math.floor(j/2),route=t.routes[n],role=route.choices[j%2][1]
+    return `<button class="savedRole" data-role-card="${t.id}:${j}" onclick="openCollected('${t.id}',${j})"${hidden?' hidden':''}>${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${route.place}</small></button>`
+  }
+  const renderThemeCard=(t,n,log,hidden=false)=>
+    `<a data-theme-card="${t.id}" data-render-sig="theme:${t.id}:${n}" href="#c/${t.id}/${n}"${hidden?' hidden':''}>${cover(t,n,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
+  const renderThemeRoleCard=(t,j,hidden=false)=>{
+    const n=Math.floor(j/2),role=t.routes[n].choices[j%2][1]
+    return `<button class="savedRole" data-theme-card="${t.id}" data-render-sig="role:${t.id}:${j}" onclick="openCollected('${t.id}',${j})"${hidden?' hidden':''}>${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${t.routes[n].place}</small></button>`
+  }
+  const createNodeFromHtml=html=>{
+    const tpl=document.createElement('template')
+    tpl.innerHTML=html
+    return tpl.content.firstElementChild
+  }
   window.filterWorlds=value=>{
     query=value
     const results=document.querySelector('.hall .covers')
-    results.innerHTML=hallCards()
-    document.querySelector('.hall .matchCount').textContent=matchCount()
-    fillCovers()
+    if(!results)return
+    const q=norm(query)
+    const matches=s=>norm(s).includes(q)
+    count=0
+    if(category==='身份收藏册'){
+      results.querySelectorAll('[data-role-card]').forEach(node=>{
+        const [tid,jStr]=node.dataset.roleCard.split(':')
+        const t=themeById.get(tid),j=Number(jStr)
+        if(!t)return
+        const r=t.routes[Math.floor(j/2)]
+        const matched=matches(t.name)||matches(t.mark)||matches(r.place)||matches(r.role)||matches(r.choices[j%2][1])
+        node.hidden=!matched
+        if(matched)count++
+      })
+    }else{
+      const existingById=new Map()
+      results.querySelectorAll('[data-theme-card]').forEach(node=>existingById.set(node.dataset.themeCard,node))
+      for(const t of petThemes){
+        const existing=existingById.get(t.id)
+        if(!existing)continue
+        const {log}=records.get(t)
+        const themeMatch=matches(t.name)||matches(t.mark)
+        const routeMatch=r=>matches(r.place)||matches(r.role)
+        const match=t.routes.findIndex(routeMatch)
+        const saved=[...log].reverse().filter(j=>{
+          const r=t.routes[Math.floor(j/2)]
+          return themeMatch||routeMatch(r)||matches(r.choices[j%2][1])
+        })
+        if(!themeMatch&&match<0&&!saved.length){
+          existing.hidden=true
+          continue
+        }
+        count++
+        const useRole=!themeMatch&&match<0
+        const targetSig=useRole?'role:'+t.id+':'+saved[0]:'theme:'+t.id+':'+(themeMatch?scene(t):match)
+        if(existing.dataset.renderSig===targetSig){
+          existing.hidden=false
+        }else{
+          const nextNode=createNodeFromHtml(useRole?renderThemeRoleCard(t,saved[0],false):renderThemeCard(t,themeMatch?scene(t):match,log,false))
+          existing.replaceWith(nextNode)
+          if(typeof fillCovers==='function')fillCovers(nextNode)
+        }
+      }
+    }
+    const empty=results.querySelector('.noWorld')
+    if(empty){
+      empty.hidden=count>0
+      const p=empty.querySelector('p')
+      if(p)p.textContent=emptyHint(q)
+    }
+    const countEl=document.querySelector('.hall .matchCount')
+    if(countEl)countEl.textContent=matchCount()
   }
   window.clearWorlds=()=>{
     category='全部'
@@ -307,28 +378,27 @@
       const {log}=records.get(t)
       const themeMatch=matches(t.name)||matches(t.mark)
       const routeMatch=r=>matches(r.place)||matches(r.role)
+      if(category==='身份收藏册'){
+        return [...log].reverse().map(j=>{
+          const r=t.routes[Math.floor(j/2)]
+          const matched=themeMatch||routeMatch(r)||matches(r.choices[j%2][1])
+          if(matched)count++
+          return renderRoleCard(t,j,!matched)
+        }).join('')
+      }
+      if(!(category==='全部'||category===t.tag||category==='探索中'&&log.size>0&&log.size<total(t)||category==='已集齐'&&log.size===total(t)))return ''
       const saved=[...log].reverse().filter(j=>{
         const r=t.routes[Math.floor(j/2)]
         return themeMatch||routeMatch(r)||matches(r.choices[j%2][1])
       })
-      if(category==='身份收藏册')return saved.map(j=>{
-        count++
-        const n=Math.floor(j/2),route=t.routes[n],role=route.choices[j%2][1]
-        return `<button class="savedRole" onclick="openCollected('${t.id}',${j})">${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${route.place}</small></button>`
-      }).join('')
-      if(!(category==='全部'||category===t.tag||category==='探索中'&&log.size>0&&log.size<total(t)||category==='已集齐'&&log.size===total(t)))return ''
       const match=t.routes.findIndex(routeMatch)
-      if(!themeMatch&&match<0&&!saved.length)return ''
+      if(!themeMatch&&match<0&&!saved.length)return renderThemeCard(t,scene(t),log,true)
       count++
-      if(!themeMatch&&match<0){
-        const j=saved[0],n=Math.floor(j/2),role=t.routes[n].choices[j%2][1]
-        return `<button class="savedRole" onclick="openCollected('${t.id}',${j})">${cover(t,n,role,t.name)}<b>${role}</b><small>${t.name} · ${t.routes[n].place}</small></button>`
-      }
+      if(!themeMatch&&match<0)return renderThemeRoleCard(t,saved[0],false)
       const n=themeMatch?scene(t):match
-      return `<a href="#c/${t.id}/${n}">${cover(t,n,t.name,t.routes.map(r=>r.place).join('   ·   '))}<div><b>${t.name}</b><small>${log.size} / ${total(t)}</small></div><progress max="${total(t)}" value="${log.size}"></progress></a>`
+      return renderThemeCard(t,n,log,false)
     }).join('')
-    const hint=q?'没有匹配项。试试场景名，或搜已获得的称号。':category==='身份收藏册'?'还没有收藏，完成一次选择就能点亮第一个身份。':'这个分类暂时空着，换个题材看看吧。'
-    return cards||`<div class="noWorld"><p>${hint}</p><button onclick="clearWorlds()">查看全部主题</button></div>`
+    return cards+`<div class="noWorld"${count?' hidden':''}><p>${emptyHint(q)}</p><button onclick="clearWorlds()">查看全部主题</button></div>`
   }
   function hall(){
     suggested=''

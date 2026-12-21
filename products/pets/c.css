@@ -55,6 +55,7 @@ body.c .hall small{color:#9cbee2}
 body.c .filters{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
 body.c .filters button{font-size:14px;padding:6px 15px}
 body.c .covers{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 20px}
+body.c .covers [hidden]{display:none!important}
 body.c .covers a{min-width:0}
 body.c .covers canvas{box-shadow:none;border-radius:6px;transition:transform .2s}
 body.c .covers a:hover canvas{transform:translateY(-5px)}

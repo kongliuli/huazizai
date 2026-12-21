@@ -12,26 +12,27 @@
     if(!s||typeof s!=='object')throw Error();
     let details,data;
     if(kind==='year'){
-      const {year,years}=s;
+      const {year,years}=s,letters=s.letters??{};
       const answered=Object.values(years).map(row=>row.filter(x=>x.trim()).length);
-      if(!years[year])throw Error();
+      if(!years[year]||typeof letters!=='object'||Array.isArray(letters))throw Error();
       details=answered.filter(Boolean).length+' 个年份 · 已答 '+answered.reduce((a,b)=>a+b,0)+' 题';
-      data={year,years};
+      data={year,years,letters};
     }else if(kind==='food'){
-      const {items,collection=[]}=s;
-      if(!Array.isArray(items)||!Array.isArray(collection))throw Error();
+      const {items}=s,collection=s.collection??[],meals=s.meals??[];
+      if(!Array.isArray(items)||!Array.isArray(collection)||!Array.isArray(meals))throw Error();
       details=items.length+' 道美食 · '+collection.length+' 项收藏';
-      data={items,collection};
+      data={items,collection,...(meals.length?{meals}:{})};
     }else if(kind==='pet'){
       const {activePet,pets}=s;
       if(!Array.isArray(pets)||!pets[activePet])throw Error();
       details=pets.length+' 份档案 · '+pets.reduce((n,v)=>n+(v.milestones||[]).length,0)+' 条里程碑';
       data={activePet,pets};
     }else{
-      const {items,name,notes,storyPhotos=[]}=s;
-      if(![items,notes,storyPhotos].every(Array.isArray)||typeof name!=='string')throw Error();
+      const {items,name,notes}=s,storyPhotos=s.storyPhotos??[],profiles=s.profiles??[],projects=s.projects??[];
+      if(![items,notes,storyPhotos,profiles,projects].every(Array.isArray)||typeof name!=='string')throw Error();
+      const storyDates=Array.isArray(s.storyDates)&&s.storyDates.length===notes.length&&s.storyDates.every(v=>typeof v==='string'&&(!v||/^(?:1[89]|20)\d(?:\d年|0年代)$/.test(v)))?s.storyDates:notes.map(()=>'');
       details=notes.length+' 则故事 · '+storyPhotos.length+' 张照片';
-      data={items,name,notes,storyPhotos};
+      data={items,name,notes,storyPhotos,storyDates,profiles,projects};
     }
     return {details,json:JSON.stringify({format:'huazizai-1',kind,data})};
   }

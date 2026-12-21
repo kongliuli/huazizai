@@ -29,17 +29,110 @@
  ]
  window.medalTitles = events.map(e => e[1])
  const storage = 'pet.medals.v1'
- let team=0, current, confirming=false
- try {
-  const saved=JSON.parse(localStorage.getItem(storage))
-  if(Array.isArray(saved)) saved.forEach(i=>{if(Number.isInteger(i)&&events[i])earned.add(i)})
- } catch{}
  const selectionKey='pet.medals.card.v1'
+ const corruptKeys = new Map()
+ function readStorageJson(key, isValid){
+  let raw=null
+  try{raw=localStorage.getItem(key)}catch{return {ok:false,unavailable:true,value:null}}
+  if(raw===null||raw==='')return {ok:true,value:null}
+  try{
+   const parsed=JSON.parse(raw)
+   if(!isValid(parsed))throw Error('invalid')
+   return {ok:true,value:parsed}
+  }catch{
+   corruptKeys.set(key,raw)
+   return {ok:false,corrupt:true,value:null}
+  }
+ }
+ const earned = new Set()
+ let team=0, current, confirming=false
+ {
+  const savedRes=readStorageJson(storage,Array.isArray)
+  if(savedRes.ok&&Array.isArray(savedRes.value))savedRes.value.forEach(i=>{if(Number.isInteger(i)&&events[i])earned.add(i)})
+ }
  let manual=null
- try{
-  const ids=JSON.parse(localStorage.getItem(selectionKey))
-  if(earned.size&&Array.isArray(ids))manual=[...new Set(ids)].filter(i=>earned.has(i)).slice(0,3)
- }catch{}
+ {
+  const selRes=readStorageJson(selectionKey,v=>v===null||Array.isArray(v))
+  if(selRes.ok&&earned.size&&Array.isArray(selRes.value))manual=[...new Set(selRes.value)].filter(i=>earned.has(i)).slice(0,3)
+ }
+ function formatCorruptDump(){
+  const entries=[...corruptKeys.entries()]
+  if(entries.length===1)return entries[0][1]
+  return entries.map(([k,v])=>'['+k+']\n'+v).join('\n\n')
+ }
+ function mountStorageGuard(){
+  if(!corruptKeys.size)return
+  if(!document.body){document.addEventListener('DOMContentLoaded',mountStorageGuard,{once:true});return}
+  if(!document.getElementById('pets-storage-guard-style')){
+   const st=document.createElement('style')
+   st.id='pets-storage-guard-style'
+   st.textContent='#pets-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:12px 0 16px;padding:14px 16px;border-radius:14px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#pets-storage-guard *{box-sizing:border-box}#pets-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#pets-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#pets-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#pets-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#pets-storage-guard button:hover{background:#fdebe4}#pets-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#pets-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#pets-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#pets-storage-guard .guard-confirm[hidden]{display:none}#pets-storage-guard details{margin-top:10px}#pets-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:34px;display:inline-flex;align-items:center}#pets-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}'
+   document.head.append(st)
+  }
+  const existing=document.getElementById('pets-storage-guard')
+  if(existing)existing.remove()
+  const keysList=[...corruptKeys.keys()].join('、')
+  const dump=formatCorruptDump()
+  const banner=document.createElement('div')
+  banner.id='pets-storage-guard'
+  banner.setAttribute('role','alert')
+  banner.setAttribute('aria-live','assertive')
+  banner.setAttribute('aria-label','本机数据异常提醒')
+  const h=document.createElement('h2')
+  h.textContent='本机保存的勋章数据似乎已损坏，已暂停自动保存'
+  const p=document.createElement('p')
+  p.textContent='为避免覆盖原始记录（键名：'+keysList+'），当前勋章改动暂不会自动写入对应本机存储。你可以先导出或查看原始数据，或在确认无需保留后重置损坏记录以恢复保存。'
+  const actions=document.createElement('div')
+  actions.className='guard-actions'
+  const exportBtn=document.createElement('button')
+  exportBtn.type='button';exportBtn.id='pets-storage-export-raw';exportBtn.textContent='导出原始数据'
+  exportBtn.onclick=()=>{
+   const url=URL.createObjectURL(new Blob([dump],{type:'text/plain;charset=utf-8'}))
+   const a=document.createElement('a');a.href=url;a.download='毛孩子成就局-损坏原始数据-'+new Date().toISOString().slice(0,10)+'.txt';a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
+  const resetTrigger=document.createElement('button')
+  resetTrigger.type='button';resetTrigger.id='pets-storage-reset-trigger';resetTrigger.textContent='重置并恢复自动保存'
+  actions.append(exportBtn,resetTrigger)
+  const confirmBox=document.createElement('div')
+  confirmBox.id='pets-storage-reset-confirm';confirmBox.className='guard-confirm';confirmBox.hidden=true
+  const confirmText=document.createElement('p')
+  confirmText.textContent='确认清除损坏的本机记录（'+keysList+'）并恢复自动保存吗？此操作无法撤销，建议先导出原始数据。'
+  const confirmActions=document.createElement('div')
+  confirmActions.className='guard-actions'
+  const confirmBtn=document.createElement('button')
+  confirmBtn.type='button';confirmBtn.id='pets-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置'
+  const cancelBtn=document.createElement('button')
+  cancelBtn.type='button';cancelBtn.id='pets-storage-reset-cancel-btn';cancelBtn.textContent='取消'
+  resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus()}
+  cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus()}
+  confirmBtn.onclick=()=>{
+   const keys=[...corruptKeys.keys()]
+   corruptKeys.clear()
+   for(const k of keys){try{localStorage.removeItem(k)}catch{}}
+   if(earned.size){
+    try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}
+    try{localStorage.setItem(selectionKey,JSON.stringify(manual))}catch{}
+   }
+   banner.remove()
+   if(typeof render==='function')render()
+  }
+  confirmActions.append(confirmBtn,cancelBtn)
+  confirmBox.append(confirmText,confirmActions)
+  const details=document.createElement('details')
+  details.id='pets-storage-raw-details'
+  const summary=document.createElement('summary')
+  summary.textContent='查看原始数据'
+  const pre=document.createElement('pre')
+  pre.id='pets-storage-raw-content'
+  pre.textContent=dump
+  details.append(summary,pre)
+  banner.append(h,p,actions,confirmBox,details)
+  const header=document.querySelector('main > header')
+  if(header)header.after(banner)
+  else document.body.prepend(banner)
+ }
+ mountStorageGuard()
  window.cardMedals=()=>manual===null?[...earned].slice(-3):manual.slice()
  current=[...earned].pop()
  if(current!==undefined) team=Math.floor(current/3)
@@ -56,8 +149,8 @@
   document.querySelector(selector)?.focus()
  }
  const redraw=selector=>{
-  try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}
-  try{localStorage.setItem(selectionKey,JSON.stringify(manual))}catch{}
+  if(!corruptKeys.has(storage)){try{localStorage.setItem(storage,JSON.stringify([...earned]))}catch{}}
+  if(!corruptKeys.has(selectionKey)){try{localStorage.setItem(selectionKey,JSON.stringify(manual))}catch{}}
   refresh(selector)
  }
  const changeTeam=t=>{

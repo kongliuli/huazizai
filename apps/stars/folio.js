@@ -27,11 +27,20 @@ function valid(list){
 }
 window.validFolio=valid;
 function safeParse(str,fallback=null){try{return JSON.parse(str)}catch{return fallback}}
-function read(){
- const value=JSON.parse(localStorage.getItem(key)||'{}');
- if(!valid(value))throw Error('invalid');
- return value;
+function readState(){
+ let raw=null;
+ try{raw=localStorage.getItem(key);}catch{return {status:'unavailable',value:{},raw:null};}
+ if(raw===null||raw==='')return {status:'ok',value:{},raw:null};
+ try{
+  const value=JSON.parse(raw);
+  if(!valid(value))throw Error('invalid');
+  return {status:'ok',value,raw};
+ }catch{
+  if(window.__starsStorageGuard)window.__starsStorageGuard.markCorrupt(key,raw);
+  return {status:'corrupt',value:{},raw};
+ }
 }
+readState();
 function node(t,cls,label){
  const n=document.createElement(t);n.className=cls;if(label)n.textContent=label;return n;
 }
@@ -44,8 +53,8 @@ class Folio extends HTMLElement{
   super();this.open=false;this.pick=2;this.start=0;
   this.refresh=e=>{if(e.type!=='storage'||e.key===key||e.key===null)this.paint()};
  }
- connectedCallback(){this.paint();window.addEventListener('storage',this.refresh);window.addEventListener('pageshow',this.refresh)}
- disconnectedCallback(){window.removeEventListener('storage',this.refresh);window.removeEventListener('pageshow',this.refresh)}
+ connectedCallback(){this.paint();window.addEventListener('storage',this.refresh);window.addEventListener('pageshow',this.refresh);window.addEventListener('stars-storage-recovered',this.refresh)}
+ disconnectedCallback(){window.removeEventListener('storage',this.refresh);window.removeEventListener('pageshow',this.refresh);window.removeEventListener('stars-storage-recovered',this.refresh)}
  attributeChangedCallback(k,old,now){
   if(old===now)return;
   const prevData=old?safeParse(old):null,nextData=now?safeParse(now):null;
@@ -53,8 +62,11 @@ class Folio extends HTMLElement{
   if(this.isConnected)this.paint();
  }
  patch(id,previous,next,focusTarget){
+  const res=readState();
+  if(res.status==='corrupt'){this.warn.textContent='星册本机数据已损坏，已暂停自动保存，原记录不会被覆盖。';return}
+  if(res.status==='unavailable'){this.warn.textContent='更改没有保存。请检查浏览器的本机存储权限和可用空间。';return}
   try{
-   const list=read();
+   const list=res.value;
    if(JSON.stringify(previous)!==JSON.stringify(list[id])){this.warn.textContent='这组牌在另一页有更新，请重新打开星册核对。';return}
    if(next)list[id]=next;else delete list[id];
    if(!valid(list))throw Error();
@@ -70,8 +82,8 @@ class Folio extends HTMLElement{
   const {day,spread,name='',roles=[],cards}=entryData;
   const id=day+'/'+spread;
   const ready=cards.every(Boolean);
-  let list={},failed=false;
-  try{list=read()}catch{failed=true}
+  const readRes=readState();
+  const list=readRes.value,failed=readRes.status!=='ok',corrupt=readRes.status==='corrupt';
   const prev=list[id];
   const subset=Object.values(list).filter(a=>a.spread===spread).sort((a,b)=>a.day.localeCompare(b.day));
   const count=subset.length,group=Math.floor(Math.max(0,count-1)/3),volume=Math.max(0,group-this.start);
@@ -133,7 +145,7 @@ class Folio extends HTMLElement{
    }
    this.append(shelf);
   }
-  this.warn=node('p','folio-status',failed?'星册暂时无法读取。请检查浏览器存储，原记录不会被覆盖。':'');
+  this.warn=node('p','folio-status',corrupt?'星册本机数据已损坏，已暂停自动保存，原记录不会被覆盖。':failed?'星册暂时无法读取。请检查浏览器存储，原记录不会被覆盖。':'');
   this.warn.setAttribute('role','status');this.append(this.warn);
   if(ready||this.open)this.append(node('small','folio-privacy','仅在本机保存牌组和小事，可在星册里删除。不会写进分享图。'));
   if(focusTarget){

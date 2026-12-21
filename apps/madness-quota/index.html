@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090912" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="今天发疯额度：20 秒情绪球释放小游戏，支持连点、长按蓄力、左右拖拽、快速滑动四种交互，生成可分享的今日发疯结果卡。" />
+  <link rel="icon" href="data:," />
+  <title>今天发疯额度 · 情绪球 20 秒释放</title>
+  <script defer src="../../support.js"></script>
+  <script defer src="../../return.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-phase="ready" data-quota="0">
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>今天发疯额度</h1>
+        <span class="date-pill" id="today-date">----</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="btn-sound" class="icon-pill" aria-pressed="false" aria-label="切换音效">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="sound-label">音效开</span>
+        </button>
+        <button type="button" id="btn-history" class="icon-pill" aria-haspopup="dialog" aria-controls="history-dialog">
+          记录 <span id="history-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hud-strip" aria-label="实时状态">
+      <div class="timer-card">
+        <span class="hud-label">释放倒计时</span>
+        <div class="timer-row">
+          <strong id="timer-value" class="mono-num">20.0s</strong>
+          <span id="phase-tag" class="phase-tag">待触发</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="timer-bar" class="progress-fill timer-fill" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div class="quota-card">
+        <div class="quota-head">
+          <span class="hud-label">今日发疯额度</span>
+          <span id="tier-label" class="tier-badge">情绪微澜</span>
+        </div>
+        <div class="quota-row">
+          <strong id="quota-value" class="mono-num">0%</strong>
+          <span id="combo-badge" class="combo-badge" hidden>连点 x0</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="quota-bar" class="progress-fill quota-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <main class="stage-wrap">
+      <canvas
+        id="orb-canvas"
+        class="orb-canvas"
+        role="application"
+        tabindex="0"
+        aria-label="情绪球交互区：支持连续点击、长按蓄力、左右拖拽、快速滑动，或使用键盘 Space、C、左右方向键、S 键"
+      ></canvas>
+
+      <div id="feedback-pill" class="feedback-pill" aria-live="polite"></div>
+
+      <div id="start-overlay" class="start-overlay">
+        <p class="start-hint">点击、长按、左右拖或快滑情绪球，立即开启 20 秒释放</p>
+        <button type="button" id="btn-start" class="btn-start">开始 20 秒释放</button>
+      </div>
+    </main>
+
+    <section class="gesture-dock" aria-label="四种释放手势">
+      <button type="button" class="gesture-chip" data-gesture="tap" aria-label="连续点击（快捷键 Space）">
+        <span class="chip-top">
+          <span class="chip-dot" style="--dot:#ff5ea8"></span>
+          <span class="chip-name">连续点击</span>
+        </span>
+        <span class="chip-meta">
+          <kbd>Space</kbd>
+          <strong class="chip-count" data-count="tap">0</strong>
+        </span>
+      </button>
+
+      <button type="button" class="gesture-chip" data-gesture="charge" aria-label="长按蓄力（快捷键按住 C）">
+        <span class="chip-top">
+          <span class="chip-dot" style="--dot:#a855f7"></span>
+          <span class="chip-name">长按蓄力</span>
+        </span>
+        <span class="chip-meta">
+          <kbd>按住 C</kbd>
+          <strong class="chip-count" data-count="charge">0</strong>
+        </span>
+      </button>
+
+      <button type="button" class="gesture-chip" data-gesture="drag" aria-label="左右拖拽（快捷键 左右方向键）">
+        <span class="chip-top">
+          <span class="chip-dot" style="--dot:#22d3ee"></span>
+          <span class="chip-name">左右拖拽</span>
+        </span>
+        <span class="chip-meta">
+          <kbd>← / →</kbd>
+          <strong class="chip-count" data-count="drag">0</strong>
+        </span>
+      </button>
+
+      <button type="button" class="gesture-chip" data-gesture="swipe" aria-label="快速滑动（快捷键 S）">
+        <span class="chip-top">
+          <span class="chip-dot" style="--dot:#facc15"></span>
+          <span class="chip-name">快速滑动</span>
+        </span>
+        <span class="chip-meta">
+          <kbd>S</kbd>
+          <strong class="chip-count" data-count="swipe">0</strong>
+        </span>
+      </button>
+    </section>
+  </div>
+
+  <!-- 20-Second Climax Result Overlay -->
+  <section id="result-panel" class="result-panel" hidden aria-modal="true" role="dialog" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-eyebrow">
+        <span>20 秒释放完成 · 今日发疯诊断</span>
+        <span id="result-date"></span>
+      </div>
+
+      <div class="result-hero">
+        <div class="result-score-ring">
+          <strong id="result-quota" class="mono-num">0%</strong>
+          <span>发疯额度</span>
+        </div>
+        <div class="result-headline">
+          <span id="result-style-badge" class="style-badge">主导流派</span>
+          <h2 id="result-title">安静地发疯</h2>
+          <p id="result-subtitle" class="result-subtitle"></p>
+        </div>
+      </div>
+
+      <p id="result-copy" class="result-copy"></p>
+
+      <div class="breakdown-box" id="result-breakdown" aria-label="四种手势释放统计"></div>
+
+      <div class="result-meta-line" id="result-meta-line"></div>
+
+      <div class="result-actions">
+        <button type="button" id="btn-download-png" class="btn-primary">下载结果卡 PNG</button>
+        <button type="button" id="btn-copy-text" class="btn-secondary">复制文案</button>
+        <button type="button" id="btn-replay" class="btn-ghost">再来一次</button>
+      </div>
+
+      <p id="result-toast" class="result-toast" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- Daily History Dialog -->
+  <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-heading">
+    <div class="history-head">
+      <h2 id="history-heading">本机释放记录</h2>
+      <button type="button" id="btn-close-history" class="btn-close" aria-label="关闭记录">×</button>
+    </div>
+    <p class="history-note">仅保存在当前浏览器本地，最多保留最近 14 次释放。</p>
+    <div id="history-list" class="history-list"></div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

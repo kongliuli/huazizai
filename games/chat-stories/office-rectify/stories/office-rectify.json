@@ -1,0 +1,879 @@
+{
+  "meta": {
+    "title": "大厂牛马整顿职场",
+    "stats": [
+      {
+        "id": "madness",
+        "name": "整顿爽感",
+        "init": 20,
+        "max": 100,
+        "unit": ""
+      },
+      {
+        "id": "money",
+        "name": "赔偿金",
+        "init": 0,
+        "max": 30,
+        "unit": "万"
+      }
+    ]
+  },
+  "nodes": {
+    "start": {
+      "speaker": "画饼总监",
+      "text": "@小王 睡了吗？客户那边有一点小调整。",
+      "choices": [
+        {
+          "label": "“好，周末我顶上。周一之前给你。”",
+          "effect": {
+            "madness": -15,
+            "money": 0
+          },
+          "barrage": "你接下了周末的修改。",
+          "next": "node_monday_pot",
+          "shareLabel": "答应周末加班"
+        },
+        {
+          "label": "“可以先确认一下吗：加班怎么审批，工时按什么记？”",
+          "effect": {
+            "madness": 25,
+            "money": 3
+          },
+          "barrage": "你在群里问清了加班流程。",
+          "next": "node_hr_coffee",
+          "shareLabel": "在群里询问加班流程"
+        },
+        {
+          "label": "先保存原邮件，再回：“我把前后版本和工时整理一下，明天同步。”",
+          "effect": {
+            "madness": 20,
+            "money": 5
+          },
+          "barrage": "你先把工时和需求整理了下来。",
+          "next": "evidence_review",
+          "shareLabel": "保存原邮件，整理版本和工时"
+        }
+      ],
+      "chat": {
+        "room": "项目冲刺群（12）",
+        "time": "周五 21:30",
+        "messages": [
+          {
+            "speaker": "画饼总监",
+            "text": "@小王 睡了吗？客户那边有一点小调整。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "不用重做。把定位、结构、文案和视觉都换一下就行。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "这不是下午刚签字确认过的版本吗？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "所以我才找小王，年轻人脑子活。周一九点，大老板要看。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "另外，预算里没留外包费。这次你一个人先顶一下。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "群里都在，给个准话吧。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "我把下午的确认邮件转给你了。最后一封里，总监说“不要再改”。"
+          }
+        ]
+      }
+    },
+    "node_monday_pot": {
+      "speaker": "画饼总监",
+      "text": "周一早会先停一下。这份方案谁定的方向？",
+      "choices": [
+        {
+          "label": "先认下问题，回去继续改方案。",
+          "effect": {
+            "madness": -20,
+            "money": 0
+          },
+          "barrage": "晚上又收到了新的修改。",
+          "next": "overtime_again",
+          "shareLabel": "继续修改方案"
+        },
+        {
+          "label": "把周五邮件发进群：“我按这封确认稿做的。我们一起核对一下？”",
+          "effect": {
+            "madness": 45,
+            "money": 6
+          },
+          "barrage": "老板让你把前后的需求再整理一遍。",
+          "next": "boss_review",
+          "shareLabel": "发出确认邮件，要求核对责任"
+        }
+      ],
+      "chat": {
+        "room": "项目复盘群（8）",
+        "time": "周一 09:10",
+        "messages": [
+          {
+            "speaker": "大老板",
+            "text": "周一早会先停一下。这份方案谁定的方向？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我上周讲得很清楚，可能小王没有理解到位。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "年轻人嘛，态度是好的，能力还需要带。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "可是周五的确认邮件……"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "小林，你先别替别人回答。"
+          },
+          {
+            "speaker": "大老板",
+            "text": "小王，我现在问你。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "别解释太多，先把问题认下来。客户还等着呢。"
+          }
+        ]
+      }
+    },
+    "node_hr_coffee": {
+      "speaker": "笑面虎 HRBP",
+      "text": "小王，你周五在大群里问加班费的事，老板看到了。",
+      "choices": [
+        {
+          "label": "先填个人离职申请，准备结束这份工作。",
+          "effect": {
+            "madness": -30,
+            "money": 0
+          },
+          "barrage": "HR发来了离职申请，等你最后确认。",
+          "next": "resignation_draft",
+          "shareLabel": "被吓唬住了，当场签下《个人原因自愿离职申请书》"
+        },
+        {
+          "label": "“我暂时不提个人离职。请把公司的方案发给我，我看完再回复。”",
+          "effect": {
+            "madness": 35,
+            "money": 12
+          },
+          "barrage": "你要求先看书面的协商方案。",
+          "next": "public_negotiation",
+          "shareLabel": "要求书面协商"
+        }
+      ],
+      "chat": {
+        "room": "HRBP · 工作沟通",
+        "time": "周一 15:20",
+        "messages": [
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "小王，你周五在大群里问加班费的事，老板看到了。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "不是说你不能问，只是问的场合，确实不太合适。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "总监刚交上来的绩效意见，你是C。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "他写的是“配合度不足”。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "你主动离职，对双方都体面。申请书我已经替你起草好了。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "理由是个人发展。今天确认，还能赶上这一批流程。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "不用马上回复老板。你先回复我。"
+          }
+        ]
+      }
+    },
+    "evidence_review": {
+      "speaker": "同事小林",
+      "text": "我刚翻了周五的邮件。收件人里有大老板。",
+      "chat": {
+        "room": "小林 · 私聊",
+        "time": "周六 10:15",
+        "messages": [
+          {
+            "speaker": "同事小林",
+            "text": "我刚翻了周五的邮件。收件人里有大老板。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "总监转发给你的那封，把最下面的确认记录截掉了。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "还有，客户周六根本没提新需求。我问过对接人了。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "新方向是总监自己答应老板的。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "我可以把自己经手的原始邮件给你，但别把我的推测写进去。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "总监刚私聊我，让我别“把简单事情复杂化”。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "你准备把记录一起核对，还是先找他谈？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "和小林一起核对原始记录，形成共同时间线",
+          "effect": {},
+          "barrage": "",
+          "next": "team_review",
+          "shareLabel": "和小林一起核对原始记录，形成共同时间线"
+        },
+        {
+          "label": "先带着自己的记录，私下请总监说明安排",
+          "effect": {},
+          "barrage": "",
+          "next": "private_manager",
+          "shareLabel": "先带着自己的记录，私下请总监说明安排"
+        }
+      ]
+    },
+    "overtime_again": {
+      "speaker": "画饼总监",
+      "text": "刚才会上你没解释，我还是挺欣慰的。",
+      "chat": {
+        "room": "项目冲刺群（12）",
+        "time": "周一 22:40",
+        "messages": [
+          {
+            "speaker": "画饼总监",
+            "text": "刚才会上你没解释，我还是挺欣慰的。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "这样才有担当。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "今晚改完之后，再帮我做一下明天述职的PPT。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "首页署名先写我。你名字放最后一页，谢谢支持。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "他不是说最后一版吗？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "小林，你最近是不是工作不够饱和？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "小王，PPT十一点前给我，别让我催。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "继续接下全部修改，不再提出异议",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_icu_pass",
+          "shareLabel": "继续接下全部修改，不再提出异议"
+        },
+        {
+          "label": "把剩余任务和工时发出来，请求重新分配",
+          "effect": {},
+          "barrage": "",
+          "next": "workload_boundary",
+          "shareLabel": "把剩余任务和工时发出来，请求重新分配"
+        }
+      ]
+    },
+    "workload_boundary": {
+      "speaker": "项目经理",
+      "text": "你这张排期表里，周末塞了五个人的工作。",
+      "chat": {
+        "room": "排期协调群（5）",
+        "time": "周二 09:30",
+        "messages": [
+          {
+            "speaker": "项目经理",
+            "text": "你这张排期表里，周末塞了五个人的工作。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "那些都是顺手的事，没必要拆这么细。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "写在同一个人名下，就不是顺手。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "现在的年轻人，算得倒是挺清楚。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "算清楚了才排得出来。新增需求先经过我。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "那延期谁负责？"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "谁加需求，谁确认延期。小王，你按这个安排继续，还是转项目？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "接受书面排期，守住下班时间",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_boundary",
+          "shareLabel": "接受书面排期，守住下班时间"
+        },
+        {
+          "label": "申请换到有明确排期的新项目",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_transfer",
+          "shareLabel": "申请换到有明确排期的新项目"
+        }
+      ]
+    },
+    "boss_review": {
+      "speaker": "大老板",
+      "text": "邮件我找到了。周五17:42，你写的是“就按这版”。",
+      "chat": {
+        "room": "方案复核群（5）",
+        "time": "周一 11:00",
+        "messages": [
+          {
+            "speaker": "大老板",
+            "text": "邮件我找到了。周五17:42，你写的是“就按这版”。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "老板，这里面有一些沟通误会。"
+          },
+          {
+            "speaker": "大老板",
+            "text": "刚才你说小王理解错了。现在是谁理解错了？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我的意思是，执行可以更主动一点。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "客户刚回电话，确认他们没有提过周末的新方向。"
+          },
+          {
+            "speaker": "大老板",
+            "text": "先别讨论态度。把事实对完，再讨论谁负责。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "小王，新项目还缺人。你想继续这个项目，还是换组？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "继续负责，但要求明确排期和责任边界",
+          "effect": {},
+          "barrage": "",
+          "next": "workload_boundary",
+          "shareLabel": "继续负责，但要求明确排期和责任边界"
+        },
+        {
+          "label": "申请内部转组，不再接受原总监临时派活",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_transfer",
+          "shareLabel": "申请内部转组，不再接受原总监临时派活"
+        }
+      ]
+    },
+    "resignation_draft": {
+      "speaker": "笑面虎 HRBP",
+      "text": "申请书打开了吗？只差你的确认。",
+      "chat": {
+        "room": "HRBP · 离职确认",
+        "time": "周一 16:10",
+        "messages": [
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "申请书打开了吗？只差你的确认。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "“个人原因”是统一模板，不影响后面沟通。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "先看附件第二页。写着双方再无其他争议。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "那句也是统一模板。大家都是这么签的。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "总监已经问我两次了，你尽快吧。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "你要是不同意，那我们就得重新走一遍方案。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "不再核对，直接确认个人离职",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_free_grad",
+          "shareLabel": "不再核对，直接确认个人离职"
+        },
+        {
+          "label": "暂不确认，要求把协商方案写清楚",
+          "effect": {},
+          "barrage": "",
+          "next": "public_negotiation",
+          "shareLabel": "暂不确认，要求把协商方案写清楚"
+        }
+      ]
+    },
+    "public_negotiation": {
+      "speaker": "笑面虎 HRBP",
+      "text": "根据你的要求，书面方案已发群里。",
+      "chat": {
+        "room": "离职协商群（4）",
+        "time": "周二 14:00",
+        "messages": [
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "根据你的要求，书面方案已发群里。"
+          },
+          {
+            "speaker": "法务",
+            "text": "先说明，这份是协商草案，不是最终确认。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "你周五在群里闹那么大，现在还要逐条看？"
+          },
+          {
+            "speaker": "法务",
+            "text": "逐条看没有问题。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "附件里有一项金额和上个版本不一样。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "系统导出可能有延迟，我核对一下。"
+          },
+          {
+            "speaker": "法务",
+            "text": "小王，你先标出异议。接受也好，继续谈也好，别只在群里说“收到”。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "核对清楚后接受书面协商方案",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_gap_year",
+          "shareLabel": "核对清楚后接受书面协商方案"
+        },
+        {
+          "label": "“附件第三项和之前不一致。请先解释这个差额。”",
+          "effect": {},
+          "barrage": "",
+          "next": "disputed_review",
+          "shareLabel": "逐项提出异议，请对方补齐说明"
+        }
+      ]
+    },
+    "disputed_review": {
+      "speaker": "法务",
+      "text": "你列出的三项差异，我们核过了。",
+      "chat": {
+        "room": "方案复核 · 工作沟通",
+        "time": "周三 10:00",
+        "messages": [
+          {
+            "speaker": "法务",
+            "text": "你列出的三项差异，我们核过了。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "前两项可以补，第三项还要等负责人确认。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "公司已经让步了，你也差不多一点。"
+          },
+          {
+            "speaker": "法务",
+            "text": "还在核查，不叫让步。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "那我就不发表意见了。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "你先想清楚。接受已确认的部分，还是把剩下的继续查完？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "接受已确认部分，保留未决事项的书面记录",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_gap_year",
+          "shareLabel": "接受已确认部分，保留未决事项的书面记录"
+        },
+        {
+          "label": "暂不接受，带完整材料寻求进一步处理",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_pending",
+          "shareLabel": "暂不接受，带完整材料寻求进一步处理"
+        }
+      ]
+    },
+    "team_review": {
+      "speaker": "同事小林",
+      "text": "原邮件给你了，附件也没改过。",
+      "chat": {
+        "room": "项目记录核对群（3）",
+        "time": "周一 10:00",
+        "messages": [
+          {
+            "speaker": "同事小林",
+            "text": "原邮件给你了，附件也没改过。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "时间对上了：先确认，后推翻，再说执行理解错。"
+          },
+          {
+            "speaker": "同事小林",
+            "text": "总监刚让我撤回邮件，说我“缺乏大局观”。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "别撤。原始记录保留，猜测不要加进去。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我怎么突然进了这个群？"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "因为需要你确认记录。小王，你想内部复核，还是带材料去谈离开？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "提交内部复核，要求调整排期与责任",
+          "effect": {},
+          "barrage": "",
+          "next": "boss_review",
+          "shareLabel": "提交内部复核，要求调整排期与责任"
+        },
+        {
+          "label": "带核对后的材料进入离职协商",
+          "effect": {},
+          "barrage": "",
+          "next": "evidence_negotiation",
+          "shareLabel": "带核对后的材料进入离职协商"
+        }
+      ]
+    },
+    "private_manager": {
+      "speaker": "画饼总监",
+      "text": "你把邮件翻出来，是准备干什么？",
+      "chat": {
+        "room": "总监 · 私聊",
+        "time": "周一 10:30",
+        "messages": [
+          {
+            "speaker": "画饼总监",
+            "text": "你把邮件翻出来，是准备干什么？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我一直觉得你是自己人，才把重要的事交给你。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "你先把这个坑补上，下次晋升，我肯定优先考虑你。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "没必要什么事都发邮件。显得不信任。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "还有，小林给你发什么了？"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我们之间的沟通，你就别再转给别人了。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "相信口头承诺，先把额外工作继续接下来",
+          "effect": {},
+          "barrage": "",
+          "next": "overtime_again",
+          "shareLabel": "相信口头承诺，先把额外工作继续接下来"
+        },
+        {
+          "label": "“那麻烦您把具体安排回复邮件，我按确认后的做。”",
+          "effect": {},
+          "barrage": "",
+          "next": "written_boundary",
+          "shareLabel": "要求把调整写下来，拒绝继续口头约定"
+        }
+      ]
+    },
+    "written_boundary": {
+      "speaker": "画饼总监",
+      "text": "你把咱俩私聊整理成邮件，还抄送了项目经理？",
+      "chat": {
+        "room": "项目安排确认",
+        "time": "周一 17:00",
+        "messages": [
+          {
+            "speaker": "画饼总监",
+            "text": "你把咱俩私聊整理成邮件，还抄送了项目经理？"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "我看到了。邮件里只有任务和截止时间，没有别的。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我不是这个意思。"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "那你把准确的意思回复邮件，我们按最后确认的排。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "……"
+          },
+          {
+            "speaker": "项目经理",
+            "text": "小王，安排已经更新。继续做，还是退出项目谈交接？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "按确认过的安排继续工作",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_boundary",
+          "shareLabel": "按确认过的安排继续工作"
+        },
+        {
+          "label": "选择退出项目，核对离职协商条件",
+          "effect": {},
+          "barrage": "",
+          "next": "evidence_negotiation",
+          "shareLabel": "选择退出项目，核对离职协商条件"
+        }
+      ]
+    },
+    "evidence_negotiation": {
+      "speaker": "法务",
+      "text": "原始邮件、版本时间和工时记录已经对上了。",
+      "chat": {
+        "room": "材料核对与协商（4）",
+        "time": "周三 14:00",
+        "messages": [
+          {
+            "speaker": "法务",
+            "text": "原始邮件、版本时间和工时记录已经对上了。"
+          },
+          {
+            "speaker": "笑面虎 HRBP",
+            "text": "我们按核实后的内容重新出了一份方案。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "那封周五邮件能不能不再提了？"
+          },
+          {
+            "speaker": "法务",
+            "text": "它是核对依据，不能当没发生。"
+          },
+          {
+            "speaker": "画饼总监",
+            "text": "我只是觉得大家没必要搞得这么僵。"
+          },
+          {
+            "speaker": "法务",
+            "text": "小王，最终版本发你了。你确认这份，还是还有需要继续查的地方？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "把遗漏事项全部核对清楚，确认最终书面方案",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_arbitration_god",
+          "shareLabel": "把遗漏事项全部核对清楚，确认最终书面方案"
+        },
+        {
+          "label": "先暂停确认，继续核查仍有分歧的材料",
+          "effect": {},
+          "barrage": "",
+          "endingId": "end_pending",
+          "shareLabel": "先暂停确认，继续核查仍有分歧的材料"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "end_arbitration_god",
+      "rules": [
+        {
+          "stat": "money",
+          "op": ">=",
+          "val": 20
+        },
+        {
+          "stat": "madness",
+          "op": ">=",
+          "val": 80
+        }
+      ],
+      "rank": "SSR · 材料齐全",
+      "title": "材料齐全，体面告别",
+      "tag": "把事情一项项说清楚",
+      "comment": "在这条虚构故事线里，你凭借核对完整的材料完成协商，按确认后的书面方案结束了这段工作。",
+      "shareTitle": "这次，把事情说清楚了",
+      "shareColor": "#355c48",
+      "shareSummary": "材料逐项核对后，你确认了最终书面方案。"
+    },
+    {
+      "id": "end_gap_year",
+      "rules": [
+        {
+          "stat": "money",
+          "op": ">=",
+          "val": 10
+        }
+      ],
+      "rank": "SR · 接受协商",
+      "title": "带着补偿去环游世界",
+      "tag": "不内耗、不背锅、准点下班真君",
+      "comment": "你核对了书面方案，接受已经确认的条件，为这段工作画上句号，准备开始新的生活。",
+      "shareTitle": "谈到这里，我接受了",
+      "shareColor": "#9b7148",
+      "shareSummary": "核对过条件后，你接受了这份书面方案。"
+    },
+    {
+      "id": "end_icu_pass",
+      "rules": [],
+      "rank": "R · 继续加班",
+      "title": "喜提工位终身荣誉奖",
+      "tag": "老板买车你出力的最佳奉献奖",
+      "comment": "你用无数个周末换来了老板的一句“辛苦了”。快点击重开，换个活法整顿他们！",
+      "shareTitle": "我还是接下了加班",
+      "shareColor": "#667f9c",
+      "shareSummary": "接下工作后，新的修改又来了。"
+    },
+    {
+      "id": "end_free_grad",
+      "rules": [],
+      "rank": "N · 仓促确认",
+      "title": "净身出户大冤种",
+      "tag": "听到画饼就感动的热血青年",
+      "comment": "你没有继续核对，就确认了个人离职。故事就这样仓促结束；重开一局，试试先把文件看清楚。",
+      "shareTitle": "我确认了个人离职",
+      "shareColor": "#977581",
+      "shareSummary": "文件确认后，这段工作结束了。"
+    },
+    {
+      "id": "end_boundary",
+      "rules": [],
+      "rank": "SR · 明确边界",
+      "title": "终于准点下班了",
+      "tag": "工作认真，边界清楚",
+      "comment": "你把口头加活变成了明确排期，留在团队，也重新拿回了自己的晚上。",
+      "shareTitle": "没离职，准点下班了",
+      "shareColor": "#3f6b58",
+      "shareSummary": "任务和排期写清楚后，工作回到了正常节奏。"
+    },
+    {
+      "id": "end_transfer",
+      "rules": [],
+      "rank": "SR · 内部转组",
+      "title": "换个团队重新开始",
+      "tag": "不再给同一个坑续费",
+      "comment": "你选择内部转组，交接清楚旧任务，把新的开始留给自己。",
+      "shareTitle": "这次，我申请了转组",
+      "shareColor": "#526fa2",
+      "shareSummary": "完成交接，换一个团队继续工作。"
+    },
+    {
+      "id": "end_pending",
+      "rules": [],
+      "rank": "R · 继续核查",
+      "title": "故事还没结束",
+      "tag": "不仓促签字，也不凭空许诺",
+      "comment": "你保留了仍有争议的材料，选择继续核实和寻求帮助。事情尚未解决，但决定权还在你手里。",
+      "shareTitle": "还有疑问，先不签字",
+      "shareColor": "#77638e",
+      "shareSummary": "仍有分歧的部分留待核实，故事暂时停在这里。"
+    }
+  ]
+}

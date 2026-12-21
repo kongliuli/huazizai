@@ -1,0 +1,479 @@
+{
+  "meta": {
+    "title": "过年家族群：工资多少对象哪找",
+    "stats": [
+      {
+        "id": "armor",
+        "name": "防破防值",
+        "init": 30,
+        "max": 100,
+        "unit": ""
+      },
+      {
+        "id": "harmony",
+        "name": "群内和平",
+        "init": 50,
+        "max": 100,
+        "unit": ""
+      }
+    ]
+  },
+  "nodes": {
+    "start": {
+      "speaker": "二姨",
+      "text": "@小张 今年年终奖发了多少呀？你表弟刚提了辆新车，你打算啥时候带对象回来？",
+      "chat": {
+        "room": "相亲相爱一家人（23）",
+        "time": "腊月廿八 20:15",
+        "messages": [
+          {
+            "speaker": "二姨",
+            "text": "【转发链接】《30岁还不结婚，老了连个端水的人都没有》"
+          },
+          {
+            "speaker": "二姨",
+            "text": "@小张 今年年终奖发了多少呀？你表弟刚提了辆新车，你打算啥时候带对象回来？"
+          },
+          {
+            "speaker": "三舅",
+            "text": "就是，大城市打拼归打拼，终身大事别耽误。"
+          },
+          {
+            "speaker": "老妈",
+            "text": "（小窗）别在群里顶嘴啊，二姨也是好心。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "乖巧交代工资和近况，顺便发个 200 元红包压压惊。",
+          "effect": {
+            "armor": -15,
+            "harmony": 10
+          },
+          "barrage": "你交了底又发了红包，但问题更多了。",
+          "next": "node_more_questions",
+          "shareLabel": "如实交代还发了红包"
+        },
+        {
+          "label": "开启糊弄学：“够花够花，正在努力，表弟车挺帅的！”",
+          "effect": {
+            "armor": 20,
+            "harmony": 10
+          },
+          "barrage": "你一套丝滑太极把话题甩了回去。",
+          "next": "node_mom_dm",
+          "shareLabel": "太极糊弄把话题甩回去"
+        },
+        {
+          "label": "先不急着回大群，切去年轻辈吐槽小群搬救兵。",
+          "effect": {
+            "armor": 20,
+            "harmony": 10
+          },
+          "barrage": "你立刻摇来了表姐和表弟。",
+          "next": "node_cousins_dm",
+          "shareLabel": "先去年轻辈小群搬救兵"
+        }
+      ]
+    },
+    "node_more_questions": {
+      "speaker": "三舅",
+      "text": "这工资也不低啊，那过年大红包可不能少。顺便我给你推个相亲对象，明天见见？",
+      "chat": {
+        "room": "相亲相爱一家人（23）",
+        "time": "腊月廿八 20:28",
+        "messages": [
+          {
+            "speaker": "三舅",
+            "text": "这工资也不低啊，那过年大红包可不能少。顺便我给你推个相亲对象，明天见见？"
+          },
+          {
+            "speaker": "二姨",
+            "text": "小张这么能干，明年买房首付稳了吧？"
+          },
+          {
+            "speaker": "老妈",
+            "text": "（小窗）我就说别报真数……"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“好的好的，我都听安排……”",
+          "effect": {
+            "armor": -20,
+            "harmony": 5
+          },
+          "barrage": "你已经被安排了三天相亲行程。",
+          "next": "node_redpacket_trap",
+          "shareLabel": "硬着头皮答应全部安排"
+        },
+        {
+          "label": "“哎呀刚那是税前加画饼，今年公司效益一般，先稳住再说！”",
+          "effect": {
+            "armor": 30,
+            "harmony": 5
+          },
+          "barrage": "你果断撤回豪气，重新降下预期。",
+          "next": "node_deflect",
+          "shareLabel": "赶紧改口哭穷降预期"
+        }
+      ]
+    },
+    "node_cousins_dm": {
+      "speaker": "表姐",
+      "text": "哈哈我就知道二姨要来这套！其实表弟买车贷了五年，刚跟我吐槽养不起呢。",
+      "chat": {
+        "room": "年轻辈吐槽小群（4）",
+        "time": "腊月廿八 20:20",
+        "messages": [
+          {
+            "speaker": "表姐",
+            "text": "哈哈我就知道二姨要来这套！其实表弟买车贷了五年，刚跟我吐槽养不起呢。"
+          },
+          {
+            "speaker": "表弟",
+            "text": "别提了，我妈拿我当工具人炫耀，我也很尴尬。"
+          },
+          {
+            "speaker": "表姐",
+            "text": "要不要我们俩去大群接话，直接把话题转到抢菜和年夜饭上？"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "配合表姐：发条搞笑年夜饭菜单，顺便关心二姨体检指标。",
+          "effect": {
+            "armor": 20,
+            "harmony": 15
+          },
+          "barrage": "你和表姐联手把聊天带向了年夜饭。",
+          "next": "node_dinner_prep",
+          "shareLabel": "联手表姐反向关心长辈"
+        },
+        {
+          "label": "自己回大群：“不劳操心，我先把我爸妈照顾开心了。”",
+          "effect": {
+            "armor": 20,
+            "harmony": 5
+          },
+          "barrage": "你一句话温柔挡回了催婚。",
+          "next": "node_deflect",
+          "shareLabel": "温柔但坚定挡回催婚"
+        }
+      ]
+    },
+    "node_deflect": {
+      "speaker": "二姨",
+      "text": "话是这么说，可年龄不等人呀，隔壁王阿姨女儿都二胎了。",
+      "chat": {
+        "room": "相亲相爱一家人（23）",
+        "time": "腊月廿八 20:35",
+        "messages": [
+          {
+            "speaker": "二姨",
+            "text": "话是这么说，可年龄不等人呀，隔壁王阿姨女儿都二胎了。"
+          },
+          {
+            "speaker": "三舅",
+            "text": "你二姨也是替你着急。"
+          },
+          {
+            "speaker": "表姐",
+            "text": "二姨，您今年降压药按时吃没？我听说过年熬夜对血压不好。"
+          },
+          {
+            "speaker": "老妈",
+            "text": "（小窗）稳住，再回一句就能下线吃饭了。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "顺势反向画饼：“二姨说得对！等我明年涨薪了请全家旅游！”",
+          "effect": {
+            "armor": 25,
+            "harmony": 20
+          },
+          "barrage": "你把大饼原封不动画了回去。",
+          "next": "node_grand_finale",
+          "shareLabel": "反向画饼请全家旅游"
+        },
+        {
+          "label": "发个“哈哈先吃饭啦”表情包，立刻设置群免打扰。",
+          "effect": {
+            "armor": 15,
+            "harmony": 5
+          },
+          "barrage": "你光速下线，护住了自己的晚饭。",
+          "endingId": "end_ny_lurk",
+          "shareLabel": "发表情包光速免打扰"
+        }
+      ]
+    },
+    "node_mom_dm": {
+      "speaker": "老妈",
+      "text": "刚才回得不错！不过二姨待会估计还得拉着我打听你对象。",
+      "chat": {
+        "room": "老妈 · 临时战壕",
+        "time": "腊月廿八 20:24",
+        "messages": [
+          {
+            "speaker": "老妈",
+            "text": "刚才回得不错！不过二姨待会估计还得拉着我打听你对象。"
+          },
+          {
+            "speaker": "老妈",
+            "text": "你先给妈透个底，你明年到底什么打算？"
+          },
+          {
+            "speaker": "老妈",
+            "text": "妈帮你挡着点，省得你过年心里堵。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "跟老妈撒娇交心：“工作顺心最重要，妈你帮我打个圆场呗。”",
+          "effect": {
+            "armor": 10,
+            "harmony": 10
+          },
+          "barrage": "老妈瞬间站在了你这一边。",
+          "next": "node_deflect",
+          "shareLabel": "成功把老妈拉进统一战线"
+        },
+        {
+          "label": "“妈你也别急，过完年我请你们二老去海边住几天。”",
+          "effect": {
+            "armor": 15,
+            "harmony": 20
+          },
+          "barrage": "老妈开心得忘了催婚这回事。",
+          "next": "node_dinner_prep",
+          "shareLabel": "先用旅游计划稳住老妈"
+        }
+      ]
+    },
+    "node_dinner_prep": {
+      "speaker": "表弟",
+      "text": "救命，二姨已经在问今年年夜饭谁做压轴菜了！",
+      "chat": {
+        "room": "相亲相爱一家人（23）",
+        "time": "腊月廿八 20:48",
+        "messages": [
+          {
+            "speaker": "表弟",
+            "text": "救命，二姨已经在问今年年夜饭谁做压轴菜了！"
+          },
+          {
+            "speaker": "二姨",
+            "text": "小张平时在外面吃得多，今年给大伙露一手？"
+          },
+          {
+            "speaker": "表姐",
+            "text": "（小窗）快接！聊吃的比聊婚房安全一万倍！"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "“没问题！我带一盒网红甜品回去，包大家满意。”",
+          "effect": {
+            "armor": 15,
+            "harmony": 15
+          },
+          "barrage": "全场话题成功锁死在吃喝上。",
+          "next": "node_grand_finale",
+          "shareLabel": "用甜品把话题锁死在吃喝"
+        },
+        {
+          "label": "顺手在群里发起“年夜饭想吃啥”投票接龙。",
+          "effect": {
+            "armor": 20,
+            "harmony": 10
+          },
+          "barrage": "大家忙着投票，彻底忘了查户口。",
+          "next": "node_grand_finale",
+          "shareLabel": "发起投票接龙转移全部火力"
+        }
+      ]
+    },
+    "node_grand_finale": {
+      "speaker": "老妈",
+      "text": "刚才二姨还夸你会说话、懂事呢，饭桌上大家都在聊旅游。",
+      "chat": {
+        "room": "老妈 · 私聊",
+        "time": "腊月廿八 21:05",
+        "messages": [
+          {
+            "speaker": "老妈",
+            "text": "刚才二姨还夸你会说话、懂事呢，饭桌上大家都在聊旅游。"
+          },
+          {
+            "speaker": "老妈",
+            "text": "没吵架也没被塞相亲，今年过年算你过关了！"
+          },
+          {
+            "speaker": "老妈",
+            "text": "不过明天吃年夜饭，记得把态度放稳点。"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "发个小额拼手气红包（50元）收尾，优雅拿下满分。",
+          "effect": {
+            "armor": 20,
+            "harmony": 15
+          },
+          "barrage": "全场沸腾，过年保卫战大获全胜。",
+          "next": "AUTO_ENDING",
+          "shareLabel": "50元拼手气完美收官"
+        },
+        {
+          "label": "“我明年也继续拿这套话术应付～”",
+          "effect": {
+            "armor": 10,
+            "harmony": 5
+          },
+          "barrage": "你拿到了糊弄学永久通行证。",
+          "endingId": "end_ny_muddle",
+          "shareLabel": "拿到糊弄学毕业证书"
+        }
+      ]
+    },
+    "node_redpacket_trap": {
+      "speaker": "二姨",
+      "text": "那你这过年红包可得按大老板标准包呀，小朋友都在等着呢！",
+      "chat": {
+        "room": "相亲相爱一家人（23）",
+        "time": "腊月廿八 21:20",
+        "messages": [
+          {
+            "speaker": "二姨",
+            "text": "那你这过年红包可得按大老板标准包呀，小朋友都在等着呢！"
+          },
+          {
+            "speaker": "三舅",
+            "text": "对了对了，明天上午九点咖啡馆相亲别迟到。"
+          },
+          {
+            "speaker": "表姐",
+            "text": "（小窗）救命，你这年假比上班还累……"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "label": "硬着头皮连发大红包，明早准时相亲。",
+          "effect": {
+            "armor": -20,
+            "harmony": 5
+          },
+          "barrage": "你的钱包和年假同时清零了。",
+          "endingId": "end_ny_empty_wallet",
+          "shareLabel": "钱包和年假双双清零"
+        },
+        {
+          "label": "临时改口：“刚开玩笑呢，我这人社恐，相亲先免了吧。”",
+          "effect": {
+            "armor": 20,
+            "harmony": -10
+          },
+          "barrage": "你顶着冷场推掉了相亲安排。",
+          "endingId": "end_ny_lurk",
+          "shareLabel": "临阵改口推掉相亲局"
+        }
+      ]
+    }
+  },
+  "endings": [
+    {
+      "id": "end_ny_master",
+      "rules": [
+        {
+          "stat": "armor",
+          "op": ">=",
+          "val": 100
+        },
+        {
+          "stat": "harmony",
+          "op": ">=",
+          "val": 100
+        }
+      ],
+      "rank": "SSR · 过年战神",
+      "title": "反催婚高情商教科书",
+      "tag": "没破防、没吵架、红包还省了",
+      "comment": "本剧情为虚构互动故事。你用年轻辈联动与反向关心把家族群的灵魂拷问优雅化解，全家人还夸你会说话。",
+      "shareTitle": "今年过年，我没破防还赢了面子",
+      "shareColor": "#355c48",
+      "shareSummary": "高情商太极，丝滑守住年假与血压。"
+    },
+    {
+      "id": "end_ny_reverse_pie",
+      "rules": [
+        {
+          "stat": "armor",
+          "op": ">=",
+          "val": 60
+        }
+      ],
+      "rank": "SR · 反向大师",
+      "title": "反向画饼大师",
+      "tag": "只要饼画得够大，没人再催婚",
+      "comment": "本剧情为虚构互动故事。你顺着长辈的话头反向输出，成功把话题带到了明年旅游。",
+      "shareTitle": "学会反向画饼，过年轻松一半",
+      "shareColor": "#526fa2",
+      "shareSummary": "把压力轻松转移到明年。"
+    },
+    {
+      "id": "end_ny_muddle",
+      "rules": [
+        {
+          "stat": "armor",
+          "op": ">=",
+          "val": 40
+        }
+      ],
+      "rank": "SR · 糊弄十级",
+      "title": "糊弄学十级毕业",
+      "tag": "嗯嗯好的下次一定",
+      "comment": "本剧情为虚构互动故事。不争辩不解释，笑脸相迎，保住了自己过年吃饺子的好心情。",
+      "shareTitle": "糊弄学十级，过年无痛通关",
+      "shareColor": "#9b7148",
+      "shareSummary": "笑着把问题全挡在了门外。"
+    },
+    {
+      "id": "end_ny_lurk",
+      "rules": [
+        {
+          "stat": "armor",
+          "op": ">=",
+          "val": 10
+        }
+      ],
+      "rank": "R · 隐身选手",
+      "title": "群聊潜水隐身人",
+      "tag": "只要我免打扰，尴尬就追不上我",
+      "comment": "本剧情为虚构互动故事。你用表情包光速退场，虽然略显仓促，但至少没被拉进明天上午的相亲局。",
+      "shareTitle": "群聊已免打扰，先吃年夜饭",
+      "shareColor": "#77638e",
+      "shareSummary": "物理回避也是实用防守。"
+    },
+    {
+      "id": "end_ny_empty_wallet",
+      "rules": [],
+      "rank": "N · 过年冤种",
+      "title": "过年红包清空器",
+      "tag": "工资全报出去了，相亲排满了",
+      "comment": "本剧情为虚构互动故事。一顿老实回答让你大出血还排满了相亲日程。快重开，学会先发一句“够花够花”。",
+      "shareTitle": "过个年，钱包和清净全没了",
+      "shareColor": "#977581",
+      "shareSummary": "重开一局，千万别在群里报真工资。"
+    }
+  ]
+}

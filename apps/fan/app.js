@@ -537,7 +537,44 @@ const webOutput = (() => {
       toastTimer = setTimeout(() => el.classList.remove('is-visible'), duration);
     }
 
+    let deskPainted = false;
+    let initialBasinReady = false;
+    let cancelDeskIdle = null;
+    let cancelBasinIdle = null;
+
+    function scheduleIdle(fn, timeout = 300) {
+      if (typeof requestIdleCallback === 'function') {
+        const id = requestIdleCallback(fn, { timeout });
+        return () => cancelIdleCallback(id);
+      }
+      const id = setTimeout(fn, 1);
+      return () => clearTimeout(id);
+    }
+
+    function ensureDeskPainted() {
+      if (deskPainted) return;
+      deskPainted = true;
+      if (cancelDeskIdle) {
+        cancelDeskIdle();
+        cancelDeskIdle = null;
+      }
+      paintDesk();
+    }
+
+    function ensureInitialBasin() {
+      if (initialBasinReady) return;
+      initialBasinReady = true;
+      if (cancelBasinIdle) {
+        cancelBasinIdle();
+        cancelBasinIdle = null;
+      }
+      applyLayers(basinEngine, pattern, 2);
+    }
+
     function goToStep(nextStep) {
+      if (nextStep === 1) {
+        ensureInitialBasin();
+      }
       document.getElementById('stage-'+nextStep).inert=false;
       const prevStep = state.step;
       const appRoot = document.getElementById('app');
@@ -1732,6 +1769,8 @@ const webOutput = (() => {
     play.onclick=()=>{if(dipAutoPlaying)finishTransfer();else if(!dipDragging)beginDip()};
     // A separate light study keeps the mounted print and the stored surface unchanged.
     let viewingFrame=0;
+    let lightMoveFrame=0;
+    let pendingLightFraction=null;
     const study=document.createElement('canvas');
     let originalView=null;
     function restoreLight(){
@@ -1742,6 +1781,9 @@ const webOutput = (() => {
     function stopViewing(){
       cancelAnimationFrame(viewingFrame);
       viewingFrame=0;
+      cancelAnimationFrame(lightMoveFrame);
+      lightMoveFrame=0;
+      pendingLightFraction=null;
       byId('showcase-canvas').style.transform='';
       byId('showcase-canvas').style.filter='';
     }
@@ -2005,32 +2047,48 @@ const webOutput = (() => {
     function paperGround(c,w,h){
       if(mountPaper){c.drawImage(mountPaper,0,0,w,h);return}
       const sheet=document.createElement('canvas');sheet.width=1080;sheet.height=1440;
-      const t=sheet.getContext('2d'),img=t.createImageData(sheet.width,sheet.height);
+      const t=sheet.getContext('2d'),img=t.createImageData(sheet.width,sheet.height),data=img.data;
       let seed=854;
       const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
       const heights=Array.from({length:9},(_,k)=>Float32Array.from({length:1080},(_,x)=>
         870+k*52+120*noise(x/510,k*31)+44*noise(x/115,k*33)+14*noise(x/36,k*57)+5*noise(x/9,k*17)));
+      const xTone=Float32Array.from({length:1080},(_,x)=>(.4+.6*smooth((x-290)/740))*4.4);
+      let minWashY=1440;
+      for(let k=0;k<9;k++)for(let x=0;x<1080;x++)if(heights[k][x]<minWashY)minWashY=heights[k][x];
+      const washStartY=Math.max(0,Math.floor(minWashY-245));
       for(let y=0;y<1440;y++){
+        const inWash=y>=washStartY;
+        const rowOff=y*1080;
         for(let x=0;x<1080;x++){
-          const i=4*(y*1080+x);
-          let wash=0;
-          for(let k=0;k<9;k++){
-            const delta=y-heights[k][x];
-            wash+=smooth((delta+18)/42)*Math.max(0,1-Math.abs(delta)/245);
+          const i=4*(rowOff+x);
+          let tone=0;
+          if(inWash){
+            let wash=0;
+            for(let k=0;k<9;k++){
+              const delta=y-heights[k][x];
+              if(delta>-245&&delta<245)wash+=smooth((delta+18)/42)*(1-Math.abs(delta)/245);
+            }
+            tone=wash*xTone[x];
           }
-          const tone=wash*(.4+.6*smooth((x-290)/740))*4.4;
           const pulp=(random()+random()-1)*12+2*noise((x+y*.32)/99,7);
-          img.data[i]=247+pulp-tone*1.55;
-          img.data[i+1]=241+pulp-tone;
-          img.data[i+2]=223+pulp-tone*.63;
-          img.data[i+3]=255;
+          data[i]=247+pulp-tone*1.55;
+          data[i+1]=241+pulp-tone;
+          data[i+2]=223+pulp-tone*.63;
+          data[i+3]=255;
         }
       }
       t.putImageData(img,0,0);
+      const fiberPaths=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
       for(let i=0;i<32000;i++){
         const x=random()*1080,y=random()*1440;
-        t.beginPath();t.moveTo(x,y);t.quadraticCurveTo(x+random()*4,y-2,x+random()*11-3,y+random()*9-4);
-        t.strokeStyle=i%4?'#907c5316':'#ffffff60';t.lineWidth=.3+random()*.56;t.stroke();
+        const cx=x+random()*4,ex=x+random()*11-3,ey=y+random()*9-4;
+        const thick=random()>=.5?1:0;
+        const p=fiberPaths[(i%4?0:2)+thick];
+        p.moveTo(x,y);p.quadraticCurveTo(cx,y-2,ex,ey);
+      }
+      const fiberSpecs=[['#907c5316',.44],['#907c5316',.72],['#ffffff60',.44],['#ffffff60',.72]];
+      for(let b=0;b<4;b++){
+        t.strokeStyle=fiberSpecs[b][0];t.lineWidth=fiberSpecs[b][1];t.stroke(fiberPaths[b]);
       }
       mountPaper=sheet;c.drawImage(sheet,0,0,w,h);
     }
@@ -2856,14 +2914,29 @@ function paintDesk(){
   const light=c.createLinearGradient(0,0,w,h);
   light.addColorStop(0,'#cbb38d');light.addColorStop(.35,'#f6e5bc');light.addColorStop(1,'#bf9a6f');
   c.fillStyle=light;c.fillRect(0,0,w,h);
+  const grainStyles=['#fffeeb13','#71422110'];
+  const grainWidths=[.85,1.8,2.75];
+  const grainPaths=Array.from({length:6},()=>new Path2D());
   for(let i=0;i<1650;i++){
     const y=rand()*h;
-    c.beginPath();
-    for(let x=-20;x<=w+25;x+=14){
-      const dy=11*Math.sin(y*.018+x*.006)+3*Math.sin(x*.021+y*.01)+26*Math.exp(-((x-380)**2+(y-1490)**2)/25000);
-      c.lineTo(x,y+dy+rand()*1.5);
+    const width=rand();
+    const p=grainPaths[(i%3?3:0)+(width<.33?0:width<.66?1:2)];
+    const dyKnot=y-1490;
+    const hasKnot=Math.abs(dyKnot)<460;
+    const knotY2=dyKnot*dyKnot;
+    const y018=y*.018,y01=y*.01;
+    let first=true;
+    for(let x=-20;x<=w+25;x+=32){
+      let dy=11*Math.sin(y018+x*.006)+3*Math.sin(x*.021+y01);
+      if(hasKnot)dy+=26*Math.exp(-((x-380)**2+knotY2)/25000);
+      const py=y+dy+rand()*1.5;
+      if(first){p.moveTo(x,py);first=false;}else p.lineTo(x,py);
     }
-    c.strokeStyle=i%3?'#71422110':'#fffeeb13';c.lineWidth=.4+rand()*2.8;c.stroke();
+  }
+  for(let b=0;b<6;b++){
+    c.strokeStyle=grainStyles[b<3?0:1];
+    c.lineWidth=grainWidths[b%3];
+    c.stroke(grainPaths[b]);
   }
   c.save();c.translate(w*.5,h*.43);c.rotate(-.052);c.translate(-w*.5,-h*.43);
   c.shadowColor='#623f2540';c.shadowBlur=16;c.shadowOffsetY=6;
@@ -2877,10 +2950,43 @@ function paintDesk(){
     }
     c.lineTo(w+120,-100);c.fillStyle='rgba(70,104,94,.045)';c.fill();
   }
+  const maxY=h*.81,gh=Math.ceil(maxY)+2;
+  const grainCanvas=document.createElement('canvas');
+  grainCanvas.width=w;grainCanvas.height=gh;
+  const gc=grainCanvas.getContext('2d');
+  const grainImg=gc.createImageData(w,gh);
+  const gdata=grainImg.data;
   for(let i=0;i<43000;i++){
-    c.fillStyle=i%3?'#7e673117':'#ffffff43';
-    c.fillRect(rand()*w,rand()*h*.81,rand()*4+.5,rand()*2);
+    const x0=rand()*w|0,y0=rand()*maxY|0;
+    const rw=rand()*4+.5,rh=rand()*2;
+    const dark=i%3!==0;
+    const sr=dark?126:255,sg=dark?103:255,sb=dark?49:255,baseA=dark?23:67;
+    const cols=Math.min(w-x0,Math.max(1,Math.round(rw)));
+    if(cols<=0||y0>=gh)continue;
+    const rows=rh>1?2:1;
+    for(let dy=0;dy<rows;dy++){
+      const py=y0+dy;
+      if(py>=gh)break;
+      const cov=dy===0?(rh<1?rh:1):(rh-1);
+      const sa=Math.round(baseA*cov);
+      if(sa<=0)continue;
+      let idx=(py*w+x0)*4;
+      for(let dx=0;dx<cols;dx++,idx+=4){
+        const da=gdata[idx+3];
+        if(da===0){
+          gdata[idx]=sr;gdata[idx+1]=sg;gdata[idx+2]=sb;gdata[idx+3]=sa;
+        }else{
+          const a=sa/255,inv=1-a,daF=da/255,outA=a+daF*inv;
+          gdata[idx]=(sr*a+gdata[idx]*daF*inv)/outA;
+          gdata[idx+1]=(sg*a+gdata[idx+1]*daF*inv)/outA;
+          gdata[idx+2]=(sb*a+gdata[idx+2]*daF*inv)/outA;
+          gdata[idx+3]=outA*255;
+        }
+      }
+    }
   }
+  gc.putImageData(grainImg,0,0);
+  c.drawImage(grainCanvas,0,0);
   c.restore();
   const sun=c.createLinearGradient(0,0,w,h*.54);
   for(const [t,col] of [[0,'#42574533'],[.36,'#fffdee42'],[.78,'#fff2ca29'],[1,'#70553413']])sun.addColorStop(t,col);
@@ -2976,7 +3082,6 @@ function putBack(){
   setAct('点漆');work.classList.remove('working');
 }
 function mountWorkshop(){
-  paintDesk();
   for(const card of document.querySelectorAll('.shape-card')){
     const shape=card.dataset.shape;
     drawRealisticFan(card.querySelector('canvas').getContext('2d'),{
@@ -3002,8 +3107,21 @@ function mountWorkshop(){
   state.title=first.name;
   [state.line1,state.line2]=first.couplet;
   renderPaletteControls();
-  applyLayers(basinEngine,pattern,2);
   setAct('水拓漆扇');
+  requestAnimationFrame(()=>{
+    if(!deskPainted){
+      cancelDeskIdle=scheduleIdle(()=>{
+        cancelDeskIdle=null;
+        ensureDeskPainted();
+      },200);
+    }
+    if(!initialBasinReady){
+      cancelBasinIdle=scheduleIdle(()=>{
+        cancelBasinIdle=null;
+        ensureInitialBasin();
+      },400);
+    }
+  });
 }
 function followObject(from,to){
   if(motion.matches)return;
@@ -3023,15 +3141,29 @@ function followObject(from,to){
     {duration:620,easing:'cubic-bezier(.21,.76,.22,1)'});
 }
 const exhibit=byId('showcase-canvas');
-function shiftLight(e){
+function lightFraction(e){
   const r=exhibit.getBoundingClientRect();
-  showLight(clamp01((e.clientX-r.left)/r.width));
+  return clamp01((e.clientX-r.left)/r.width);
+}
+function shiftLight(e){
+  showLight(lightFraction(e));
+}
+function queueShiftLight(e){
+  pendingLightFraction=lightFraction(e);
+  if(lightMoveFrame)return;
+  lightMoveFrame=requestAnimationFrame(()=>{
+    lightMoveFrame=0;
+    if(pendingLightFraction===null)return;
+    const fraction=pendingLightFraction;
+    pendingLightFraction=null;
+    showLight(fraction);
+  });
 }
 exhibit.onpointerdown=e=>{
   if(!e.isPrimary)return;
   stopViewing();exhibit.setPointerCapture(e.pointerId);shiftLight(e);
 };
-exhibit.onpointermove=e=>{if(exhibit.hasPointerCapture(e.pointerId))shiftLight(e)};
+exhibit.onpointermove=e=>{if(exhibit.hasPointerCapture(e.pointerId))queueShiftLight(e)};
 exhibit.onlostpointercapture=()=>{
   if(state.step===5)restoreLight();
 };

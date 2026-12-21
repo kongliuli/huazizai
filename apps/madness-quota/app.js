@@ -69,6 +69,14 @@ reducedMotionQuery.addEventListener?.('change', (e) => {
   orb.setReducedMotion(e.matches);
 });
 
+function getStorageSafe() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 // Runtime state
 let phase = 'ready'; // 'ready' | 'playing' | 'climax' | 'result'
 let roundState = createRoundState();
@@ -77,7 +85,7 @@ let timerRafId = null;
 let lastCountdownSec = 4;
 let feedbackTimer = null;
 let lastSummary = null;
-let historyItems = safeLoadHistory(window.localStorage, STORAGE_KEY);
+let historyItems = safeLoadHistory(getStorageSafe(), STORAGE_KEY);
 
 // Pointer gesture tracking
 const pointerState = {
@@ -199,7 +207,7 @@ function finishRound() {
 function showResultPanel() {
   setPhase('result');
   lastSummary = buildRoundSummary(roundState, formatDateKey(new Date()));
-  const saved = safeSaveHistory(window.localStorage, lastSummary, STORAGE_KEY);
+  const saved = safeSaveHistory(getStorageSafe(), lastSummary, STORAGE_KEY);
   historyItems = saved.items;
   updateHistoryBadge();
 

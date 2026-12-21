@@ -358,7 +358,8 @@ function boot(){
  }
  function item(i){
   const star=pins.includes(i);
-  return `<div class="item"><a href="#${i}">${icon(i)}<div><b>${titles[i-1]}</b><span>${descriptions[i-1]}</span></div></a><button aria-label="收藏${titles[i-1]}" aria-pressed="${star}" class="star ${star?'on':''}" data-id="${i}">${star?'★':'☆'}</button></div>`;
+  const [,,bg,fg]=groups.find(g=>g[1].includes(i))||[,,'#e2f1e8','#245746'];
+  return `<div class="item" style="--tone:${fg};--tint:${bg}"><a href="#${i}">${icon(i)}<div><b>${titles[i-1]}</b><span>${descriptions[i-1]}</span></div></a><button aria-label="收藏${titles[i-1]}" aria-pressed="${star}" class="star ${star?'on':''}" data-id="${i}">${star?'★':'☆'}</button></div>`;
  }
  const personal=document.createElement('div')
  personal.className='personal'
@@ -367,6 +368,12 @@ function boot(){
   const button=document.createElement('button');
   button.dataset.label=name;
   button.textContent=name;
+  const grp=groups.find(g=>g[0]===name);
+  if(grp){
+   button.dataset.cat='1';
+   button.style.setProperty('--tint',grp[2]);
+   button.style.setProperty('--tone',grp[3]);
+  }
   button.onclick=()=>{selection=name;draw()};
   if(name==='收藏'||name==='最近')personal.append(button);
   else nav.append(button);
@@ -401,7 +408,10 @@ function boot(){
    if(selection==='全部'?['收藏','最近'].includes(name):name!==selection)continue;
    const matches=ids.filter(i=>found.has(i));
    total+=matches.length;
-   if(matches.length)html+='<h2 style="--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8')+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf">'+matches.map(item).join('')+'</div>';
+   if(matches.length){
+    const vars='--tone:'+(fg||'#245746')+';--tint:'+(bg||'#e2f1e8');
+    html+='<h2 style="'+vars+'">'+name+'<small>'+matches.length+'</small></h2><div class="shelf" style="'+vars+'">'+matches.map(item).join('')+'</div>';
+   }
   }
   $id('summary').hidden=!words[0] && selection==='全部';
   $id('count').textContent=selection+' · '+total+' 款工具';

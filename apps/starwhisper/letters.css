@@ -16,9 +16,10 @@ body .altar-stage{display:grid;grid-template-columns:1fr 1fr;width:100%;max-widt
 body .altar-title{margin:9px 0 6px;font-size:clamp(24px,2.5vw,35px);letter-spacing:.03em;color:#fff3d9}
 .desk-invite{font:14px/1.6 sans-serif;color:#c9d8d4;margin:0 auto 22px}
 body .inscription-stage{margin:0 auto 15px}
-body .inscription-input{height:58px;background:#f9f1df;color:#193842;caret-color:#6d3c1d;border-radius:5px;text-align:left;padding:10px 66px 10px 16px;font:16px/1.5 "SimSun",serif;-webkit-user-select:text;user-select:text}
-body .inscription-input::placeholder{color:#627374;opacity:1}
-body .inscription-counter{color:#496164;right:10px}
+body .inscription-input{height:56px;background:rgba(15,30,46,.85);color:#f4ecdc;caret-color:#f2dfb6;border:1px solid rgba(212,175,106,.35);border-radius:6px;text-align:left;padding:10px 66px 10px 16px;font:16px/1.5 "SimSun",serif;-webkit-user-select:text;user-select:text;transition:border-color .18s ease,box-shadow .18s ease}
+body .inscription-input:focus{border-color:rgba(242,223,182,.72);box-shadow:0 0 0 3px rgba(212,175,106,.16)}
+body .inscription-input::placeholder{color:rgba(242,223,182,.62);opacity:1}
+body .inscription-counter{color:#d8c59e;font-size:12px;right:10px}
 body .inscription-glow-rule{display:none}
 body .whisper-constellation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto 18px}
 body .whisper-constellation .tag-btn{border:1px solid #9eccc938;min-height:43px;font:14px/1.25 sans-serif;color:#dae3dd;background:#d7f1e909;padding:6px 4px;border-radius:5px}
@@ -73,7 +74,7 @@ body dialog.sky-box{max-height:88vh;max-height:88dvh;overscroll-behavior:contain
  body .altar-title{margin:4px 0}
  body .inscription-input{height:48px;font-size:16px;padding:8px 12px}
  body .inscription-stage{margin-bottom:10px}
- .letter-desk .inscription-counter{background:#f9f1df;font-size:11px;bottom:0;top:auto;transform:none}
+ .letter-desk .inscription-counter{background:transparent;color:#d8c59e;font-size:12px;bottom:0;top:auto;transform:none}
  body .whisper-constellation{margin-bottom:12px}
  body .whisper-constellation .tag-btn{font-size:13px}
  .letter-desk .dial-switcher{padding:4px}
@@ -155,7 +156,7 @@ body #star-reader{position:relative;background:linear-gradient(168deg,rgba(19,37
 .lucky-swatch-head{align-items:center;justify-content:space-between;gap:6px 10px}
 .lucky-color-hex{color:#d8cebd;font-size:12px;letter-spacing:.05em}
 .lucky-item-name{color:#d7d1c5;margin-top:2px}
-.lucky-swatch-card::after{content:"点击复制";flex-shrink:0;align-self:center;padding:4px 9px;border-radius:999px;border:1px solid rgba(216,184,120,.32);background:rgba(216,184,120,.1);color:#f2dfb6;font-size:11.5px;letter-spacing:.05em;white-space:nowrap;transition:background-color .18s var(--ease-settle),border-color .18s var(--ease-settle),color .18s var(--ease-settle)}
+.lucky-swatch-card::after{content:"点击复制";flex-shrink:0;align-self:center;padding:4px 9px;border-radius:999px;border:1px solid rgba(216,184,120,.32);background:rgba(216,184,120,.1);color:#f2dfb6;font-size:12px;letter-spacing:.05em;white-space:nowrap;transition:background-color .18s var(--ease-settle),border-color .18s var(--ease-settle),color .18s var(--ease-settle)}
 .lucky-swatch-card:hover::after,.lucky-swatch-card:focus-visible::after{border-color:rgba(245,228,190,.72);background:rgba(216,184,120,.22);color:#fff7e2}
 .lucky-swatch-card[data-copied="true"]{border-color:#9fd8c2;box-shadow:0 0 0 1px rgba(159,216,194,.36),0 8px 20px rgba(2,8,16,.38)}
 .lucky-swatch-card[data-copied="true"]::after{content:"已复制 ✓";border-color:rgba(159,216,194,.72);background:rgba(159,216,194,.18);color:#d7f5e8}
@@ -209,7 +210,7 @@ dialog.sky-box{background:linear-gradient(170deg,#122132,#0b1523);border:1px sol
 .history-item-open{padding:13px 10px 13px 12px;gap:7px}
 .history-item-open:hover{background:transparent}
 .history-item-meta{font-size:12.5px;color:#b8b2a6}
-.history-item-followup-flag{padding:1px 8px;border-radius:999px;border:1px solid rgba(216,184,120,.34);background:rgba(216,184,120,.12);color:#f3dba6;font-size:11.5px}
+.history-item-followup-flag{padding:1px 8px;border-radius:999px;border:1px solid rgba(216,184,120,.34);background:rgba(216,184,120,.12);color:#f3dba6;font-size:12px}
 .history-item-question{font-size:15.5px;color:#f8f2e6;line-height:1.48}
 .history-item-headline{font-size:13.5px;color:#f2d89f;line-height:1.58}
 .history-item-foot{padding-top:4px;border-top:1px dashed rgba(216,184,120,.14);color:#cfc9bc;font-size:12.5px}
@@ -236,7 +237,17 @@ dialog.sky-box{background:linear-gradient(170deg,#122132,#0b1523);border:1px sol
 }
 @media(max-width:360px){
  .ledger-filter button{font-size:12.5px;padding:5px 4px}
- .lucky-swatch-card::after{font-size:11px;padding:3px 8px}
+ .lucky-swatch-card::after{font-size:12px;padding:3px 8px}
+}
+@media(min-width:681px){
+ body .theater-stage{padding-bottom:36px}
+ .draw-header{margin-bottom:10px}
+ .slots-stage{min-height:244px;padding:6px 0 12px}
+ .card-slot{width:152px;height:240px}
+ .deck-theatre{padding:2px 44px 6px;margin-top:0}
+ .fan-viewport{padding:26px 14px 18px}
+ .deck-card-btn{width:90px;height:142px}
+ .draw-footer-bar{margin-top:10px}
 }
 
 /* 严格尊重减少动效与安静星盘 */

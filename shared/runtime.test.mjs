@@ -278,3 +278,58 @@ test('痛包自动排版覆盖一至六枚，金属边不相交且所有构图�
   assert.equal(variants.size,n===1?1:3);
  }
 });
+
+test('sha256Hex 在无 crypto.subtle 时与 NIST 向量及 node:crypto 完全一致',async()=>{
+  const {createHash,webcrypto}=await import('node:crypto');
+  const fallbackNoCrypto=load({},{TextEncoder});
+  const fallbackNoSubtle=load({},{crypto:{},TextEncoder});
+  const withWebCrypto=load({},{crypto:webcrypto,TextEncoder});
+  assert.equal(await fallbackNoCrypto.sha256Hex(''),'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  assert.equal(await fallbackNoCrypto.sha256Hex('abc'),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(
+    await fallbackNoCrypto.sha256Hex('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'),
+    '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'
+  );
+  const samples=[
+    '',
+    'abc',
+    '化自在·离线校验✨'.repeat(20),
+    'a'.repeat(55),
+    'a'.repeat(56),
+    'a'.repeat(63),
+    'a'.repeat(64),
+    'a'.repeat(65),
+    new Uint8Array(Array.from({length:257},(_,i)=>i&0xff)),
+    new Uint8Array([0,1,2,3,4,5,6,7,8,9]).subarray(2,8),
+    new Uint8Array([0xff,0x00,0x80,0x7f,0x12,0x34,0x56,0x78]).buffer
+  ];
+  for(const input of samples){
+    const raw=typeof input==='string'?Buffer.from(input,'utf8'):ArrayBuffer.isView(input)?Buffer.from(input.buffer,input.byteOffset,input.byteLength):Buffer.from(input);
+    const expected=createHash('sha256').update(raw).digest('hex');
+    assert.equal(await fallbackNoCrypto.sha256Hex(input),expected);
+    assert.equal(await fallbackNoSubtle.sha256Hex(input),expected);
+    assert.equal(await withWebCrypto.sha256Hex(input),expected);
+  }
+});
+
+test('projectFile 在有/无 crypto.subtle 环境间可互相编解码并拦截篡改',async()=>{
+  const {webcrypto}=await import('node:crypto');
+  const fallbackApi=load({},{crypto:{},TextEncoder,Blob});
+  const webCryptoApi=load({},{crypto:webcrypto,TextEncoder,Blob});
+  const validate=v=>typeof v?.name==='string'&&Array.isArray(v?.items);
+  const fallbackCodec=fallbackApi.projectFile('photocard',1,validate,4096);
+  const webCryptoCodec=webCryptoApi.projectFile('photocard',1,validate,4096);
+  const payload={name:'初雪·离线工程',items:[1,2,3,'✨']};
+
+  const fromFallback=await fallbackCodec.encode(payload);
+  const fromWebCrypto=await webCryptoCodec.encode(payload);
+  assert.equal(await fromFallback.text(),await fromWebCrypto.text());
+  assert.equal(JSON.stringify(await fallbackCodec.decode(fromFallback)),JSON.stringify(payload));
+  assert.equal(JSON.stringify(await webCryptoCodec.decode(fromFallback)),JSON.stringify(payload));
+  assert.equal(JSON.stringify(await fallbackCodec.decode(fromWebCrypto)),JSON.stringify(payload));
+
+  const parsed=JSON.parse(await fromFallback.text());
+  await assert.rejects(
+    fallbackCodec.decode(new Blob([JSON.stringify({...parsed,payload:{...payload,name:'被修改'}})]))
+  );
+});

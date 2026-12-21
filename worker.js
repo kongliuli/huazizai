@@ -129,7 +129,7 @@ async function cacheFirst(path,req,clientId){
  if(slug){
   return matchPackAsset(slug,addr(path.endsWith('/')?path+'index.html':path),{onlyHealthy:true});
  }
- if(path.startsWith('shared/')){
+ if(path.startsWith('shared/')||path.startsWith('images/')){
   const {slug:callerSlug,hasCaller}=await resolveSharedCaller(req,clientId);
   if(callerSlug)return matchPackAsset(callerSlug,addr(path),{onlyHealthy:true});
   if(!hasCaller)return matchSharedFromReadyPacks(addr(path),{onlyHealthy:true});
@@ -142,7 +142,7 @@ async function fallback(path,req,clientId){
   const exact=await matchPackAsset(slug,addr(path.endsWith('/')?path+'index.html':path));
   if(exact)return exact;
  }
- if(path.startsWith('shared/')){
+ if(path.startsWith('shared/')||path.startsWith('images/')){
   const {slug:callerSlug,hasCaller}=await resolveSharedCaller(req,clientId);
   if(callerSlug){
    const asset=await matchPackAsset(callerSlug,addr(path));
@@ -169,7 +169,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if((req.cache==='reload'&&req.mode!=='navigate')||req.method!=='GET'||!url.href.startsWith(base)||req.headers.has('range'))return;
  const path=url.href.slice(base.length).split(/[?#]/)[0];
- if(!path.startsWith('shared/')&&!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
+ if(!path.startsWith('shared/')&&!path.startsWith('images/')&&!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
  event.respondWith((async()=>{
   if(req.cache!=='reload'){
    const cached=await cacheFirst(path,req,event.clientId);

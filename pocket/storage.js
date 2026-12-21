@@ -85,13 +85,15 @@
       line('胶卷底片 · '+rows.length+' 份',size(rows.reduce((sum,row)=>sum+row.bytes,0)));
     }catch{line('胶卷底片','无法读取')}
     try{
-      const names=await caches.keys();
-      const meta=names.includes('hzz-pouch-shell-1')?await caches.open('hzz-pouch-shell-1'):null;
-      const packs=[];
-      if(meta)for(const pack of window.HZZ_PACKS){
-        const key=await (await meta.match(new URL('ready-'+pack.id,location.href)))?.text();
-        if(key&&names.includes(key))packs.push(pack);
-      }
+      const names=new Set(await caches.keys());
+      const meta=names.has('hzz-pouch-shell-1')?await caches.open('hzz-pouch-shell-1'):null;
+      const matched=meta?await Promise.all(window.HZZ_PACKS.map(async pack=>{
+        const resp=await meta.match(new URL('ready-'+pack.id,location.href));
+        const key=resp?await resp.text():'';
+        return key&&names.has(key)?pack:null;
+      })):[];
+      if(seq!==token)return;
+      const packs=matched.filter(Boolean);
       line('离线应用 · '+packs.length+' 款（按当前版本估算）',size(packs.reduce((sum,p)=>sum+p.total,0)));
     }catch{line('离线应用','无法读取')}
     if(seq!==token)return;

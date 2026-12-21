@@ -1,0 +1,914 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { webcrypto } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..');
+
+function createMockCacheStorage() {
+  const buckets = new Map();
+  const stats = {
+    openCalls: 0,
+    hasCalls: 0,
+    deleteCalls: 0,
+    keysCalls: 0,
+    matchCalls: 0,
+    putCalls: 0,
+    openByName: new Map(),
+    matchByBucket: new Map(),
+  };
+
+  function makeHandle(name) {
+    const reqUrl = (req) => typeof req === 'string' ? req : (req.url || req.href);
+    return {
+      async match(req) {
+        stats.matchCalls++;
+        stats.matchByBucket.set(name, (stats.matchByBucket.get(name) || 0) + 1);
+        const store = buckets.get(name);
+        if (!store) return undefined;
+        const url = reqUrl(req);
+        const resp = store.get(url);
+        return resp ? resp.clone() : undefined;
+      },
+      async put(req, resp) {
+        stats.putCalls++;
+        let store = buckets.get(name);
+        if (!store) {
+          store = new Map();
+          buckets.set(name, store);
+        }
+        const url = reqUrl(req);
+        store.set(url, resp.clone());
+      },
+      async delete(req) {
+        const store = buckets.get(name);
+        if (!store) return false;
+        const url = reqUrl(req);
+        return store.delete(url);
+      },
+      async keys() {
+        const store = buckets.get(name);
+        if (!store) return [];
+        return Array.from(store.keys(), u => ({ url: u }));
+      },
+    };
+  }
+
+  const caches = {
+    async open(name) {
+      stats.openCalls++;
+      stats.openByName.set(name, (stats.openByName.get(name) || 0) + 1);
+      if (!buckets.has(name)) buckets.set(name, new Map());
+      return makeHandle(name);
+    },
+    async has(name) {
+      stats.hasCalls++;
+      return buckets.has(name);
+    },
+    async delete(name) {
+      stats.deleteCalls++;
+      return buckets.delete(name);
+    },
+    async keys() {
+      stats.keysCalls++;
+      return Array.from(buckets.keys());
+    },
+  };
+
+  function resetStats() {
+    stats.openCalls = 0;
+    stats.hasCalls = 0;
+    stats.deleteCalls = 0;
+    stats.keysCalls = 0;
+    stats.matchCalls = 0;
+    stats.putCalls = 0;
+    stats.openByName.clear();
+    stats.matchByBucket.clear();
+  }
+
+  return { caches, buckets, stats, resetStats };
+}
+
+function loadWorker({ scope = 'https://example.test/', fetchImpl, clientsMap = new Map() } = {}) {
+  const { caches, buckets, stats, resetStats } = createMockCacheStorage();
+  const listeners = new Map();
+  let skipWaitingCalled = false;
+  let claimCalled = false;
+  const fetchCalls = [];
+
+  const selfObj = {
+    registration: { scope },
+    clients: {
+      async claim() {
+        claimCalled = true;
+      },
+      async get(id) {
+        return clientsMap.get(id) || null;
+      },
+    },
+    async skipWaiting() {
+      skipWaitingCalled = true;
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+  };
+
+  const wrappedFetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    fetchCalls.push({ url, init, request: input });
+    if (fetchImpl) return fetchImpl(input, init);
+    return new Response('network:' + url, { status: 200, headers: { 'content-type': 'text/plain' } });
+  };
+
+  const sandbox = {
+    self: selfObj,
+    caches,
+    fetch: wrappedFetch,
+    URL,
+    Response,
+    Headers,
+    Request,
+    console,
+  };
+  sandbox.globalThis = sandbox;
+
+  const code = fs.readFileSync(path.join(repoRoot, 'worker.js'), 'utf8');
+  vm.runInNewContext(code, sandbox, { filename: 'worker.js' });
+
+  async function dispatchInstall() {
+    const promises = [];
+    for (const fn of listeners.get('install') || []) {
+      fn({ waitUntil(p) { promises.push(p); } });
+    }
+    await Promise.all(promises);
+  }
+
+  async function dispatchMessage(data) {
+    let reply = null;
+    const port = { postMessage(msg) { reply = msg; } };
+    for (const fn of listeners.get('message') || []) {
+      fn({ data, ports: [port] });
+    }
+    return reply;
+  }
+
+  async function dispatchFetch(url, { method = 'GET', mode = 'cors', cache = 'default', referrer = '', clientId = '', headers = {} } = {}) {
+    const reqHeaders = new Headers(headers);
+    const req = {
+      url,
+      method,
+      mode,
+      cache,
+      referrer,
+      headers: reqHeaders,
+    };
+    let responded = false;
+    let responsePromise = null;
+    for (const fn of listeners.get('fetch') || []) {
+      fn({
+        request: req,
+        clientId,
+        respondWith(p) {
+          responded = true;
+          responsePromise = p;
+        },
+      });
+    }
+    if (!responded) return { intercepted: false, response: null };
+    return { intercepted: true, response: await responsePromise };
+  }
+
+  async function seedPack(id, bucketName, files, readyHeaders = {}) {
+    const meta = await caches.open('hzz-pouch-shell-1');
+    await meta.put(scope + 'pocket/ready-' + id, new Response(bucketName, { headers: readyHeaders }));
+    const pack = await caches.open(bucketName);
+    for (const [relPath, body] of Object.entries(files)) {
+      const resp = body instanceof Response ? body : new Response(body, { status: 200, headers: { 'content-type': 'text/plain' } });
+      await pack.put(scope + relPath, resp);
+    }
+  }
+
+  return {
+    scope,
+    caches,
+    buckets,
+    stats,
+    resetStats,
+    fetchCalls,
+    clientsMap,
+    dispatchInstall,
+    dispatchMessage,
+    dispatchFetch,
+    seedPack,
+    get skipWaitingCalled() { return skipWaitingCalled; },
+    get claimCalled() { return claimCalled; },
+  };
+}
+
+test('worker.js install precaches front shell assets including root scripts and guards bad/HTML responses', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async (url) => {
+      if (url.endsWith('pocket/shelf.js')) {
+        // Captive portal returning HTML for a JS asset -> must be rejected
+        return new Response('<html>captive portal</html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        });
+      }
+      if (url.endsWith('pocket/icon512.png')) {
+        // Transient 503 miss -> must not block install or be cached
+        return new Response('unavailable', { status: 503 });
+      }
+      if (url.endsWith('pocket/icon192.png')) {
+        // Simulated opaque response -> must not be cached
+        return { ok: true, type: 'opaque', headers: new Headers(), clone() { return this; } };
+      }
+      if (url.endsWith('pocket/works.js')) {
+        throw new Error('network error');
+      }
+      const isHtml = url.endsWith('.html');
+      return new Response('ok:' + url, {
+        status: 200,
+        headers: { 'content-type': isHtml ? 'text/html' : 'application/javascript' },
+      });
+    },
+  });
+
+  await worker.dispatchInstall();
+  assert.equal(worker.skipWaitingCalled, true, 'skipWaiting should run even with transient misses');
+
+  const meta = await worker.caches.open('hzz-pouch-shell-1');
+  // Core shell files including newly aligned support.js, return.js, selection.js must be cached
+  for (const okFile of ['pocket/index.html', 'pocket/archive.js', 'pocket/storage.js', 'support.js', 'return.js', 'selection.js']) {
+    const cached = await meta.match(scope + okFile);
+    assert.ok(cached, `expected ${okFile} to be precached`);
+  }
+  // Guarded responses must NOT be cached
+  assert.equal(await meta.match(scope + 'pocket/shelf.js'), undefined, 'HTML response for JS must not be cached');
+  assert.equal(await meta.match(scope + 'pocket/icon512.png'), undefined, '503 response must not be cached');
+  assert.equal(await meta.match(scope + 'pocket/icon192.png'), undefined, 'opaque response must not be cached');
+  assert.equal(await meta.match(scope + 'pocket/works.js'), undefined, 'rejected fetch must not be cached');
+});
+
+test('worker.js supports hyphenated and numeric app slugs both cache-first and offline', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+
+  await worker.seedPack('chat-stories', 'hzz-pouch-chat-stories-1-v1', {
+    'apps/chat-stories/index.html': '<h1>chat stories</h1>',
+    'apps/chat-stories/script.js': 'console.log(1);',
+  });
+  await worker.seedPack('app-2', 'hzz-pouch-app-2-1-v1', {
+    'apps/app-2/index.html': '<h1>app 2</h1>',
+  });
+
+  const r1 = await worker.dispatchFetch(scope + 'apps/chat-stories/', { mode: 'navigate' });
+  assert.equal(r1.intercepted, true);
+  assert.equal(await r1.response.text(), '<h1>chat stories</h1>');
+
+  const r2 = await worker.dispatchFetch(scope + 'apps/app-2/index.html');
+  assert.equal(await r2.response.text(), '<h1>app 2</h1>');
+  assert.equal(worker.fetchCalls.length, 0, 'cache-first should serve installed hyphenated/numeric packs without network');
+});
+
+test('worker.js maps quiz and pair to tongpin for both apps/* and shared/* requests', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+
+  await worker.seedPack('tongpin', 'hzz-pouch-tongpin-1-v1', {
+    'apps/quiz/index.html': 'quiz-html',
+    'apps/pair/index.html': 'pair-html',
+    'shared/runtime.js': 'tongpin-shared-runtime',
+  });
+
+  // apps/quiz/ and apps/pair/
+  const quizRes = await worker.dispatchFetch(scope + 'apps/quiz/', { mode: 'navigate' });
+  assert.equal(await quizRes.response.text(), 'quiz-html');
+
+  const pairRes = await worker.dispatchFetch(scope + 'apps/pair/', { mode: 'navigate' });
+  assert.equal(await pairRes.response.text(), 'pair-html');
+
+  // shared/* via client.url = apps/quiz/
+  worker.clientsMap.set('client-quiz', { url: scope + 'apps/quiz/index.html' });
+  const sharedQuiz = await worker.dispatchFetch(scope + 'shared/runtime.js', { clientId: 'client-quiz' });
+  assert.equal(await sharedQuiz.response.text(), 'tongpin-shared-runtime');
+
+  // shared/* via req.referrer = apps/pair/
+  const sharedPair = await worker.dispatchFetch(scope + 'shared/runtime.js', { referrer: scope + 'apps/pair/index.html' });
+  assert.equal(await sharedPair.response.text(), 'tongpin-shared-runtime');
+});
+
+test('worker.js falls back to ready packs in common when shared/* has empty client and referrer', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+
+  await worker.seedPack('film', 'hzz-pouch-film-1-v1', {
+    'shared/archive.js': 'film-archive-js',
+  });
+
+  // Empty clientId and empty referrer -> scans ready packs in common
+  const res = await worker.dispatchFetch(scope + 'shared/archive.js', { clientId: '', referrer: '' });
+  assert.equal(await res.response.text(), 'film-archive-js');
+
+  // Non-app caller (pocket/) must NOT cross-serve from an app pack when online
+  const workerOnline = loadWorker({
+    scope,
+    fetchImpl: async (req) => new Response('fresh-network:' + req.url, { status: 200 }),
+  });
+  await workerOnline.seedPack('film', 'hzz-pouch-film-1-v1', {
+    'shared/archive.js': 'film-archive-js',
+  });
+  workerOnline.clientsMap.set('pocket-client', { url: scope + 'pocket/index.html' });
+  const pocketRes = await workerOnline.dispatchFetch(scope + 'shared/archive.js', { clientId: 'pocket-client' });
+  assert.equal(await pocketRes.response.text(), 'fresh-network:' + scope + 'shared/archive.js');
+});
+
+test('worker.js serves installed pack cache-first with 1 cache.match() per warm hit and zero network calls', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({ scope });
+
+  const files = {};
+  for (let i = 0; i < 20; i++) {
+    files[`apps/shijing/portraits/p-${i}.jpg`] = `img-${i}`;
+  }
+  await worker.seedPack('shijing', 'hzz-pouch-shijing-1-v1', files);
+  worker.resetStats();
+
+  // First lookup warms the in-memory common + pack handle cache
+  const first = await worker.dispatchFetch(scope + 'apps/shijing/portraits/p-0.jpg');
+  assert.equal(await first.response.text(), 'img-0');
+  assert.equal(worker.fetchCalls.length, 0);
+
+  // Reset counters and run 19 warm lookups
+  worker.resetStats();
+  for (let i = 1; i < 20; i++) {
+    const res = await worker.dispatchFetch(scope + `apps/shijing/portraits/p-${i}.jpg`);
+    assert.equal(await res.response.text(), `img-${i}`);
+  }
+
+  assert.equal(worker.fetchCalls.length, 0, 'warm pack hits must make zero network requests');
+  assert.equal(worker.stats.openCalls, 0, 'warm pack hits must make zero caches.open() calls');
+  assert.equal(worker.stats.hasCalls, 0, 'warm pack hits must make zero caches.has() calls');
+  assert.equal(worker.stats.matchCalls, 19, 'warm pack hits must make exactly 1 cache.match() per asset');
+  assert.equal(worker.stats.matchByBucket.get('hzz-pouch-shell-1') || 0, 0, 'warm pack hits must not query common shell cache');
+});
+
+test('worker.js keeps pocket/, exhibit/, and root navigation network-first with offline fallback', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async (req) => new Response('live:' + req.url, { status: 200 }),
+  });
+
+  const meta = await worker.caches.open('hzz-pouch-shell-1');
+  await meta.put(scope + 'pocket/collection.js', new Response('cached-collection'));
+  await meta.put(scope + 'exhibit/shijing-small.webp', new Response('cached-thumb'));
+
+  const col = await worker.dispatchFetch(scope + 'pocket/collection.js');
+  assert.equal(await col.response.text(), 'live:' + scope + 'pocket/collection.js');
+
+  const thumb = await worker.dispatchFetch(scope + 'exhibit/shijing-small.webp');
+  assert.equal(await thumb.response.text(), 'live:' + scope + 'exhibit/shijing-small.webp');
+
+  const rootNav = await worker.dispatchFetch(scope, { mode: 'navigate' });
+  assert.equal(await rootNav.response.text(), 'live:' + scope);
+  assert.equal(worker.fetchCalls.length, 3);
+});
+
+test('worker.js skips cache-first when X-Pouch-Bad header is present and preserves req.cache === reload bypass', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async (req) => new Response('network-fresh:' + req.url, { status: 200 }),
+  });
+
+  await worker.seedPack('photocard', 'hzz-pouch-photocard-1-v1', {
+    'apps/photocard/app.js': 'corrupted-local-copy',
+  }, { 'X-Pouch-Bad': '1' });
+
+  // Online request on damaged pack must skip cache-first and hit network
+  const damagedRes = await worker.dispatchFetch(scope + 'apps/photocard/app.js');
+  assert.equal(await damagedRes.response.text(), 'network-fresh:' + scope + 'apps/photocard/app.js');
+  assert.equal(worker.fetchCalls.length, 1);
+
+  // Healthy pack with req.cache === 'reload' (non-navigate, used by collect()) must bypass SW
+  await worker.seedPack('fan', 'hzz-pouch-fan-1-v1', {
+    'apps/fan/app.js': 'cached-fan',
+  });
+  const reloadSub = await worker.dispatchFetch(scope + 'apps/fan/app.js', { cache: 'reload', mode: 'cors' });
+  assert.equal(reloadSub.intercepted, false, 'non-navigate reload must bypass SW completely');
+
+  // Navigate with req.cache === 'reload' skips cache-first and fetches network
+  const reloadNav = await worker.dispatchFetch(scope + 'apps/fan/app.js', { cache: 'reload', mode: 'navigate' });
+  assert.equal(reloadNav.intercepted, true);
+  assert.equal(await reloadNav.response.text(), 'network-fresh:' + scope + 'apps/fan/app.js');
+});
+
+test('worker.js self-heals on missing asset / deleted bucket and honors postMessage invalidation', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async (req) => new Response('network:' + req.url, { status: 200 }),
+  });
+
+  await worker.seedPack('film', 'hzz-pouch-film-1-v1', {
+    'apps/film/index.html': 'v1-html',
+    'apps/film/editor.js': 'v1-editor',
+  });
+
+  // Warm the handle cache
+  const warm = await worker.dispatchFetch(scope + 'apps/film/index.html');
+  assert.equal(await warm.response.text(), 'v1-html');
+
+  // Directly delete bucket from Cache Storage without notifying SW
+  await worker.caches.delete('hzz-pouch-film-1-v1');
+
+  // Next request misses handle -> evicts stale entry -> falls back cleanly to network
+  const afterDelete = await worker.dispatchFetch(scope + 'apps/film/index.html');
+  assert.equal(await afterDelete.response.text(), 'network:' + scope + 'apps/film/index.html');
+
+  // Re-install v2 and verify postMessage invalidation switches buckets immediately
+  await worker.seedPack('film', 'hzz-pouch-film-2-v2', {
+    'apps/film/index.html': 'v2-html',
+  });
+  const v2 = await worker.dispatchFetch(scope + 'apps/film/index.html');
+  assert.equal(await v2.response.text(), 'v2-html');
+
+  // Now update ready-film to v3 and send pouch-invalidate message
+  await worker.seedPack('film', 'hzz-pouch-film-3-v3', {
+    'apps/film/index.html': 'v3-html',
+  });
+  const reply = await worker.dispatchMessage({ type: 'pouch-invalidate', id: 'film' });
+  assert.equal(reply?.ok, true);
+
+  const v3 = await worker.dispatchFetch(scope + 'apps/film/index.html');
+  assert.equal(await v3.response.text(), 'v3-html');
+});
+
+test('pocket/storage.js measure() scans all packs concurrently via Promise.all', async () => {
+  const { caches } = createMockCacheStorage();
+  const base = 'https://example.test/pocket/';
+  const meta = await caches.open('hzz-pouch-shell-1');
+
+  const packs = Array.from({ length: 8 }, (_, i) => ({
+    id: `pack${i}`,
+    total: (i + 1) * 1000,
+  }));
+  for (let i = 0; i < 4; i++) {
+    const key = `hzz-pouch-pack${i}-1-v1`;
+    await caches.open(key);
+    await meta.put(base + 'ready-pack' + i, new Response(key));
+  }
+
+  let activeMatches = 0;
+  let maxConcurrentMatches = 0;
+  const origOpen = caches.open.bind(caches);
+  caches.open = async (name) => {
+    const h = await origOpen(name);
+    if (name !== 'hzz-pouch-shell-1') return h;
+    const origMatch = h.match.bind(h);
+    return {
+      ...h,
+      async match(req) {
+        activeMatches++;
+        maxConcurrentMatches = Math.max(maxConcurrentMatches, activeMatches);
+        await new Promise(r => setTimeout(r, 10));
+        const res = await origMatch(req);
+        activeMatches--;
+        return res;
+      },
+    };
+  };
+
+  const rows = [];
+  const elements = {
+    usage: { open: true, ontoggle: null },
+    'usage-refresh': { onclick: null },
+    volumes: { open: false, ontoggle: null },
+    'usage-rows': {
+      replaceChildren() { rows.length = 0; },
+      append(el) { rows.push(el); },
+    },
+    'site-meter': { hidden: true, value: 0 },
+    'site-usage': { textContent: '' },
+  };
+  const document = {
+    getElementById: (id) => elements[id],
+    createElement: (tag) => {
+      const el = { tag, textContent: '', children: [], append(...kids) { this.children.push(...kids); } };
+      return el;
+    },
+  };
+
+  const storageCode = fs.readFileSync(path.join(repoRoot, 'pocket/storage.js'), 'utf8');
+  const sandbox = {
+    document,
+    window: {
+      HZZ_PACKS: packs,
+      worksSource: { film: async () => [] },
+    },
+    localStorage: { getItem: () => null },
+    caches,
+    navigator: { storage: { estimate: async () => ({ usage: 1000, quota: 10000 }) } },
+    location: { href: base },
+    URL,
+    TextEncoder,
+    addEventListener: () => {},
+  };
+  vm.runInNewContext(storageCode, sandbox, { filename: 'pocket/storage.js' });
+
+  await elements['usage-refresh'].onclick();
+
+  assert.ok(maxConcurrentMatches >= 4, `expected concurrent meta.match() calls, got max=${maxConcurrentMatches}`);
+  const offlineRow = rows.find(r => r.children[0]?.textContent?.startsWith('离线应用'));
+  assert.ok(offlineRow, 'expected offline apps usage row');
+  assert.equal(offlineRow.children[0].textContent, '离线应用 · 4 款（按当前版本估算）');
+  assert.equal(offlineRow.children[1].textContent, '9.8 KiB');
+});
+
+test('pocket/shelf.js verify() uses 4-worker bounded concurrency and save() skips core reloads on same-version repair', async () => {
+  const { caches } = createMockCacheStorage();
+  const base = 'https://example.test/pocket/';
+  const root = 'https://example.test/';
+  const packFiles = Array.from({ length: 12 }, (_, i) => `apps/demo/f-${i}.js`);
+  const packs = [{ id: 'demo', name: 'Demo', line: 'line', total: 1200, version: 'v1', files: packFiles }];
+
+  const postedMessages = [];
+  const fetchLog = [];
+
+  // Track concurrency of crypto.subtle.digest during verify
+  let activeDigests = 0;
+  let maxConcurrentDigests = 0;
+  const wrappedCrypto = {
+    subtle: {
+      async digest(algo, data) {
+        activeDigests++;
+        maxConcurrentDigests = Math.max(maxConcurrentDigests, activeDigests);
+        await new Promise(r => setTimeout(r, 8));
+        const out = await webcrypto.subtle.digest(algo, data);
+        activeDigests--;
+        return out;
+      },
+    },
+  };
+
+  // Minimal DOM mock for shelf.js
+  function makeEl(tag = 'div') {
+    const el = {
+      tag,
+      id: '',
+      className: '',
+      _textContent: '',
+      textWrites: 0,
+      disabled: false,
+      style: {},
+      dataset: {},
+      children: [],
+      attrs: new Map(),
+      get textContent() { return this._textContent; },
+      set textContent(v) { this._textContent = String(v); this.textWrites++; },
+      set innerHTML(v) { this._innerHTML = v; },
+      get innerHTML() { return this._innerHTML || ''; },
+      append(...kids) {
+        for (const k of kids) {
+          k.parent = this;
+          this.children.push(k);
+        }
+      },
+      replaceChildren() { this.children = []; },
+      querySelector(sel) {
+        if (sel === '.actions') {
+          if (!this._actions) { this._actions = makeEl('div'); this._actions.className = 'actions'; this.append(this._actions); }
+          return this._actions;
+        }
+        if (sel === 'small') {
+          if (!this._small) { this._small = makeEl('small'); this.append(this._small); }
+          return this._small;
+        }
+        if (sel === 'a') return { remove() {} };
+        return null;
+      },
+      querySelectorAll() { return []; },
+      closest() { return this.parent?.parent || this.parent || this; },
+      hasAttribute(k) { return this.attrs.has(k); },
+      removeAttribute(k) { this.attrs.delete(k); },
+      addEventListener() {},
+      scrollIntoView() {},
+      focus() {},
+      showModal() {},
+      close() {},
+    };
+    return el;
+  }
+
+  const elements = {
+    count: makeEl('p'),
+    all: makeEl('div'),
+    updates: makeEl('div'),
+    availability: makeEl('p'),
+    install: makeEl('button'),
+    guide: makeEl('dialog'),
+  };
+
+  const findById = (node, id) => {
+    if (node.id === id) return node;
+    for (const c of node.children || []) {
+      const hit = findById(c, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const document = {
+    getElementById: (id) => elements[id] || findById(elements.all, id),
+    createElement: (tag) => makeEl(tag),
+    querySelectorAll: () => [],
+    querySelector: () => null,
+  };
+
+  let rafQueue = [];
+  const requestAnimationFrame = (cb) => { rafQueue.push(cb); return rafQueue.length; };
+  const flushRaf = () => {
+    const q = rafQueue;
+    rafQueue = [];
+    q.forEach(fn => fn());
+  };
+
+  const controller = {
+    postMessage(msg) { postedMessages.push(msg); },
+  };
+
+  const sandbox = {
+    window: {
+      HZZ_PACKS: packs,
+      addEventListener: () => {},
+    },
+    document,
+    location: { href: base, search: '' },
+    navigator: {
+      onLine: true,
+      serviceWorker: {
+        controller,
+        async register() { return { active: controller }; },
+        ready: Promise.resolve({ active: controller }),
+      },
+    },
+    isSecureContext: true,
+    caches,
+    crypto: wrappedCrypto,
+    fetch: async (url, init = {}) => {
+      fetchLog.push({ url, cache: init.cache });
+      const isHtml = url.endsWith('.html');
+      return new Response('body:' + url, {
+        status: 200,
+        headers: { 'content-type': isHtml ? 'text/html' : 'application/javascript' },
+      });
+    },
+    requestAnimationFrame,
+    URL,
+    URLSearchParams,
+    Response,
+    Headers,
+    btoa,
+    setTimeout,
+    console,
+  };
+  sandbox.window.caches = caches;
+
+  const shelfCode = fs.readFileSync(path.join(repoRoot, 'pocket/shelf.js'), 'utf8');
+  vm.runInNewContext(shelfCode, sandbox, { filename: 'pocket/shelf.js' });
+
+  // Wait for initial refresh()
+  await new Promise(r => setTimeout(r, 30));
+
+  // Find the download button for demo pack and trigger initial save()
+  const findButtons = (node, out = []) => {
+    if (node.tag === 'button') out.push(node);
+    for (const c of node.children || []) findButtons(c, out);
+    return out;
+  };
+  const takeBtn = findButtons(elements.all).find(b => b.className === 'take');
+  assert.ok(takeBtn, 'expected initial download button');
+
+  await takeBtn.onclick();
+  assert.ok(postedMessages.some(m => m.type === 'pouch-invalidate' && m.id === 'demo'), 'save() must notify worker');
+
+  // Verify button should now be rendered
+  const verifyBtn = findButtons(elements.all).find(b => b.className === 'verify');
+  assert.ok(verifyBtn, 'expected verify button after save');
+
+  // Run verify() and check concurrency <= 4 and > 1
+  maxConcurrentDigests = 0;
+  verifyBtn.textWrites = 0;
+  await verifyBtn.onclick();
+  flushRaf();
+  assert.ok(maxConcurrentDigests > 1 && maxConcurrentDigests <= 4, `verify() concurrency should be in [2..4], got ${maxConcurrentDigests}`);
+  assert.ok(verifyBtn.textWrites < packFiles.length, `verify() should throttle button.textContent writes, got ${verifyBtn.textWrites}`);
+
+  // Corrupt 1 file in pack cache and re-run verify() -> should set X-Pouch-Bad and notify worker
+  const meta = await caches.open('hzz-pouch-shell-1');
+  const bucketName = await (await meta.match(root + 'pocket/ready-demo')).text();
+  const packCache = await caches.open(bucketName);
+  await packCache.put(root + 'apps/demo/f-0.js', new Response('tampered'));
+
+  postedMessages.length = 0;
+  const verifyBtn2 = findButtons(elements.all).find(b => b.className === 'verify');
+  await verifyBtn2.onclick();
+  flushRaf();
+  const badRecord = await meta.match(root + 'pocket/ready-demo');
+  assert.equal(badRecord.headers.get('X-Pouch-Bad'), '1', 'verify() must record X-Pouch-Bad count');
+  assert.ok(postedMessages.some(m => m.type === 'pouch-invalidate' && m.id === 'demo'), 'verify() must notify worker when flagging bad pack');
+
+  // Same-version repair: all core files are already in hzz-pouch-shell-1 -> 0 core fetches!
+  fetchLog.length = 0;
+  const repairBtn = findButtons(elements.all).find(b => b.className === 'take');
+  assert.ok(repairBtn, 'expected repair button after corruption');
+  await repairBtn.onclick();
+
+  const coreFetches = fetchLog.filter(f => !f.url.includes('/apps/demo/'));
+  assert.equal(coreFetches.length, 0, `same-version repair should issue 0 core fetches, got ${coreFetches.length}`);
+  assert.equal(fetchLog.length, packFiles.length, 'repair should fetch only the pack files');
+});
+
+test('pocket/archive.js caches existing film work signatures between preview and commit', async () => {
+  let readAsDataURLCalls = 0;
+  let activeDecodes = 0;
+  let maxConcurrentDecodes = 0;
+
+  class MockFileReader {
+    readAsDataURL(blob) {
+      readAsDataURLCalls++;
+      blob.arrayBuffer().then(buf => {
+        const b64 = Buffer.from(buf).toString('base64');
+        this.result = 'data:image/jpeg;base64,' + b64;
+        this.onload();
+      });
+    }
+  }
+
+  class MockImage {
+    async decode() {
+      activeDecodes++;
+      maxConcurrentDecodes = Math.max(maxConcurrentDecodes, activeDecodes);
+      await new Promise(r => setTimeout(r, 5));
+      this.naturalWidth = 10;
+      this.naturalHeight = 10;
+      activeDecodes--;
+    }
+  }
+
+  const tileBuf = new Uint8Array([1, 2, 3, 4]).buffer;
+  const existingFilmRow = {
+    id: 'film-existing-1',
+    version: 'ver-1',
+    name: 'Existing Film',
+    time: 1700000000000,
+    count: 4,
+    layout: 0,
+    tone: 0,
+    values: ['', '', '', '', '', '', ''],
+    preview: tileBuf,
+    tiles: [
+      { x: 0, y: 0, scale: 1, data: tileBuf },
+      { x: 0, y: 0, scale: 1, data: tileBuf },
+      { x: 0, y: 0, scale: 1, data: tileBuf },
+      { x: 0, y: 0, scale: 1, data: tileBuf },
+    ],
+  };
+
+  // New film work in backup (different name so it's not a duplicate)
+  const newTileDataUrl = 'data:image/jpeg;base64,' + Buffer.from([5, 6, 7, 8]).toString('base64');
+  const backupBody = {
+    format: 'huazizai-works-v1',
+    items: [
+      {
+        type: 'film',
+        work: {
+          name: 'New Film',
+          time: 1700000001000,
+          count: 6,
+          layout: 0,
+          tone: 0,
+          values: ['', '', '', '', '', '', ''],
+          preview: newTileDataUrl,
+          tiles: Array.from({ length: 6 }, () => ({ x: 0, y: 0, scale: 1, data: newTileDataUrl })),
+        },
+      },
+    ],
+  };
+
+  const bodyBytes = new TextEncoder().encode(JSON.stringify(backupBody));
+  const shaBuf = await webcrypto.subtle.digest('SHA-256', bodyBytes);
+  const sha256 = Array.from(new Uint8Array(shaBuf), n => n.toString(16).padStart(2, '0')).join('');
+  const backupJson = JSON.stringify({ body: backupBody, sha256 });
+
+  const appendedRows = [];
+  const mockIndexedDB = {
+    open() {
+      const req = {};
+      queueMicrotask(() => {
+        req.result = {
+          transaction() {
+            const tx = {
+              objectStore() {
+                return { add(row) { appendedRows.push(row); } };
+              },
+            };
+            queueMicrotask(() => tx.oncomplete && tx.oncomplete());
+            return tx;
+          },
+          close() {},
+        };
+        req.onsuccess();
+      });
+      return req;
+    },
+  };
+
+  function makeEl() {
+    return {
+      hidden: true,
+      value: '',
+      textContent: '',
+      checked: true,
+      disabled: false,
+      children: [],
+      files: [{ size: backupJson.length, text: async () => backupJson }],
+      append(...kids) { this.children.push(...kids); },
+      replaceChildren() { this.children = []; },
+      querySelectorAll() { return []; },
+      click() {},
+    };
+  }
+
+  const els = {
+    'archive-status': makeEl(),
+    'archive-plan': makeEl(),
+    'archive-rows': makeEl(),
+    'archive-input': makeEl(),
+    'pick-works': makeEl(),
+    'open-archive': makeEl(),
+    'apply-archive': makeEl(),
+    'cancel-archive': makeEl(),
+    archives: makeEl(),
+  };
+
+  const archiveCode = fs.readFileSync(path.join(repoRoot, 'pocket/archive.js'), 'utf8');
+  const sandbox = {
+    window: {
+      worksSource: {
+        film: async () => [existingFilmRow],
+        library: () => [],
+        names: { photocard: '小卡', itabag: '痛包', film: '胶卷底片' },
+        load: async () => {},
+      },
+    },
+    document: {
+      getElementById: (id) => els[id],
+      createElement: () => makeEl(),
+    },
+    FileReader: MockFileReader,
+    Image: MockImage,
+    Blob,
+    TextEncoder,
+    Uint8Array,
+    crypto: {
+      subtle: webcrypto.subtle,
+      randomUUID: () => webcrypto.randomUUID(),
+    },
+    indexedDB: mockIndexedDB,
+    atob,
+    URL,
+    localStorage: { setItem() {}, getItem: () => null },
+    console,
+  };
+
+  vm.runInNewContext(archiveCode, sandbox, { filename: 'pocket/archive.js' });
+
+  // Preview step
+  await els['archive-input'].onchange();
+  assert.ok(maxConcurrentDecodes > 1 && maxConcurrentDecodes <= 4, `validate() image decode concurrency should be in [2..4], got ${maxConcurrentDecodes}`);
+  const callsAfterPreview = readAsDataURLCalls;
+  assert.equal(callsAfterPreview, 4, 'preview should encode each existing film tile once (4 tiles, skipping preview)');
+
+  // Commit step -> existing film work signature is cached by (type, id, version) so 0 additional readAsDataURL calls!
+  await els['apply-archive'].onclick();
+  assert.equal(readAsDataURLCalls, callsAfterPreview, 'commit must reuse cached signature without re-encoding existing film tiles');
+  assert.equal(appendedRows.length, 1, 'new film work should be appended to IndexedDB');
+});

@@ -85,6 +85,15 @@
  }
  const legacy=new Set();
  const digestHeader='X-Pouch-SHA256';
+ function notifyWorker(id){
+  try{
+   const msg={type:'pouch-invalidate',id};
+   navigator.serviceWorker?.controller?.postMessage(msg);
+   navigator.serviceWorker?.ready?.then(reg=>{
+    if(reg.active&&reg.active!==navigator.serviceWorker.controller)reg.active.postMessage(msg);
+   }).catch(()=>{});
+  }catch{}
+ }
  async function digest(response){
   const bytes=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
   return btoa(String.fromCharCode(...new Uint8Array(bytes)));
@@ -103,18 +112,38 @@
     message='旧版离线包仍可使用。联网重新下载后即可校验。';
    }else{
     const cache=await caches.open(name);
-    let bad=0;
-    for(const [i,file] of it.files.entries()){
-     button.textContent='校验 '+(i+1)+' / '+it.files.length;
-     const response=await cache.match(url(file));
-     if(!response||await digest(response)!==saved[i])bad++;
-    }
+    let bad=0,pos=0,done=0,scheduled=false;
+    const total=it.files.length;
+    const paint=()=>{
+     scheduled=false;
+     button.textContent='校验 '+done+' / '+total;
+    };
+    const bump=()=>{
+     done++;
+     if(done===total){
+      paint();
+     }else if(!scheduled){
+      scheduled=true;
+      (typeof requestAnimationFrame==='function'?requestAnimationFrame:queueMicrotask)(paint);
+     }
+    };
+    button.textContent='校验 0 / '+total;
+    const workers=Array.from({length:Math.min(4,total)},async()=>{
+     while(pos<total){
+      const i=pos++;
+      const response=await cache.match(url(it.files[i]));
+      if(!response||await digest(response)!==saved[i])bad++;
+      bump();
+     }
+    });
+    await Promise.all(workers);
     if(await copied(meta,it)!==name)throw Error('changed');
     if(bad){
      verified.delete(it.id);
      const headers=new Headers(record.headers);
      headers.set('X-Pouch-Bad',String(bad));
      await meta.put(key(it.id),new Response(name,{headers}));
+     notifyWorker(it.id);
      incomplete.set(it.id,bad+' 个文件异常');
      message=it.name+' 有 '+bad+' 个文件与下载时不一致，请联网修复。';
     }else{
@@ -128,13 +157,13 @@
    document.querySelector('#app-'+it.id+' .actions button')?.focus({preventScroll:true});
   }
  }
- async function collect(files,where,progress,hashes){
+ async function collect(files,where,progress,hashes,cacheMode='reload'){
   let pos=0,n=0,fail=false;
-  const jobs=Array.from({length:4},async()=>{
+  const jobs=Array.from({length:Math.min(4,files.length)},async()=>{
    while(!fail&&pos<files.length){
     const f=files[pos++],path=url(f);
     try{
-     const resp=await fetch(path,{cache:'reload',credentials:'omit',redirect:'error'});
+     const resp=await fetch(path,{cache:cacheMode,credentials:'omit',redirect:'error'});
      if(!resp.ok||resp.type==='opaque')throw Error('Incomplete');
      if(!f.endsWith('.html')&&resp.headers.get('content-type')?.includes('text/html'))throw Error('Not an asset');
      if(hashes)hashes.set(f,await digest(resp.clone()));
@@ -161,14 +190,20 @@
    const meta=await caches.open(shell);
    const already=await copied(meta,it);
    const present=await Promise.all(core.map(f=>meta.match(url(f))));
-   const missing=core.filter((_,i)=>!present[i]||(!!already||ready.size===0));
-   if(missing.length)await collect(missing,meta,(n,max)=>note.textContent='准备入口 '+n+' / '+max);
+   const missingCore=core.filter((_,i)=>!present[i]);
+   const sameVersionRepair=Boolean(already&&already.endsWith('-'+it.version));
+   const toRevalidate=sameVersionRepair?[]:(already||ready.size===0?core.filter((_,i)=>present[i]):[]);
+   const coreTotal=missingCore.length+toRevalidate.length;
+   let coreDone=0;
+   if(missingCore.length)await collect(missingCore,meta,()=>{note.textContent='准备入口 '+(++coreDone)+' / '+coreTotal},null,'reload');
+   if(toRevalidate.length)await collect(toRevalidate,meta,()=>{note.textContent='准备入口 '+(++coreDone)+' / '+coreTotal},null,'no-cache');
    const cache=await caches.open(bucket);
    const hashes=crypto.subtle?new Map():null;
    await collect(it.files,cache,(n,max)=>{button.textContent=Math.floor(n*100/max)+'%';note.textContent='保存中 '+n+' / '+max},hashes);
    if((await cache.keys()).length!==it.files.length)throw Error('partial');
    const headers=hashes?{[digestHeader]:it.files.map(f=>hashes.get(f)).join(',')}:{};
    await meta.put(key(it.id),new Response(bucket,{headers}));
+   notifyWorker(it.id);
    committed=true;
    if(already&&already!==bucket)await caches.delete(already).catch(()=>{});
    speak(it.name+' 已保存。关掉网络也可以从这里打开。')
@@ -195,6 +230,7 @@
    if(current&&current===ready.get(it.id)){
     await caches.delete(current);
     const check=await meta.match(key(it.id));if(check&&await check.text()===current)await meta.delete(key(it.id));
+    notifyWorker(it.id);
     speak('已移除 '+it.name+' 的离线包。个人记录仍在原处。')
    }else speak('另一页面刚更新了离线包，请核对后重试。');
   }catch{speak('没有移除。请检查浏览器的存储设置。')}

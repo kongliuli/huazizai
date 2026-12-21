@@ -55,7 +55,7 @@ header .solid:hover{background:linear-gradient(180deg,#f0c37f,#e2ab5e);color:#17
  header{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}main{padding-top:14px}
  .stage{width:min(calc(100% - 58px),max(215px,36vh),384px)}
  .rail-bar{font-size:12px;margin-bottom:12px}
- .caption{margin-top:14px;line-height:1.55;letter-spacing:0;font-size:11px}
+ .caption{margin-top:14px;line-height:1.55;letter-spacing:0;font-size:12px}
  .options{border-radius:12px 12px 0 0;margin:20px auto 0}
  #desk{padding-bottom:6px;margin-bottom:5px}.book-bar{padding-bottom:6px;margin-bottom:11px}
  #targets button{touch-action:manipulation}

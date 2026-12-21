@@ -159,7 +159,9 @@ init('.result-hero-card','双人六维对照卡','把两位人物放进同一张
  const items=all('.dimension-row').map(el=>({title:$('h3',el).textContent.trim(),value:Number.parseFloat($('.dimension-user',el).style.left)}));
  if(items.length!==6||names.length!==2||items.some(i=>!Number.isFinite(i.value)))return {empty:'请等待两位人物与六维读数出现后再打开。'};
  const load=async p=>{const r=await fetch(new URL(p,own));if(!r.ok)throw Error();return r.json()};
- const [catalog,catalogCredits]=await Promise.all([load('data/figures/index.json'),load('portraits/credits.json')]);
+ const loadIndex=()=>{const pkg=window.__MIRROR_PACKAGE__?.table?.['/data/figures/index.json'];if(pkg)return Promise.resolve(pkg);return window.__SHIJING_CATALOG__?.getFiguresIndex?window.__SHIJING_CATALOG__.getFiguresIndex():load('data/figures/index.json')};
+ const loadCredits=()=>{const pkg=window.__MIRROR_PACKAGE__?.table?.['/portraits/credits.json'];if(pkg)return Promise.resolve(pkg);return window.__SHIJING_CATALOG__?.getPortraitCredits?window.__SHIJING_CATALOG__.getPortraitCredits():load('portraits/credits.json')};
+ const [catalog,catalogCredits]=await Promise.all([loadIndex(),loadCredits().catch(()=>({entries:[]}))]);
  const f=names.map(n=>catalog.figures.find(i=>i.name===n));
  const credits=f.map(i=>catalogCredits.entries.find(c=>c.id===i.id));
  const photos=await Promise.all(f.map(i=>image(new URL(i.portraitUrl.replace(/^\//,''),own).href)));

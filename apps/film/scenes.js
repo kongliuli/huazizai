@@ -1,4 +1,23 @@
 // Original poster illustrations generated locally. No photo or font services.
+let _sceneryGrainTile;
+function getSceneryGrainTile() {
+  if (_sceneryGrainTile) return _sceneryGrainTile;
+  const s = 256;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = s;
+  const g = tile.getContext('2d');
+  const img = g.createImageData(s, s);
+  const d = img.data;
+  let seed = 3712;
+  const next = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < d.length; i += 4) {
+    const v = 128 + Math.round((next() + next() - 1) * 96);
+    d[i] = d[i + 1] = d[i + 2] = v;
+    d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return (_sceneryGrainTile = tile);
+}
 function scenery(index) {
   const art=document.createElement('canvas');
   const w=art.width=[950,660,660,800,960,700,850,950,730][index];
@@ -86,11 +105,16 @@ function scenery(index) {
     birds(w*.17,h*.19,4);
   }
   if(index>3)fill(['#efa35130','#5254bf27','#f3a3ab2a','#1963bd28','#9c517f3d'][index-4]);
-  const pixels=c.getImageData(0,0,w,h);
-  for(let i=0;i<pixels.data.length;i+=4){
-    const n=(rnd()-.5)*20;
-    for(let j=0;j<3;j++)pixels.data[i+j]+=n;
+  const pat=c.createPattern(getSceneryGrainTile(),'repeat');
+  if(pat){
+    const ox=-((index*73)%256),oy=-((index*137)%256);
+    c.save();
+    c.globalCompositeOperation='overlay';
+    c.globalAlpha=.14;
+    c.translate(ox,oy);
+    c.fillStyle=pat;
+    c.fillRect(-ox,-oy,w,h);
+    c.restore();
   }
-  c.putImageData(pixels,0,0);
   return art;
 }

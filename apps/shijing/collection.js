@@ -106,7 +106,11 @@ const readings=[
   ['从方向消失开始','把地图收起来。用一句话形容你怎么意识到走错了，再写第一次停下的原因。']]
 ];
 const db=async path=>{const r=await fetch(new URL(path,script));if(!r.ok)throw Error();return r.json()};
-let index={},credits={};
+const loadIndex=()=>{const pkg=window.__MIRROR_PACKAGE__?.table?.['/data/figures/index.json'];if(pkg)return Promise.resolve(pkg);return window.__SHIJING_CATALOG__?.getFiguresIndex?window.__SHIJING_CATALOG__.getFiguresIndex():db('data/figures/index.json')};
+const loadCredits=()=>{const pkg=window.__MIRROR_PACKAGE__?.table?.['/portraits/credits.json'];if(pkg)return Promise.resolve(pkg);return window.__SHIJING_CATALOG__?.getPortraitCredits?window.__SHIJING_CATALOG__.getPortraitCredits():db('portraits/credits.json')};
+let index={},credits={},creditsLoaded=false;
+const ensureCredits=()=>creditsLoaded?Promise.resolve(credits):loadCredits().then(c=>{if(Array.isArray(c?.entries)){credits=Object.fromEntries(c.entries.map(v=>[v.id,v]));creditsLoaded=true}return credits}).catch(()=>credits);
+const creditsMarkup=people=>people.map(r=>{const c=credits[r.id];return c?`<p>${esc(r.name)} · ${esc(c.artist||'作者不详')} · <a target="_blank" rel="noopener noreferrer" href="${esc(c.sourceUrl||'#')}">来源</a> · <a href="${esc(c.licenseUrl||'#')}" target="_blank" rel="noopener noreferrer">${esc(c.license||'')}</a></p>`:`<p>${esc(r.name)} · 馆藏素材</p>`}).join('');
 const el=document.createElement('dialog');el.className='edition dialogue-pair';el.setAttribute('aria-label','东西对读');document.body.append(el);
 let issue=0,branch=-1,session=0,trigger=null,reopening=false;
 const photo=r=>new URL(r.portraitUrl.replace(/^\//,''),script).href;
@@ -116,14 +120,15 @@ function panel(i){
  const people=[left,right].map(n=>index[n]);
  el.innerHTML=`<header><button type="button" data-turn="-1" aria-label="上一篇对读">‹ 上篇</button><h2>东西对读 · ${i+1}/8</h2><button data-read-exit>关闭</button></header>
  <section class="pair-heading"><p>${label}　/　作品对读</p><h2>${title}</h2>
- <div class="two-windows">${people.map((r,k)=>`<article><button data-sj-book="${r.id}" aria-label="打开${r.name}人物志"><img src="${esc(photo(r))}" alt=""><strong>${esc(r.name)}</strong><small>进入人物志　↗</small></button></article>`).join('')}</div></section>
+ <div class="two-windows">${people.map((r,k)=>`<article><button data-sj-book="${r.id}"><img src="${esc(photo(r))}" alt=""><strong>${esc(r.name)}</strong><small>进入人物志　↗</small></button></article>`).join('')}</div></section>
  <div class="pair-inner"><label>选一组作品<select aria-label="对读选篇" data-issue>${readings.map((v,x)=>`<option value="${x}" ${x===i?'selected':''}>${x+1}. ${v[0]}</option>`).join('')}</select></label>
  <div class="pair-excerpts">${[s1,s2].map(([work,desc,url],k)=>`<article><h3>${work}</h3><p>${desc}</p><a href="${url}" target="_blank" rel="noopener noreferrer">查阅原文或馆藏 ↗</a></article>`).join('')}</div>
  <aside><b>把两页放在一起</b><p>${take}</p></aside>
  <div class="reading-question"><h3>${question}</h3><small>原创讨论题 · 不推测人物会如何作答</small>
  <div class="pair-choice">${[a,b].map((row,k)=>`<button type="button" data-arg="${k}" aria-pressed="false">${row[0]}</button>`).join('')}</div><p role="status" data-follow>选择一个角度，试着把它写成一句话。</p></div>
  <div class="pair-end"><button data-pair-card disabled>生成我的对读卡</button><button data-turn="1">下一篇 →</button></div>
- <details><summary>画像来源与许可</summary>${people.map(r=>{const c=credits[r.id];return c?`<p>${esc(r.name)} · ${esc(c.artist||'作者不详')} · <a target="_blank" rel="noopener noreferrer" href="${esc(c.sourceUrl||'#')}">来源</a> · <a href="${esc(c.licenseUrl||'#')}" target="_blank" rel="noopener noreferrer">${esc(c.license||'')}</a></p>`:`<p>${esc(r.name)} · 馆藏素材</p>`}).join('')}</details></div>`;
+ <details data-pair-credits><summary>画像来源与许可</summary>${creditsMarkup(people)}</details></div>`;
+ if(!creditsLoaded){ensureCredits().then(()=>{if(el.open&&issue===i){const box=$('[data-pair-credits]',el);if(box)box.innerHTML='<summary>画像来源与许可</summary>'+creditsMarkup(people)}})}
  const openReader=$('.museum-reader[open]');
  if(openReader)openReader.close();
  if(openReader&&el.open){reopening=true;el.close();reopening=false}
@@ -134,7 +139,7 @@ async function card(){
  const seq=++session;
  const [title,label,left,right,s1,s2,take,question,a,b]=readings[issue];
  const people=[left,right].map(n=>index[n]);
- const pics=await Promise.all(people.map(r=>image(photo(r))));
+ const [,pics]=await Promise.all([ensureCredits(),Promise.all(people.map(r=>image(photo(r))))]);
  if(seq!==session||!el.open||branch<0)return;
  const {g,c,line,circle,box,text,wrap}=art();
  const green='#153c32',sheet='#fbf5e6',gold='#dcc391',accent='#9f4432',faint='#625e50';
@@ -181,9 +186,8 @@ document.addEventListener('click',ev=>{
  }else if(b.hasAttribute('data-pair-card'))card().catch(()=>{$('[data-follow]',el).textContent='画像还未加载，请稍后重试。'})
 });
 el.addEventListener('change',e=>{if(e.target.matches('[data-issue]'))panel(Number(e.target.value))});
-Promise.all([db('data/figures/index.json'),db('portraits/credits.json')]).then(([f,c])=>{
+loadIndex().then(f=>{
  index=Object.fromEntries(f.figures.map(r=>[r.name,r]));
- credits=Object.fromEntries(c.entries.map(v=>[v.id,v]));
  watch(()=>{
   const parent=$('.home-intro')?.parentElement;
   row(parent,'salon',`<button data-open-collection="0"><span><small>史镜 · 八组东西对读</small><b>走过的路，怎样留给别人？</b><em>徐霞客记山路，达尔文看海岸。</em></span><span class="portraits">${readings[0].slice(2,4).map(n=>`<img src="${esc(photo(index[n]))}" alt="">`).join('')}</span></button>`,$('.home-intro')?.nextElementSibling);

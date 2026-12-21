@@ -67,6 +67,7 @@ body.watching{overflow:hidden}
 .projection{align-items:stretch;position:relative}
 .screen{background:#101a19;position:relative;width:min(49.5dvh,47vw,545px);aspect-ratio:9/16;flex-shrink:0;align-self:center}
 video{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;vertical-align:middle;background:#0a1110}
+video::cue{background:rgba(10,18,17,.82);color:#fdf9ec;font-family:"PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;line-height:1.45;text-shadow:0 1px 2px rgba(0,0,0,.65)}
 .bill{width:clamp(302px,29vw,388px);padding:clamp(23px,3.4vw,52px) clamp(24px,3vw,41px) 24px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;position:relative;background:radial-gradient(ellipse at top right,#25514a,#102e29 78%)}
 .close-film{position:absolute;z-index:6;right:16px;top:16px;background:#112522ad;border:1px solid #fcf7ec73;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:white;font:26px/1 Arial}
 .close-film:hover{background:#a53b28}

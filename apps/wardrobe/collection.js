@@ -78,6 +78,18 @@ const extras=[
 ];
 const normalizeParts=p=>[...p.slice(0,3),p[3]||0,p[4]||0];
 const validParts=p=>Array.isArray(p)&&[3,5].includes(p.length)&&p.every((id,i)=>Number.isInteger(id)&&id>=0&&id<(i<3?looks.length:extras[i-3].length));
+function readValidRecords(driver,store,key,capacity,valid){
+ try{return {rows:store.read(),partial:false}}
+ catch(err){
+  let raw,parsed;
+  try{raw=driver.getItem(key);if(raw===null)throw err;parsed=JSON.parse(raw)}catch{throw err}
+  if(!Array.isArray(parsed))throw err;
+  const seen=new Set();
+  const rows=parsed.filter(v=>v&&typeof v.id==='string'&&Number.isFinite(v.time)&&valid(v)&&!seen.has(v.id)&&seen.add(v.id)).slice(0,capacity);
+  if(!rows.length)throw err;
+  return {rows,partial:true};
+ }
+}
 const pieces=row=>row.slice(1,4).concat(row.extras||[]);
 function accessoryFields(host,change){
  const div=document.createElement('div');div.className='extras-fields';
@@ -232,10 +244,12 @@ function bindTry(parent,panel,apply,status,getLook,confirmed,setConfirmed){
 }
 function openWeek(driver,favorites,base,assemble){
  const days=['周一','周二','周三','周四','周五','周六','周日'];
- const store=HZZ.recordStore(driver,'hzz:wardrobe:week:v1',1,item=>Array.isArray(item.days)&&item.days.length===7&&item.days.every(validParts));
+ const validWeek=item=>Array.isArray(item.days)&&item.days.length===7&&item.days.every(day=>validParts(day));
+ const store=HZZ.recordStore(driver,'hzz:wardrobe:week:v1',1,validWeek);
  const rotate=(i,n)=>Math.floor(i/4)*4+(i+n)%4;
  const auto=()=>[[0,0,0],[1,1,1],[2,0,1],[0,1,0],[1,0,0],[2,1,1],[0,0,1]].map(set=>set.map((offset,i)=>rotate(base[i],offset)).concat(base.slice(3)));
- let saved=store.read()[0],plan=saved?saved.days.map(normalizeParts):auto(),active=0,dirty=false;
+ const weekState=readValidRecords(driver,store,'hzz:wardrobe:week:v1',1,validWeek);
+ let saved=weekState.rows[0],plan=saved?saved.days.map(normalizeParts):auto(),active=0,dirty=false;
  const d=document.createElement('dialog');d.className='edition mix-board capsule-week';d.setAttribute('aria-label','七日胶囊衣橱');
  d.innerHTML=`<header><h2>七日胶囊衣橱</h2><button data-exit>返回</button></header>
  <div class="mix-inner"><div class="week-days"></div><div class="week-art"></div>
@@ -273,7 +287,7 @@ function openWeek(driver,favorites,base,assemble){
   const stats=counts();
   $('.week-total',d).textContent=stats.length+' 件单品 · '+new Set(plan.map(p=>p.join())).size+' 套搭配 · '+stats[0][0]+' 用了 '+stats[0][1]+' 次';
   $('.week-count',d).textContent=stats.map(([name,n])=>name+' × '+n).join('　');
-  status.textContent=(driver.mode==='memory'?'仅本页暂存，刷新后消失。':'')+(dirty?'修改尚未保存。':saved?'已载入保存的周计划。':'已试排三件上衣、两件下装和两个包。');
+  status.textContent=(driver.mode==='memory'?'仅本页暂存，刷新后消失。':'')+(dirty?'修改尚未保存。':weekState.partial?'已忽略损坏的周计划记录，仅载入有效计划；未覆盖已有内容。':saved?'已载入保存的周计划。':'已试排三件上衣、两件下装和两个包。');
  }
  pick.onchange=()=>{
   if(!pick.value)return;
@@ -354,7 +368,8 @@ function openFree(parent){
  const allFields=[...selects,...extraFields];
  const shelf=$('.look-library',panel),list=$('.look-saved',panel),input=$('input',shelf),note=$('small',shelf);
  const driver=HZZ.storage('wardrobe.records');
- const library=HZZ.recordStore(driver,'hzz:wardrobe:looks:v1',24,v=>typeof v.name==='string'&&v.name.length<=24&&v.name.trim()&&validParts);
+ const validLook=v=>typeof v.name==='string'&&v.name.length<=24&&Boolean(v.name.trim())&&validParts(v.parts);
+ const library=HZZ.recordStore(driver,'hzz:wardrobe:looks:v1',24,validLook);
  function assemble(parts){
   const [top,bottom,bag]=parts.map(i=>looks[i]);
   const row=top.slice();
@@ -366,9 +381,9 @@ function openFree(parent){
  function saved(){
   list.replaceChildren();
   try{
-   const rows=library.read();
+   const {rows,partial}=readValidRecords(driver,library,'hzz:wardrobe:looks:v1',24,validLook);
    $('summary',shelf).textContent='我的搭配收藏 · '+rows.length+' / 24';
-   note.textContent=driver.mode==='memory'?'仅本页暂存，刷新后消失。':'在此浏览器保存。点开缩略图可恢复搭配。';
+   note.textContent=(driver.mode==='memory'?'仅本页暂存，刷新后消失。':'')+(partial?'已忽略损坏的收藏记录，仅展示有效搭配；未覆盖已有内容。':driver.mode==='memory'?'':'在此浏览器保存。点开缩略图可恢复搭配。');
    for(const item of rows){
     const look=assemble(item.parts);
     const article=document.createElement('article'),open=document.createElement('button');
@@ -418,7 +433,7 @@ function openFree(parent){
   }catch(err){note.textContent=formatError(err)}
  };
  $('.week-open',panel).onclick=()=>{
-  try{openWeek(driver,library.read(),allFields.map(s=>Number(s.value)),assemble)}
+  try{openWeek(driver,readValidRecords(driver,library,'hzz:wardrobe:looks:v1',24,validLook).rows,allFields.map(s=>Number(s.value)),assemble)}
   catch(err){note.textContent=formatError(err,READ_ERROR);shelf.open=true}
  };
  saved();

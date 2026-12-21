@@ -157,3 +157,19 @@ test('safeLoadHistory and safeSaveHistory handle corrupt JSON and QuotaExceededE
   assert.equal(failRes.ok, false);
   assert.equal(failRes.error, 'QuotaExceededError');
 });
+
+test('safeLoadHistory and safeSaveHistory handle null/unavailable storage in memory-only mode', () => {
+  assert.deepEqual(safeLoadHistory(null, STORAGE_KEY), []);
+  assert.deepEqual(safeLoadHistory(undefined, STORAGE_KEY), []);
+
+  let s = createRoundState();
+  s = applyGesture(s, 'tap', 1, 100).state;
+  const summary = buildRoundSummary(s, '2026-12-20');
+
+  const res = safeSaveHistory(null, summary, STORAGE_KEY);
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'unavailable');
+  assert.equal(res.items.length, 1);
+  assert.equal(res.items[0].title, summary.ending.title);
+  assert.equal(res.items[0].quota, summary.quota);
+});

@@ -18,7 +18,8 @@
  const clock=el('#durations'),fallback=el('.film-error'),feedback=el('#clip-feedback');
  const pad=n=>String(n).padStart(2,'0');
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- let index=0,duration=15,revision=0,previousURL=null;
+ const captions=window.HuazizaiCaptions;
+ let index=0,duration=15,revision=0,previousURL=null,captionMode='showing';
  const directFilm=()=>location.hash.match(/^#film\/([a-z]+)\/(15|18)$/);
  const cover=id=>'./cinema/'+id+'.webp';
  const link=()=>location.pathname+location.search+'#film/'+films[index][0]+'/'+duration;
@@ -65,8 +66,10 @@
   el('#up-next').textContent=films[(index+1)%films.length][1];
   clock.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.length)===duration));
   movie.setAttribute('aria-label',title+'，'+duration+' 秒');
+  if(captions)captionMode=captions.getMode(movie,captionMode);
   movie.poster=cover(id);
   movie.src='./cinema/'+id+'-'+duration+'.mp4';
+  if(captions)captions.attach(movie,{id,duration,base:'./cinema/',mode:captionMode,onModeChange:m=>{captionMode=m}});
   el('#raw').href=movie.src;
   if(!player.open){
    previousURL=directFilm()?location.pathname+location.search+'#cinema':location.href;
@@ -113,7 +116,9 @@
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1),duration)}
  });
  player.onclose=()=>{
-  revision++;movie.pause();movie.removeAttribute('src');movie.load();
+  revision++;
+  if(captions){captionMode=captions.getMode(movie,captionMode);captions.clear(movie)}
+  movie.pause();movie.removeAttribute('src');movie.load();
   document.body.classList.remove('watching');
   if(directFilm()&&previousURL&&location.protocol!=='file:')history.replaceState(null,'',previousURL);
  };

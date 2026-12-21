@@ -1,6 +1,7 @@
 (() => {
  const $=s=>document.querySelector(s),box=$('#lightbox'),img=box.querySelector('img');
  const video=$('video'),moments=[...document.querySelectorAll('.moments button')];
+ const captions=window.HuazizaiCaptions?window.HuazizaiCaptions.bind(video):null;
  const still=video.poster;
  let pending=null,lastTrigger=null;
  const setClipStatus=msg=>{
@@ -15,12 +16,19 @@
    video.currentTime=sec;
    pending=null;
    setClipStatus('');
+   if(captions)captions.sync();
   }else{
    setClipStatus('正在加载短片画面…');
    if(video.networkState!==2)video.load();
   }
  }
- video.addEventListener('loadedmetadata',()=>{setClipStatus('');if(pending!==null){video.currentTime=pending;pending=null}});
+ video.addEventListener('loadedmetadata',()=>{
+  setClipStatus('');
+  const note=$('.clip .unavailable');
+  if(note)note.remove();
+  if(pending!==null){video.currentTime=pending;pending=null}
+  if(captions)captions.sync();
+ });
  function mark(){
   let i=0;
   for(let n=0;n<moments.length;n++)if(video.currentTime>=Number(moments[n].dataset.time)-.02)i=n;
@@ -31,6 +39,7 @@
  video.addEventListener('error',()=>{
   setClipStatus('');
   video.poster=still;
+  if(captions)captions.sync();
   const note=$('.clip .unavailable')||document.createElement('p');
   note.className='unavailable';note.textContent='短片暂未加载，请检查网络或打开加长版。';
   $('.clip').append(note);

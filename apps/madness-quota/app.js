@@ -401,6 +401,38 @@ function bindEvents() {
     if (typeof historyDialog.close === 'function') historyDialog.close();
     else historyDialog.removeAttribute('open');
   });
+  historyDialog.addEventListener('click', (e) => {
+    if (e.target === historyDialog && typeof historyDialog.close === 'function') {
+      historyDialog.close();
+    }
+  });
+  historyDialog.addEventListener('close', () => {
+    btnHistory.focus();
+  });
+
+  // Escape & focus trap for result-panel dialog
+  document.addEventListener('keydown', (e) => {
+    if (resultPanelEl.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      resetRound();
+      btnStart.focus();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusables = [...resultPanelEl.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
 
   // Unified Pointer Events on Orb Canvas
   canvas.addEventListener('pointerdown', (e) => {
@@ -578,7 +610,7 @@ function bindEvents() {
 
     const c = orb.getOrbCenter();
     if (e.code === 'Space' || e.code === 'Enter') {
-      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      if (document.activeElement && (document.activeElement.tagName === 'BUTTON' || document.activeElement.tagName === 'A')) return;
       e.preventDefault();
       if (!e.repeat) {
         recordGesture('tap', 1, { x: c.x, y: c.y });

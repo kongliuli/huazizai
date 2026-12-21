@@ -314,7 +314,30 @@ function showResultModal() {
   resultModal.hidden = false;
   syncHudAndCorridor();
   announce(`本局结束：${ending.title}`);
+  replayBtn.focus();
 }
+
+document.addEventListener('keydown', (e) => {
+  if (resultModal.hidden) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    beginRound();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const focusables = [...resultModal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
 
 function handleTaskCompletion(taskId, originEl, burstLabel) {
   if (state.phase === 'ready') {

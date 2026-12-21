@@ -468,6 +468,10 @@ el.galleryDialog.addEventListener('click', (event) => {
   }
 });
 
+el.galleryDialog.addEventListener('close', () => {
+  el.galleryBtn?.focus();
+});
+
 el.replayBtn.addEventListener('click', resetGame);
 el.downloadBtn.addEventListener('click', downloadPoster);
 el.copyBtn.addEventListener('click', copyShareText);

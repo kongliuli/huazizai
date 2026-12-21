@@ -265,6 +265,8 @@ $('save').addEventListener('click', async () => { if (!poster) return; $('save')
 $('copy').addEventListener('click', async () => { try { say(await bridge.shareToNote({ text: $('copy-text').value })); } catch { say('复制未完成，可手动选择上方文案。'); } });
 $('gallery').addEventListener('click', async () => { if (!engine || !currentMeta) return; const seq = loadSeq; const meta = currentMeta; const activeEngine = engine; const raw = await bridge.getStorage(`unlocked_endings:${meta.id}:unlocked_endings`, []); if (seq !== loadSeq || currentMeta !== meta || engine !== activeEngine) return; const ids = Array.isArray(raw) ? raw : []; $('collection-title').textContent = `${meta.title} · 结局图鉴`; $('list').replaceChildren(); for (const ending of activeEngine.story.endings) { const row = document.createElement('p'); row.className = 'gallery-item'; row.textContent = ids.includes(ending.id) ? `${ending.rank} · ${ending.title}` : '??? · 未解锁'; $('list').append(row); } $('collection').showModal(); });
 $('close').addEventListener('click', () => $('collection').close());
+$('collection').addEventListener('click', (event) => { if (event.target === $('collection')) $('collection').close(); });
+$('collection').addEventListener('close', () => { $('gallery')?.focus(); });
 $('back-catalog').addEventListener('click', showCatalog);
 $('story-select').addEventListener('change', (event) => loadStory(event.target.value));
 

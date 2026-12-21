@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <div class="app-shell">
     <header class="game-header">
       <a class="back-link" href="../../"><img class="brand-seal" src="../../icon.svg" width="26" height="26" alt=""><span>化自在</span></a>
@@ -23,7 +24,7 @@
       </details>
     </header>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <section id="catalog" class="catalog" aria-labelledby="catalog-title">
         <p class="eyebrow">五个聊天窗口，五种生活现场</p>
         <h2 id="catalog-title">选一局开始</h2>
@@ -47,9 +48,11 @@
         </section>
       </section>
     </main>
-    <p class="notice">虚构互动故事，数字仅为游戏分值，不构成法律建议。剧情进度不保存，结局收藏仅保存在当前设备。</p>
+    <footer>
+      <p class="notice">虚构互动故事，数字仅为游戏分值，不构成法律建议。剧情进度不保存，结局收藏仅保存在当前设备。</p>
+    </footer>
     <p id="status" role="status"></p>
-    <dialog id="collection" aria-label="本剧结局图鉴"><h2 id="collection-title">本剧结局图鉴</h2><div id="list"></div><button id="close">关闭</button></dialog>
+    <dialog id="collection" aria-labelledby="collection-title"><h2 id="collection-title">本剧结局图鉴</h2><div id="list"></div><button id="close">关闭</button></dialog>
   </div>
   <script type="module" src="app.js"></script>
 </body>

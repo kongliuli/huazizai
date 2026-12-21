@@ -18,10 +18,10 @@ const artwork={
  film:filmArt,
  cups:img('two.jpg','fill'),
  history:'<div class="portraits"><img loading="lazy" alt="" src="./apps/shijing/portraits/su-shi.jpg"><img loading="lazy" alt="" src="./apps/shijing/portraits/marie-curie.jpg"></div>',
- fan:img('lacquer.webp','fill'),
- bag:img('bag.png','fill'),
+ fan:img('lacquer-800.webp','fill'),
+ bag:img('bag.webp','fill'),
  card:'<div class="polaroid">'+img('scene-2.webp')+'<span>风吹过麦田</span></div><div class="polaroid">'+img('scene-0.webp')+'<span>寄自海边</span></div>',
- wear:img('knit.png','garment')+'<div class="swatches"><i></i><i></i><i></i></div>',
+ wear:img('knit.webp','garment')+'<div class="swatches"><i></i><i></i><i></i></div>',
  night:img('star.webp','arcana'),
  day:'<div class="reading">'+img('temperance.webp')+img('fool.webp')+img('wheel.webp')+'</div>',
  year:img('years.jpg','fill')

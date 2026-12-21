@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta name="description" content="《穿搭显微镜》：放大穿搭细节、一衣多穿对比与本地取色调色盘，全流程离线运行，一键生成编辑部风高清穿搭海报。">
+  <meta name="theme-color" content="#f5efe4">
+  <title>穿搭显微镜 · 细节放大 · 一衣多穿 · 个人调色盘</title>
+  <script src="../../support.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
+
+  <div class="editorial-shell">
+    <!-- 顶部刊头与光学标尺 -->
+    <header class="masthead">
+      <div class="ruler-strip" aria-hidden="true">
+        <span>MAGNIFICATION 2.0X — 4.0X</span>
+        <span>LOCAL ARCHIVE · OFFLINE OPTICS</span>
+        <span>ISSUE NO. 01</span>
+      </div>
+
+      <div class="masthead-main">
+        <div class="brand-lockup">
+          <p class="eyebrow">OUTFIT MICROSCOPE · 穿衣观察手账</p>
+          <h1>穿搭显微镜</h1>
+          <p class="subtitle">放大织物肌理与配饰巧思，记录一衣多穿的松弛秩序，把日常穿成个人配色画展。</p>
+        </div>
+        <div class="privacy-pill" aria-label="纯本地离线运行说明">
+          <span class="lens-dot" aria-hidden="true"></span>
+          <span>纯本地离线 · 照片绝不上传服务器</span>
+        </div>
+      </div>
+
+      <!-- Day-1 三态存储防护横幅 -->
+      <section
+        id="storage-guard-banner"
+        class="storage-guard"
+        role="alert"
+        aria-live="assertive"
+        hidden
+      >
+        <div class="guard-head">
+          <strong class="guard-title" id="storage-guard-title">本地存档状态提醒</strong>
+          <p class="guard-message" id="storage-guard-message"></p>
+        </div>
+
+        <div class="guard-corrupt-tools" id="storage-corrupt-tools" hidden>
+          <details id="storage-raw-details" class="raw-details">
+            <summary>展开查看原始损坏数据（已锁定，不会被自动覆盖）</summary>
+            <pre id="storage-raw-content" class="raw-content"></pre>
+          </details>
+          <div class="guard-actions">
+            <button type="button" class="btn btn-secondary" id="storage-export-raw">导出原始数据 (.txt)</button>
+            <button type="button" class="btn btn-danger-outline" id="storage-reset-trigger">重置损坏存档</button>
+          </div>
+          <div id="storage-reset-confirm" class="reset-confirm-box" hidden>
+            <p class="reset-confirm-text">确认仅清除当前损坏键（不影响浏览器中其他作品存档）并恢复正常保存吗？</p>
+            <div class="guard-actions">
+              <button type="button" class="btn btn-danger" id="storage-reset-confirm-btn">确认清除损坏存档</button>
+              <button type="button" class="btn btn-ghost" id="storage-reset-cancel-btn">取消</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 统一「繁荣主张」宣言编辑条（跨三模块联动） -->
+      <section class="manifesto-bar" aria-label="我的繁荣主张">
+        <div class="manifesto-input-row">
+          <label class="manifesto-label" for="manifesto-input">
+            <span class="manifesto-badge">繁荣主张</span>
+            <span class="manifesto-hint">将统一印制于三款导出海报落款</span>
+          </label>
+          <input
+            type="text"
+            id="manifesto-input"
+            class="manifesto-input"
+            maxlength="60"
+            placeholder="写下你的个人穿衣哲学或生活宣言…"
+            autocomplete="off"
+          >
+        </div>
+        <div class="manifesto-presets" id="manifesto-presets" role="group" aria-label="编辑部灵感预设"></div>
+      </section>
+
+      <!-- 三大模块导航 Tablist -->
+      <nav class="module-nav" aria-label="穿搭显微镜功能模块">
+        <div class="tab-list" role="tablist" aria-label="切换观察模式">
+          <button
+            type="button"
+            class="tab-btn"
+            id="tab-microscope"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-microscope"
+            data-tab="microscope"
+          >
+            <span class="tab-num">01</span>
+            <span class="tab-label">放大我的穿搭</span>
+            <span class="tab-sub">局部放大 · 配饰标注</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            id="tab-capsule"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-capsule"
+            data-tab="capsule"
+            tabindex="-1"
+          >
+            <span class="tab-num">02</span>
+            <span class="tab-label">一衣多穿</span>
+            <span class="tab-sub">2/3 套场景对比</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            id="tab-palette"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-palette"
+            data-tab="palette"
+            tabindex="-1"
+          >
+            <span class="tab-num">03</span>
+            <span class="tab-label">穿搭调色盘</span>
+            <span class="tab-sub">取色吸管 · 配色海报</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="workspace">
+      <!-- ==================== 模块一：放大我的穿搭 ==================== -->
+      <section
+        id="panel-microscope"
+        class="module-panel"
+        role="tabpanel"
+        aria-labelledby="tab-microscope"
+      >
+        <div class="panel-toolbar">
+          <div class="toolbar-group">
+            <label class="btn btn-primary file-label" for="micro-upload">
+              上传穿搭照
+              <input type="file" id="micro-upload" accept="image/*" class="sr-only">
+            </label>
+            <div class="sample-pills" role="group" aria-label="内置示例穿搭">
+              <button type="button" class="chip-btn active" data-micro-sample="trench-editorial">示例一 · 廓形风衣</button>
+              <button type="button" class="chip-btn" data-micro-sample="blazer-vintage">示例二 · 复古西装</button>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-accent" id="export-microscope-btn">生成穿搭细节显微卡</button>
+          </div>
+        </div>
+
+        <div class="microscope-grid">
+          <!-- 左侧：主穿搭画布 + 可点击/拖拽锚点 -->
+          <div class="stage-card">
+            <div class="stage-head">
+              <div>
+                <h2 class="section-title">主图观察台</h2>
+                <p class="stage-tip">点击画面任意位置添加锚点，拖拽编号微调焦点。</p>
+              </div>
+              <span class="anchor-counter" id="anchor-counter">3 / 12 锚点</span>
+            </div>
+
+            <div class="photo-stage" id="micro-stage">
+              <canvas id="micro-canvas" width="720" height="960" aria-label="穿搭主图观察画布，点击可添加细节锚点"></canvas>
+              <div class="anchor-layer" id="anchor-layer" aria-label="细节锚点列表"></div>
+            </div>
+
+            <div class="anchor-strip" id="anchor-strip" aria-label="快速切换锚点"></div>
+          </div>
+
+          <!-- 右侧：光学放大镜 + 细节标注与配饰说明 -->
+          <aside class="inspector-card" aria-label="光学放大镜与配饰说明">
+            <div class="loupe-header">
+              <h2 class="section-title">光学特写视窗</h2>
+              <div class="loupe-controls">
+                <div class="segmented" role="group" aria-label="放大倍数">
+                  <button type="button" class="seg-btn" data-zoom="2" aria-pressed="false">2x</button>
+                  <button type="button" class="seg-btn active" data-zoom="3" aria-pressed="true">3x</button>
+                  <button type="button" class="seg-btn" data-zoom="4" aria-pressed="false">4x</button>
+                </div>
+                <div class="segmented" role="group" aria-label="放大镜框形状">
+                  <button type="button" class="seg-btn active" data-shape="circle" aria-pressed="true">圆形</button>
+                  <button type="button" class="seg-btn" data-shape="square" aria-pressed="false">方形</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="loupe-viewport-wrap">
+              <div class="loupe-frame is-circle" id="loupe-frame">
+                <canvas id="loupe-canvas" width="360" height="360" aria-label="当前锚点局部放大特写"></canvas>
+                <div class="loupe-reticle" aria-hidden="true"></div>
+                <span class="loupe-badge" id="loupe-badge">01 · 3x</span>
+              </div>
+            </div>
+
+            <form class="detail-form" id="anchor-form" novalidate>
+              <div class="form-head-row">
+                <h3 class="sub-heading" id="anchor-form-heading">锚点 01 · 细节标注</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="delete-anchor-btn">删除此锚点</button>
+              </div>
+
+              <div class="field-row">
+                <label for="anchor-title">细节标题</label>
+                <input type="text" id="anchor-title" maxlength="32" placeholder="如：领口剪裁、双排牛角扣">
+              </div>
+
+              <div class="field-row">
+                <label for="anchor-category">配饰/细节品类</label>
+                <select id="anchor-category"></select>
+              </div>
+
+              <div class="field-row">
+                <label for="anchor-material">材质 / 来源</label>
+                <input type="text" id="anchor-material" maxlength="60" placeholder="如：16 姆米真丝斜纹 · Vintage 淘物">
+              </div>
+
+              <div class="field-row">
+                <label for="anchor-note">搭配心得</label>
+                <textarea id="anchor-note" rows="3" maxlength="140" placeholder="写下这处细节为何点亮整套穿搭…"></textarea>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== 模块二：一衣多穿 ==================== -->
+      <section
+        id="panel-capsule"
+        class="module-panel"
+        role="tabpanel"
+        aria-labelledby="tab-capsule"
+        hidden
+      >
+        <div class="panel-toolbar">
+          <div class="toolbar-group">
+            <div class="segmented" role="group" aria-label="对比套数切换">
+              <button type="button" class="seg-btn" data-capsule-mode="2" aria-pressed="false">2 套对比</button>
+              <button type="button" class="seg-btn active" data-capsule-mode="3" aria-pressed="true">3 套对比</button>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-accent" id="export-capsule-btn">生成一衣多穿对比卡</button>
+          </div>
+        </div>
+
+        <!-- 锚定核心单品卡片 -->
+        <section class="anchor-item-card" aria-label="核心复用单品">
+          <div class="anchor-item-thumb-wrap">
+            <canvas id="capsule-item-canvas" width="240" height="240" aria-label="核心单品预览图"></canvas>
+          </div>
+          <div class="anchor-item-info">
+            <div class="anchor-item-top">
+              <span class="item-tag">核心单品 · KEY PIECE</span>
+              <div class="item-source-actions">
+                <label class="btn btn-secondary btn-sm file-label" for="capsule-item-upload">
+                  上传单品图
+                  <input type="file" id="capsule-item-upload" accept="image/*" class="sr-only">
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" id="capsule-crop-btn">从主图框选</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="capsule-reset-item-btn">恢复示例单品</button>
+              </div>
+            </div>
+            <div class="anchor-item-fields">
+              <div class="field-row">
+                <label for="capsule-item-name">单品名称</label>
+                <input type="text" id="capsule-item-name" maxlength="36" placeholder="如：沙色双排扣廓形风衣">
+              </div>
+              <div class="field-row">
+                <label for="capsule-item-note">单品特征 / 复用亮点</label>
+                <input type="text" id="capsule-item-note" maxlength="80" placeholder="如：100% 长绒棉斜纹 · 中长款落肩剪裁">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 移动端套数快捷切换条 -->
+        <div class="capsule-mobile-pills" id="capsule-mobile-pills" role="group" aria-label="移动端切换穿搭套次"></div>
+
+        <!-- 2/3 列并排对比网格 -->
+        <div class="capsule-grid cols-3" id="capsule-grid"></div>
+      </section>
+
+      <!-- ==================== 模块三：穿搭调色盘 ==================== -->
+      <section
+        id="panel-palette"
+        class="module-panel"
+        role="tabpanel"
+        aria-labelledby="tab-palette"
+        hidden
+      >
+        <div class="panel-toolbar">
+          <div class="toolbar-group">
+            <label class="btn btn-primary file-label" for="palette-upload">
+              上传穿搭取色
+              <input type="file" id="palette-upload" accept="image/*" class="sr-only">
+            </label>
+            <button type="button" class="btn btn-secondary" id="palette-sync-micro-btn">同步模块一穿搭图</button>
+            <button type="button" class="btn btn-secondary" id="eyedropper-toggle-btn" aria-pressed="false">
+              吸管补色：关
+            </button>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-accent" id="export-palette-btn">生成个人配色海报</button>
+          </div>
+        </div>
+
+        <div class="palette-grid">
+          <!-- 左侧：取色画布 + 吸管提示 -->
+          <div class="stage-card">
+            <div class="stage-head">
+              <div>
+                <h2 class="section-title">取色样本画布</h2>
+                <p class="stage-tip" id="palette-stage-tip">自动聚类提取主色/辅色/点缀色；开启「吸管补色」可点选任意配饰亮色。</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="reextract-palette-btn">重新自动取色</button>
+            </div>
+
+            <div class="photo-stage palette-photo-stage" id="palette-stage">
+              <canvas id="palette-canvas" width="720" height="960" aria-label="穿搭取色样本画布"></canvas>
+              <div class="eyedropper-loupe" id="eyedropper-feedback" aria-live="polite" hidden></div>
+            </div>
+          </div>
+
+          <!-- 右侧：比例色条 + 可编辑色卡列表 -->
+          <aside class="inspector-card" aria-label="提取结果与色卡编辑">
+            <div class="palette-summary-head">
+              <h2 class="section-title">个人配色谱</h2>
+              <div class="mood-chips" id="mood-chips" aria-label="配色氛围关键词"></div>
+            </div>
+
+            <div class="ratio-bar" id="palette-ratio-bar" role="img" aria-label="穿搭颜色比例色条"></div>
+
+            <p class="palette-help">点击色号可复制 HEX；支持自定义中文色名、前移/后移调序或删除色块。</p>
+
+            <ul class="swatch-list" id="swatch-list" aria-label="色块明细列表"></ul>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="editorial-footer">
+      <p>《穿搭显微镜》 · 化自在独立作品 · 纯本地 Canvas 运算，照片仅留在你的设备内</p>
+      <p class="footer-manifesto" id="footer-manifesto-preview"></p>
+    </footer>
+  </div>
+
+  <!-- 导出海报预览弹窗 -->
+  <dialog id="export-dialog" class="editorial-dialog" aria-labelledby="export-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">HIGH-RES PNG EXPORT</p>
+        <h2 id="export-dialog-title">海报预览与保存</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="export-dialog-close">关闭</button>
+    </div>
+    <div class="dialog-body">
+      <div class="poster-preview-wrap">
+        <img id="export-preview-img" alt="生成的穿搭显微镜高清海报预览">
+      </div>
+      <p class="dialog-meta" id="export-dialog-meta"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" id="export-dialog-cancel">继续编辑</button>
+      <a id="export-download-link" class="btn btn-accent" download="outfit-microscope.png" href="#">下载高清 PNG</a>
+    </div>
+  </dialog>
+
+  <!-- 模块二：从主图框选核心单品弹窗 -->
+  <dialog id="crop-dialog" class="editorial-dialog" aria-labelledby="crop-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">CROP CORE PIECE</p>
+        <h2 id="crop-dialog-title">从主图框选核心单品</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="crop-dialog-close">关闭</button>
+    </div>
+    <div class="dialog-body">
+      <p class="stage-tip">在下方拖动或点击调整取景中心与裁切范围，将作为「一衣多穿」的核心单品徽标。</p>
+      <div class="crop-preview-wrap">
+        <canvas id="crop-source-canvas" width="480" height="640" aria-label="主图单品框选画布"></canvas>
+      </div>
+      <div class="crop-sliders">
+        <label for="crop-size-range">框选范围大小</label>
+        <input type="range" id="crop-size-range" min="25" max="85" value="52">
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" id="crop-dialog-cancel">取消</button>
+      <button type="button" class="btn btn-accent" id="crop-dialog-apply">使用此单品区域</button>
+    </div>
+  </dialog>
+
+  <!-- 轻提示 Toast & 屏幕阅读器状态 -->
+  <div class="toast-pill" id="toast-pill" role="status" aria-live="polite" hidden></div>
+  <p class="sr-only" id="sr-announcer" role="status" aria-live="polite"></p>
+
+  <script type="module" src="app.js"></script>
+  <script src="../../return.js" defer></script>
+</body>
+</html>

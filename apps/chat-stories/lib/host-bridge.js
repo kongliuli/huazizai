@@ -14,19 +14,28 @@ export function detectHost(env = globalThis) {
 
 export function createWebHostAdapter({
   namespace = 'app_v1',
-  storage = globalThis.localStorage,
+  storage = null,
   clipboard = globalThis.navigator?.clipboard,
   nav = globalThis.navigator,
   doc = globalThis.document,
 } = {}) {
   const memory = new Map();
   const fullKey = (k) => `${namespace}:${k}`;
+  const resolveStorage = () => {
+    if (storage) return storage;
+    try {
+      return globalThis.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  };
 
   return {
     host: 'web',
     async getStorage(key, fallback = null) {
       try {
-        const raw = storage ? storage.getItem(fullKey(key)) : null;
+        const store = resolveStorage();
+        const raw = store ? store.getItem(fullKey(key)) : null;
         if (raw !== null && raw !== undefined) {
           return typeof raw === 'string' ? JSON.parse(raw) : raw;
         }
@@ -38,8 +47,9 @@ export function createWebHostAdapter({
     async setStorage(key, value) {
       memory.set(key, value);
       try {
-        if (!storage) return false;
-        storage.setItem(fullKey(key), JSON.stringify(value));
+        const store = resolveStorage();
+        if (!store) return false;
+        store.setItem(fullKey(key), JSON.stringify(value));
         return true;
       } catch {
         return false;

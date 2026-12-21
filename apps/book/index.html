@@ -11,24 +11,23 @@
 <style>
 :root{
  --bg:#f7f3ea;--paper:#fffdf8;--ink:#24211d;--a:#a83b24;
- --muted:color-mix(in srgb,var(--ink) 64%,transparent);
+ --muted:color-mix(in srgb,var(--ink) 76%,transparent);
  --line:color-mix(in srgb,var(--ink) 14%,transparent);
  --soft:color-mix(in srgb,var(--a) 9%,transparent);
  --serif:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;
  --sans:"PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
  background:var(--bg);color:var(--ink);
  font:15.5px/1.65 var(--sans);
  min-height:100dvh;
- background-image:radial-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);
- background-size:22px 22px;
 }
 a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
-:focus-visible{outline:2.5px solid var(--a);outline-offset:2px}
+:focus-visible{outline:2.5px solid var(--focus-ring,var(--a));outline-offset:2px}
 .shell{width:min(1220px,93%);margin:0 auto;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 header.topbar{
  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -51,10 +50,6 @@ header.topbar{
  background:#1d2522;padding:16px;border-radius:14px;
  box-shadow:0 18px 40px rgba(24,22,18,.14),inset 0 1px 0 rgba(255,255,255,.08);
 }
-body.year .poster-frame{background:#121b33}
-body.food .poster-frame{background:#2d2018}
-body.pet .poster-frame{background:#31251d}
-body.book .poster-frame{background:#1b3029}
 #preview-canvas{
  display:block;width:100%;height:auto;aspect-ratio:3/4;
  border-radius:6px;background:#fffdf8;box-shadow:0 6px 20px rgba(0,0,0,.28);
@@ -71,7 +66,6 @@ body.book .poster-frame{background:#1b3029}
  background:#fffdf8;border:1px solid var(--line);border-radius:14px;
  padding:22px 24px;box-shadow:0 6px 22px rgba(28,24,18,.04);
 }
-body.book .card{border-radius:8px;background:#fcfbf6}
 .intro-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .intro-head h1{margin:0;font:700 clamp(26px,3vw,36px)/1.2 var(--serif);letter-spacing:.04em}
 #intro{margin:6px 0 0;font-size:14.5px;color:var(--muted)}
@@ -83,13 +77,16 @@ body.book .card{border-radius:8px;background:#fcfbf6}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #extra{margin-top:16px}
 #extra:empty{display:none}
-input[type=text],input[type=search],input[type=date],select,textarea{
+input:not([type]),input[type=text],input[type=search],input[type=date],select,textarea{
  border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);
  border-radius:10px;background:#fff;padding:10px 14px;min-height:44px;
  max-width:100%;transition:border-color .18s ease,box-shadow .18s ease;
 }
 input:focus,select:focus,textarea:focus{
- border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 15%,transparent);outline:none;
+ border-color:var(--focus-ring,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--focus-ring,var(--a)) 18%,transparent);
+}
+input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2.5px solid var(--focus-ring,var(--a));outline-offset:1px;
 }
 #find,#nick{flex:1;min-width:180px}
 button,.upload{
@@ -149,14 +146,10 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .tools-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .tools-bar small{font-size:13px;color:var(--muted)}
 .item-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-body.book .item-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-body.pet .item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .item-grid button{
  justify-content:flex-start;text-align:left;min-height:52px;padding:10px 12px;
  border-radius:10px;background:#fff;border:1px solid var(--line);font-weight:500;
 }
-body.pet .item-grid button{border-radius:14px;min-height:56px;padding:12px 14px}
-body.book .item-grid button{border-radius:6px;min-height:54px}
 .item-grid button:before{
  content:'';width:18px;height:18px;border-radius:50%;flex:none;
  border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);
@@ -179,8 +172,6 @@ progress{appearance:none;-webkit-appearance:none;width:100%;height:7px;border:0;
 progress::-webkit-progress-bar{background:color-mix(in srgb,var(--ink) 11%,transparent);border-radius:99px}
 progress::-webkit-progress-value{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 72%,#e2b472));border-radius:99px;transition:width .25s ease}
 progress::-moz-progress-bar{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 72%,#e2b472));border-radius:99px}
-body.year progress::-webkit-progress-value{background:linear-gradient(90deg,#c68642,#e5b271)}
-body.year progress::-moz-progress-bar{background:linear-gradient(90deg,#c68642,#e5b271)}
 details.fold{
  margin-top:14px;border:1px solid var(--line);border-radius:12px;
  padding:12px 16px;background:color-mix(in srgb,var(--bg) 60%,#fff);
@@ -290,6 +281,197 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
  #extra small{font-size:12px}
 }
 @media(min-width:921px){.intro-head img{display:none}}
+/* Nostalgic family photo album craft skin (/apps/book/) */
+body.book{
+ --skin-bg:#efece1;
+ --skin-surface:#fbf9f2;
+ --skin-surface-alt:#e7eee8;
+ --skin-ink:#1e352e;
+ --skin-muted:#52493d;
+ --skin-accent:#1f5749;
+ --skin-accent-dark:#154035;
+ --skin-border:#c9bea6;
+ --skin-gold:#b6945b;
+ --focus-ring:#1f5749;
+ background-color:var(--skin-bg);
+ color:var(--skin-ink);
+ background-image:
+  repeating-linear-gradient(45deg,rgba(31,87,73,.03) 0 1px,transparent 1px 12px),
+  repeating-linear-gradient(-45deg,rgba(146,118,74,.04) 0 1px,transparent 1px 12px),
+  linear-gradient(180deg,#f3f0e6 0%,#ebe6d8 100%);
+}
+body.book header.topbar{
+ border-bottom:2px solid var(--skin-accent);
+ box-shadow:0 4px 0 -1px var(--skin-bg),0 5px 0 -1px var(--skin-gold);
+}
+@media(min-width:921px){
+ body.book header.topbar{padding:24px 0 19px;margin-bottom:26px}
+ body.book .card{padding:24px 26px}
+ body.book .stage-bar{padding:12px 16px}
+}
+body.book .home-link{
+ font:700 19px/1 var(--serif);
+ letter-spacing:.12em;
+ color:var(--skin-ink);
+}
+body.book #brand{
+ color:var(--skin-accent);
+ font-family:var(--serif);
+ letter-spacing:.14em;
+ font-size:13.5px;
+}
+body.book .meta-note{color:var(--skin-muted)}
+body.book .poster-frame{
+ background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),
+  linear-gradient(150deg,#23473d 0%,#163029 100%);
+ padding:20px;
+ border-radius:6px;
+ border:1px solid #355e52;
+ border-left:7px solid #122620;
+ box-shadow:
+  inset 0 0 0 2px rgba(198,167,112,.35),
+  0 18px 34px -8px rgba(20,38,32,.32);
+}
+body.book #preview-canvas{
+ border-radius:3px;
+ border:1px solid rgba(198,167,112,.45);
+ box-shadow:0 8px 20px rgba(0,0,0,.32);
+}
+body.book .card,
+body.book .stage-bar{
+ background:var(--skin-surface);
+ border:1px solid var(--skin-border);
+ border-radius:4px;
+ box-shadow:
+  inset 0 0 0 3px var(--skin-surface),
+  inset 0 0 0 4px rgba(182,148,91,.28),
+  0 6px 18px -6px rgba(30,53,46,.08);
+}
+body.book .intro-head h1{
+ font-family:var(--serif);
+ font-weight:700;
+ letter-spacing:.07em;
+ color:var(--skin-ink);
+}
+@media(min-width:521px){
+ body.book .intro-head h1{font-size:clamp(27px,2.9vw,34px);line-height:1.22}
+ body.book #intro{font-size:15px}
+}
+body.book #intro{
+ color:var(--skin-muted);
+ font-family:var(--serif);
+}
+body.book #tag{
+ border-radius:4px;
+ padding:5px 12px;
+ background:var(--skin-surface-alt);
+ color:var(--skin-accent);
+ border:1px solid rgba(31,87,73,.35);
+ font-family:var(--serif);
+}
+body.book button,
+body.book .upload{
+ border-radius:5px;
+ border-color:var(--skin-border);
+ background:#fffef9;
+ color:var(--skin-ink);
+}
+body.book button:hover,
+body.book .upload:hover{
+ border-color:var(--skin-accent);
+ background:var(--skin-surface-alt);
+}
+body.book .primary{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#fbf9f2;
+}
+body.book .primary:hover{
+ background:var(--skin-accent-dark);
+ border-color:var(--skin-accent-dark);
+ color:#fbf9f2;
+}
+body.book input[type=text],
+body.book input[type=search],
+body.book input[type=date],
+body.book select,
+body.book textarea{
+ border-radius:5px;
+ border-color:var(--skin-border);
+ background:#fffef9;
+ color:var(--skin-ink);
+}
+body.book #cue{
+ border-left:3px solid var(--skin-gold);
+ background:#f5efe0;
+ font-family:var(--serif);
+ color:var(--skin-ink);
+}
+body.book .tabs{
+ gap:6px;
+ border-bottom:1px solid var(--skin-border);
+ padding-bottom:6px;
+}
+@media(max-width:359px),(max-height:700px) and (max-width:520px){
+ body.book #family-home{margin-top:8px}
+ body.book #family-home nav button{padding:6px 0;gap:3px;font-size:12.5px}
+ body.book #family-home small{margin-top:6px;font-size:12px;line-height:1.4}
+ body.book .tabs{padding-bottom:4px;border-bottom:0;gap:4px}
+ body.book .tabs button{padding:5px 7px;font-size:12.5px}
+ body.book .item-grid button{min-height:44px;padding:6px 8px}
+}
+body.book .tabs button{
+ border-radius:4px;
+ background:#f3eee0;
+ border:1px solid var(--skin-border);
+ color:var(--skin-ink);
+ font-family:var(--serif);
+}
+body.book .tabs button.on{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#fbf9f2;
+}
+body.book .tools-bar small,
+body.book .story-card p.desc{color:var(--skin-muted)}
+body.book .item-grid{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;
+}
+body.book .item-grid button{
+ border-radius:4px;
+ min-height:54px;
+ background:#fffef9;
+ border:1px solid var(--skin-border);
+}
+body.book .item-grid button.on{
+ background:var(--skin-surface-alt);
+ border-color:var(--skin-accent);
+ color:var(--skin-accent-dark);
+}
+body.book .item-grid button.on::before{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#fbf9f2;
+}
+body.book #notes p{
+ background:#f6f1e4;
+ border-left:3px solid var(--skin-accent);
+ border-radius:4px;
+}
+body.book details.fold{
+ border-radius:4px;
+ border-color:var(--skin-border);
+ background:#f6f1e4;
+}
+@media(max-width:920px){
+ body.book .item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.book .stage-bar{
+  border-radius:0;
+  box-shadow:0 -4px 16px rgba(30,53,46,.12);
+ }
+}
 @media(max-width:359px),(max-height:700px) and (max-width:520px){
  header.topbar{padding:8px 0;margin:0 0 8px}
  .topbar .meta-note{font-size:11px}
@@ -322,7 +504,7 @@ dialog img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 20px rgba
  <div class="workspace">
   <aside class="stage-col" aria-label="实时海报预览">
    <div class="poster-frame">
-    <canvas id="preview-canvas" width="1080" height="1440" title="点击放大查看海报"></canvas>
+    <canvas id="preview-canvas" width="1080" height="1440" tabindex="0" role="button" aria-label="放大预览海报" title="点击放大查看海报"></canvas>
    </div>
    <div class="stage-bar">
     <b id="count"></b>
@@ -674,7 +856,7 @@ function rank(){
 
 const feature=el('feature')
 if(F){
- feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
+ feature.innerHTML='<div id="profile"></div><details class="fold"><summary>和朋友比口味码</summary><p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">五组数字分别对应五个风味分类的已吃数量，复制发给朋友即可互比。</p><div class="taste-row"><p id="mine"></p><button type="button" id="copy-taste">复制口味码</button></div><input type="text" id="peer" aria-label="朋友的口味码" placeholder="输入朋友的口味码，如 12-8-3-9-6" maxlength="20" style="width:100%"><p id="match" aria-live="polite"></p></details>'
  el('peer').oninput=compare
  el('copy-taste').onclick=async()=>{
   const code=groups.map(g=>g.slice(1).filter(x=>state.items.includes(x)).length).join('-')
@@ -873,7 +1055,7 @@ function draw(){
  const box=el('editor');box.replaceChildren()
 
  if(Y){
-  box.innerHTML='<div class="year-box"><h2 class="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
+  box.innerHTML='<div class="year-box"><h2 class="year-prompt" id="year-prompt">'+qs[step]+'</h2><p class="year-hint">'+hints[step]+'</p><textarea rows="3" maxlength="60" aria-labelledby="year-prompt" placeholder="写下真实的一句话就好，最多 60 字"></textarea><div class="year-foot"><span class="char-count" id="char-count">0 / 60</span><div class="row" id="y-nav"></div></div><progress max="8"></progress></div>'
   yearWritingCue(step)
   const t=$('textarea')
   const updateCount=()=>{el('char-count').textContent=t.value.length+' / 60';$('progress').value=state.answers.filter(x=>x.trim()).length}
@@ -1228,7 +1410,11 @@ const dlg=$('dialog')
 dlg.addEventListener('click',(e    )=>{if(e.target===dlg)dlg.close()})
 dlg.addEventListener('close',()=>{if(lastTrigger&&lastTrigger.isConnected)lastTrigger.focus()})
 el('make').onclick=()=>openDialog(el('make'))
-el('preview-canvas').onclick=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+const openPreviewCanvas=()=>{if(!el('make').disabled)openDialog(el('preview-canvas'));else notify('先勾选或填写内容，即可放大保存海报。')}
+el('preview-canvas').onclick=openPreviewCanvas
+el('preview-canvas').addEventListener('keydown',(e              )=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();openPreviewCanvas()}
+})
 el('back').onclick=()=>dlg.close()
 
 mountStorageGuard()
@@ -1242,6 +1428,7 @@ function mountMemoir(){
  el('notes').after(launcher)
  const modal=document.createElement('dialog')
  modal.id='edition-modal'
+ modal.setAttribute('aria-label','家庭纪念册')
  modal.style.cssText='width:min(94vw,880px);max-width:94vw;max-height:92vh;padding:18px;overflow:auto'
  modal.innerHTML=`<div class="row"><strong>家庭纪念册</strong><button id="edition-close">返回编辑</button></div>
  <p style="font-size:14px">每则故事可配一张照片。图片和题注自动保存在本机，备份包含压缩图。取消勾选后，本次纪念册会略过整则故事及配图。</p>
@@ -1308,6 +1495,63 @@ function mountMemoir(){
  document.body.append(modal)
  const frame=modal.querySelector('iframe')
  const busy=new Set        ()
+ const blobCache=new Map               ()
+ function dataUrlToBlobUrl(src       ){
+  if(!src.startsWith('data:'))return src
+  const cached=blobCache.get(src)
+  if(cached)return cached
+  const comma=src.indexOf(',')
+  const mime=/^data:([^;]+)/.exec(src)?.[1]||'image/jpeg'
+  const bin=atob(src.slice(comma+1))
+  const bytes=new Uint8Array(bin.length)
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}))
+  blobCache.set(src,url)
+  return url
+ }
+ function syncBlobCache(){
+  const active=new Set(state.storyPhotos.map(p=>p.src))
+  for(const [src,url] of blobCache){
+   if(!active.has(src)){URL.revokeObjectURL(url);blobCache.delete(src)}
+  }
+ }
+ function clearBlobCache(){
+  for(const url of blobCache.values())URL.revokeObjectURL(url)
+  blobCache.clear()
+ }
+ const persistedCaptions=new Map               ()
+ const dirtyCaptions=new Map                                                    ()
+ let captionTimer            =null
+ function syncPersistedCaptions(){
+  persistedCaptions.clear()
+  for(const photo of state.storyPhotos)persistedCaptions.set(photo.note,photo.caption)
+ }
+ function flushCaptions(){
+  if(captionTimer!==null){clearTimeout(captionTimer);captionTimer=null}
+  if(!dirtyCaptions.size)return true
+  const pendingEntries=Array.from(dirtyCaptions.entries())
+  dirtyCaptions.clear()
+  const ok=savePictures(state.storyPhotos)
+  if(ok){
+   for(const [note,{status}] of pendingEntries){
+    const photo=state.storyPhotos.find(p=>p.note===note)
+    if(photo)persistedCaptions.set(note,photo.caption)
+    status.textContent='已保存到本机'
+   }
+   return true
+  }
+  state.storyPhotos=state.storyPhotos.map(photo=>{
+   if(!pendingEntries.some(([note])=>note===photo.note))return photo
+   return {...photo,caption:persistedCaptions.get(photo.note)??''}
+  })
+  for(const [note,{input,status}] of pendingEntries){
+   input.value=persistedCaptions.get(note)??''
+   status.textContent='未保存，原记录已保留。请检查浏览器存储空间。'
+  }
+  patchPreviewText()
+  return false
+ }
+ window.addEventListener('pagehide',flushCaptions)
  function savePictures(next                         ){
   try{
    const projects=projectData.projects?.map(p=>{
@@ -1324,7 +1568,7 @@ function mountMemoir(){
    return true
   }catch{return false}
  }
- let edition='',sequence=0
+ let sequence=0,lastWallKey=''
  function updateLauncher(){
   launcher.disabled=!state.notes.length
   launcher.textContent=state.notes.length?'编排家庭纪念册 · '+state.notes.length+' 则':'写入故事后可编排纪念册'
@@ -1337,6 +1581,7 @@ function mountMemoir(){
  const manage=btn('管理已保存的人物档案',()=>{
   const panel=document.createElement('dialog')
   panel.id='profile-manager'
+  panel.setAttribute('aria-label','人物档案')
   panel.style.cssText='width:min(94vw,560px);padding:18px;max-height:90dvh;overflow:auto'
   panel.innerHTML='<div class="row"><strong>人物档案</strong><button id="profiles-close">返回</button></div><p>改名只调整档案对应的称呼，不会改动原故事。可填写已有讲述人的称呼。</p><div id="profiles-list"></div><p id="profiles-result" role="status"></p>'
   document.body.append(panel)
@@ -1421,7 +1666,7 @@ function mountMemoir(){
   preview()
  }
  person.onchange=()=>switchProfile()
- intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);statusProfile();preview()}
+ intro.oninput=greeting.oninput=()=>{drafts.set(who(),[intro.value,greeting.value]);statusProfile();patchPreviewText()}
  const projectData=state
  const projectMsg=el('project-status'),projectName=el('project-name')
  function persistProjects(next              ){
@@ -1438,8 +1683,10 @@ function mountMemoir(){
   }catch{projectMsg.textContent='保存失败，请检查可用空间。原工程保留。'}
  }
  function storeProject(old             ){
+  flushCaptions()
   const name=old?.name||projectName.value.trim(),list=projectData.projects||[]
-  if(busy.size||!edition){projectMsg.textContent='请选中故事并等待配图处理完成。';return}
+  const selected=getSelectedNotes()
+  if(busy.size||!selected.length){projectMsg.textContent='请选中故事并等待配图处理完成。';return}
   if(!name||list.some(p=>p!==old&&p.name===name)){projectMsg.textContent='请填写不重复的工程名称。';return}
   const ids=Array.from(el('edition-list').children                                 ).flatMap((row,i)=>!row.hidden&&row.querySelector                  ('input[type=checkbox]')?.checked?[i]:[])
   const bio=isBio()
@@ -1452,6 +1699,7 @@ function mountMemoir(){
  }
  el('project-save').onclick=()=>storeProject()
  function loadProject(p            ,confirmed=false){
+  flushCaptions()
   if(busy.size){projectMsg.textContent='请等待照片处理完成。';return}
   if(!confirmed&&!confirm('打开「'+p.name+'」并替换当前编排？未保存的版式和选篇会丢失。'))return false
   projectName.value=p.name
@@ -1554,6 +1802,8 @@ function mountMemoir(){
   }
  }
  function openEdition(){
+  syncPersistedCaptions()
+  lastWallKey=''
   projectMsg.textContent=projectName.value='';renderProjects()
   const previous=who()
   names=[...new Set(state.notes.map(note=>storyParts(note).speaker))]
@@ -1596,7 +1846,8 @@ function mountMemoir(){
     return ok
    }
    const remove=btn('移除配图',()=>{
-    if(persist(others())){refresh();preview()}
+    flushCaptions()
+    if(persist(others())){syncPersistedCaptions();syncBlobCache();refresh();preview()}
    })
    function refresh(){
     const photo=get()
@@ -1610,10 +1861,15 @@ function mountMemoir(){
    caption.oninput=()=>{
     const photo=get()
     if(!photo)return
-    if(persist(state.storyPhotos.map(x=>x===photo?{...photo,caption:caption.value}:x)))preview()
-    else caption.value=photo.caption
+    state.storyPhotos=state.storyPhotos.map(x=>x===photo?{...photo,caption:caption.value}:x)
+    dirtyCaptions.set(note,{input:caption,status})
+    patchPreviewText(note)
+    if(captionTimer!==null)clearTimeout(captionTimer)
+    captionTimer=window.setTimeout(flushCaptions,300)
    }
+   caption.onblur=()=>flushCaptions()
    pick.onchange=async()=>{
+    flushCaptions()
     const file=pick.files?.[0];pick.value=''
     if(!file||busy.has(note))return
     busy.add(note);upload.disabled=remove.disabled=caption.disabled=true
@@ -1632,7 +1888,7 @@ function mountMemoir(){
      g.drawImage(image,0,0,canvas.width,canvas.height)
      const src=canvas.toDataURL('image/jpeg',.82)
      if(!src.startsWith('data:image/jpeg;base64,'))throw Error()
-     if(persist([...others(),{note,src,caption:get()?.caption||''}]))refresh()
+     if(persist([...others(),{note,src,caption:get()?.caption||''}])){syncPersistedCaptions();syncBlobCache();refresh()}
     }catch{status.textContent='无法读取，请选择有效的 JPG、PNG 或 WebP 图片。'}
     finally{
      if(row.isConnected){busy.delete(note);upload.disabled=remove.disabled=caption.disabled=false;preview()}
@@ -1648,10 +1904,20 @@ function mountMemoir(){
   preview()
  }
  el('edition-order').onchange=()=>switchProfile()
- for(const field of ['binding-style','binding-title','binding-editor','binding-line'])el(field).oninput=preview
+ el('binding-style').oninput=preview
+ for(const field of ['binding-title','binding-editor','binding-line'])el(field).oninput=()=>patchPreviewText()
  let selectedCover
  const wall=el('wall-add')
  wall.onchange=preview
+ function getSelectedNotes(){
+  const bio=isBio()
+  const rows=el('edition-list').children
+  return state.notes.filter((note,i)=>{
+   const hidden=bio&&storyParts(note).speaker!==who()
+   if(rows[i])rows[i].hidden=hidden
+   return !hidden&&rows[i]?.querySelector('input[type=checkbox]')?.checked
+  })
+ }
  function refreshWall(selected         ){
   const options=state.storyPhotos.filter(p=>selected.includes(p.note))
   if(selectedCover&&!options.includes(selectedCover)){
@@ -1659,49 +1925,138 @@ function mountMemoir(){
   }
   wall.disabled=!options.length
   if(!options.length)wall.checked=false
-  const picks=el('wall-picks'),scroll=picks.scrollLeft
-  picks.replaceChildren()
-  for(const [i,item] of [undefined,...options].entries()){
-   const button=document.createElement('button'),img=new Image()
-   img.src=item?.src||preCover.src
-   img.alt=item?.caption||''
-   button.setAttribute('aria-pressed',String(item===selectedCover))
-   button.append(img,i?'照片 '+i:'内置封面')
-   button.onclick=()=>{selectedCover=item;preview();picks.children[i]?.focus({preventScroll:true})}
-   picks.append(button)
+  const picks=el('wall-picks')
+  const wallKey=options.map(p=>p.note+'\0'+p.src).join('\x01')+'\x02'+(selectedCover?selectedCover.note+'\0'+selectedCover.src:'')
+  if(wallKey===lastWallKey&&picks.children.length===options.length+1){
+   options.forEach((item,idx)=>{
+    const img=picks.children[idx+1]?.querySelector('img')
+    if(img)img.alt=item.caption||''
+   })
+  }else{
+   lastWallKey=wallKey
+   const scroll=picks.scrollLeft
+   picks.replaceChildren()
+   for(const [i,item] of [undefined,...options].entries()){
+    const button=document.createElement('button'),img=new Image()
+    img.src=item?.src||preCover.src
+    img.alt=item?.caption||''
+    button.setAttribute('aria-pressed',String(item===selectedCover))
+    button.append(img,i?'照片 '+i:'内置封面')
+    button.onclick=()=>{selectedCover=item;preview();picks.children[i]?.focus({preventScroll:true})}
+    picks.append(button)
+   }
+   picks.scrollLeft=scroll
   }
-  picks.scrollLeft=scroll
   el('wall-tip').textContent=options.length?'已收录 '+options.length+' 张 · '+(selectedCover?'已选照片 '+(options.indexOf(selectedCover)+1):'内置封面')+'。取消收录或换图后恢复默认封面。':'请在下方为勾选的故事添加照片。'
  }
- modal.addEventListener('close',()=>{selectedCover=undefined;wall.checked=false;el('wall-picks').replaceChildren()})
+ function patchPreviewText(changedNote        ){
+  const selected=getSelectedNotes()
+  const options=state.storyPhotos.filter(p=>selected.includes(p.note))
+  const picks=el('wall-picks')
+  if(picks.children.length===options.length+1){
+   options.forEach((item,idx)=>{
+    if(changedNote!==undefined&&item.note!==changedNote)return
+    const img=picks.children[idx+1]?.querySelector('img')
+    if(img)img.alt=item.caption||''
+   })
+  }
+  const doc=frame.contentDocument
+  if(!doc||!doc.body||!doc.documentElement.dataset.edition)return
+  const bio=isBio(),speakerName=who()||'未署名'
+  const title=bio?speakerName+'小传':el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
+  const editor=bio?'':el('binding-editor').value.trim()
+  const dedication=bio?greeting.value.trim():el('binding-line').value.trim()
+  doc.title=title+' · 家庭纪念册'
+  const titleEl=doc.querySelector('[data-slot="cover-title"]')
+  if(titleEl)titleEl.textContent=title
+  const coverEl=doc.querySelector('section.cover')
+  if(coverEl){
+   let lineEl=coverEl.querySelector             ('[data-slot="cover-line"]')
+   if(dedication){
+    if(!lineEl){
+     lineEl=doc.createElement('p')
+     lineEl.className='message'
+     lineEl.dataset.slot='cover-line'
+     coverEl.insertBefore(lineEl,coverEl.querySelector('footer'))
+    }
+    lineEl.textContent=dedication
+   }else if(lineEl)lineEl.remove()
+   const colophon=coverEl.querySelector('footer')
+   if(colophon){
+    let editorEl=colophon.querySelector             ('[data-slot="cover-editor"]')
+    if(editor){
+     if(!editorEl){
+      editorEl=doc.createElement('span')
+      editorEl.dataset.slot='cover-editor'
+      colophon.prepend(editorEl)
+     }
+     editorEl.textContent='编者 · '+editor
+    }else if(editorEl)editorEl.remove()
+   }
+  }
+  if(bio){
+   const bioPage=doc.querySelector('#life')
+   if(bioPage){
+    const introText=intro.value.trim()
+    let introEl=bioPage.querySelector             ('[data-slot="bio-intro"]')
+    if(introText){
+     if(!introEl){
+      introEl=doc.createElement('p')
+      introEl.dataset.slot='bio-intro'
+      bioPage.querySelector('h2')?.after(introEl)
+     }
+     introEl.textContent=introText
+    }else if(introEl)introEl.remove()
+   }
+  }
+  const indices=changedNote!==undefined?[state.notes.indexOf(changedNote)]:state.notes.map((_,i)=>i)
+  for(const idx of indices){
+   if(idx<0)continue
+   const note=state.notes[idx]
+   const photo=state.storyPhotos.find(p=>p.note===note)
+   const fig=doc.querySelector             ('figure[data-story-index="'+idx+'"]')
+   if(fig&&photo){
+    let cap=fig.querySelector             ('[data-slot="caption"]')
+    if(photo.caption){
+     if(!cap){cap=doc.createElement('figcaption');cap.dataset.slot='caption';fig.append(cap)}
+     cap.textContent=photo.caption
+    }else if(cap)cap.remove()
+   }
+   const gal=doc.querySelector             ('[data-gallery-note="'+idx+'"]')
+   if(gal&&photo){
+    const num=gal.dataset.galleryNum||''
+    gal.textContent=num+' · '+(photo.caption||storyParts(note).speaker||'家书')
+   }
+  }
+ }
+ modal.addEventListener('close',()=>{selectedCover=undefined;wall.checked=false;lastWallKey='';el('wall-picks').replaceChildren()})
  function preview(){
   const bio=isBio()
   el('bio-fields').hidden=!bio
   el('binding').querySelector('summary').textContent=bio?'小传装帧 · 选择封面风格':'封面装帧 · 书名、编者与寄语'
   for(const id of ['binding-title','binding-line','binding-editor'])el(id).parentElement.hidden=bio
-  const rows=el('edition-list').children
-  const selected=state.notes.filter((note,i)=>{
-   const hidden=bio&&storyParts(note).speaker!==who()
-   rows[i].hidden=hidden
-   return !hidden&&rows[i].querySelector('input[type=checkbox]').checked
-  })
+  const selected=getSelectedNotes()
   el('bio-count').textContent='已选 '+selected.length+' 则 · 按故事时间排列，未注明时间的放在最后。'
   el('edition-save').textContent=bio?'保存人物小传':'保存离线纪念册'
   refreshWall(selected)
   const version=++sequence
   if(busy.size){
-   edition='';el('edition-save').disabled=el('edition-print').disabled=true
+   el('edition-save').disabled=el('edition-print').disabled=true
    return
   }
   el('edition-print').disabled=true
   el('edition-save').disabled=!selected.length
-  edition=selected.length?makeEdition(selected):''
+  const html=selected.length?makeEdition(selected,true):''
   frame.onload=()=>{
-   if(version===sequence&&edition&&frame.contentDocument?.documentElement.dataset.edition===String(version))el('edition-print').disabled=false
+   if(version===sequence&&html&&frame.contentDocument?.documentElement.dataset.edition===String(version)){
+    el('edition-print').disabled=false
+    patchPreviewText()
+   }
   }
-  frame.srcdoc=edition?edition.replace('<html lang=', '<html data-edition="'+version+'" lang='):'<p>请至少选一则故事。</p>'
+  frame.srcdoc=html?html.replace('<html lang=','<html data-edition="'+version+'" lang='):'<p>请至少选一则故事。</p>'
  }
- function makeEdition(notes         ){
+ function makeEdition(notes         ,previewMode=false){
+  const photoSrc=(src       )=>previewMode?dataUrlToBlobUrl(src):src
   const doc=document.implementation.createHTMLDocument('家庭纪念册')
   doc.documentElement.lang='zh-CN'
   doc.head.insertAdjacentHTML('afterbegin','<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">')
@@ -1756,9 +2111,10 @@ function mountMemoir(){
   doc.body.append(main)
   function line(parent            ,tag       ,value       ){
    const node=doc.createElement(tag);node.textContent=value;parent.append(node)
+   return node
   }
   const cover=doc.createElement('section'),photo=doc.createElement('img')
-  photo.alt='家庭纪念册封面';photo.src=selectedCover?.src||preCover.src
+  photo.alt='家庭纪念册封面';photo.src=selectedCover?photoSrc(selectedCover.src):preCover.src
   const title=bio?speakerName+'小传':el('binding-title').value.trim()||state.name.trim()||'我们家的故事'
   const editor=bio?'':el('binding-editor').value.trim(),dedication=bio?greeting.value.trim():el('binding-line').value.trim()
   const design=el('binding-style').value
@@ -1802,13 +2158,19 @@ function mountMemoir(){
   `
   if(design==='album')cover.append(photo)
   line(cover,'small',bio?'人 物 小 传　／　口 述 实 录':design==='report'?'家庭口述档案   /   FAMILY RECORDS':design==='album'?'岁月留影　／　家庭相册':'一家人的时光　／　口述故事集')
-  line(cover,'h1',title)
+  const h1=line(cover,'h1',title)
+  if(previewMode)h1.dataset.slot='cover-title'
   if(design!=='album')cover.append(photo)
   if(dedication){
-   const quote=doc.createElement('p');quote.className='message';quote.textContent=dedication;cover.append(quote)
+   const quote=doc.createElement('p');quote.className='message';quote.textContent=dedication
+   if(previewMode)quote.dataset.slot='cover-line'
+   cover.append(quote)
   }
   const colophon=doc.createElement('footer')
-  if(editor)line(colophon,'span','编者 · '+editor)
+  if(editor){
+   const ed=line(colophon,'span','编者 · '+editor)
+   if(previewMode)ed.dataset.slot='cover-editor'
+  }
   line(colophon,'span',(bio?'个人口述 · 共 ':'家庭纪念册 · 共 ')+notes.length+' 则')
   cover.append(colophon)
   main.append(cover)
@@ -1826,7 +2188,10 @@ function mountMemoir(){
    const page=doc.createElement('section');page.id='life';page.className='bio'
    line(page,'small','人物记　／　'+notes.length+' 段往事')
    line(page,'h2',speakerName)
-   if(intro.value.trim())line(page,'p',intro.value.trim())
+   if(intro.value.trim()){
+    const introP=line(page,'p',intro.value.trim())
+    if(previewMode)introP.dataset.slot='bio-intro'
+   }
    line(page,'h3','故事年表')
    notes.forEach((note,i)=>{
     const a=doc.createElement('a');a.setAttribute('href','#story-'+(i+1))
@@ -1883,9 +2248,14 @@ function mountMemoir(){
     const picture=state.storyPhotos.find(p=>p.note===note)
     if(!picture)return
     const anchor=doc.createElement('a'),image=doc.createElement('img')
-    anchor.setAttribute('href','#story-'+(i+1));image.src=picture.src;image.alt='家书配图'
+    anchor.setAttribute('href','#story-'+(i+1));image.src=photoSrc(picture.src);image.alt='家书配图'
     anchor.append(image)
-    line(anchor,'span',String(i+1).padStart(2,'0')+' · '+(picture.caption||storyParts(note).speaker||'家书'))
+    const num=String(i+1).padStart(2,'0')
+    const galSpan=line(anchor,'span',num+' · '+(picture.caption||storyParts(note).speaker||'家书'))
+    if(previewMode){
+     galSpan.dataset.galleryNote=String(state.notes.indexOf(note))
+     galSpan.dataset.galleryNum=num
+    }
     grid.append(anchor)
    })
    gallery.append(grid);cover.after(gallery)
@@ -1924,9 +2294,13 @@ function mountMemoir(){
      link(page,'#family-photos','↑ 返回影集　')
     }
     const figure=doc.createElement('figure'),img=doc.createElement('img')
-    img.src=picture.src;img.alt='家书配图'
+    if(previewMode)figure.dataset.storyIndex=String(state.notes.indexOf(note))
+    img.src=photoSrc(picture.src);img.alt='家书配图'
     figure.append(img)
-    if(picture.caption)line(figure,'figcaption',picture.caption)
+    if(picture.caption){
+     const cap=line(figure,'figcaption',picture.caption)
+     if(previewMode)cap.dataset.slot='caption'
+    }
     page.insertBefore(figure,page.querySelector('p'))
    }
    if(bio)link(page,'#life','↑ 返回故事年表')
@@ -1935,15 +2309,18 @@ function mountMemoir(){
   })
   return '<!doctype html>'+doc.documentElement.outerHTML
  }
- el('edition-print').onclick=()=>frame.contentWindow?.print()
+ el('edition-print').onclick=()=>{flushCaptions();frame.contentWindow?.print()}
  el('edition-save').onclick=()=>{
-  if(!edition)return
-  const url=URL.createObjectURL(new Blob([edition],{type:'text/html;charset=utf-8'}))
+  flushCaptions()
+  const selected=getSelectedNotes()
+  if(busy.size||!selected.length)return
+  const html=makeEdition(selected,false)
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
   download(url,isBio()?'家庭人物小传.html':'家庭纪念册.html')
   setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
  el('edition-close').onclick=()=>modal.close()
- modal.onclose=()=>{busy.clear();sequence++;edition='';frame.srcdoc='';el('edition-list').replaceChildren()}
+ modal.onclose=()=>{flushCaptions();busy.clear();sequence++;lastWallKey='';clearBlobCache();frame.srcdoc='';el('edition-list').replaceChildren()}
 }
 mountMemoir()
 
@@ -2562,18 +2939,40 @@ function mountBackup(){
   if(!pending)return
   flushSave()
   if(snapshot!==pack())return clear('记录已有变化，请重新选择文件再确认。')
+  let withoutUndo=false
   try{
    if(stored!==localStorage.getItem(key))return clear('其他页面已更改记录，请先刷新本页。')
    const old=localStorage.getItem(previous)
-   localStorage.setItem(previous,snapshot)
-   try{localStorage.setItem(key,pending)}catch(error){
-    if(old===null)localStorage.removeItem(previous)
-    else localStorage.setItem(previous,old)
-    throw error
+   try{
+    localStorage.setItem(previous,snapshot)
+    localStorage.setItem(key,pending)
+   }catch{
+    try{localStorage.removeItem(previous)}catch{}
+    try{
+     localStorage.setItem(key,pending)
+     withoutUndo=true
+    }catch(error){
+     try{
+      if(old===null)localStorage.removeItem(previous)
+      else localStorage.setItem(previous,old)
+     }catch{}
+     throw error
+    }
    }
   }catch{return clear('本机存储不足或不可用，未替换当前记录。')}
+  if(withoutUndo){
+   try{sessionStorage.setItem(key+'-restore-notice','1')}catch{}
+  }
   location.reload()
  }
+ try{
+  if(sessionStorage.getItem(key+'-restore-notice')){
+   sessionStorage.removeItem(key+'-restore-notice')
+   const notice='已恢复记录。因本机存储空间紧张，未保留恢复前的本地撤销副本。'
+   info.textContent=notice
+   notify(notice)
+  }
+ }catch{}
  try{el('backup-undo').hidden=!localStorage.getItem(previous)}catch{}
  el('backup-undo').onclick=()=>{
   clear()

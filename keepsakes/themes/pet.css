@@ -1,0 +1,196 @@
+/* Sunlit paw-print scrapbook craft skin (/apps/pet/) */
+body.pet{
+ --skin-bg:#fbf5ec;
+ --skin-surface:#fffdf9;
+ --skin-surface-alt:#f6ecff;
+ --skin-ink:#2f1d47;
+ --skin-muted:#57476b;
+ --skin-accent:#693ab3;
+ --skin-accent-dark:#50298f;
+ --skin-border:#e4d3bc;
+ --skin-stitch:#d3b896;
+ --focus-ring:#693ab3;
+ background-color:var(--skin-bg);
+ color:var(--skin-ink);
+ background-image:
+  repeating-linear-gradient(0deg,rgba(196,158,116,.07) 0 1px,transparent 1px 16px),
+  repeating-linear-gradient(90deg,rgba(196,158,116,.06) 0 1px,transparent 1px 16px),
+  radial-gradient(circle at 14% 10%,rgba(255,221,168,.38),transparent 42%),
+  radial-gradient(circle at 86% 18%,rgba(218,200,255,.32),transparent 46%);
+}
+body.pet header.topbar{
+ border-bottom:2px dashed var(--skin-stitch);
+}
+@media(min-width:921px){
+ body.pet header.topbar{padding:22px 0 18px;margin-bottom:26px}
+ body.pet .card{padding:24px 26px}
+ body.pet .stage-bar{padding:12px 16px}
+}
+body.pet .home-link{
+ font:700 20px/1 var(--serif);
+ letter-spacing:.06em;
+ color:var(--skin-ink);
+}
+body.pet #brand{
+ color:var(--skin-accent);
+ background:var(--skin-surface-alt);
+ padding:4px 12px;
+ border-radius:999px;
+ font-size:12.5px;
+ letter-spacing:.08em;
+}
+body.pet .meta-note{color:var(--skin-muted)}
+body.pet .poster-frame{
+ position:relative;
+ background:linear-gradient(155deg,#6b4f3a 0%,#4f3929 100%);
+ padding:20px;
+ border-radius:24px;
+ border:2px solid #8a6950;
+ box-shadow:
+  0 18px 36px -10px rgba(79,57,41,.28),
+  inset 0 2px 0 rgba(255,244,226,.22);
+}
+body.pet .poster-frame::before,
+body.pet .poster-frame::after{
+ content:"";
+ position:absolute;
+ width:24px;height:24px;
+ pointer-events:none;
+ border-radius:6px;
+ border:3px solid #f7e6c9;
+ opacity:.85;
+}
+body.pet .poster-frame::before{
+ top:11px;left:11px;
+ border-right:0;border-bottom:0;
+}
+body.pet .poster-frame::after{
+ bottom:11px;right:11px;
+ border-left:0;border-top:0;
+}
+body.pet #preview-canvas{
+ border-radius:14px;
+ border:3px solid #fffaf0;
+ box-shadow:0 8px 20px rgba(34,21,13,.28);
+}
+body.pet .card,
+body.pet .stage-bar{
+ background:var(--skin-surface);
+ border:1.5px solid var(--skin-border);
+ border-radius:20px;
+ box-shadow:
+  0 8px 24px -8px rgba(105,58,179,.09),
+  inset 0 0 0 4px #fffdf9,
+  inset 0 0 0 5px rgba(211,184,150,.38);
+}
+body.pet .intro-head h1{
+ font:700 clamp(28px,3.2vw,37px)/1.18 var(--serif);
+ letter-spacing:.03em;
+ color:var(--skin-ink);
+}
+body.pet #intro{color:var(--skin-muted);font-size:15px}
+body.pet #tag{
+ border-radius:999px;
+ padding:7px 14px;
+ background:var(--skin-surface-alt);
+ color:var(--skin-accent);
+ border:1.5px dashed rgba(105,58,179,.4);
+ font-size:13px;
+}
+body.pet button,
+body.pet .upload{
+ border-radius:14px;
+ border-color:var(--skin-border);
+ background:#fff;
+ color:var(--skin-ink);
+}
+body.pet button:hover,
+body.pet .upload:hover{
+ border-color:var(--skin-accent);
+ background:var(--skin-surface-alt);
+}
+body.pet .primary{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#fff;
+}
+body.pet .primary:hover{
+ background:var(--skin-accent-dark);
+ border-color:var(--skin-accent-dark);
+ color:#fff;
+}
+body.pet input:not([type]),
+body.pet input[type=text],
+body.pet input[type=search],
+body.pet input[type=date],
+body.pet select,
+body.pet textarea{
+ border-radius:14px;
+ border-color:var(--skin-border);
+ background:#fffcf6;
+ color:var(--skin-ink);
+}
+body.pet #days{
+ background:#fff0dc;
+ color:#7a3e16;
+ border:1px dashed #d69f6c;
+}
+body.pet .custom-achievement,
+body.pet .milestone{
+ border-top:1.5px dashed var(--skin-stitch);
+}
+body.pet .custom-achievement label,
+body.pet .milestone label,
+body.pet .milestone p,
+body.pet .mile-row button,
+body.pet .custom-pet-row button,
+body.pet .tools-bar small{color:var(--skin-muted)}
+body.pet .tabs{gap:10px}
+body.pet .tabs button{
+ border-radius:999px;
+ padding:9px 18px;
+ background:#fff9ef;
+ border:1.5px dashed var(--skin-stitch);
+ color:var(--skin-ink);
+}
+body.pet .tabs button.on{
+ background:var(--skin-accent);
+ border:1.5px solid var(--skin-accent);
+ color:#fff;
+}
+body.pet .item-grid{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:11px;
+}
+body.pet .item-grid button{
+ border-radius:16px;
+ min-height:58px;
+ padding:12px 15px;
+ background:#fffdf9;
+ border:1.5px dashed var(--skin-border);
+ color:var(--skin-ink);
+}
+body.pet .item-grid button:hover{
+ border-style:solid;
+ border-color:var(--skin-accent);
+}
+body.pet .item-grid button.on{
+ border-style:solid;
+ background:var(--skin-surface-alt);
+ border-color:var(--skin-accent);
+ color:var(--skin-accent-dark);
+}
+body.pet .item-grid button.on::before{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#fff;
+}
+@media(max-width:920px){
+ body.pet .stage-bar{
+  border-radius:0;
+  box-shadow:0 -4px 16px rgba(47,29,71,.12);
+ }
+}
+@media(max-width:520px){
+ body.pet .card{border-radius:16px}
+}

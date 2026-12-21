@@ -1,0 +1,220 @@
+/* Midnight almanac craft skin (/apps/year/) */
+body.year{
+ --skin-bg:#0f172a;
+ --skin-surface:#17223d;
+ --skin-surface-deep:#111a30;
+ --skin-ink:#f5efe4;
+ --skin-muted:#c9c1b3;
+ --skin-accent:#e2b76b;
+ --skin-accent-hover:#eec985;
+ --skin-border:rgba(226,183,107,.32);
+ --skin-border-soft:rgba(226,183,107,.18);
+ --focus-ring:#f2ca7e;
+ background-color:var(--skin-bg);
+ color:var(--skin-ink);
+ background-image:
+  radial-gradient(rgba(226,183,107,.16) 1px,transparent 0),
+  radial-gradient(rgba(245,239,228,.08) 1px,transparent 0),
+  linear-gradient(180deg,#0d1527 0%,#141f3a 55%,#0e172c 100%);
+ background-size:44px 44px,29px 29px,100% 100%;
+ background-position:0 0,15px 19px,0 0;
+}
+body.year header.topbar{
+ border-bottom:1px solid var(--skin-border);
+ box-shadow:0 4px 0 -2px rgba(226,183,107,.14);
+}
+@media(min-width:921px){
+ body.year header.topbar{padding:26px 0 20px;margin-bottom:28px}
+ body.year .card{padding:24px 26px}
+ body.year .stage-bar{padding:12px 16px}
+}
+body.year .home-link{
+ font:700 18px/1 var(--serif);
+ letter-spacing:.14em;
+ color:var(--skin-ink);
+}
+body.year .home-link:hover{color:var(--skin-accent)}
+body.year #brand{
+ color:var(--skin-accent);
+ letter-spacing:.18em;
+ font-size:12px;
+}
+body.year .meta-note{color:var(--skin-muted)}
+body.year .poster-frame{
+ background:linear-gradient(160deg,#0a1020 0%,#121c36 100%);
+ padding:18px;
+ border-radius:8px;
+ border:1px solid rgba(226,183,107,.48);
+ box-shadow:
+  0 22px 44px rgba(4,8,18,.58),
+  inset 0 0 0 4px rgba(226,183,107,.08);
+}
+body.year #preview-canvas{
+ border-radius:4px;
+ background:#18233d;
+ border:1px solid rgba(226,183,107,.32);
+ box-shadow:0 8px 24px rgba(0,0,0,.45);
+}
+body.year .card,
+body.year .stage-bar{
+ background:var(--skin-surface);
+ color:var(--skin-ink);
+ border:1px solid var(--skin-border);
+ border-radius:6px;
+ box-shadow:
+  0 12px 28px rgba(4,8,18,.32),
+  inset 0 1px 0 rgba(245,239,228,.06);
+}
+body.year .intro-head h1{
+ font:700 clamp(26px,2.8vw,32px)/1.24 var(--serif);
+ letter-spacing:.08em;
+ color:var(--skin-ink);
+}
+body.year #intro,
+body.year .year-tip,
+body.year .year-hint,
+body.year .char-count,
+body.year .year-card span,
+body.year .year-card p{color:var(--skin-muted)}
+body.year #count{color:var(--skin-ink)}
+body.year #tag{
+ border-radius:4px;
+ padding:5px 12px;
+ background:rgba(226,183,107,.12);
+ color:var(--skin-accent);
+ border:1px solid rgba(226,183,107,.45);
+ font-family:var(--serif);
+ letter-spacing:.06em;
+}
+body.year button,
+body.year .upload{
+ border-radius:6px;
+ border:1px solid var(--skin-border);
+ background:#1e2c4e;
+ color:var(--skin-ink);
+}
+body.year button:hover,
+body.year .upload:hover{
+ border-color:var(--skin-accent);
+ background:#26375f;
+}
+body.year .primary{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#121b31;
+ font-weight:700;
+}
+body.year .primary:hover{
+ background:var(--skin-accent-hover);
+ border-color:var(--skin-accent-hover);
+ color:#121b31;
+}
+body.year input[type=text],
+body.year input[type=search],
+body.year input[type=date],
+body.year select,
+body.year textarea{
+ border-radius:6px;
+ border:1px solid var(--skin-border);
+ background:var(--skin-surface-deep);
+ color:var(--skin-ink);
+}
+body.year select option{
+ background:#17223d;
+ color:#f5efe4;
+}
+body.year ::placeholder{color:#b2aa9c;opacity:1}
+body.year #pics button{
+ background:#1e2c4e;
+ color:var(--skin-ink);
+}
+body.year #steps button{
+ border-radius:5px;
+ background:var(--skin-surface-deep);
+ color:var(--skin-ink);
+ border:1px solid var(--skin-border-soft);
+}
+body.year #steps button.on{
+ background:rgba(226,183,107,.16);
+ border-color:rgba(226,183,107,.55);
+ color:var(--skin-accent);
+}
+body.year #steps button[aria-current="true"]{
+ background:var(--skin-accent);
+ border-color:var(--skin-accent);
+ color:#121b31;
+}
+body.year .year-prompt{
+ font:700 23px/1.38 var(--serif);
+ letter-spacing:.04em;
+ color:var(--skin-ink);
+}
+body.year .year-box textarea{
+ background-color:var(--skin-surface-deep);
+ background-image:repeating-linear-gradient(transparent,transparent 30px,rgba(226,183,107,.16) 31px);
+ border-color:rgba(226,183,107,.38);
+ font-family:var(--serif);
+ font-size:16px;
+}
+body.year progress{background:rgba(245,239,228,.14)}
+body.year progress::-webkit-progress-bar{background:rgba(245,239,228,.14)}
+body.year progress::-webkit-progress-value{background:linear-gradient(90deg,#c99648,#f0ca82)}
+body.year progress::-moz-progress-bar{background:linear-gradient(90deg,#c99648,#f0ca82)}
+body.year details.fold{
+ border-radius:6px;
+ border-color:var(--skin-border);
+ background:var(--skin-surface-deep);
+}
+body.year details.fold summary::after{color:var(--skin-accent)}
+body.year .year-card{border-top-color:var(--skin-border-soft)}
+body.year .status-bar{color:var(--skin-accent)}
+/* Preserve light high-contrast styling inside modals created by annual.ts/cover.ts/base.html */
+body.year dialog{
+ --bg:#f4f6fc;
+ --paper:#fffdf8;
+ --ink:#182759;
+ --a:#2b41a6;
+ --muted:#475478;
+ --line:rgba(24,39,89,.16);
+ --soft:rgba(43,65,166,.09);
+ --focus-ring:#2b41a6;
+ background:#fffdf8;
+ color:#182759;
+}
+body.year dialog button,
+body.year dialog .upload{
+ background:#fff;
+ color:#182759;
+ border-color:rgba(24,39,89,.22);
+}
+body.year dialog .primary{
+ background:#2b41a6;
+ border-color:#2b41a6;
+ color:#fff;
+}
+body.year dialog input,
+body.year dialog select,
+body.year dialog textarea{
+ background:#fff;
+ color:#182759;
+ border-color:rgba(24,39,89,.24);
+}
+body.year dialog select option{
+ background:#fff;
+ color:#182759;
+}
+body.year dialog #dlg-status{color:#2b41a6}
+body.year dialog #story{background:#f4f6fc;color:#182759;border-color:rgba(24,39,89,.16)}
+@media(max-width:920px){
+ body.year .stage-bar{
+  border-radius:0;
+  background:#141e36;
+  border-top:1px solid var(--skin-border);
+  box-shadow:0 -6px 20px rgba(4,8,18,.48);
+ }
+ body.year #toast:not(:empty){
+  background:#17223d;
+  border-color:var(--skin-border);
+  color:var(--skin-ink);
+ }
+}

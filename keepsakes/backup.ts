@@ -141,18 +141,40 @@ function mountBackup(){
   if(!pending)return
   flushSave()
   if(snapshot!==pack())return clear('记录已有变化，请重新选择文件再确认。')
+  let withoutUndo=false
   try{
    if(stored!==localStorage.getItem(key))return clear('其他页面已更改记录，请先刷新本页。')
    const old=localStorage.getItem(previous)
-   localStorage.setItem(previous,snapshot)
-   try{localStorage.setItem(key,pending)}catch(error){
-    if(old===null)localStorage.removeItem(previous)
-    else localStorage.setItem(previous,old)
-    throw error
+   try{
+    localStorage.setItem(previous,snapshot)
+    localStorage.setItem(key,pending)
+   }catch{
+    try{localStorage.removeItem(previous)}catch{}
+    try{
+     localStorage.setItem(key,pending)
+     withoutUndo=true
+    }catch(error){
+     try{
+      if(old===null)localStorage.removeItem(previous)
+      else localStorage.setItem(previous,old)
+     }catch{}
+     throw error
+    }
    }
   }catch{return clear('本机存储不足或不可用，未替换当前记录。')}
+  if(withoutUndo){
+   try{sessionStorage.setItem(key+'-restore-notice','1')}catch{}
+  }
   location.reload()
  }
+ try{
+  if(sessionStorage.getItem(key+'-restore-notice')){
+   sessionStorage.removeItem(key+'-restore-notice')
+   const notice='已恢复记录。因本机存储空间紧张，未保留恢复前的本地撤销副本。'
+   info.textContent=notice
+   notify(notice)
+  }
+ }catch{}
  try{el('backup-undo').hidden=!localStorage.getItem(previous)}catch{}
  el('backup-undo').onclick=()=>{
   clear()

@@ -78,7 +78,7 @@ def test_offline_exports(root=None):
    if app=='film':
     t.click('#addPage');button='#toZIP';n=1
    else:
-    t.click('#stage-0');t.click('#sample-set');t.locator('#inspect-card').wait_for(state='visible');t.click('#inspect-card');button='#save-quartet';n=4
+    t.click('#stage-0');t.locator('#stage-1.is-active').wait_for(state='visible');t.click('#sample-set');t.locator('#inspect-card').wait_for(state='visible');t.click('#inspect-card');button='#save-quartet';n=4
    with t.expect_download(timeout=10000) as dl:t.click(button)
    with zipfile.ZipFile(dl.value.path()) as z:
     assert z.testzip()==None and len(z.namelist())==n

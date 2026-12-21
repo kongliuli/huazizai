@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-checks:
+    name: Node.js tests, validation & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          find . -not -path './.git*' \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 \
+            | sort -z \
+            | xargs -0 -r -n 1 node --check
+
+      - name: Run shared runtime unit tests
+        run: node --test shared/runtime.test.mjs
+
+      - name: Run shared chat unit tests
+        run: |
+          node --test \
+            shared/chat/artifact-exporter/tests/*.test.mjs \
+            shared/chat/host-bridge/tests/*.test.mjs \
+            shared/chat/interactive-engine/tests/*.test.mjs \
+            shared/chat/sound-fx/tests/*.test.mjs
+
+      - name: Validate chat stories scripts
+        run: node games/chat-stories/validation/validate_scripts.mjs
+
+      - name: Run pet personality tests
+        run: node products/pets/test-personality.cjs
+
+      - name: Verify keepsakes standalone build
+        run: node keepsakes/build.mjs --standalone "${RUNNER_TEMP}/keepsakes-standalone"
+
+      - name: Verify tools single-file bundle is up to date
+        run: |
+          node tools/build.mjs
+          git diff --exit-code -- tools/化自在工具箱.html
+
+  playwright-e2e:
+    name: Playwright E2E (Linux Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Pillow
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+
+      - name: Configure Linux Chromium shim for channel='msedge'
+        # The repository's Playwright scripts pass channel='msedge' for local Windows runs.
+        # On ubuntu-latest, strip the channel kwarg via sitecustomize.py so they run cleanly
+        # against Playwright's bundled Chromium without modifying the test scripts.
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pw-shim" "${RUNNER_TEMP}/shots"
+          cat <<'EOF' > "${RUNNER_TEMP}/pw-shim/sitecustomize.py"
+          import os
+          if os.environ.get("PW_IGNORE_CHANNEL") == "1":
+              try:
+                  from playwright.sync_api._generated import BrowserType
+                  _orig_launch = BrowserType.launch
+                  def _patched_launch(self, *args, **kwargs):
+                      kwargs.pop("channel", None)
+                      return _orig_launch(self, *args, **kwargs)
+                  BrowserType.launch = _patched_launch
+              except Exception:
+                  pass
+          EOF
+
+      - name: Run pocket Playwright tests
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pw-shim
+          PW_IGNORE_CHANNEL: "1"
+        run: |
+          python pocket/works_test.py
+          python pocket/offline_exports_test.py
+
+      - name: Run keepsakes Playwright tests
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pw-shim
+          PW_IGNORE_CHANNEL: "1"
+        run: |
+          for test_file in \
+            keepsakes/test_backup.py \
+            keepsakes/test_collections.py \
+            keepsakes/test_cover.py \
+            keepsakes/test_dinner.py \
+            keepsakes/test_direct.py \
+            keepsakes/test_meals.py \
+            keepsakes/test_medals.py \
+            keepsakes/test_milestones.py \
+            keepsakes/test_month.py \
+            keepsakes/test_pet_custom.py \
+            keepsakes/test_poster.py \
+            keepsakes/test_profiles.py \
+            keepsakes/test_year_history.py
+          do
+            echo "=== Running ${test_file} ==="
+            python "${test_file}"
+          done
+
+      - name: Run shared Playwright tests
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pw-shim
+          PW_IGNORE_CHANNEL: "1"
+        run: |
+          python shared/showroom_test.py "file://${PWD}/index.html" "${RUNNER_TEMP}/shots"
+          python shared/film_gallery_test.py "file://${PWD}/products/film/index.html" "${RUNNER_TEMP}/shots"
+          python shared/edition_gallery_test.py
+
+      - name: Run tools Playwright tests
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pw-shim
+          PW_IGNORE_CHANNEL: "1"
+        run: |
+          python tools/nav_test.py "${RUNNER_TEMP}/shots" tools/index.html tools/化自在工具箱.html
+          python tools/costs_test.py
+          python tools/ledger_test.py
+          python tools/shift_test.py
+          python tools/storage_test.py

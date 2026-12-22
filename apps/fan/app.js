@@ -193,21 +193,40 @@ const webOutput = (() => {
     }
 
     class LacquerBasinEngine {
-      constructor(canvas, size = 240) {
+      constructor(canvas, size = 240, { deferInit = false } = {}) {
         this.canvas = canvas;
         this.size = size;
+        this.ctx = null;
+        this.imageData = null;
+        this.imageU32 = null;
+        this.pixels = null;
+        this.buffer = null;
+        this.material = null;
+        this.nextMaterial = null;
+        this.usedColors = [];
+        this.dropCount = 0;
+        this.dirty = false;
+        this.initialized = false;
+        this.spin = null;
+        this.flow = null;
+        if (!deferInit) {
+          this.ensureInitialized();
+        }
+      }
+
+      ensureInitialized() {
+        if (this.initialized) return;
+        this.initialized = true;
+        const size = this.size;
         this.canvas.width = size;
         this.canvas.height = size;
-        this.ctx = canvas.getContext('2d', { willReadFrequently: true });
+        this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
         this.imageData = this.ctx.createImageData(size, size);
         this.imageU32 = new Uint32Array(this.imageData.data.buffer);
         this.pixels = new Uint32Array(size * size);
         this.buffer = new Uint32Array(size * size);
-        this.material = new Uint8Array(size*size);
-        this.nextMaterial = new Uint8Array(size*size);
-        this.usedColors = [];
-        this.dropCount = 0;
-        this.dirty = false;
+        this.material = new Uint8Array(size * size);
+        this.nextMaterial = new Uint8Array(size * size);
         this.clearWater();
       }
 
@@ -225,6 +244,10 @@ const webOutput = (() => {
       }
 
       clearWater() {
+        if (!this.initialized) {
+          this.ensureInitialized();
+          return;
+        }
         this.material.fill(0);
         this.spin=this.flow=null;
         const bg = ((255 << 24) | (234 << 16) | (241 << 8) | 244) >>> 0; // #F4F1EA
@@ -235,6 +258,7 @@ const webOutput = (() => {
       }
 
       dropPigment(cx, cy, radius, hexColor, deferRender = false, brush=null) {
+        if (!this.initialized) this.ensureInitialized();
         this.spin=this.flow=null;
         const [cr, cg, cb] = this.hexToRGB(hexColor);
         const phase=cx*.17+cy*.11;
@@ -331,6 +355,7 @@ const webOutput = (() => {
       }
 
       swirlStroke(x0, y0, x1, y1, radiusFactor = 0.28, deferRender = false) {
+        if (!this.initialized) this.ensureInitialized();
         this.spin=null;
         const len = Math.hypot(x1 - x0, y1 - y0);
         if (len < 0.8) return;
@@ -411,6 +436,7 @@ const webOutput = (() => {
       }
 
       vortexStir(angleStrength = 1.35, deferRender = false) {
+        if (!this.initialized) this.ensureInitialized();
         const size = this.size;
         const half = size * 0.5;
         const maxR = half * 0.94;
@@ -487,6 +513,7 @@ const webOutput = (() => {
       }
 
       render() {
+        if (!this.initialized) this.ensureInitialized();
         illuminate(this.imageU32,this.pixels,this.material,this.size);
         this.ctx.putImageData(this.imageData, 0, 0);
         this.dirty = false;
@@ -539,8 +566,10 @@ const webOutput = (() => {
 
     let deskPainted = false;
     let initialBasinReady = false;
+    let shapeCardsDrawn = false;
     let cancelDeskIdle = null;
     let cancelBasinIdle = null;
+    let cancelShapeCardsIdle = null;
 
     function scheduleIdle(fn, timeout = 300) {
       if (typeof requestIdleCallback === 'function') {
@@ -559,6 +588,10 @@ const webOutput = (() => {
         cancelDeskIdle = null;
       }
       paintDesk();
+      const blank = document.getElementById('blank-prop');
+      if (blank) {
+        drawRealisticFan(blank.getContext('2d'), { cx: 150, cy: 157, scale: 1.21, shape: 'round', isBlank: true });
+      }
     }
 
     function ensureInitialBasin() {
@@ -568,12 +601,35 @@ const webOutput = (() => {
         cancelBasinIdle();
         cancelBasinIdle = null;
       }
+      basinEngine.ensureInitialized();
       applyLayers(basinEngine, pattern, 2);
     }
 
+    function ensureShapeCardsDrawn() {
+      if (shapeCardsDrawn) return;
+      shapeCardsDrawn = true;
+      if (cancelShapeCardsIdle) {
+        cancelShapeCardsIdle();
+        cancelShapeCardsIdle = null;
+      }
+      for (const card of document.querySelectorAll('.shape-card')) {
+        const shape = card.dataset.shape;
+        drawRealisticFan(card.querySelector('canvas').getContext('2d'), {
+          cx: 200, cy: shape === 'round' ? 184 : 205, scale: shape === 'round' ? 1.31 : 1.26, shape, isBlank: true
+        });
+      }
+    }
+
     function goToStep(nextStep) {
+      if (nextStep > 0) {
+        basinEngine.ensureInitialized();
+      }
       if (nextStep === 1) {
+        ensureDeskPainted();
         ensureInitialBasin();
+      }
+      if (nextStep === 2) {
+        ensureShapeCardsDrawn();
       }
       document.getElementById('stage-'+nextStep).inert=false;
       const prevStep = state.step;
@@ -630,7 +686,7 @@ const webOutput = (() => {
 
     const basinCanvas = document.getElementById('basin-canvas');
     const rippleCanvas = document.getElementById('ripple-canvas');
-    const basinEngine = new LacquerBasinEngine(basinCanvas, 384);
+    const basinEngine = new LacquerBasinEngine(basinCanvas, 384, { deferInit: true });
     rippleCanvas.width = basinEngine.size;
     rippleCanvas.height = basinEngine.size;
     const rippleCtx = rippleCanvas.getContext('2d');
@@ -654,6 +710,7 @@ const webOutput = (() => {
 
     // Principal tangent of the local colour gradient, independent of palette order.
     function brushAt(x,y){
+      basinEngine.ensureInitialized();
       const n=basinEngine.size,p=basinEngine.pixels;
       let xx=0,xy=0,yy=0;
       for(let j=-12;j<=12;j+=4)for(let i=-12;i<=12;i+=4){
@@ -892,6 +949,7 @@ const webOutput = (() => {
 
     // All brushes edit the same pigment and material buffers.
     function stroke(x,y,u,v,tap=false) {
+      basinEngine.ensureInitialized();
       const e=basinEngine,n=e.size,w=brushWidth/100,f=power/100;
       const len=Math.hypot(u-x,v-y)||1,tx=(u-x)/len,ty=(v-y)/len;
       const pull=(a,b,dx,dy,r)=>e.swirlStroke(a,b,a+dx*f,b+dy*f,r*w,true);
@@ -1004,6 +1062,7 @@ const webOutput = (() => {
       return base*amount/100;
     }
     function autoRadius(x,y) {
+      basinEngine.ensureInitialized();
       const n=basinEngine.size;
       if(!basinEngine.dropCount)return n*.096;
       // Sample local contrast, preserving narrow veins and template centres.
@@ -1526,6 +1585,7 @@ const webOutput = (() => {
     }
 
     function resetTransfer() {
+      basinEngine.ensureInitialized();
       // The shorter folding fan has not reached the water at 40% travel.
       if(depth!==1)depth=dipStops()[depth<.63?0:1];
       const hand=state.dipMethod==='free';
@@ -2259,7 +2319,6 @@ const webOutput = (() => {
 
     
 
-    basinEngine.clearWater();
     loadFanBox();
   
  function shareNote(text){
@@ -2369,7 +2428,7 @@ byId('ink-apply').onclick=()=>{
  desk.close();
 };
 const undos=[],redos=[];
-function waterSnapshot(){return {pattern,variation,material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
+function waterSnapshot(){basinEngine.ensureInitialized();return {pattern,variation,material:basinEngine.material.slice(),title:state.title,line1:state.line1,line2:state.line2,seal:state.sealText,method:state.dipMethod,shape:state.shape,palette:state.paletteIndex,active:state.activeColor,data:basinEngine.pixels.slice(),colors:basinEngine.usedColors.slice(),count:basinEngine.dropCount}}
 function cancelWet(){
  if(pointerState)putBack();
  drift=null;
@@ -2468,6 +2527,9 @@ function renderRecipes(){
 }
 async function applyRecipe(row,shape){
  try{
+  basinEngine.ensureInitialized();
+  initialBasinReady=true;
+  if(cancelBasinIdle){cancelBasinIdle();cancelBasinIdle=null;}
   const pic=await loadImageFrom(row.surface);
   const z=basinEngine.size;
   if(!(row.layers?[144,z]:[240,z]).includes(pic.width)||pic.height!==pic.width)throw Error('水纹尺寸不匹配，当前水面未改动。');
@@ -2493,6 +2555,7 @@ async function applyRecipe(row,shape){
  }catch(e){recipeInfo.textContent=problem(e)}
 }
 function openRecipes(){
+ basinEngine.ensureInitialized();
  settlePool();
  byId('water-name').value=PALETTES[state.paletteIndex].name;
  recipeInfo.textContent='';byId('water-preview').src=basinCanvas.toDataURL('image/png');
@@ -2502,6 +2565,7 @@ byId('water-open').onclick=openRecipes;
 byId('water-book').querySelector('.close-studio').onclick=()=>recipeDialog.close();
 byId('water-save').onclick=()=>{
  try{
+  basinEngine.ensureInitialized();
   if(!basinEngine.dropCount)throw Error('水面还是空的。');
   const name=byId('water-name').value.trim()||PALETTES[state.paletteIndex].name;
   const thumb=document.createElement('canvas');
@@ -2525,6 +2589,7 @@ byId('collect-fan').onclick=()=>{
 };
 
 byId('golden-water').onclick=()=>{
+ basinEngine.ensureInitialized();
  settlePool();
  if(!basinEngine.dropCount){showToast('有漆色后就能描金。');return}
  cancelWet();
@@ -2564,10 +2629,18 @@ const folios=[
  ['松烟鹤影','松烟与灰白相间，羽尖一点朱砂。','21292d 99a6a0 f0e7d2 b4412b','松烟入墨','鹤影横江','鹤','zigzag','folding','铺松烟','梳羽纹','落朱砂']
 ].map(([name,poetic,swatches,a,b,seal,dip,shape,...steps],i)=>({id:'view-'+i,name,poetic,colors:swatches.split(' ').map(c=>'#'+c),couplet:[a,b],seal,dip,shape,steps}));
 PALETTES.push(...folios);
-const library=byId('lacquer-folio'),folioPreview=new LacquerBasinEngine(byId('folio-sample'),basinEngine.size);
+const library=byId('lacquer-folio');
+let folioPreview=null;
+function getFolioPreview(){
+ if(!folioPreview){
+  folioPreview=new LacquerBasinEngine(byId('folio-sample'),basinEngine.size);
+ }
+ return folioPreview;
+}
 let currentFolio=0,phase=2;
 let variation=0,pattern=0;
 function applyLayers(e,index,limit,palette=folios[index].colors){
+  e.ensureInitialized();
   // Four compositions: open space, full field, streaming bands and clustered motifs.
   // Sample the narrow gold veins at four subpixel centres, once at creation.
   const scale=index===3&&limit===2?2:1;
@@ -2721,7 +2794,7 @@ function renderFolio(){
   b.dataset.phase=i;b.setAttribute('aria-pressed',String(i===phase));acts.append(b)
  });
  byId('folio-index').querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',String(i===currentFolio)));
- applyLayers(folioPreview,currentFolio,phase)
+ applyLayers(getFolioPreview(),currentFolio,phase)
 }
 function openFolio(){
  byId('palette-details').open=false;
@@ -2736,10 +2809,14 @@ folios.forEach((f,i)=>{
  b.append(colors);byId('folio-index').append(b)
 });
 function acceptFolio(chooseShape){
+ basinEngine.ensureInitialized();
+ initialBasinReady=true;
+ if(cancelBasinIdle){cancelBasinIdle();cancelBasinIdle=null;}
+ const preview=getFolioPreview();
  const wasDefault=!state.title||state.title===PALETTES[state.paletteIndex].name;
  const f=folios[currentFolio];
  checkpoint();cancelWet();
- basinEngine.material.set(folioPreview.material);basinEngine.pixels.set(folioPreview.pixels);basinEngine.dropCount=folioPreview.dropCount;basinEngine.usedColors=folioPreview.usedColors.slice();
+ basinEngine.material.set(preview.material);basinEngine.pixels.set(preview.pixels);basinEngine.dropCount=preview.dropCount;basinEngine.usedColors=preview.usedColors.slice();
  pattern=currentFolio;state.paletteIndex=basicCount+currentFolio;state.activeColor=f.colors[2];
  if(wasDefault)state.title=f.name;
  if(byId('folio-labels').checked){
@@ -3103,14 +3180,6 @@ function putBack(){
   setAct('点漆');work.classList.remove('working');
 }
 function mountWorkshop(){
-  for(const card of document.querySelectorAll('.shape-card')){
-    const shape=card.dataset.shape;
-    drawRealisticFan(card.querySelector('canvas').getContext('2d'),{
-      cx:200,cy:shape==='round'?184:205,scale:shape==='round'?1.31:1.26,shape,isBlank:true
-    });
-  }
-  const blank=byId('blank-prop');
-  drawRealisticFan(blank.getContext('2d'),{cx:150,cy:157,scale:1.21,shape:'round',isBlank:true});
   for(let i=0;i<3;i++){
     const b=control('',()=>{tool=i;updateBench() },'utensil');
     b.id='implement-'+i;
@@ -3141,6 +3210,12 @@ function mountWorkshop(){
         cancelBasinIdle=null;
         ensureInitialBasin();
       },400);
+    }
+    if(!shapeCardsDrawn){
+      cancelShapeCardsIdle=scheduleIdle(()=>{
+        cancelShapeCardsIdle=null;
+        ensureShapeCardsDrawn();
+      },600);
     }
   });
 }

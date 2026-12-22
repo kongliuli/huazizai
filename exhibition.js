@@ -29,7 +29,7 @@
   rail.replaceChildren(...(memory?prints:originals));
   byId('memories').setAttribute('aria-pressed',String(memory));
   byId('salon-title').querySelector('sup').textContent=rail.childElementCount;
-  rail.setAttribute('aria-label',memory?'生活手记，六张实际导出样图，可横向滑动':resetLabel);
+  rail.setAttribute('aria-label',memory?'生活手记，'+prints.length+' 张纪念册示例图，可横向滑动':resetLabel);
   rail.scrollLeft=0;adjust()
  }
  byId('memories').onclick=()=>{
@@ -61,7 +61,8 @@
    img.src=b.dataset.large;img.alt=b.querySelector('img').alt;
    l.removeAttribute('download');
    if(prints.includes(fig)){
-    l.href=b.dataset.large;l.download=img.alt+'.png';l.textContent='下载样图';
+    const ext=(b.dataset.large.match(/\.[^.?#]+$/)||['.png'])[0];
+    l.href=b.dataset.large;l.download=img.alt+ext;l.textContent='下载样图';
     byId('art-title').textContent=img.alt+' · '+fig.dataset.caption;
     a.href=fig.querySelector('a').href;a.textContent=fig.querySelector('a').textContent.split(' · ')[0]+' ↗';
     close.showModal();return

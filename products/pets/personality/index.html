@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
 <title>毛孩子平行世界 · 单宠十六型</title>
 <style>:root{--serif:"Songti SC","STSong","Noto Serif SC","Noto Serif CJK SC",SimSun,serif;--paper:#f8f5ee;--paper-card:#fffdf9;--ink:#2b2825;--ink-muted:#6a635a;--hairline:#ddd4c3;--forest:#2a3931}
 *{box-sizing:border-box}
@@ -1758,4 +1758,4 @@ function render(){
 }
 window.onhashchange=()=>{render();scrollTo(0,0)}
 render()
-</script></html>
+</script><script src="../../../return.js" defer></script></html>

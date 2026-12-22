@@ -12,6 +12,48 @@ color: #1E1E1E;
 min-height: 100vh;
 }
 
+.skip-nav {
+position: fixed;
+top: 0;
+left: 0;
+z-index: 9999;
+width: 0;
+height: 0;
+overflow: visible;
+}
+
+.skip-link {
+position: absolute;
+left: -9999px;
+top: auto;
+width: 1px;
+height: 1px;
+overflow: hidden;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+position: fixed;
+left: 12px;
+top: 12px;
+width: auto;
+height: auto;
+min-height: 44px;
+display: inline-flex;
+align-items: center;
+overflow: visible;
+padding: 10px 16px;
+background: #1E1E1E;
+color: #FFFFFF;
+border-radius: 8px;
+font-size: 14px;
+font-weight: 700;
+text-decoration: none;
+white-space: nowrap;
+outline: 3px solid #FF2442;
+outline-offset: 2px;
+}
+
 .app-shell {
 max-width: 480px;
 margin: 0 auto;

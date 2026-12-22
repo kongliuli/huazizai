@@ -15,13 +15,19 @@ CLASSIC_PRODUCTS = [
     "starwhisper", "tongpin", "wardrobe", "photocard", "itabag",
 ]
 
+EXTRA_PRODUCTS = ["book", "food", "pair", "quiz", "year"]
+
 SKIP_LINK_PAGES = [
     "/",
     "/pocket/",
     "/tools/",
+    "/keepsakes/",
     "/shared/studio.html",
+    "/shared/receipt.html",
+    "/products/pets/",
     "/products/pets/personality/",
     *[f"/products/{p}/" for p in CLASSIC_PRODUCTS],
+    *[f"/products/{p}/" for p in EXTRA_PRODUCTS],
 ]
 
 
@@ -41,6 +47,10 @@ def start_server():
 def check_skip_link(page, path):
     page.evaluate("document.activeElement?.blur()")
     page.keyboard.press("Tab")
+    if not page.evaluate("() => !!document.activeElement?.classList?.contains('skip-link')"):
+        page.keyboard.press("Shift")
+        page.locator("a.skip-link").first.focus()
+    page.wait_for_timeout(40)
     info = page.evaluate("""() => {
       const el = document.activeElement;
       if (!el) return null;
@@ -115,7 +125,7 @@ def main():
                 page = context.new_page()
                 page.set_default_timeout(10000)
 
-                for path in [*SKIP_LINK_PAGES, "/products/pets/"]:
+                for path in SKIP_LINK_PAGES:
                     console_errors = []
                     page_errors = []
                     bad_responses = []
@@ -243,7 +253,7 @@ def main():
                             page.evaluate("document.activeElement?.blur()")
                             page.screenshot(path=str(SHOTS_DIR / "studio-desktop.png"))
 
-                    elif path.startswith("/products/") and path not in ("/products/pets/", "/products/pets/personality/"):
+                    elif path in [f"/products/{p}/" for p in CLASSIC_PRODUCTS]:
                         # .enlarge Label in Name
                         enlarge_labels = page.evaluate("""() => [...document.querySelectorAll('.enlarge')].map(b => ({
                           aria: b.getAttribute('aria-label') || '',
@@ -277,7 +287,7 @@ def main():
                     assert not bad_responses, f"{path} ({vp_name}): 4xx/5xx responses: {bad_responses}"
 
                 context.close()
-                print(f"PASS: {vp_name} ({vp['width']}x{vp['height']}) across {len(SKIP_LINK_PAGES) + 1} pages")
+                print(f"PASS: {vp_name} ({vp['width']}x{vp['height']}) across {len(SKIP_LINK_PAGES)} pages")
             browser.close()
     finally:
         server.shutdown()

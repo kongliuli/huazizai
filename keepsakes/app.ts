@@ -372,7 +372,7 @@ if(P){
   state.custom.push(value);input.value='';sync()
  }
 }
-if(Y)feature.innerHTML='<div id="steps" aria-label="年度章节"></div><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div><details id="year-history" class="fold"><summary>回看过往年度</summary><div id="year-cards"></div></details>'
+if(Y)feature.innerHTML='<nav id="steps" aria-label="年度章节"></nav><div class="year-tip">各年份独立保存在本机，填满八段即可生成完整年度报告。</div><details id="year-history" class="fold"><summary>回看过往年度</summary><div id="year-cards"></div></details>'
 if(B)feature.innerHTML='<div class="cue-box"><p id="cue"></p><button type="button" id="next-cue" class="ghost-btn">换个问法</button></div>'
 
 function refreshCue(){

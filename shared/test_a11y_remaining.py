@@ -97,8 +97,12 @@ def check_skip_link_and_main(page, app: str, vp_name: str):
     assert skip.count() == 1, f"[{app}/{vp_name}] expected 1 a.skip-link, got {skip.count()}"
     assert skip.get_attribute("href") == "#main-content", f"[{app}/{vp_name}] skip-link href must be #main-content"
 
-    is_first = page.evaluate("document.body.firstElementChild === document.querySelector('a.skip-link')")
-    assert is_first, f"[{app}/{vp_name}] a.skip-link must be first element child of <body>"
+    is_first = page.evaluate("""() => {
+      const skip = document.querySelector('a.skip-link');
+      const first = document.body.firstElementChild;
+      return !!skip && !!first && (first === skip || (first.tagName === 'NAV' && first.contains(skip)));
+    }""")
+    assert is_first, f"[{app}/{vp_name}] a.skip-link must be (or inside) first element child of <body>"
 
     page.keyboard.press("Shift")
     skip.focus()

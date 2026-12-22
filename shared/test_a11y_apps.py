@@ -53,9 +53,10 @@ def check_common_a11y(page, app: str, vp_name: str):
 
     is_first_child = page.evaluate("""() => {
         const skip = document.querySelector('a.skip-link');
-        return !!skip && document.body.firstElementChild === skip;
+        const first = document.body.firstElementChild;
+        return !!skip && !!first && (first === skip || (first.tagName === 'NAV' && first.contains(skip)));
     }""")
-    assert is_first_child, f"[{app}/{vp_name}] .skip-link should be the first element child of <body>"
+    assert is_first_child, f"[{app}/{vp_name}] .skip-link should be (or inside) the first element child of <body>"
 
     # Focus skip link via keyboard interaction (Tab from body if nothing inside main auto-focused, else Shift+focus)
     page.keyboard.press("Shift")

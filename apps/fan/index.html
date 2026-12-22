@@ -2070,12 +2070,13 @@ dialog.sheet-dialog::backdrop{
 #stage-5 .vertical-title{word-break:keep-all}
 @media(max-width:520px){html,body,#app{width:100%;max-width:100%;overflow-x:clip}#app{box-shadow:none}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-nav{position:fixed;top:0;left:0;z-index:2000;margin:0;padding:0;border:0;width:0;height:0;overflow:visible}
 .skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#193d36;color:#fbf7ef;font:600 14px/1.2 var(--font-sans);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);transform:translateY(-200%)}
 .skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:2px solid var(--accent-seal);outline-offset:2px}
 .field-group-set{border:0;padding:0;margin:0}
 </style></head>
 <body>
-  <a class="skip-link" href="#main-content">跳到主内容</a>
+  <nav class="skip-nav" aria-label="快捷跳转"><a class="skip-link" href="#main-content">跳到主内容</a></nav>
   <main id="main-content" tabindex="-1" style="width:100%;height:100%;">
   <div class="theater-root" id="app">
     <div class="paper-grain" aria-hidden="true"></div>

@@ -28,7 +28,7 @@
           <h1>穿搭显微镜</h1>
           <p class="subtitle">放大织物肌理与配饰巧思，记录一衣多穿的松弛秩序，把日常穿成个人配色画展。</p>
         </div>
-        <div class="privacy-pill" aria-label="纯本地离线运行说明">
+        <div class="privacy-pill" role="note" aria-label="纯本地离线运行说明">
           <span class="lens-dot" aria-hidden="true"></span>
           <span>纯本地离线 · 照片绝不上传服务器</span>
         </div>
@@ -170,10 +170,10 @@
 
             <div class="photo-stage" id="micro-stage">
               <canvas id="micro-canvas" width="720" height="960" aria-label="穿搭主图观察画布，点击可添加细节锚点"></canvas>
-              <div class="anchor-layer" id="anchor-layer" aria-label="细节锚点列表"></div>
+              <div class="anchor-layer" id="anchor-layer" role="group" aria-label="细节锚点列表"></div>
             </div>
 
-            <div class="anchor-strip" id="anchor-strip" aria-label="快速切换锚点"></div>
+            <div class="anchor-strip" id="anchor-strip" role="group" aria-label="快速切换锚点"></div>
           </div>
 
           <!-- 右侧：光学放大镜 + 细节标注与配饰说明 -->
@@ -333,7 +333,7 @@
           <aside class="inspector-card" aria-label="提取结果与色卡编辑">
             <div class="palette-summary-head">
               <h2 class="section-title">个人配色谱</h2>
-              <div class="mood-chips" id="mood-chips" aria-label="配色氛围关键词"></div>
+              <div class="mood-chips" id="mood-chips" role="group" aria-label="配色氛围关键词"></div>
             </div>
 
             <div class="ratio-bar" id="palette-ratio-bar" role="img" aria-label="穿搭颜色比例色条"></div>

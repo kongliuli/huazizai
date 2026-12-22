@@ -27,6 +27,7 @@
  let newest=true;
  function selectRail(memory){
   rail.replaceChildren(...(memory?prints:originals));
+  if(window.observeLazyImages)window.observeLazyImages(rail);
   byId('memories').setAttribute('aria-pressed',String(memory));
   byId('salon-title').querySelector('sup').textContent=rail.childElementCount;
   rail.setAttribute('aria-label',memory?'生活手记，'+prints.length+' 张纪念册示例图，可横向滑动':resetLabel);
@@ -43,10 +44,11 @@
    const k=fig.dataset.project,dir='./exhibit/'+(flag?'volumes/':'')+k;
    const sample=fig.querySelector('.sample'),pic=sample.querySelector('img');
    const t=flag?fig.dataset.current:fig.dataset.old;
-   sample.dataset.large=dir+'.webp';pic.src=dir+'-small.webp';pic.alt=t;
+   sample.dataset.large=dir+'.webp';pic.dataset.src=dir+'-small.webp';pic.removeAttribute('src');pic.alt=t;
    sample.setAttribute('aria-label','放大查看'+t);fig.querySelector('h3').textContent=t;
    fig.querySelector('a').href='./products/'+k+'/'+(flag?'#volume':'');
   }
+  if(window.observeLazyImages)window.observeLazyImages(rail);
   rail.scrollLeft=0;adjust()
  }
  byId('classic').onclick=()=>switchSet(false);byId('recent').onclick=()=>switchSet(true);

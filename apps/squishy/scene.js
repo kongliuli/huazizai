@@ -418,7 +418,15 @@ export class SquishySceneEngine {
 
   loadVisualConfig(config, { resetIntegrity = true } = {}) {
     this.config = { ...config };
-    if (!this.webglAvailable) return;
+    if (resetIntegrity) {
+      this.integrity = 100;
+      this.crackMarks = [];
+      this.peelHoles = [];
+    }
+    if (!this.webglAvailable) {
+      this._emitShellState();
+      return;
+    }
 
     // 清理旧模型
     if (this.coreMesh) {
@@ -435,9 +443,6 @@ export class SquishySceneEngine {
     this._clearToppings();
     if (resetIntegrity) {
       this._clearShards();
-      this.integrity = 100;
-      this.crackMarks = [];
-      this.peelHoles = [];
     }
 
     // 内芯软体

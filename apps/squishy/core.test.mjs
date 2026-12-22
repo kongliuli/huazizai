@@ -10,9 +10,12 @@ import {
   applyShellImpact,
   buildCorruptExportText,
   computeEffectivePhysics,
+  createDefaultDiy,
   createDefaultState,
   deriveShellState,
   getActiveVisualConfig,
+  getPresetById,
+  isPresetDefaultConfig,
   loadStateFromStorage,
   resetCorruptStorageKey,
   sanitizeDiyConfig,
@@ -165,4 +168,32 @@ test('3-state storage guard: QuotaExceededError aborts write and preserves exist
   assert.equal(res.reason, 'quota');
   assert.equal(guard.status, 'quota');
   assert.equal(storage.map.get(STORAGE_KEY), valid);
+});
+
+test('isPresetDefaultConfig matches exact defaults and case-insensitive hex colors, and rejects differences', () => {
+  const peach = getPresetById('peach');
+  const defaults = createDefaultDiy(peach);
+
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, defaults), true);
+  assert.equal(
+    isPresetDefaultConfig(peach.id, peach.defaultFeel, {
+      ...defaults,
+      coreColorA: peach.coreColorA.toUpperCase(),
+      coreColorB: peach.coreColorB.toUpperCase(),
+      lavaColor: peach.lavaColor.toUpperCase(),
+      waxColor: peach.waxColor.toUpperCase(),
+    }),
+    true,
+  );
+
+  assert.equal(isPresetDefaultConfig(peach.id, 'creamy', defaults), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, coreColorA: '#112233' }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, coreColorB: '#445566' }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, lavaColor: '#778899' }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, waxColor: '#abcdef' }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, waxLayers: 3 }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, lavaFilling: !defaults.lavaFilling }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, iceTranslucent: !defaults.iceTranslucent }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, toppings: 'gold-leaf' }), false);
+  assert.equal(isPresetDefaultConfig(peach.id, peach.defaultFeel, { ...defaults, shape: 'mochi' }), false);
 });

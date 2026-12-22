@@ -390,6 +390,25 @@ export function sanitizeDiyConfig(input, fallbackPreset = SQUISHY_PRESETS[0]) {
   };
 }
 
+export function isPresetDefaultConfig(presetId, feelId, diyConfig) {
+  const preset = getPresetById(presetId);
+  const defaults = createDefaultDiy(preset);
+  const sanitized = sanitizeDiyConfig(diyConfig, preset);
+  const normHex = (val) => String(val).trim().toLowerCase();
+  return (
+    feelId === preset.defaultFeel
+    && sanitized.shape === defaults.shape
+    && normHex(sanitized.coreColorA) === normHex(defaults.coreColorA)
+    && normHex(sanitized.coreColorB) === normHex(defaults.coreColorB)
+    && sanitized.lavaFilling === defaults.lavaFilling
+    && normHex(sanitized.lavaColor) === normHex(defaults.lavaColor)
+    && normHex(sanitized.waxColor) === normHex(defaults.waxColor)
+    && sanitized.waxLayers === defaults.waxLayers
+    && sanitized.iceTranslucent === defaults.iceTranslucent
+    && sanitized.toppings === defaults.toppings
+  );
+}
+
 export function validateAndNormalizeState(parsed) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   if (parsed.version !== undefined && parsed.version !== 1) return null;

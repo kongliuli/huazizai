@@ -2073,6 +2073,663 @@ dialog.sheet-dialog::backdrop{
 .skip-link{position:fixed;left:12px;top:12px;z-index:2000;padding:10px 16px;border-radius:8px;background:#193d36;color:#fbf7ef;font:600 14px/1.2 var(--font-sans);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);transform:translateY(-200%)}
 .skip-link:focus,.skip-link:focus-visible{transform:translateY(0);outline:2px solid var(--accent-seal);outline-offset:2px}
 .field-group-set{border:0;padding:0;margin:0}
+@media (min-width: 960px) {
+  body {
+    background:
+      radial-gradient(circle at 22% 18%, rgba(246, 232, 202, 0.48), transparent 46%),
+      linear-gradient(145deg, #d7c7a9 0%, #c6b291 52%, #b59e7b 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  #main-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #app.theater-root {
+    width: min(1200px, 94vw);
+    max-width: min(1200px, 94vw);
+    height: min(760px, calc(100dvh - 32px));
+    border-radius: 20px;
+    border: 1px solid rgba(136, 108, 69, 0.36);
+    box-shadow:
+      0 28px 72px rgba(48, 34, 18, 0.22),
+      inset 0 0 0 1px rgba(255, 250, 238, 0.55);
+  }
+
+  #scenery canvas {
+    object-fit: cover;
+  }
+
+  /* Shared right wooden tool rail backdrop across active workbench stages */
+  #app :is(#stage-1, #stage-2, #stage-3, #stage-5)::after {
+    content: "";
+    position: absolute;
+    top: 20px;
+    bottom: 20px;
+    left: calc(58% + 8px);
+    right: 20px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(244, 234, 214, 0.88) 0%, rgba(232, 217, 189, 0.92) 100%);
+    border: 1px solid rgba(154, 124, 78, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 242, 0.7),
+      0 10px 26px rgba(58, 39, 18, 0.08);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  #app #stage-1.quiet::after {
+    display: none;
+  }
+
+  /* Stage 0 cover overlay & Stage 1 cover-state separation */
+  #stage-0 .cover-title {
+    top: 34px;
+    left: 34px;
+    font-size: 32px;
+    transform: none;
+  }
+
+  #stage-0 .invitation {
+    left: calc(58% + 21%);
+    bottom: 36px;
+    transform: translateX(-50%);
+    min-height: 48px;
+    padding: 12px 30px;
+    border-radius: 999px;
+    background: rgba(252, 247, 236, 0.94);
+    border: 1px solid rgba(164, 134, 86, 0.52);
+    box-shadow: 0 10px 24px rgba(48, 34, 18, 0.14);
+    color: #214f43;
+    letter-spacing: 0.28em;
+  }
+
+  #app:has(#stage-0.is-active) #stage-1 {
+    transform: none;
+  }
+
+  #app:has(#stage-0.is-active) #stage-1 .basin-stage-wrap {
+    transform: none;
+  }
+
+  #app:has(#stage-0.is-active) #stage-1 .porcelain-basin {
+    transform: scale(0.96);
+  }
+
+  #app:has(#stage-0.is-active) #stage-1 .step1-bottom-bar,
+  #app:has(#stage-0.is-active) #stage-1 #objects {
+    transform: none;
+  }
+
+  #app:has(#stage-0.is-active) #stage-1 #btn-to-step2 {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Stage 1: Left rice-paper basin stage (~58%) + Right wooden tool rail (~42%) */
+  #app #stage-1 {
+    --top: 20px;
+    --foot: 20px;
+    --tray: auto;
+    --bowl: min(480px, 45vw, calc(100dvh - 140px));
+  }
+
+  #app #stage-1 .work-title {
+    top: 34px;
+    left: 34px;
+    font-size: 28px;
+  }
+
+  #app #stage-1 .basin-stage-wrap {
+    position: absolute;
+    top: 20px;
+    bottom: 20px;
+    left: 20px;
+    right: auto;
+    width: calc(58% - 28px);
+    padding: 20px;
+    border-radius: 16px;
+    background: rgba(250, 246, 237, 0.72);
+    border: 1px solid rgba(168, 145, 108, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    z-index: 2;
+  }
+
+  #app #stage-1 .top-right-tools {
+    left: calc(58% + 24px);
+    right: 36px;
+    top: 34px;
+    padding: 4px 12px;
+    min-height: 52px;
+    justify-content: space-between;
+    border-radius: 12px;
+    background: rgba(252, 248, 239, 0.8);
+    border: 1px solid rgba(164, 134, 86, 0.28);
+    z-index: 8;
+  }
+
+  #app #stage-1 .top-right-tools button:not(.hairline-btn) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  #app #stage-1 .pool-line {
+    left: calc(58% + 24px);
+    right: 36px;
+    top: 100px;
+    bottom: auto;
+    height: 50px;
+    padding: 0 14px;
+    justify-content: space-between;
+    border-radius: 12px;
+    background: rgba(252, 248, 239, 0.72);
+    border: 1px solid rgba(164, 134, 86, 0.26);
+    z-index: 8;
+  }
+
+  #app #stage-1 #open-folio,
+  #app #stage-1 #new-pool {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  #app #stage-1 .step1-bottom-bar {
+    left: calc(58% + 24px);
+    right: 36px;
+    top: 164px;
+    bottom: auto;
+    height: 92px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(252, 248, 239, 0.66);
+    border: 1px solid rgba(164, 134, 86, 0.24);
+    z-index: 8;
+  }
+
+  #app #stage-1 #pearl-row {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0;
+  }
+
+  #app #stage-1 #pearl-row .pearl-dot {
+    --dish: 56px;
+  }
+
+  #app #stage-1 #objects {
+    left: calc(58% + 24px);
+    right: 36px;
+    top: 272px;
+    bottom: 36px;
+    width: auto;
+    height: auto;
+    z-index: 8;
+  }
+
+  #app #stage-1 #objects .utensil {
+    top: 0;
+    height: 32%;
+    width: 22%;
+    min-height: 44px;
+    transform: rotate(8deg);
+  }
+
+  #app #stage-1 #objects #implement-0 {
+    left: 8% !important;
+  }
+
+  #app #stage-1 #objects #implement-1 {
+    left: 39% !important;
+  }
+
+  #app #stage-1 #objects #implement-2 {
+    left: 70% !important;
+  }
+
+  #app #stage-1 #objects #tool-btn {
+    left: 50%;
+    transform: translateX(-50%);
+    top: 36%;
+    bottom: auto;
+    width: 156px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  #app #stage-1 #objects #tool-btn .slip {
+    position: static;
+    transform: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 4px 16px;
+  }
+
+  #app #stage-1 #objects #library-btn,
+  #app #stage-1 #objects #ink-btn {
+    top: 50%;
+    bottom: auto;
+    height: 29%;
+    min-height: 92px;
+    padding: 8px 8px 34px;
+    border-radius: 12px;
+    background: rgba(252, 248, 239, 0.56);
+    border: 1px solid rgba(164, 134, 86, 0.24);
+  }
+
+  #app #stage-1 #objects #library-btn {
+    left: 0;
+    width: 48%;
+  }
+
+  #app #stage-1 #objects #ink-btn {
+    left: 52%;
+    width: 48%;
+  }
+
+  #app #stage-1 #objects #library-btn:before {
+    width: 46px;
+    height: 62px;
+  }
+
+  #app #stage-1 #objects #ink-btn i {
+    width: 52px;
+    height: 52px;
+  }
+
+  #app #stage-1 #objects #btn-to-step2 {
+    left: 0;
+    right: 0;
+    width: auto;
+    top: auto;
+    bottom: 0;
+    height: 68px;
+    min-height: 54px;
+    padding: 8px 20px;
+    flex-direction: row;
+    gap: 14px;
+    border-radius: 14px;
+    background: #214f43;
+    border: 1px solid rgba(212, 179, 114, 0.55);
+    box-shadow: 0 8px 20px rgba(24, 58, 49, 0.22);
+  }
+
+  #app #stage-1 #objects #btn-to-step2 canvas {
+    width: 44px;
+    height: 52px;
+    transform: rotate(10deg);
+    flex: none;
+  }
+
+  #app #stage-1 #objects #btn-to-step2 .slip {
+    position: static;
+    transform: none;
+    background: transparent;
+    border: 0;
+    color: #fff6dc;
+    font-size: 17px;
+    letter-spacing: 0.18em;
+    padding: 0;
+  }
+
+  /* Quiet / immersive mode on desktop */
+  #app #stage-1.quiet {
+    --top: 24px;
+    --foot: 112px;
+    --bowl: min(560px, 64vh);
+  }
+
+  #app #stage-1.quiet .basin-stage-wrap {
+    left: 20px;
+    width: calc(100% - 40px);
+    bottom: 116px;
+  }
+
+  #app #stage-1.quiet .top-right-tools {
+    left: auto;
+    right: 32px;
+    width: auto;
+  }
+
+  #app #stage-1.quiet .step1-bottom-bar {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 20px;
+    width: min(520px, 70%);
+    transform: translateX(-50%);
+  }
+
+  /* Stage 2: Left water surface preview (~58%) + Right fan shape picker (~42%) */
+  #app #stage-2 .corner-brand {
+    top: 34px;
+    left: 34px;
+  }
+
+  #app #stage-2 .reserve {
+    position: absolute;
+    left: calc(29% + 6px);
+    top: 50%;
+    transform: translate(-50%, -50%) rotateX(12deg);
+    width: min(390px, 34vw, 54vh);
+    z-index: 3;
+  }
+
+  #app #stage-2 .shape-picker {
+    position: absolute;
+    left: calc(58% + 28px);
+    right: 40px;
+    top: 50%;
+    transform: translateY(-56%);
+    width: auto;
+    gap: 18px;
+    z-index: 6;
+  }
+
+  #app #stage-2 .shape-card {
+    padding: 16px 12px 18px;
+    border-radius: 16px;
+    background: rgba(252, 248, 239, 0.68);
+    border: 1px solid rgba(164, 134, 86, 0.26);
+  }
+
+  #app #stage-2 .shape-card.is-selected {
+    border-color: #245345;
+    background: rgba(252, 248, 239, 0.94);
+    box-shadow: 0 12px 24px rgba(36, 83, 69, 0.14);
+  }
+
+  #app #stage-2 .shape-card canvas {
+    max-height: 230px;
+  }
+
+  #app #stage-2 .back-fab {
+    left: calc(58% + 28px);
+    bottom: 36px;
+    width: 48px;
+    height: 48px;
+    z-index: 10;
+  }
+
+  #app #stage-2 .next-fab {
+    right: 40px;
+    bottom: 36px;
+    width: 118px;
+    height: 48px;
+    z-index: 10;
+  }
+
+  /* Stage 3: Left dip tank (~58%) + Right dipping techniques (~42%) */
+  #app #stage-3 .corner-brand {
+    top: 34px;
+    left: 34px;
+  }
+
+  #app #stage-3 .dip-canvas-wrap {
+    position: absolute;
+    top: 20px;
+    bottom: 20px;
+    left: 20px;
+    width: calc(58% - 28px);
+    padding: 20px;
+    border-radius: 16px;
+    background: rgba(250, 246, 237, 0.72);
+    border: 1px solid rgba(168, 145, 108, 0.28);
+    z-index: 2;
+  }
+
+  #app #stage-3 #dip-canvas {
+    width: min(92cqw, 86cqh, 520px);
+  }
+
+  #app #stage-3 #dip-tip-capsule {
+    position: absolute;
+    left: calc(58% + 28px);
+    right: 40px;
+    top: 40px;
+    max-width: none;
+    margin: 0;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(252, 248, 239, 0.8);
+    border: 1px solid rgba(164, 134, 86, 0.28);
+    text-align: left;
+    font-size: 15px;
+    z-index: 8;
+  }
+
+  #app #stage-3 .dip-methods-row {
+    position: absolute;
+    left: calc(58% + 28px);
+    right: 40px;
+    top: 132px;
+    width: auto;
+    margin: 0;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    border-radius: 14px;
+    background: rgba(252, 248, 239, 0.66);
+    border: 1px solid rgba(164, 134, 86, 0.24);
+    z-index: 8;
+  }
+
+  #app #stage-3 .dip-methods-row .hairline-btn {
+    min-height: 72px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    justify-content: center;
+  }
+
+  #app #stage-3 #trial {
+    position: absolute;
+    left: calc(58% + 28px);
+    right: 40px;
+    top: auto;
+    bottom: 104px;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    z-index: 8;
+  }
+
+  #app #stage-3 .back-fab {
+    left: calc(58% + 28px);
+    bottom: 36px;
+    width: 48px;
+    height: 48px;
+    z-index: 10;
+  }
+
+  #app #stage-3 .next-fab {
+    right: 40px;
+    bottom: 36px;
+    width: 132px;
+    height: 48px;
+    z-index: 10;
+  }
+
+  /* Stage 4: Centered emerging ceremony */
+  #app #stage-4 #emerge-canvas {
+    width: min(460px, 60vh);
+    height: min(460px, 60vh);
+    max-width: none;
+    max-height: none;
+  }
+
+  /* Stage 5: Left finished fan showcase (~58%) + Right inscription/seal rail (~42%) */
+  #app #stage-5 .corner-brand {
+    top: 34px;
+    left: 34px;
+  }
+
+  #app #stage-5 .showcase-wrap {
+    position: absolute;
+    inset: 20px auto 20px 20px;
+    width: calc(58% - 28px);
+    padding: 20px;
+    border-radius: 16px;
+    background: rgba(250, 246, 237, 0.72);
+    border: 1px solid rgba(168, 145, 108, 0.28);
+    gap: 10px;
+    z-index: 2;
+  }
+
+  #app #stage-5 #showcase-canvas {
+    width: min(450px, 42vw, 56vh);
+    height: auto;
+  }
+
+  #app #stage-5 #catch-light {
+    min-height: 44px;
+  }
+
+  #app #stage-5 .step5-actions {
+    position: absolute;
+    left: calc(58% + 28px);
+    right: 40px;
+    top: 136px;
+    bottom: auto;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 18px;
+    border-radius: 14px;
+    background: rgba(252, 248, 239, 0.7);
+    border: 1px solid rgba(164, 134, 86, 0.24);
+    z-index: 8;
+  }
+
+  #app #stage-5 .step5-actions .hairline-btn {
+    min-height: 76px;
+    justify-content: center;
+  }
+
+  #app #stage-5 .ink-launch {
+    position: absolute;
+    left: calc(58% + 28px);
+    right: 40px;
+    top: 280px;
+    bottom: auto;
+    min-height: 48px;
+    z-index: 8;
+  }
+
+  #app #stage-5 .back-fab {
+    left: calc(58% + 28px);
+    bottom: 36px;
+    width: 48px;
+    height: 48px;
+    z-index: 10;
+  }
+
+  #app #stage-5 .next-fab {
+    right: 40px;
+    bottom: 36px;
+    width: 132px;
+    height: 48px;
+    z-index: 10;
+  }
+
+  /* Stage 6: Left 3:4 mounted poster card (~58%) + Right export & archive rail (~42%) */
+  #app #stage-6 {
+    display: grid;
+    grid-template-columns: 58% 1fr;
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 24px;
+    row-gap: 20px;
+    padding: 20px 28px;
+    align-items: center;
+  }
+
+  #app #stage-6 .poster-frame-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: 100%;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(250, 246, 237, 0.72);
+    border: 1px solid rgba(168, 145, 108, 0.28);
+  }
+
+  #app #stage-6 .poster-preview-img {
+    max-height: calc(100% - 8px);
+    max-width: 100%;
+  }
+
+  #app #stage-6 .poster-buttons {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(244, 234, 214, 0.86), rgba(232, 217, 189, 0.9));
+    border: 1px solid rgba(154, 124, 78, 0.3);
+  }
+
+  #app #stage-6 .poster-buttons button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  #app #stage-6 .step6-actions {
+    grid-column: 2;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 18px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(244, 234, 214, 0.86), rgba(232, 217, 189, 0.9));
+    border: 1px solid rgba(154, 124, 78, 0.3);
+  }
+
+  #app #stage-6 .step6-actions .hairline-btn {
+    min-height: 74px;
+    justify-content: center;
+  }
+
+  /* Centered dialog sheet on desktop */
+  #workbench {
+    inset: 0;
+    margin: auto;
+    border-radius: 18px;
+    max-height: 80dvh;
+  }
+
+  #app:has(#stage-1.is-active) .toast-pill {
+    top: 32px;
+    left: calc(50% - 10%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app #stage-1,
+  #app #stage-1 *,
+  #app #stage-2 *,
+  #app #stage-3 *,
+  #app #stage-5 *,
+  #app #stage-6 * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 </style></head>
 <body>
   <a class="skip-link" href="#main-content">跳到主内容</a>

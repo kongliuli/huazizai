@@ -1109,6 +1109,140 @@ body[data-power-zone="critical"] .battery-percent {
   }
 }
 
+/* 桌面端双栏 OLED 生存控制台 */
+@media (min-width: 960px) {
+  .phone-stage {
+    align-items: center;
+    padding: 28px 24px 36px;
+  }
+
+  .phone-frame {
+    max-width: min(1080px, 92vw);
+    border-radius: 28px;
+    padding: 22px 26px 20px;
+    display: grid;
+    grid-template-columns: minmax(340px, 42%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr auto;
+    column-gap: 24px;
+    row-gap: 14px;
+    align-items: start;
+  }
+
+  .status-bar {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 2px 2px 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .top-controls {
+    grid-column: 1;
+    grid-row: 2;
+    margin-bottom: 0;
+  }
+
+  .title-lockup h1 {
+    font-size: 20px;
+  }
+
+  .icon-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .notif-toast {
+    grid-column: 1;
+    grid-row: 3;
+    margin-bottom: 0;
+    padding: 11px 14px;
+  }
+
+  .notif-copy span {
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  .battery-hud {
+    grid-column: 1;
+    grid-row: 4;
+    margin-bottom: 0;
+    padding: 18px 20px;
+  }
+
+  .battery-percent {
+    font-size: 66px;
+  }
+
+  .battery-shell {
+    height: 32px;
+  }
+
+  .main-stage {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    min-width: 0;
+    padding-left: 24px;
+    border-left: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .scene-card {
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+
+  .scene-title {
+    font-size: 20px;
+  }
+
+  .scene-desc {
+    font-size: 14.5px;
+    line-height: 1.68;
+  }
+
+  .choices-list {
+    gap: 11px;
+  }
+
+  .choice-btn {
+    padding: 14px 16px;
+    min-height: 44px;
+  }
+
+  .ending-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .poster-box {
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  .ending-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ending-actions .btn-primary {
+    grid-column: auto;
+  }
+
+  .app-footer {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .gallery-dialog {
+    width: min(560px, calc(100vw - 32px));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

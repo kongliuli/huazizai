@@ -158,6 +158,23 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         assert_no_horizontal_overflow(page, f"{vp_name}/initial")
         assert_a11y_baseline(page, f"{vp_name}/microscope")
 
+        # Verify local WebP sample image rendered cleanly onto canvas (non-tainted, photographic variance)
+        canvas_stats = page.evaluate("""() => {
+            const c = document.getElementById('micro-canvas');
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            const seen = new Set();
+            for (let i = 0; i < d.length; i += 400) {
+                seen.add((d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3));
+            }
+            const loadedWebp = performance.getEntriesByType('resource')
+                .map((e) => e.name)
+                .filter((name) => name.includes('/apps/outfit-microscope/images/') && name.endsWith('.webp'));
+            return { uniqueColors: seen.size, loadedWebpCount: loadedWebp.length };
+        }""")
+        assert canvas_stats["loadedWebpCount"] >= 1, f"[{vp_name}] expected local WebP sample assets to load"
+        assert canvas_stats["uniqueColors"] >= 40, f"[{vp_name}] expected rich photographic canvas pixels, got {canvas_stats}"
+
         # 1. Unified Manifesto: preset click + custom input + reload persistence
         page.locator(".preset-chip").nth(1).click()
         expect(page.locator("#manifesto-input")).to_have_value("把日常穿成流动的画展")

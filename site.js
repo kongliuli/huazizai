@@ -54,7 +54,7 @@ groups.forEach((b,i)=>b.onclick=()=>{
   if(!a.hidden)visible++;
  }
  q('#works h2 sup').textContent=visible;
- q('.toolbar h2').firstChild.nodeValue=i===0?'全部作品':b.textContent;
+ q('.toolbar h2').firstChild.nodeValue=i===0?'经典作品':b.textContent;
 });
 const covers=[
  ['fan','水拓漆扇','在扇面上轻轻划过，看水纹荡开。再试试亲手调色、入水、提扇。','开始制扇'],
@@ -86,6 +86,6 @@ select(0);
 q('#prev').onclick=()=>select(index-1);q('#next').onclick=()=>select(index+1);
 q('#about').onclick=q('#privacy').onclick=()=>q('#note').showModal();
 q('#note').addEventListener('click',e=>{const d=q('#note'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
-q('#random').onclick=()=>{const filtered=q('#collection').classList.contains('filtered');const list=Array.from(document.querySelectorAll(filtered?'.piece:not([hidden]) > a:first-child':'.piece:not([hidden]) > a:first-child, #keepsakes .ks-card'));location.href=list[Math.floor(Math.random()*list.length)].href};
+q('#random').onclick=()=>{const filtered=q('#collection').classList.contains('filtered');const list=Array.from(document.querySelectorAll(filtered?'.piece:not([hidden]) > a:first-child':'.piece:not([hidden]) > a:first-child, #keepsakes .ks-card, #mini-games .quick-list a, #new-works .quick-list a'));location.href=list[Math.floor(Math.random()*list.length)].href};
 
 q('#random-small').onclick=()=>q('#random').click();

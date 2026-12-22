@@ -34,6 +34,9 @@ jobs:
             | sort -z \
             | xargs -0 -r -n 1 node --check
 
+      - name: Run homepage finder unit tests
+        run: node --test finder.test.mjs
+
       - name: Run shared runtime unit tests
         run: node --test shared/runtime.test.mjs
       - name: Verify Pocket manifest freshness

@@ -112,18 +112,18 @@ video::cue{background:rgba(10,18,17,.82);color:#fdf9ec;font-family:"PingFang SC"
 @media(max-width:680px){
  header{height:68px}.logo{font-size:23px}.logo img{width:30px;height:30px}header nav{gap:16px}
  nav a[href="#cinema"]{display:inline;font-size:14px}#random{padding:7px 13px;font-size:13px}#about{display:none}
- .hero{height:clamp(378px,104vw,468px);border-radius:10px}.intro{max-width:86%}.hero h1{font-size:clamp(35px,9vw,42px);margin:10px 0 9px}
+ .hero{height:clamp(378px,104vw,468px);border-radius:10px}.intro{max-width:86%}.hero h1{font-size:clamp(35px,9vw,42px);margin:16px 0 9px}
  .hero .intro p{font-size:14px;line-height:1.65;max-width:22em}
  .hero-actions{margin-top:13px;gap:18px;flex-wrap:nowrap}
- #open{padding:7px 14px 7px 16px;gap:14px;font-size:14px}
- .feature-play{font-size:14px;gap:7px;min-height:37px}
+ #open{padding:7px 14px 7px 16px;gap:14px;font-size:14px;min-height:44px}
+ .feature-play{font-size:14px;gap:7px;min-height:44px}
  .feature-play small{display:inline;font-size:13px}
  .feature-play .play-mark{width:25px;height:25px}
- .pages>button,.arrow{width:33px;height:33px;font-size:18px}
- .rubric{font-size:13px;gap:10px}.rubric b{font-size:12px}.rubric i{width:25px}
+ .pages>button,.arrow{width:40px;height:40px;font-size:18px}
+ .rubric{font-size:13px;gap:6px}.rubric b{font-size:12px}.rubric i{width:12px}
  .lead{height:59%}
  #cinema{margin-top:23px;padding-bottom:19px}
- .rail-top{margin-bottom:13px}.rail-tools{gap:5px}.all-films{font-size:13px;margin-right:4px}.rail-top .arrow{display:none}
+ .rail-top{margin-bottom:13px}.rail-tools{gap:5px}.all-films{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:13px;margin-right:4px}.rail-top .arrow{display:none}
  #posters{--gap:11px;grid-auto-columns:calc((100% - 2 * var(--gap))/2.57);mask-image:linear-gradient(90deg,black 0 93%,transparent)}
  #cinema.unfold #posters{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px}
  .unfold .reel-name small{display:none}
@@ -132,7 +132,7 @@ video::cue{background:rgba(10,18,17,.82);color:#fdf9ec;font-family:"PingFang SC"
  h2{font-size:24px}sup{font-size:13px;margin-left:6px}.toolbar{padding:22px 0 13px}
  #collection,#collection:not(.filtered){grid-template-columns:1fr;gap:26px}
  #collection:not(.filtered) .piece:nth-child(n+7) .art{aspect-ratio:1.9}
- .piece h3{font-size:21px}.caption{margin-top:12px}.piece-play{top:9px;right:9px}
+ .piece h3{font-size:21px}.caption{margin-top:12px}.piece-play{top:9px;right:9px;min-height:44px;padding:8px 13px 8px 10px}
 }
 @media(max-width:710px) and (orientation:portrait){
  #player{max-height:97dvh;max-width:96vw;border-radius:14px;overflow:auto}
@@ -162,10 +162,10 @@ video::cue{background:rgba(10,18,17,.82);color:#fdf9ec;font-family:"PingFang SC"
  #synopsis,.movie-label{display:none}.bill{padding:8px 16px}#now-title{font-size:19px;margin:8px 18px 15px 0}
  .player-options,.prev-next{font-size:13px}#durations button{padding:5px 14px}#try-now{padding:7px 12px;margin-top:9px}
 }
-@media(max-width:370px){.feature-play small,.rubric b{display:none}.hero-actions{gap:12px}.hero .intro p{font-size:13px}#random{gap:0;padding:7px 11px}#random svg{display:none}.rubric i{width:18px}.hero h1{font-size:32px}.pages>button{height:30px;width:30px}.intro{left:6.5%;max-width:87%}.filters{gap:18px}}
+@media(max-width:370px){.feature-play small,.rubric b{display:none}.hero-actions{gap:12px}.hero .intro p{font-size:13px}#random{gap:0;padding:7px 11px}#random svg{display:none}.rubric i{width:14px}.hero h1{font-size:32px}.pages>button{height:40px;width:40px}.intro{left:6.5%;max-width:87%}.filters{gap:10px}}
 @media(prefers-reduced-motion:reduce){.feature:first-child.current .lead{animation:none}}
 @media(max-width:680px){
- .pages{top:5%;right:5%;bottom:auto;gap:4px}
+ .pages{top:2.5%;right:3%;bottom:auto;gap:2px}
  .hero .intro{left:6%;top:6%}
  .feature:first-child .lead{height:56%;object-position:99% center}
  .feature-play{background:#133a35ed;border-radius:40px;padding-inline:6px 11px}
@@ -173,4 +173,4 @@ video::cue{background:rgba(10,18,17,.82);color:#fdf9ec;font-family:"PingFang SC"
  .hero .intro p{font-size:clamp(13px,3.6vw,15px)}
  .hero .rubric{font-size:12px}
 }
-@media(max-width:370px){.hero{height:397px}.hero h1{margin-top:14px}.feature:first-child .lead{height:54%;object-position:95% center}}
+@media(max-width:370px){.hero{height:397px}.hero h1{margin-top:18px}.feature:first-child .lead{height:54%;object-position:95% center}}

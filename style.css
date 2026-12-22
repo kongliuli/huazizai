@@ -170,3 +170,4 @@ dialog a{text-decoration:underline;color:var(--accent)}
  #works .filters{gap:16px;font-size:14px}
  #random-small{display:inline-flex!important;margin-right:auto;padding:6px 10px;background:#eceade;border-radius:18px;font-size:13px}
 }
+img[data-src]{opacity:0}

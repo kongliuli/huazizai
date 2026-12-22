@@ -28,19 +28,22 @@ const artwork={
 };
 q('#collection').innerHTML=items.map(([id,name,cat,copy,art])=>'<article class="piece" data-group="'+cat+'"><a href="./apps/'+id+'/"><div class="art '+art+'">'+artwork[art]+'</div><div class="caption"><h3>'+name+'</h3><span aria-hidden="true">↗</span></div><p>'+copy+'</p></a><a class="learn" href="./products/'+id+'/">看做法与成品<span class="sr-only">（'+name+'）</span> <span aria-hidden="true">↗</span></a><button class="piece-play" data-reel="'+id+'"><span class="play-mark" aria-hidden="true"></span>短片<span class="sr-only">（'+name+'）</span></button></article>').join('');
 const hydrateImg=im=>{if(im.dataset.src){im.src=im.dataset.src;im.removeAttribute('data-src')}};
-const lazyImgs=q('#collection').querySelectorAll('img[data-src]');
-if('IntersectionObserver' in window){
- const io=new IntersectionObserver(entries=>{
-  for(const e of entries){
-   if(!e.isIntersecting)continue;
-   hydrateImg(e.target);
-   io.unobserve(e.target);
-  }
- },{rootMargin:'120px 0px'});
- lazyImgs.forEach(im=>io.observe(im));
-}else{
- lazyImgs.forEach(hydrateImg);
-}
+const io='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+ for(const e of entries){
+  if(!e.isIntersecting)continue;
+  hydrateImg(e.target);
+  io.unobserve(e.target);
+  const exhibits=e.target.closest('#exhibits');
+  if(exhibits)exhibits.querySelectorAll('img[data-src]').forEach(im=>{hydrateImg(im);io.unobserve(im)});
+ }
+},{rootMargin:'40px 0px'}):null;
+const observeLazyImages=(root=document)=>{
+ const imgs=Array.from(root.querySelectorAll('img[data-src]')).filter(im=>!im.closest('.hero'));
+ if(io)imgs.forEach(im=>io.observe(im));
+ else imgs.forEach(hydrateImg);
+};
+window.observeLazyImages=observeLazyImages;
+observeLazyImages(document);
 const groups=Array.from(document.querySelectorAll('.filters button'));
 groups.forEach((b,i)=>b.onclick=()=>{
  groups.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));

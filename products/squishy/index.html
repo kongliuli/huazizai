@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>脆皮捏捏工坊 · 化自在</title>
+  <meta name="description" content="在浏览器里戳开第一声冰脆裂纹，体验四态真碎壳物理、冷热温度手感、三种托盘声学与 DIY 淋蜡工坊。纯本地离线运行。">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="../../icon.svg">
+  <link rel="stylesheet" href="../editions.css">
+  <style>
+    .squishy {
+      --paper: #faf4eb;
+      --ink: #2b211c;
+      --accent: #b85334;
+      --rule: #7a523c33;
+    }
+    .squishy .intro {
+      background: linear-gradient(125deg, #f8ecdc 0%, #faf4eb 68%);
+      border-bottom: 1px solid var(--rule);
+    }
+    .squishy .showpiece {
+      background: radial-gradient(circle at 50% 45%, #f2dfc8 0%, #e4c9ac 82%);
+    }
+    .squishy .mount {
+      transform: rotate(-2deg);
+      padding: 12px;
+      background: #fffdf9;
+      border: 1px solid #d1b598;
+      box-shadow: 10px 16px 28px #3b241628;
+    }
+    .squishy .category::before {
+      content: "脆";
+      display: inline-block;
+      padding: 4px 8px;
+      margin-right: 12px;
+      background: var(--accent);
+      color: #fffaf2;
+      font-size: 14px;
+      border-radius: 4px;
+    }
+    .squishy .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      padding: 40px var(--pad);
+    }
+    .squishy .feature-box {
+      padding: 20px;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: #fffdf9;
+    }
+    .squishy .feature-box h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .squishy .feature-box p {
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: #54443b;
+    }
+    .squishy .feature-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #f9e6dc;
+      color: #8f3920;
+      font-size: 12px;
+      font-weight: 700;
+    }
+  </style>
+  <script src="../../support.js"></script>
+  <script src="../editions.js" defer></script>
+</head>
+<body class="squishy">
+  <a class="skip-link" href="#main-content">跳到主内容</a>
+  <header>
+    <a href="../../#works" class="mark"><img width="28" height="28" src="../../icon.svg" alt="">化自在</a>
+    <nav aria-label="站点导航">
+      <a href="../../#showroom">成品展</a>
+      <a href="../../#cinema">放映室</a>
+      <a href="../../#works">全部作品</a>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="intro">
+      <div class="lead-copy">
+        <p class="category">3D 解压工坊</p>
+        <h1>脆皮捏捏工坊</h1>
+        <p class="headline">戳开第一声冰脆裂纹，再亲手淋一层新蜡</p>
+        <p class="story">从经典脆皮团子、爆浆白桃、流心烤红薯到酥皮菠萝包与晶透软泥，用戳、捏、掌压与剥壳四种手势，在双耳立体声 ASMR 中感受脆壳裂开与软芯回弹。</p>
+        <div class="start">
+          <a href="../../apps/squishy/">进入脆皮捏捏工坊 <span>↗</span></a>
+          <a href="#craft">看四大玩法 ↓</a>
+          <a href="#where">在哪里玩 ↓</a>
+        </div>
+      </div>
+      <div class="showpiece">
+        <div class="mount">
+          <button class="enlarge" data-image="./cover.svg" aria-label="放大查看脆皮捏捏工坊示意图">
+            <img width="660" height="880" alt="脆皮捏捏工坊示意图：陶瓷托盘上的焦糖脆皮团子与碎壳薄片" src="./cover.svg">
+            <span>放大查看 <span aria-hidden="true">＋</span></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature-grid" id="craft" aria-label="四大核心体验">
+      <article class="feature-box">
+        <span class="feature-tag">01 · 四态真碎壳</span>
+        <h3>完整 → 裂纹 → 酥碎 → 剥壳露芯</h3>
+        <p>每次戳压都会在 3D 蜡壳上生长真实裂纹，立体薄片随重力弹落托盘，掌压还可触发二次碎化，剥完后一键重新淋蜡。</p>
+      </article>
+      <article class="feature-box">
+        <span class="feature-tag">02 · 三种手感 × 三档温度</span>
+        <h3>-4°C 冰脆 · 22°C 室温 · 36°C 捂热</h3>
+        <p>自由切换 Q 弹、奶油、水感三种软体物理，并放进冰箱冷藏或手心捂热：低温壳脆音高、高温绵软慢回弹。</p>
+      </article>
+      <article class="feature-box">
+        <span class="feature-tag">03 · DIY 淋蜡工坊</span>
+        <h3>混色内芯、流心与 1–3 层脆蜡</h3>
+        <p>自选 6 款程序化造型、双色混色与流心内馅、1–3 层蜡壳厚度、透光冰感糖壳与珍珠/金箔/糖粒/抹茶撒料。</p>
+      </article>
+      <article class="feature-box">
+        <span class="feature-tag">04 · 双耳 ASMR 与托盘声学</span>
+        <h3>陶瓷盘 · 胡桃木 · 硅胶垫</h3>
+        <p>纯 WebAudio 实时合成双耳立体声裂壳、捏揉与碎片落盘音效，随落点左右定位，零外部音频依赖，支持一键静音。</p>
+      </article>
+    </section>
+
+    <section class="lesson">
+      <h2>三步开启一次解压手作</h2>
+      <p>支持鼠标、触屏与完整键盘兜底按钮，无需联网即可在浏览器里完整运行。</p>
+      <ol>
+        <li>
+          <span>01</span>
+          <div>
+            <h3>选一款造型与温度</h3>
+            <p>先试试冷藏 -4°C 的爆浆白桃，或室温 22°C 的酥皮菠萝包，搭配陶瓷盘听清脆落片声。</p>
+          </div>
+        </li>
+        <li>
+          <span>02</span>
+          <div>
+            <h3>切换戳、捏、压、剥壳</h3>
+            <p>先轻戳开裂，再换掌压让脆壳大面积酥碎，最后用剥壳手势把立体蜡片一片片掀下来。</p>
+          </div>
+        </li>
+        <li>
+          <span>03</span>
+          <div>
+            <h3>打开 DIY 淋蜡工坊</h3>
+            <p>调配专属混色内芯、1–3 层脆蜡与撒料，本地自动记住你的配方，下次打开接着玩。</p>
+          </div>
+        </li>
+      </ol>
+      <aside class="return-note">
+        <h3>纯本地离线 · 随时带走</h3>
+        <p>应用内置本地化 Three.js 与程序化音效，零外部 CDN。可添加到随身作品夹，断网也能打开捏一捏。</p>
+        <a href="../../pocket/">添加到随身作品夹 ↗</a>
+      </aside>
+    </section>
+
+    <section class="get" id="where">
+      <h2>在哪里玩</h2>
+      <div class="versions">
+        <a class="web" href="../../apps/squishy/">网页版 · 进入脆皮捏捏工坊 ↗</a>
+        <a href="../../#works">回到化自在作品集 ↗</a>
+      </div>
+      <p>这是化自在的本地网页作品。无需注册，DIY 配方与手感计数保存在当前浏览器的独立键 <code>huazizai.squishy.v1</code> 中，并配备损坏存档保护。</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="../../#works">← 返回作品集</a>
+    <a href="../fan/">下一件　水拓漆扇 →</a>
+  </footer>
+
+  <video hidden poster="./cover.svg" aria-hidden="true"></video>
+  <dialog id="lightbox" aria-label="放大查看脆皮捏捏工坊示意图">
+    <button id="dismiss" aria-label="关闭大图" autofocus>×</button>
+    <img alt="脆皮捏捏工坊示意图">
+    <p>点图切换原尺寸与适应屏幕</p>
+  </dialog>
+  <script src="../../return.js" defer></script>
+</body>
+</html>

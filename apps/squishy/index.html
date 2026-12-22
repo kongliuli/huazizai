@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta name="description" content="《脆皮捏捏工坊》：纯本地 3D 脆皮捏捏乐解压工坊，支持四态真碎壳物理、戳捏压剥壳手势、冰箱冷热温度、三种托盘、DIY 淋蜡工坊与双耳立体声 ASMR 合成音效。">
+  <meta name="theme-color" content="#faf5ee">
+  <title>脆皮捏捏工坊 · 3D 碎壳解压与 DIY 淋蜡</title>
+  <link rel="icon" href="../../icon.svg">
+  <script src="../../support.js"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
+
+  <div class="workshop-shell">
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="brand">
+          <p class="eyebrow">CRISPY SQUISHY WORKSHOP · 纯本地 3D 解压工坊</p>
+          <h1>脆皮捏捏工坊</h1>
+          <p class="subtitle">戳开第一声冰脆裂纹，掌压碎壳、逐片剥落，再去 DIY 淋蜡台调配专属手感。</p>
+        </div>
+        <div class="masthead-actions">
+          <button type="button" class="btn btn-secondary" id="mute-toggle" aria-pressed="false">
+            <span aria-hidden="true">🔊</span>
+            <span id="mute-label">ASMR 音效已开</span>
+          </button>
+          <button type="button" class="btn btn-accent" id="open-diy-btn" aria-haspopup="dialog" aria-controls="diy-dialog">
+            DIY 淋蜡工坊
+          </button>
+        </div>
+      </div>
+
+      <!-- Day-1 三态存储防护横幅 -->
+      <section
+        id="storage-guard-banner"
+        class="storage-guard"
+        role="alert"
+        aria-live="assertive"
+        hidden
+      >
+        <div class="guard-head">
+          <strong class="guard-title" id="storage-guard-title">本地存档状态提醒</strong>
+          <p class="guard-message" id="storage-guard-message"></p>
+        </div>
+        <div class="guard-corrupt-tools" id="storage-corrupt-tools" hidden>
+          <details id="storage-raw-details" class="raw-details">
+            <summary>展开查看原始损坏数据（已锁定，不会被自动覆盖）</summary>
+            <pre id="storage-raw-content" class="raw-content"></pre>
+          </details>
+          <div class="guard-actions">
+            <button type="button" class="btn btn-secondary" id="storage-export-raw">导出原始数据 (.txt)</button>
+            <button type="button" class="btn btn-danger-outline" id="storage-reset-trigger">重置损坏存档</button>
+          </div>
+          <div id="storage-reset-confirm" class="reset-confirm-box" hidden>
+            <p class="reset-confirm-text">确认仅清除当前损坏键（huazizai.squishy.v1，不影响其他作品存档）并恢复正常保存吗？</p>
+            <div class="guard-actions">
+              <button type="button" class="btn btn-danger" id="storage-reset-confirm-btn">确认清除损坏存档</button>
+              <button type="button" class="btn btn-ghost" id="storage-reset-cancel-btn">取消</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="workspace">
+      <!-- 左侧：3D 捏捏交互舞台 -->
+      <section class="stage-column" aria-label="3D 脆皮捏捏交互舞台">
+        <div class="stage-card">
+          <div class="stage-hud">
+            <div class="hud-title-group">
+              <strong id="active-name">经典脆皮团子</strong>
+              <span id="active-subtitle">乳白软糯内芯 · 焦糖薄脆蜡壳</span>
+            </div>
+            <div class="hud-badges">
+              <span class="pill pill-shell" id="shell-state-badge">完整蜡壳 · 100%</span>
+              <span class="pill pill-temp" id="temp-badge">室温 22°C</span>
+              <span class="pill pill-shards" id="shard-count-badge">碎壳 0 片</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas
+              id="squishy-canvas"
+              aria-label="3D 脆皮捏捏交互画布：点击或拖动捏捏施加当前手势，拖动空白背景可旋转视角，也可使用下方键盘操作按钮。"
+            ></canvas>
+            <div id="webgl-fallback" class="webgl-fallback" hidden>
+              <p>当前环境未启用 WebGL，已切换为状态模拟模式。你仍可使用下方按钮体验碎壳状态、温度手感、DIY 配方与 ASMR 音效。</p>
+            </div>
+          </div>
+
+          <div class="stage-footer">
+            <p class="shell-hint" id="shell-hint" role="status" aria-live="polite">轻戳或掌压，听第一声清脆开裂</p>
+            <div class="kb-toolbar" role="group" aria-label="3D 视角与手势键盘兜底操作">
+              <button type="button" class="kb-btn" id="kb-rot-left">↺ 左转</button>
+              <button type="button" class="kb-btn" id="kb-rot-right">↻ 右转</button>
+              <button type="button" class="kb-btn" id="kb-poke">戳一下</button>
+              <button type="button" class="kb-btn" id="kb-pinch">捏一下</button>
+              <button type="button" class="kb-btn" id="kb-press">掌压</button>
+              <button type="button" class="kb-btn" id="kb-peel">剥壳</button>
+              <button type="button" class="kb-btn kb-btn-primary" id="reset-shell-btn">重新淋蜡</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：工坊控制台 -->
+      <aside class="control-column" aria-label="工坊参数控制面板">
+        <section class="panel-card" aria-labelledby="presets-heading">
+          <div class="panel-head">
+            <h2 id="presets-heading">精选造型</h2>
+            <span class="panel-note">6 款程序化 3D 捏捏</span>
+          </div>
+          <div class="preset-grid" id="preset-list" role="group" aria-label="选择捏捏造型"></div>
+        </section>
+
+        <section class="panel-card" aria-labelledby="gesture-heading">
+          <div class="panel-head">
+            <h2 id="gesture-heading">手势与手感</h2>
+            <span class="panel-note" id="gesture-desc">单点深戳，触发局部凹陷与清脆点裂</span>
+          </div>
+          <div class="control-row">
+            <span class="row-label" id="label-gesture">交互手势</span>
+            <div class="chip-group" id="gesture-list" role="group" aria-labelledby="label-gesture"></div>
+          </div>
+          <div class="control-row">
+            <span class="row-label" id="label-feel">内芯手感</span>
+            <div class="chip-group" id="feel-list" role="group" aria-labelledby="label-feel"></div>
+          </div>
+        </section>
+
+        <section class="panel-card" aria-labelledby="env-heading">
+          <div class="panel-head">
+            <h2 id="env-heading">冰箱温度与托盘声学</h2>
+            <span class="panel-note" id="temp-desc">脆壳与软芯平衡，清脆好捏</span>
+          </div>
+          <div class="control-row">
+            <span class="row-label" id="label-temp">温度状态</span>
+            <div class="chip-group" id="temp-list" role="group" aria-labelledby="label-temp"></div>
+          </div>
+          <div class="control-row">
+            <span class="row-label" id="label-tray">托盘材质</span>
+            <div class="chip-group" id="tray-list" role="group" aria-labelledby="label-tray"></div>
+          </div>
+        </section>
+
+        <section class="panel-card stats-card" aria-label="工坊手感记录">
+          <div class="stat-item">
+            <span class="stat-label">累计捏压</span>
+            <strong class="stat-value" id="stat-squishes">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">剥壳次数</span>
+            <strong class="stat-value" id="stat-peels">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">淋蜡次数</span>
+            <strong class="stat-value" id="stat-waxdips">0</strong>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="workshop-footer">
+      <span>脆皮捏捏工坊 · 纯本地离线运行，零外部素材与 CDN</span>
+      <a href="../../products/squishy/">查看产品专题介绍 ↗</a>
+    </footer>
+  </div>
+
+  <!-- DIY 淋蜡工坊弹窗 -->
+  <dialog id="diy-dialog" class="diy-dialog" aria-labelledby="diy-dialog-title">
+    <form method="dialog" class="diy-form" id="diy-form">
+      <div class="diy-head">
+        <div>
+          <p class="eyebrow">DIY WAX DIPPING</p>
+          <h2 id="diy-dialog-title">DIY 淋蜡工坊</h2>
+        </div>
+        <button type="button" class="btn-icon" id="diy-close-btn" aria-label="关闭 DIY 淋蜡工坊">×</button>
+      </div>
+
+      <div class="diy-body">
+        <div class="diy-field">
+          <label for="diy-shape">捏捏造型</label>
+          <select id="diy-shape" name="shape"></select>
+        </div>
+
+        <div class="diy-field">
+          <label for="diy-feel">内芯质感</label>
+          <select id="diy-feel" name="feel"></select>
+        </div>
+
+        <div class="diy-grid-2">
+          <div class="diy-field">
+            <label for="diy-core-a">内芯主色</label>
+            <input type="color" id="diy-core-a" name="coreColorA" value="#fff4e6">
+          </div>
+          <div class="diy-field">
+            <label for="diy-core-b">内芯混色</label>
+            <input type="color" id="diy-core-b" name="coreColorB" value="#f7d6c4">
+          </div>
+        </div>
+
+        <div class="diy-grid-2">
+          <div class="diy-field diy-check-field">
+            <label class="checkbox-label">
+              <input type="checkbox" id="diy-lava" name="lavaFilling">
+              <span>开启流心内馅</span>
+            </label>
+          </div>
+          <div class="diy-field">
+            <label for="diy-lava-color">流心颜色</label>
+            <input type="color" id="diy-lava-color" name="lavaColor" value="#ffae2b">
+          </div>
+        </div>
+
+        <div class="diy-grid-2">
+          <div class="diy-field">
+            <label for="diy-wax-layers">淋蜡厚度（<span id="diy-layers-val">2</span> 层）</label>
+            <input type="range" id="diy-wax-layers" name="waxLayers" min="1" max="3" step="1" value="2">
+          </div>
+          <div class="diy-field">
+            <label for="diy-wax-color">脆蜡颜色</label>
+            <input type="color" id="diy-wax-color" name="waxColor" value="#f0b878">
+          </div>
+        </div>
+
+        <div class="diy-grid-2">
+          <div class="diy-field diy-check-field">
+            <label class="checkbox-label">
+              <input type="checkbox" id="diy-ice" name="iceTranslucent">
+              <span>透光冰感糖壳</span>
+            </label>
+          </div>
+          <div class="diy-field">
+            <label for="diy-toppings">表面撒料</label>
+            <select id="diy-toppings" name="toppings"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="diy-actions">
+        <button type="button" class="btn btn-ghost" id="diy-reset-preset-btn">恢复预设默认</button>
+        <button type="submit" class="btn btn-accent" id="diy-apply-btn">完成淋蜡并上盘</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../../return.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

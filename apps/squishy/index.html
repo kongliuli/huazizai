@@ -81,11 +81,19 @@
             </div>
           </div>
 
-          <div class="canvas-wrap" id="canvas-wrap">
+          <div class="integrity-track" aria-hidden="true">
+            <div class="integrity-fill" id="integrity-fill" style="width: 100%"></div>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap" data-temp="room">
             <canvas
               id="squishy-canvas"
               aria-label="3D 脆皮捏捏交互画布：点击或拖动捏捏施加当前手势，拖动空白背景可旋转视角，也可使用下方键盘操作按钮。"
             ></canvas>
+            <div id="completion-toast" class="completion-toast" role="status" aria-live="polite" hidden>
+              <span class="completion-badge" aria-hidden="true">✨ 全碎达成</span>
+              <span class="completion-text" id="completion-text">脆皮已全部剥落！继续在盘里自由捏软芯，或点击「重新淋蜡」换新壳</span>
+            </div>
             <div id="webgl-fallback" class="webgl-fallback" hidden>
               <p>当前环境未启用 WebGL，已切换为状态模拟模式。你仍可使用下方按钮体验碎壳状态、温度手感、DIY 配方与 ASMR 音效。</p>
             </div>

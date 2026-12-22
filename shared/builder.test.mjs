@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {bundle, assemble} from './pack.mjs';
 
@@ -101,5 +102,38 @@ test('assemble() 可将四款纪念册打包为带品牌的独立交付包', () 
     const html = files.get(`${id}.html`);
     assert.ok(html.includes('测试品牌'), `${id}.html 应包含品牌名称`);
     assert.ok(html.includes('"namespace":"keepsakes-test"'), `${id}.html 应注入独立命名空间`);
+  }
+});
+
+test('工具箱网页按需加载分块，离线单文件与单工具 assemble() 均在 boot() 前内联所需分块', () => {
+  const sourceHtml = readFileSync(new URL('../tools/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(sourceHtml, /<script[^>]+src=["'](?:a|b|c)\.js["']/i, 'tools/index.html 不应静态引入 a/b/c.js');
+  assert.match(sourceHtml, /<script src="app\.js"><\/script><script>boot\(\)<\/script>/);
+
+  const fullHtml = bundle('tools', {});
+  const bootAt = fullHtml.lastIndexOf('<script>boot()</script>');
+  assert.ok(bootAt > 0, '独立工具箱应保留 boot() 调用');
+  const fullEntries = [...fullHtml.slice(0, bootAt).matchAll(/^  (?:register|tool|records)\((\d+),/gm)].map(m => Number(m[1]));
+  assert.equal(fullEntries.length, 30, '独立工具箱应在 boot() 前内联全部 30 款工具');
+  assert.deepEqual(fullEntries, Array.from({length: 30}, (_, i) => i + 1));
+
+  for (const toolId of [4, 7, 26]) {
+    const files = assemble({
+      brand: '测试工具',
+      accent: '#113d39',
+      namespace: `tool-${toolId}`,
+      products: [{id: 'tools', toolIds: [toolId]}]
+    });
+    assert.deepEqual([...files.keys()], ['index.html', 'tools.html']);
+    const html = files.get('tools.html');
+    const stripped = html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/gi, '');
+    assert.doesNotMatch(stripped, /<script[^>]+src=/i, `单工具 ${toolId} 不应含外部脚本`);
+    const singleBootAt = html.lastIndexOf('<script>boot()</script>');
+    assert.ok(singleBootAt > 0, `单工具 ${toolId} 应保留 boot() 调用`);
+    const entries = [...html.slice(0, singleBootAt).matchAll(/^  (?:register|tool|records)\((\d+),/gm)].map(m => Number(m[1]));
+    assert.deepEqual(entries, [toolId], `单工具 ${toolId} 仅应在 boot() 前内联自身注册入口`);
+    for (const [index, {code}] of extractScripts(html).entries()) {
+      assert.doesNotThrow(() => new vm.Script(code, {filename: `tools-${toolId}-${index}.js`}));
+    }
   }
 });

@@ -133,6 +133,8 @@ mount();})();</script>`;
       .replace('</body>',()=>'<script>'+config+'</script>'+deferred.map(name=>'<script src="'+name+'"></script>').join('')+'</body>');
   }
   if(id==='tools'){
+    if(!html.includes('<script>boot()</script>'))throw Error('工具箱启动脚本缺失');
+    html=html.replace('<script>boot()</script>','<script src="a.js"></script><script src="b.js"></script><script src="c.js"></script><script>boot()</script>');
     if(toolIds){
       html=html.replace('30 款工具　/　5 个分类',selected.length+' 款工具').replace('搜索工具，例如报价、分账、计时','搜索已选工具');
       if(selected.length===1)html=html.replace('<main id="home">','<main id="home" hidden>').replace('href="#" aria-label="工具箱首页"','href="#title" aria-label="返回工具顶部"');

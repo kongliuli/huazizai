@@ -7,6 +7,7 @@ import {
   MANIFESTO_PRESETS,
   MAX_ANCHORS,
   MAX_IMAGE_SIDE,
+  SAMPLE_IMAGE_ASSETS,
   SAMPLE_OUTFITS,
   STORAGE_KEY,
   addAnchor,
@@ -46,468 +47,67 @@ function getSafeLocalStorage() {
 }
 
 /* ============================================================================
- * 高品质程序化编辑部风穿搭插画（含织物经纬肌理、纽扣、丝巾印花、金属高光）
+ * 本地编辑部实拍样片加载器（零外链 · 离线安全 · 同源 Canvas 不污染）与优雅降级占位
  * ========================================================================== */
 
-function drawEditorialBackdrop(ctx, w, h, topCol, botCol, archCol) {
+const sampleImageCache = new Map();
+
+function drawEditorialFallback(ctx, w, h, title = 'EDITORIAL ARCHIVE', subtitle = '本地样片暂未加载 · 支持直接上传穿搭照') {
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, topCol);
-  grad.addColorStop(1, botCol);
+  grad.addColorStop(0, '#F3ECE0');
+  grad.addColorStop(1, '#E5D9C6');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // 柔和画廊拱门光影
+  const pad = Math.round(Math.min(w, h) * 0.06);
   ctx.save();
-  ctx.fillStyle = archCol;
-  ctx.beginPath();
-  ctx.arc(w * 0.5, h * 0.34, w * 0.38, Math.PI, 0);
-  ctx.lineTo(w * 0.88, h * 0.94);
-  ctx.lineTo(w * 0.12, h * 0.94);
-  ctx.closePath();
-  ctx.fill();
-
-  // 细微纸感颗粒线
-  ctx.strokeStyle = 'rgba(42, 34, 24, 0.035)';
-  ctx.lineWidth = 1;
-  for (let y = 24; y < h; y += 32) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawTrenchEditorial(ctx, w, h) {
-  drawEditorialBackdrop(ctx, w, h, '#EFE7D8', '#DFD3BE', 'rgba(255, 250, 242, 0.55)');
-
-  // 人物轮廓（极简时装插画颈部与头部剪影）
-  ctx.save();
-  ctx.fillStyle = '#E6C9B1';
-  ctx.beginPath();
-  ctx.ellipse(w * 0.5, h * 0.11, w * 0.075, h * 0.065, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(w * 0.455, h * 0.15, w * 0.09, h * 0.09);
-
-  // 燕麦针织高领内搭 + 细密罗纹纹理
-  ctx.fillStyle = '#E6DAC6';
-  ctx.beginPath();
-  ctx.roundRect(w * 0.38, h * 0.21, w * 0.24, h * 0.46, 18);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(134, 114, 88, 0.28)';
-  ctx.lineWidth = 1.6;
-  for (let x = w * 0.395; x <= w * 0.605; x += 7) {
-    ctx.beginPath();
-    ctx.moveTo(x, h * 0.22);
-    ctx.lineTo(x, h * 0.66);
-    ctx.stroke();
-  }
-
-  // 深松绿垂感长裤
-  ctx.fillStyle = '#2E4A3E';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.34, h * 0.66);
-  ctx.lineTo(w * 0.66, h * 0.66);
-  ctx.lineTo(w * 0.69, h * 0.96);
-  ctx.lineTo(w * 0.52, h * 0.96);
-  ctx.lineTo(w * 0.5, h * 0.74);
-  ctx.lineTo(w * 0.48, h * 0.96);
-  ctx.lineTo(w * 0.31, h * 0.96);
-  ctx.closePath();
-  ctx.fill();
-
-  // 廓形沙色风衣主体
-  ctx.fillStyle = '#C8B08E';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.35, h * 0.23);
-  ctx.quadraticCurveTo(w * 0.22, h * 0.26, w * 0.18, h * 0.37);
-  ctx.lineTo(w * 0.14, h * 0.75);
-  ctx.lineTo(w * 0.26, h * 0.76);
-  ctx.lineTo(w * 0.29, h * 0.48);
-  ctx.lineTo(w * 0.25, h * 0.88);
-  ctx.lineTo(w * 0.45, h * 0.88);
-  ctx.lineTo(w * 0.45, h * 0.25);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(w * 0.65, h * 0.23);
-  ctx.quadraticCurveTo(w * 0.78, h * 0.26, w * 0.82, h * 0.37);
-  ctx.lineTo(w * 0.86, h * 0.75);
-  ctx.lineTo(w * 0.74, h * 0.76);
-  ctx.lineTo(w * 0.71, h * 0.48);
-  ctx.lineTo(w * 0.75, h * 0.88);
-  ctx.lineTo(w * 0.55, h * 0.88);
-  ctx.lineTo(w * 0.55, h * 0.25);
-  ctx.closePath();
-  ctx.fill();
-
-  // Gabardine 斜纹面料肌理（放大 3x-4x 清晰可见）
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(w * 0.14, h * 0.23, w * 0.72, h * 0.65);
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(112, 86, 54, 0.14)';
-  ctx.lineWidth = 1.2;
-  for (let i = -h; i < w + h; i += 9) {
-    ctx.beginPath();
-    ctx.moveTo(i, h * 0.23);
-    ctx.lineTo(i - h * 0.38, h * 0.88);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 建筑感大驳领 + 双行明线压边
-  ctx.fillStyle = '#D3BE9E';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.42, h * 0.24);
-  ctx.lineTo(w * 0.27, h * 0.38);
-  ctx.lineTo(w * 0.35, h * 0.52);
-  ctx.lineTo(w * 0.45, h * 0.45);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(w * 0.58, h * 0.24);
-  ctx.lineTo(w * 0.73, h * 0.38);
-  ctx.lineTo(w * 0.65, h * 0.52);
-  ctx.lineTo(w * 0.55, h * 0.45);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = '#8F714C';
-  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(42, 34, 26, 0.22)';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(w * 0.29, h * 0.38, w * 0.14, h * 0.12);
-  ctx.setLineDash([]);
+  ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
 
-  // 玳瑁牛角双排扣（带 4 孔缝线）
-  const buttons = [
-    [0.37, 0.43], [0.37, 0.53], [0.37, 0.63],
-    [0.61, 0.43], [0.61, 0.53], [0.61, 0.63],
-  ];
-  for (const [bx, by] of buttons) {
-    const cx = w * bx;
-    const cy = h * by;
-    ctx.fillStyle = '#4E311E';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#8C542D';
-    ctx.beginPath();
-    ctx.arc(cx - 2.5, cy - 2.5, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#DFC7A2';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(cx - 3, cy - 3);
-    ctx.lineTo(cx + 3, cy + 3);
-    ctx.moveTo(cx + 3, cy - 3);
-    ctx.lineTo(cx - 3, cy + 3);
-    ctx.stroke();
-  }
-
-  // 焦糖菱格真丝领巾
-  ctx.fillStyle = '#9D4F2D';
+  // 光学十字准星装饰
+  const cx = w / 2;
+  const cy = h * 0.44;
+  const r = Math.min(w, h) * 0.14;
+  ctx.strokeStyle = 'rgba(150, 71, 42, 0.35)';
+  ctx.lineWidth = 1.25;
   ctx.beginPath();
-  ctx.moveTo(w * 0.42, h * 0.21);
-  ctx.quadraticCurveTo(w * 0.5, h * 0.25, w * 0.58, h * 0.21);
-  ctx.lineTo(w * 0.56, h * 0.29);
-  ctx.lineTo(w * 0.49, h * 0.36);
-  ctx.lineTo(w * 0.43, h * 0.29);
-  ctx.closePath();
-  ctx.fill();
-
-  // 领巾菱格印花与金色滚边
-  ctx.strokeStyle = '#F2DEC0';
-  ctx.lineWidth = 1.6;
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 3; col++) {
-      const dx = w * 0.455 + col * 18;
-      const dy = h * 0.235 + row * 16;
-      ctx.beginPath();
-      ctx.moveTo(dx, dy - 5);
-      ctx.lineTo(dx + 5, dy);
-      ctx.lineTo(dx, dy + 5);
-      ctx.lineTo(dx - 5, dy);
-      ctx.closePath();
-      ctx.stroke();
-    }
-  }
-
-  // 焦糖植鞣马鞍包 + 黄铜扣
-  ctx.strokeStyle = '#6A3A1E';
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.36, h * 0.25);
-  ctx.lineTo(w * 0.67, h * 0.56);
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.moveTo(cx - r * 1.35, cy);
+  ctx.lineTo(cx + r * 1.35, cy);
+  ctx.moveTo(cx, cy - r * 1.35);
+  ctx.lineTo(cx, cy + r * 1.35);
   ctx.stroke();
 
-  ctx.fillStyle = '#8F4C28';
-  ctx.beginPath();
-  ctx.roundRect(w * 0.59, h * 0.55, w * 0.17, h * 0.14, [10, 10, 42, 42]);
-  ctx.fill();
-  ctx.strokeStyle = '#C89252';
-  ctx.setLineDash([4, 3]);
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(w * 0.602, h * 0.562, w * 0.146, h * 0.116, [8, 8, 36, 36]);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#96472A';
+  ctx.font = `600 ${Math.max(11, Math.round(w * 0.024))}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText('OUTFIT MICROSCOPE · OFFLINE STUDIO', cx, cy + r + 34);
 
-  // 黄铜包扣高光
-  ctx.fillStyle = '#D4A857';
-  ctx.beginPath();
-  ctx.roundRect(w * 0.658, h * 0.612, w * 0.036, h * 0.036, 6);
-  ctx.fill();
-  ctx.fillStyle = '#FFF3D4';
-  ctx.fillRect(w * 0.664, h * 0.618, 6, 12);
+  ctx.fillStyle = '#1E1B18';
+  ctx.font = `700 ${Math.max(15, Math.round(w * 0.042))}px "Songti SC", "STSong", Georgia, serif`;
+  ctx.fillText(title, cx, cy + r + 66);
 
+  ctx.fillStyle = '#5F584F';
+  ctx.font = `400 ${Math.max(12, Math.round(w * 0.026))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.fillText(subtitle, cx, cy + r + 96);
   ctx.restore();
 }
 
-function drawBlazerVintage(ctx, w, h) {
-  drawEditorialBackdrop(ctx, w, h, '#EAE7E0', '#D7D5CE', 'rgba(255, 253, 249, 0.62)');
-  ctx.save();
-
-  // 头部与颈部极简轮廓
-  ctx.fillStyle = '#E8CCB4';
-  ctx.beginPath();
-  ctx.ellipse(w * 0.5, h * 0.11, w * 0.072, h * 0.062, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(w * 0.458, h * 0.15, w * 0.084, h * 0.085);
-
-  // 月白真丝衬衫内搭
-  ctx.fillStyle = '#F5F2EA';
-  ctx.beginPath();
-  ctx.roundRect(w * 0.37, h * 0.21, w * 0.26, h * 0.5, 16);
-  ctx.fill();
-
-  // 雾霾蓝牛仔阔腿裤
-  ctx.fillStyle = '#5D7B96';
-  ctx.fillRect(w * 0.33, h * 0.68, w * 0.34, h * 0.28);
-  ctx.strokeStyle = 'rgba(235, 242, 248, 0.22)';
-  ctx.lineWidth = 1.4;
-  for (let x = w * 0.35; x < w * 0.66; x += 12) {
-    ctx.beginPath();
-    ctx.moveTo(x, h * 0.68);
-    ctx.lineTo(x, h * 0.96);
-    ctx.stroke();
+function loadSampleImage(assetId) {
+  const asset = SAMPLE_IMAGE_ASSETS[assetId] || SAMPLE_IMAGE_ASSETS['trench-editorial'];
+  if (!asset) {
+    return Promise.reject(new Error(`Unknown sample asset: ${assetId}`));
   }
-
-  // 松烟灰蓝人字纹西装外套
-  ctx.fillStyle = '#363C44';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.34, h * 0.22);
-  ctx.lineTo(w * 0.19, h * 0.30);
-  ctx.lineTo(w * 0.15, h * 0.72);
-  ctx.lineTo(w * 0.26, h * 0.73);
-  ctx.lineTo(w * 0.29, h * 0.48);
-  ctx.lineTo(w * 0.27, h * 0.76);
-  ctx.lineTo(w * 0.47, h * 0.76);
-  ctx.lineTo(w * 0.47, h * 0.32);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(w * 0.66, h * 0.22);
-  ctx.lineTo(w * 0.81, h * 0.30);
-  ctx.lineTo(w * 0.85, h * 0.72);
-  ctx.lineTo(w * 0.74, h * 0.73);
-  ctx.lineTo(w * 0.71, h * 0.48);
-  ctx.lineTo(w * 0.73, h * 0.76);
-  ctx.lineTo(w * 0.53, h * 0.76);
-  ctx.lineTo(w * 0.53, h * 0.32);
-  ctx.closePath();
-  ctx.fill();
-
-  // 人字纹粗花呢织理（放大镜下呈现精致锯齿织纹）
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(w * 0.15, h * 0.22, w * 0.70, h * 0.54);
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(164, 182, 200, 0.28)';
-  ctx.lineWidth = 1.4;
-  for (let y = h * 0.22; y < h * 0.76; y += 10) {
-    ctx.beginPath();
-    for (let x = w * 0.15; x < w * 0.85; x += 14) {
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + 7, y + 5);
-      ctx.lineTo(x + 14, y);
-    }
-    ctx.stroke();
+  if (sampleImageCache.has(asset.src)) {
+    return sampleImageCache.get(asset.src);
   }
-  ctx.restore();
-
-  // 西装驳领
-  ctx.fillStyle = '#474F59';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.42, h * 0.23);
-  ctx.lineTo(w * 0.31, h * 0.38);
-  ctx.lineTo(w * 0.46, h * 0.48);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(w * 0.58, h * 0.23);
-  ctx.lineTo(w * 0.69, h * 0.38);
-  ctx.lineTo(w * 0.54, h * 0.48);
-  ctx.closePath();
-  ctx.fill();
-
-  // 巴洛克淡水珍珠项链 + 金色细链
-  ctx.strokeStyle = '#D4AF5A';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(w * 0.5, h * 0.19, w * 0.082, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.stroke();
-
-  const pearlCount = 9;
-  for (let i = 0; i < pearlCount; i++) {
-    const angle = 0.22 * Math.PI + (i / (pearlCount - 1)) * 0.56 * Math.PI;
-    const px = w * 0.5 + Math.cos(angle) * w * 0.072;
-    const py = h * 0.175 + Math.sin(angle) * w * 0.072;
-    ctx.fillStyle = '#F7F3EA';
-    ctx.beginPath();
-    ctx.ellipse(px, py, 6.2, 5.2, i * 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(px - 2, py - 1.8, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 胸袋雾蓝丝巾 + 酒红珐琅胸针
-  ctx.fillStyle = '#8FAAC2';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.60, h * 0.56);
-  ctx.lineTo(w * 0.63, h * 0.51);
-  ctx.lineTo(w * 0.66, h * 0.54);
-  ctx.lineTo(w * 0.69, h * 0.52);
-  ctx.lineTo(w * 0.70, h * 0.56);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#862738';
-  ctx.beginPath();
-  ctx.arc(w * 0.64, h * 0.575, 13, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#DFBC74';
-  ctx.lineWidth = 2.4;
-  ctx.stroke();
-  ctx.fillStyle = '#F4D8C6';
-  ctx.beginPath();
-  ctx.arc(w * 0.64, h * 0.575, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function drawCoreTrenchItem(ctx, w, h) {
-  ctx.fillStyle = '#F3ECE0';
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(45, 38, 30, 0.1)';
-  ctx.strokeRect(8, 8, w - 16, h - 16);
-
-  ctx.save();
-  ctx.fillStyle = '#C8B08E';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.34, h * 0.16);
-  ctx.lineTo(w * 0.16, h * 0.30);
-  ctx.lineTo(w * 0.12, h * 0.76);
-  ctx.lineTo(w * 0.26, h * 0.76);
-  ctx.lineTo(w * 0.28, h * 0.45);
-  ctx.lineTo(w * 0.24, h * 0.88);
-  ctx.lineTo(w * 0.76, h * 0.88);
-  ctx.lineTo(w * 0.72, h * 0.45);
-  ctx.lineTo(w * 0.74, h * 0.76);
-  ctx.lineTo(w * 0.88, h * 0.76);
-  ctx.lineTo(w * 0.84, h * 0.30);
-  ctx.lineTo(w * 0.66, h * 0.16);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#D8C5A6';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.38, h * 0.16);
-  ctx.lineTo(w * 0.5, h * 0.36);
-  ctx.lineTo(w * 0.62, h * 0.16);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#4E311E';
-  for (const y of [0.42, 0.54, 0.66]) {
-    ctx.beginPath();
-    ctx.arc(w * 0.42, h * y, 5, 0, Math.PI * 2);
-    ctx.arc(w * 0.58, h * y, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawCapsuleLookSample(ctx, w, h, variant) {
-  const palettes = {
-    'capsule-commute': {
-      bg1: '#F1ECE2', bg2: '#E2D8C8', inner: '#FAF8F3', bottom: '#43464B', accent: '#7D4125', stripe: false,
-    },
-    'capsule-gallery': {
-      bg1: '#ECEBE6', bg2: '#D8DAD6', inner: '#F2ECE0', bottom: '#4D6D8A', accent: '#9E4B2E', stripe: true,
-    },
-    'capsule-dinner': {
-      bg1: '#EAE2D7', bg2: '#D4C5B4', inner: '#27493E', bottom: '#27493E', accent: '#D8B162', stripe: false,
-    },
-  };
-  const p = palettes[variant] || palettes['capsule-commute'];
-  drawEditorialBackdrop(ctx, w, h, p.bg1, p.bg2, 'rgba(255, 252, 246, 0.56)');
-
-  ctx.save();
-  // 内搭 + 下装
-  ctx.fillStyle = p.inner;
-  ctx.fillRect(w * 0.36, h * 0.22, w * 0.28, h * 0.44);
-  if (p.stripe) {
-    ctx.strokeStyle = '#314559';
-    ctx.lineWidth = 4;
-    for (let y = h * 0.25; y < h * 0.60; y += 16) {
-      ctx.beginPath();
-      ctx.moveTo(w * 0.36, y);
-      ctx.lineTo(w * 0.64, y);
-      ctx.stroke();
-    }
-  }
-  ctx.fillStyle = p.bottom;
-  ctx.fillRect(w * 0.34, h * 0.62, w * 0.32, h * 0.32);
-
-  // 同款核心沙色风衣
-  ctx.fillStyle = '#C8B08E';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.34, h * 0.22);
-  ctx.lineTo(w * 0.16, h * 0.34);
-  ctx.lineTo(w * 0.14, h * 0.74);
-  ctx.lineTo(w * 0.26, h * 0.74);
-  ctx.lineTo(w * 0.28, h * 0.46);
-  ctx.lineTo(w * 0.25, h * 0.87);
-  ctx.lineTo(w * 0.44, h * 0.87);
-  ctx.lineTo(w * 0.44, h * 0.24);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(w * 0.66, h * 0.22);
-  ctx.lineTo(w * 0.84, h * 0.34);
-  ctx.lineTo(w * 0.86, h * 0.74);
-  ctx.lineTo(w * 0.74, h * 0.74);
-  ctx.lineTo(w * 0.72, h * 0.46);
-  ctx.lineTo(w * 0.75, h * 0.87);
-  ctx.lineTo(w * 0.56, h * 0.87);
-  ctx.lineTo(w * 0.56, h * 0.24);
-  ctx.closePath();
-  ctx.fill();
-
-  // 点缀配饰
-  ctx.fillStyle = p.accent;
-  ctx.beginPath();
-  ctx.roundRect(w * 0.61, h * 0.58, w * 0.15, h * 0.12, 16);
-  ctx.fill();
-  ctx.restore();
+  const promise = loadImageElement(asset.src).catch((err) => {
+    sampleImageCache.delete(asset.src);
+    throw err;
+  });
+  sampleImageCache.set(asset.src, promise);
+  return promise;
 }
 
 /* ============================================================================
@@ -562,6 +162,9 @@ let lastDialogTrigger = null;
 let toastTimer = null;
 let cropState = { cx: 0.5, cy: 0.46, size: 0.52 };
 let activeMobileCapsuleIndex = 0;
+let microRenderSeq = 0;
+let paletteRenderSeq = 0;
+let capsuleRenderSeq = 0;
 
 // DOM 引用
 const els = {
@@ -821,15 +424,20 @@ async function drawOutfitToCanvas(canvas, sampleId, customPhoto) {
     try {
       const img = await loadImageElement(customPhoto);
       drawCoverImage(ctx, img, width, height);
-      return;
+      return true;
     } catch {
-      // 回退至内置示例
+      // 回退至内置本地编辑部样片
     }
   }
-  if (sampleId === 'blazer-vintage') {
-    drawBlazerVintage(ctx, width, height);
-  } else {
-    drawTrenchEditorial(ctx, width, height);
+  const resolvedId = sampleId === 'blazer-vintage' ? 'blazer-vintage' : 'trench-editorial';
+  try {
+    const img = await loadSampleImage(resolvedId);
+    drawCoverImage(ctx, img, width, height);
+    return true;
+  } catch {
+    const sample = SAMPLE_OUTFITS.find((s) => s.id === resolvedId);
+    drawEditorialFallback(ctx, width, height, sample?.title || '穿搭观察样片');
+    return false;
   }
 }
 
@@ -970,6 +578,7 @@ function renderAnchors() {
 }
 
 async function renderMicroscopeModule() {
+  const seq = ++microRenderSeq;
   els.microSampleBtns.forEach((btn) => {
     btn.classList.toggle('active', !state.microscope.customPhoto && btn.dataset.microSample === state.microscope.sampleId);
   });
@@ -985,6 +594,7 @@ async function renderMicroscopeModule() {
   });
 
   await drawOutfitToCanvas(els.microCanvas, state.microscope.sampleId, state.microscope.customPhoto);
+  if (seq !== microRenderSeq) return;
   renderAnchors();
   renderLoupe(false);
   renderAnchorForm();
@@ -1129,13 +739,40 @@ async function renderCapsuleItemPreview() {
       drawCoverImage(ctx, img, w, h);
       return;
     } catch {
-      // 回退示例
+      // 回退示例单品图
     }
   }
-  drawCoreTrenchItem(ctx, w, h);
+  try {
+    const img = await loadSampleImage(DEFAULT_CAPSULE.itemSampleId || 'capsule-core-trench');
+    drawCoverImage(ctx, img, w, h);
+  } catch {
+    drawEditorialFallback(ctx, w, h, state.capsule.itemName || '核心单品', '可上传或从主图框选');
+  }
+}
+
+async function drawCapsuleLookToCanvas(canvas, look) {
+  const ctx = canvas.getContext('2d');
+  const { width, height } = canvas;
+  ctx.clearRect(0, 0, width, height);
+  if (look.customPhoto) {
+    try {
+      const img = await loadImageElement(look.customPhoto);
+      drawCoverImage(ctx, img, width, height);
+      return;
+    } catch {
+      // 回退至内置本地样片
+    }
+  }
+  try {
+    const img = await loadSampleImage(look.sampleId || 'capsule-commute');
+    drawCoverImage(ctx, img, width, height);
+  } catch {
+    drawEditorialFallback(ctx, width, height, look.scene || '场景穿搭');
+  }
 }
 
 async function renderCapsuleModule() {
+  const seq = ++capsuleRenderSeq;
   els.capsuleItemName.value = state.capsule.itemName;
   els.capsuleItemNote.value = state.capsule.itemNote;
 
@@ -1146,6 +783,7 @@ async function renderCapsuleModule() {
   });
 
   await renderCapsuleItemPreview();
+  if (seq !== capsuleRenderSeq) return;
 
   const looks = getVisibleCapsuleLooks(state.capsule);
   els.capsuleGrid.className = `capsule-grid cols-${state.capsule.mode}`;
@@ -1216,16 +854,8 @@ async function renderCapsuleModule() {
     noteInput.value = look.reuseNote;
 
     const ctx = canvas.getContext('2d');
-    if (look.customPhoto) {
-      try {
-        const img = await loadImageElement(look.customPhoto);
-        drawCoverImage(ctx, img, canvas.width, canvas.height);
-      } catch {
-        drawCapsuleLookSample(ctx, canvas.width, canvas.height, look.sampleId);
-      }
-    } else {
-      drawCapsuleLookSample(ctx, canvas.width, canvas.height, look.sampleId);
-    }
+    await drawCapsuleLookToCanvas(canvas, look);
+    if (seq !== capsuleRenderSeq) return;
 
     sceneInput.addEventListener('input', () => {
       state.capsule = updateCapsuleLook(state.capsule, look.id, { scene: sceneInput.value });
@@ -1392,7 +1022,9 @@ function setupCapsuleEvents() {
  * ========================================================================== */
 
 async function renderPaletteCanvasAndExtract(forceExtract = false) {
+  const seq = ++paletteRenderSeq;
   await drawOutfitToCanvas(els.paletteCanvas, state.palette.sampleId, state.palette.customPhoto);
+  if (seq !== paletteRenderSeq) return;
   if (forceExtract || state.palette.colors.length === 0) {
     const ctx = els.paletteCanvas.getContext('2d', { willReadFrequently: true });
     const imgData = ctx.getImageData(0, 0, els.paletteCanvas.width, els.paletteCanvas.height);
@@ -1794,9 +1426,6 @@ function generatePalettePoster() {
   ctx.beginPath();
   ctx.roundRect(photoBox.x, photoBox.y, photoBox.w, photoBox.h, 16);
   ctx.clip();
-  drawCoverImage(ctx, els.paletteCanvas, photoBox.w, photoBox.h);
-  // 重新定位裁剪绘制
-  ctx.clearRect(photoBox.x, photoBox.y, photoBox.w, photoBox.h);
   const scale = Math.max(photoBox.w / els.paletteCanvas.width, photoBox.h / els.paletteCanvas.height);
   const dw = els.paletteCanvas.width * scale;
   const dh = els.paletteCanvas.height * scale;
@@ -1808,6 +1437,11 @@ function generatePalettePoster() {
     dh,
   );
   ctx.restore();
+  ctx.strokeStyle = 'rgba(30, 27, 24, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(photoBox.x, photoBox.y, photoBox.w, photoBox.h, 16);
+  ctx.stroke();
 
   // 比例色条
   let curX = barBox.x;

@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import {
+  DEFAULT_CAPSULE,
   DEFAULT_MANIFESTO,
   MANIFESTO_PRESETS,
   MAX_ANCHORS,
+  SAMPLE_IMAGE_ASSETS,
+  SAMPLE_OUTFITS,
   STORAGE_KEY,
   addAnchor,
   addEyedropperColor,
@@ -273,4 +277,21 @@ test('poster layout & image compression dimensions', () => {
   assert.deepEqual(resized, { width: 1200, height: 900 });
   const untouched = computeCompressedDimensions(800, 600, 1200);
   assert.deepEqual(untouched, { width: 800, height: 600 });
+});
+
+test('local WebP editorial sample assets exist and use relative offline paths', () => {
+  const requiredIds = [
+    ...SAMPLE_OUTFITS.map((s) => s.id),
+    DEFAULT_CAPSULE.itemSampleId,
+    ...DEFAULT_CAPSULE.looks.map((l) => l.sampleId),
+  ];
+  for (const id of requiredIds) {
+    const asset = SAMPLE_IMAGE_ASSETS[id];
+    assert.ok(asset, `missing SAMPLE_IMAGE_ASSETS entry for ${id}`);
+    assert.match(asset.src, /^\.\/images\/[a-z0-9-]+\.webp$/);
+    assert.ok(asset.width >= 480 && asset.height >= 480);
+    const fileUrl = new URL(asset.src, import.meta.url);
+    assert.ok(fs.existsSync(fileUrl), `missing local asset file on disk: ${asset.src}`);
+    assert.ok(fs.statSync(fileUrl).size > 2048, `asset file unexpectedly tiny: ${asset.src}`);
+  }
 });

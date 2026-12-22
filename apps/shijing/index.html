@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-title" content="史镜" />
     
     
-  <link rel="stylesheet" href="./mirror.css"><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><script defer src="../../selection.js"></script></head>
+  <link rel="stylesheet" href="./mirror.css"><script>if(!(window.CSS&&CSS.supports&&CSS.supports('selector(:has(*))'))){var l=document.createElement('link');l.rel='stylesheet';l.href='./legacy-webview.css';document.head.appendChild(l)}</script><meta name="referrer" content="no-referrer"><script defer src="../../return.js"></script><script defer src="../../selection.js"></script></head>
   <body class="antialiased">
     <div id="root"></div>
     <script>(()=>{if(window.__SHIJING_CATALOG__)return;const base=location.href,cache=new Map();function loadJson(path,pkgKey){const pkg=window.__MIRROR_PACKAGE__?.table?.[pkgKey];if(pkg)return Promise.resolve(pkg);let p=cache.get(path);if(p)return p;p=fetch(new URL(path,base)).then(r=>{if(!r.ok)throw Error('Failed to load '+path+': '+r.status);return r.json()}).catch(e=>{cache.delete(path);throw e});cache.set(path,p);return p}window.__SHIJING_CATALOG__={getFiguresIndex:()=>loadJson('data/figures/index.json','/data/figures/index.json'),getPortraitCredits:()=>loadJson('portraits/credits.json','/portraits/credits.json')}})()</script>

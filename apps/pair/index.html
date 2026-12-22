@@ -78,8 +78,8 @@ function mountGuard(){
  if(existing)existing.remove();
  const banner=document.createElement('section');
  banner.id='pair-storage-guard';
- banner.setAttribute('role',corrupt.size?'alert':'status');
- banner.setAttribute('aria-live',corrupt.size?'assertive':'polite');
+ banner.setAttribute('role','alert');
+ banner.setAttribute('aria-live','assertive');
  banner.setAttribute('aria-label','本机数据异常提醒');
  if(restricted){
   const block=document.createElement('div');

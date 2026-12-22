@@ -121,7 +121,6 @@ const init=(selector,label,small,palette,load)=>{
    opener=null;
    back?.focus({preventScroll:true});
  });
- entry.setAttribute('aria-label',label);
  entry.addEventListener('click',async()=>{
    opener=document.activeElement||entry;
    const id=++run;
@@ -166,11 +165,13 @@ const picked=scope=>Number($('.chip[aria-pressed=true]',scope).dataset.choice);
 init('.life-notes','时间切片 · 区间回顾','从眼前十年挑一段，生成独立的时间卡。经历和胶囊原文始终不进入图片。',
  ['#422f25','#6e5745','#fdf9ed','#893d2e','#f5ebd7','#d9cbb1','#fff7e2'],async()=>{
  const rows=all('.life-columns button').map(el=>{
-  const nums=(el.getAttribute('aria-label')||'').match(/\d+/g);
-  if(!nums||!nums.length)return null;
-  const [calendar,score]=nums.map(Number);
+  const labelText=el.getAttribute('aria-label')||'';
+  const yearMatch=labelText.match(/(\d{4})\s*年/);
+  if(!yearMatch)return null;
+  const scoreMatch=labelText.match(/自评\s*(\d+)/);
+  const calendar=Number(yearMatch[1]),score=scoreMatch?Number(scoreMatch[1]):null;
   const sim=$('.life-algo',el);
-  return {calendar,score:nums.length>1?score:null,sim:sim?Math.round(114-parseFloat(sim.style.top)*1.28):null}
+  return {calendar,score,sim:sim?Math.round(114-parseFloat(sim.style.top)*1.28):null}
  }).filter(Boolean);
  if(!rows.length)return {empty:'请等当前年表加载完成后再试。'};
  const personal=!!$('.personal-book'),sample=!!$('section[aria-label*=免填示例]');

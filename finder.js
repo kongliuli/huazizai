@@ -13,14 +13,16 @@
   ['battery-8','你的手机电量还能撑多久','互动小游戏','深夜 23:18 只剩 8% 电量，在通勤夜归中做出低电量生存抉择。'],
   ['madness-quota','今天发疯额度','互动小游戏','20 秒情绪球释放小游戏，连点、蓄力、拖拽与快滑清空今日额度。'],
   ['chat-stories','群聊互动剧','互动小游戏','五套聊天分支故事统一选集，支持单剧直达、结局图鉴与结果卡导出。'],
-  ['outfit-microscope','穿搭显微镜','动手做','放大穿搭细节、一衣多穿 2/3 套场景对比与本地取色调色盘，一键导出编辑部风高清海报。']
+  ['outfit-microscope','穿搭显微镜','动手做','放大穿搭细节、一衣多穿 2/3 套场景对比与本地取色调色盘，一键导出编辑部风高清海报。'],
+  ['squishy','脆皮捏捏工坊','动手做','3D 脆皮捏捏乐解压工坊，支持四态碎壳、冷热温度手感、DIY 淋蜡与双耳 ASMR 音效。']
  ]
  const icons={
   'boss-coming':'M4 5h16v11H4zM2 19h20M9 16v3m6-3v3',
   'battery-8':'M3 8h15v8H3zM18 10h2v4h-2M6 12h4',
   'madness-quota':'M13 3L5 14h6l-1 7 9-11h-6z',
   'chat-stories':'M4 6h16v10H8l-4 3zM8 10h8M8 13h5',
-  'outfit-microscope':'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm4.5 10.5L20 20M11 8v6M8 11h6'
+  'outfit-microscope':'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm4.5 10.5L20 20M11 8v6M8 11h6',
+  'squishy':'M5 15c0-4.4 3.1-8 7-8s7 3.6 7 8c0 2.6-2.4 4-7 4s-7-1.4-7-4zM9 11l3 2 2-3M12 13l2 3'
  }
  const works=[...items,...more].map(([id,title,category,description])=>({
   title,category,description,href:'./apps/'+id+'/',type:1,
@@ -35,7 +37,8 @@
    'battery-8':'手机 电量 低电量 8% 深夜 通勤 生存 省电 抉择 结局 小游戏 battery low power survival',
    'madness-quota':'发疯 额度 情绪 情绪球 解压 宣泄 20秒 释放 连点 蓄力 拖拽 小游戏 madness quota mood stress',
    'chat-stories':'群聊 互动剧 聊天 分支 剧情 故事 剧本 选集 结局图鉴 结果卡 chat stories interactive fiction',
-   'outfit-microscope':'穿搭 显微镜 细节放大 局部放大 光学放大镜 配饰标注 一衣多穿 胶囊衣橱 场景对比 调色盘 取色 吸管 配色海报 繁荣主张 织物 肌理 chuandaxianweijing cdxwj chuanda xianweijing outfit microscope loupe capsule palette'})[id]||''
+   'outfit-microscope':'穿搭 显微镜 细节放大 局部放大 光学放大镜 配饰标注 一衣多穿 胶囊衣橱 场景对比 调色盘 取色 吸管 配色海报 繁荣主张 织物 肌理 chuandaxianweijing cdxwj chuanda xianweijing outfit microscope loupe capsule palette',
+   'squishy':'捏捏乐 脆皮 解压 DIY 淋蜡 ASMR 捏捏 团子 白桃 烤红薯 菠萝包 甜甜圈 史莱姆 软泥 剥壳 3D 碎壳 温度 托盘 squishy crispy wax workshop'})[id]||''
  }))
  const entries=[...works,...toolCatalog.map(t=>({...t,type:2,category:'工具',href:'./tools/index.html#'+t.id}))]
  const destinations=[

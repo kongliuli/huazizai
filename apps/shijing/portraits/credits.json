@@ -4,7 +4,7 @@
   "retrievedAt": "2026-12-11T04:38:34Z",
   "preparedAt": "2026-12-11T05:03:02.210014+00:00",
   "source": "Wikimedia Commons MediaWiki imageinfo API",
-  "treatment": "Unmodified upstream thumbnail bytes. Uniform frames and contain sizing in the app; no generated or repainted faces.",
+  "treatment": "Unmodified upstream JPEG thumbnail bytes for 106 portraits; 14 upstream PNG thumbnails re-encoded to progressive JPEG (quality 82, original pixel dimensions; da-vinci and plato alpha channels composited onto #ece6d8). Uniform frames and contain sizing in the app; no generated or repainted faces.",
   "review": "All 120 images visually reviewed in five 24-image sheets; five documentary substitutes explicitly labelled.",
   "rawMetadataSha256": "3a74b8a700a36c31121e79ec9b7c841a235a0db50d3e303e77bfc9001dee8c5c",
   "entries": [
@@ -48,13 +48,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "circa 1843 date QS:P,+1843-00-00T00:00:00Z/9,P1480,Q5727902",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png/500px-Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-      "file": "ada-lovelace.png",
-      "bytes": 596035,
-      "sha256": "6c91854e691da6d63fea1b81ef5550d436dd83a05772a3cf6c3772fb3693338d",
-      "mimeType": "image/png",
+      "file": "ada-lovelace.jpg",
+      "bytes": 69167,
+      "sha256": "67c932688d8692a5527220744baaa415befc9f010b1acd1ae414b06dca7a1ac1",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:26Z",
       "downloadedAt": "2026-12-11T04:38:36.374330+00:00",
-      "portraitUrl": "/portraits/ada-lovelace.png"
+      "portraitUrl": "/portraits/ada-lovelace.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "adam-smith",
@@ -528,13 +529,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "circa 1515–1517",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Francesco_Melzi_-_Portrait_of_Leonardo_%28colour_correction%29.png/500px-Francesco_Melzi_-_Portrait_of_Leonardo_%28colour_correction%29.png",
-      "file": "da-vinci.png",
-      "bytes": 797580,
-      "sha256": "acd6ca854f4cfb1913b7df3ddbd761b2b6716f4e94e73cb32b717c1abfa4b562",
-      "mimeType": "image/png",
+      "file": "da-vinci.jpg",
+      "bytes": 95796,
+      "sha256": "e4b258aa604d79efd1731b7962cd14a5a99957b1478e8411083c8c07cdab6787",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:26Z",
       "downloadedAt": "2026-12-11T04:38:43.628098+00:00",
-      "portraitUrl": "/portraits/da-vinci.png"
+      "portraitUrl": "/portraits/da-vinci.jpg",
+      "treatment": "Composited alpha onto #ece6d8 and re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "dante",
@@ -816,13 +818,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "清乾隆年間",
       "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/7/72/Guan_Zhong.png",
-      "file": "guan-zhong.png",
-      "bytes": 435197,
-      "sha256": "124063e7260d5a72537f743d540c7a3dd1988157b3e710850bc764f0db8473a7",
-      "mimeType": "image/png",
+      "file": "guan-zhong.jpg",
+      "bytes": 41220,
+      "sha256": "bf1bf530b8d660dfd21bbbdbe210124ccb83984333237481a9f3948f6f518fb8",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:27Z",
       "downloadedAt": "2026-12-11T04:38:48.328387+00:00",
-      "portraitUrl": "/portraits/guan-zhong.png"
+      "portraitUrl": "/portraits/guan-zhong.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "han-feizi",
@@ -840,13 +843,14 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "dateAsListed": "2026-01-13",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Statue_Of_Han_Fei.png/500px-Statue_Of_Han_Fei.png",
-      "file": "han-feizi.png",
-      "bytes": 441548,
-      "sha256": "ffe22368f3c4c8f2958b507c3e768e20359b186e0495ea06ba84ee7c672cdaab",
-      "mimeType": "image/png",
+      "file": "han-feizi.jpg",
+      "bytes": 42863,
+      "sha256": "ffe1e2082dca7f814f1aa22393c93eac2c138f4222278ba7abc983706ba4e1bb",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:27Z",
       "downloadedAt": "2026-12-11T04:38:48.880666+00:00",
-      "portraitUrl": "/portraits/han-feizi.png"
+      "portraitUrl": "/portraits/han-feizi.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "hannah-arendt",
@@ -1032,13 +1036,14 @@
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
       "dateAsListed": "",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Avicenne..png/500px-Avicenne..png",
-      "file": "ibn-sina.png",
-      "bytes": 716290,
-      "sha256": "fc1f2d497c52360cb2935469a962c36ee6838b2f3de77c53ca32319fcef7d4b1",
-      "mimeType": "image/png",
+      "file": "ibn-sina.jpg",
+      "bytes": 99531,
+      "sha256": "1755b79f73d582364351921497ff49040e443194432ffbd5df7304fb36bffba0",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:27Z",
       "downloadedAt": "2026-12-11T04:38:51.794708+00:00",
-      "portraitUrl": "/portraits/ibn-sina.png"
+      "portraitUrl": "/portraits/ibn-sina.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "immanuel-kant",
@@ -1464,13 +1469,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "1477",
       "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Frontispice_%C3%A9dition_de_Nuremberg_1477_%28cropped%29.png",
-      "file": "marco-polo.png",
-      "bytes": 410646,
-      "sha256": "a21a10e3ba1c366a0cfcf06d0685f30e2336937b49c94d61707598d3151d0c4c",
-      "mimeType": "image/png",
+      "file": "marco-polo.jpg",
+      "bytes": 60728,
+      "sha256": "1cfb9ab8cf6fb29c7294b34168d48cbf1ef56e81d685bb6077b9b7ba56120b60",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:29Z",
       "downloadedAt": "2026-12-11T04:38:58.539096+00:00",
-      "portraitUrl": "/portraits/marco-polo.png"
+      "portraitUrl": "/portraits/marco-polo.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "marcus-aurelius",
@@ -1632,13 +1638,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "Before 1691, late 17th century.",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Murasaki-Shikibu-composing-Genji-Monogatari.png/500px-Murasaki-Shikibu-composing-Genji-Monogatari.png",
-      "file": "murasaki-shikibu.png",
-      "bytes": 309495,
-      "sha256": "f730acb23241796a8b2a6fcc6d5fed79ce0cfa6685ce61fa49379d1fedfac7fa",
-      "mimeType": "image/png",
+      "file": "murasaki-shikibu.jpg",
+      "bytes": 37242,
+      "sha256": "1a1eb530ff60a92b853265a9d8df8814ab4559f60749140b4494f21773d1363b",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:29Z",
       "downloadedAt": "2026-12-11T04:39:00.934193+00:00",
-      "portraitUrl": "/portraits/murasaki-shikibu.png"
+      "portraitUrl": "/portraits/murasaki-shikibu.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "nelson-mandela",
@@ -1752,13 +1759,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "2009",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Plato_Silanion_Musei_Capitolini_MC1377.png/500px-Plato_Silanion_Musei_Capitolini_MC1377.png",
-      "file": "plato.png",
-      "bytes": 458829,
-      "sha256": "a27c342e9e8b5c0c5faf768941dedcb50c299b8cc2b8e6e84fdb0875aafc4d19",
-      "mimeType": "image/png",
+      "file": "plato.jpg",
+      "bytes": 49684,
+      "sha256": "ff02ae5426ebdd0b28fb45bd568605f7fd7c6b99da026f158ca0e5cda9ccbc8c",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:29Z",
       "downloadedAt": "2026-12-11T04:39:02.933728+00:00",
-      "portraitUrl": "/portraits/plato.png"
+      "portraitUrl": "/portraits/plato.jpg",
+      "treatment": "Composited alpha onto #ece6d8 and re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "qin-shihuang",
@@ -1944,13 +1952,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "1928",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/%E7%BE%8E%E4%BA%BA%E7%99%BE%E6%85%8B%E7%95%AB%E8%AD%9C%E4%B9%8B%E4%B8%8A%E5%AE%98%E6%98%AD%E5%AE%B9%EF%BC%88Consort_Shangguan%EF%BC%89.png/500px-%E7%BE%8E%E4%BA%BA%E7%99%BE%E6%85%8B%E7%95%AB%E8%AD%9C%E4%B9%8B%E4%B8%8A%E5%AE%98%E6%98%AD%E5%AE%B9%EF%BC%88Consort_Shangguan%EF%BC%89.png",
-      "file": "shangguan-waner.png",
-      "bytes": 200715,
-      "sha256": "1a5ea83dc01a1cdb68ff070b78f7839bf5faf1f054678c716a8a9b7cdcd7c8cd",
-      "mimeType": "image/png",
+      "file": "shangguan-waner.jpg",
+      "bytes": 112936,
+      "sha256": "fdd0490088d76780110bb8ba80b5ee7d456b634b4fc74e0e13808bc6e14d1972",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:32Z",
       "downloadedAt": "2026-12-11T04:39:05.778185+00:00",
-      "portraitUrl": "/portraits/shangguan-waner.png"
+      "portraitUrl": "/portraits/shangguan-waner.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "shen-kuo",
@@ -2016,13 +2025,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "1609",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Sancaituhuisimayi1.png/500px-Sancaituhuisimayi1.png",
-      "file": "sima-yi.png",
-      "bytes": 713260,
-      "sha256": "9b12cd933cd0b223e8f7cb52b1cebc0d38b78f7552dd063e53c5a76bf325b965",
-      "mimeType": "image/png",
+      "file": "sima-yi.jpg",
+      "bytes": 68894,
+      "sha256": "b01a06d56480311531510eaf879669809716bfc707818455ce79d7b3e17c07b3",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:32Z",
       "downloadedAt": "2026-12-11T04:39:07.873662+00:00",
-      "portraitUrl": "/portraits/sima-yi.png"
+      "portraitUrl": "/portraits/sima-yi.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "socrates",
@@ -2160,13 +2170,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "Tang Dynasty",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Emperor_Taizong_Receiving_the_Tibetan_Envoy_crop.png/500px-Emperor_Taizong_Receiving_the_Tibetan_Envoy_crop.png",
-      "file": "tang-taizong.png",
-      "bytes": 601702,
-      "sha256": "a6c30b413ba82457cc9fae9a42d7ac9729060aac04c1a24757b94e484d5e2a30",
-      "mimeType": "image/png",
+      "file": "tang-taizong.jpg",
+      "bytes": 55031,
+      "sha256": "2902aa78626ae1c1746cf79453f027ed7890f67a67094583a071481effcafada",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:32Z",
       "downloadedAt": "2026-12-11T04:39:09.781519+00:00",
-      "portraitUrl": "/portraits/tang-taizong.png"
+      "portraitUrl": "/portraits/tang-taizong.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "tao-yuanming",
@@ -2352,13 +2363,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "Ming Dynasty of China",
       "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d4/%E3%80%8A%E4%B8%89%E6%89%8D%E5%9B%BE%E4%BC%9A%E3%80%8B%E7%8E%8B%E7%BE%B2%E4%B9%8B.png",
-      "file": "wang-xizhi.png",
-      "bytes": 560194,
-      "sha256": "fdfc6fafaf16f9dda18d50337a68b72b2992448b9eaaa7dae399c3fd87dcf3f1",
-      "mimeType": "image/png",
+      "file": "wang-xizhi.jpg",
+      "bytes": 46971,
+      "sha256": "3deca975562e129e675415839948d9e0b7e7fbb0b56c97d39f39fc74043fd794",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:32Z",
       "downloadedAt": "2026-12-11T04:39:12.660597+00:00",
-      "portraitUrl": "/portraits/wang-xizhi.png"
+      "portraitUrl": "/portraits/wang-xizhi.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "wang-yangming",
@@ -2496,13 +2508,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "Tang dynasty",
       "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/%E5%94%90%E5%90%8E%E8%A1%8C%E5%BE%9E%E5%9C%96_%28%E5%B1%80%E9%83%A8%29_-_%E6%AD%A6%E5%89%87%E5%A4%A9.png/500px-%E5%94%90%E5%90%8E%E8%A1%8C%E5%BE%9E%E5%9C%96_%28%E5%B1%80%E9%83%A8%29_-_%E6%AD%A6%E5%89%87%E5%A4%A9.png",
-      "file": "wu-zetian.png",
-      "bytes": 963017,
-      "sha256": "a66299fd8e4403b051ab7dd4940cebe76c79ee0ac7c055795b2bccac1cd0a267",
-      "mimeType": "image/png",
+      "file": "wu-zetian.jpg",
+      "bytes": 109044,
+      "sha256": "5541f37d2e63afac0e63b508df81f97925e35b34870f2ee18efb19a2dd061dd6",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:34Z",
       "downloadedAt": "2026-12-11T04:39:15.450386+00:00",
-      "portraitUrl": "/portraits/wu-zetian.png"
+      "portraitUrl": "/portraits/wu-zetian.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "xiao-he",
@@ -2520,13 +2533,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "dateAsListed": "circa 1607 date QS:P,+1607-00-00T00:00:00Z/9,P1480,Q5727902",
       "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Xiao_he2.png",
-      "file": "xiao-he.png",
-      "bytes": 344471,
-      "sha256": "d09f5cb88aab5f4329fd28d1e527dad7504e36e344cfe6694228b3e196f11e47",
-      "mimeType": "image/png",
+      "file": "xiao-he.jpg",
+      "bytes": 41924,
+      "sha256": "014627b5d5d0b84a1d69be4143732a9156e5b26f6df861125b100adab8d27d20",
+      "mimeType": "image/jpeg",
       "metadataRetrievedAt": "2026-12-11T04:38:34Z",
       "downloadedAt": "2026-12-11T04:39:15.842462+00:00",
-      "portraitUrl": "/portraits/xiao-he.png"
+      "portraitUrl": "/portraits/xiao-he.jpg",
+      "treatment": "Re-encoded from upstream PNG to progressive JPEG (quality 82, original dimensions)."
     },
     {
       "id": "xiao-zhuang",

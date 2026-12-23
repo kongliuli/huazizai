@@ -3,14 +3,27 @@
  const url=p=>new URL(p,root).href;
  const shell='hzz-pouch-shell-1';
  const chosen=new URLSearchParams(location.search).get('choose');
- const core=['pocket/index.html','pocket/shelf.js','pocket/works.js','pocket/archive.js','pocket/storage.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>p.thumb||'exhibit/'+p.id+'-small.webp')];
- let promptInstall=null,inFlight=false,ready=new Map(),incomplete=new Map(),verified=new Map(),supported=false;
+ const core=[...new Set(['pocket/index.html','pocket/shelf.js','pocket/works.js','pocket/archive.js','pocket/storage.js','pocket/shelf.css','pocket/collection.js','pocket/icon192.png','pocket/icon512.png','app.webmanifest','icon.svg','support.js','return.js','selection.js',...packs.map(p=>p.thumb||'exhibit/'+p.id+'-small.webp')])];
+ let promptInstall=null,inFlight=false,ready=new Map(),incomplete=new Map(),verified=new Map(),supported=false,thumbObserver=null;
  const size=n=>n<1024*1024?Math.ceil(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
  const speak=message=>{$('updates').textContent=message};
  const status=()=>{$('availability').textContent=!navigator.onLine?(incomplete.size?'当前离线，待修复的作品请联网修复。':'当前离线，已下载的作品可以直接打开。'):supported?'可单独选择下载，随时移除。':'当前浏览器仅支持在线打开。可试试在系统浏览器打开本页。'};
  function index(){
   $('count').textContent=ready.size?'已带走 '+(ready.size-incomplete.size)+' 件作品'+(incomplete.size?' · '+incomplete.size+' 件待修复':''):'挑几件，留在手边';
+  if(thumbObserver){thumbObserver.disconnect();thumbObserver=null}
   const slot=$('all');slot.replaceChildren();
+  const useObserver=typeof IntersectionObserver==='function';
+  if(useObserver){
+   thumbObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+     if(!entry.isIntersecting)continue;
+     const img=entry.target,src=img.getAttribute('data-src');
+     if(src){img.src=src;img.removeAttribute('data-src')}
+     thumbObserver?.unobserve(img);
+    }
+   },{rootMargin:'40px 0px'});
+  }
+  let rowIndex=0;
   for(const [saved,title] of [[true,'已经带走'],[false,'选择作品']]){
    const rows=packs.filter(it=>ready.has(it.id)===saved);
    if(!rows.length)continue;
@@ -23,7 +36,13 @@
     const outdated=current&&!current.endsWith('-'+it.version);
     const entry='../apps/'+it.id+'/';
     const thumb=it.thumb||'exhibit/'+it.id+'-small.webp';
-    row.innerHTML='<img src="../'+thumb+'" alt="" width="68" height="85" loading="lazy"><div class="copy"><a href="'+entry+'">'+it.name+'</a><p>'+it.line+'</p><small>'+(outdated?'有新版 · ':current?'已离线保存 · ':'')+size(it.total)+'</small></div><div class="actions"><a href="'+entry+'">打开 ↗</a></div>';
+    const defer=useObserver&&rowIndex>=2;
+    rowIndex++;
+    row.innerHTML='<img '+(defer?'data-src':'src')+'="../'+thumb+'" alt="" width="68" height="85" loading="lazy"><div class="copy"><a href="'+entry+'">'+it.name+'</a><p>'+it.line+'</p><small>'+(outdated?'有新版 · ':current?'已离线保存 · ':'')+size(it.total)+'</small></div><div class="actions"><a href="'+entry+'">打开 ↗</a></div>';
+    if(defer){
+     const img=row.querySelector('img[data-src]');
+     if(img)thumbObserver.observe(img);
+    }
     const actions=row.querySelector('.actions');
     const missing=incomplete.get(it.id);
     if(missing){

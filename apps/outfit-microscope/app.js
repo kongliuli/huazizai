@@ -167,6 +167,9 @@ let activeMobileCapsuleIndex = 0;
 let microRenderSeq = 0;
 let paletteRenderSeq = 0;
 let capsuleRenderSeq = 0;
+const renderedTabs = new Set();
+let persistTimer = null;
+let hasPendingPersist = false;
 
 // DOM 引用
 const els = {
@@ -275,10 +278,48 @@ function showToast(text) {
   }, 2600);
 }
 
+function cancelPendingPersist() {
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  hasPendingPersist = false;
+}
+
 function persistState() {
+  cancelPendingPersist();
   const res = saveStateToStorage(getSafeLocalStorage(), state, storageGuard, STORAGE_KEY);
   renderStorageGuard();
   return res;
+}
+
+function schedulePersistState(delayMs = 300) {
+  hasPendingPersist = true;
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+  }
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    if (!hasPendingPersist) return;
+    hasPendingPersist = false;
+    persistState();
+  }, delayMs);
+}
+
+function flushPendingPersist() {
+  if (!hasPendingPersist) return null;
+  return persistState();
+}
+
+function setupPersistenceFlushEvents() {
+  window.addEventListener('pagehide', () => {
+    flushPendingPersist();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushPendingPersist();
+    }
+  });
 }
 
 /* ============================================================================
@@ -375,7 +416,7 @@ function setupManifestoEvents() {
     Array.from(els.manifestoPresets.children).forEach((btn) => {
       btn.classList.toggle('active', btn.textContent === state.manifesto);
     });
-    persistState();
+    schedulePersistState();
   });
 }
 
@@ -383,7 +424,8 @@ function setupManifestoEvents() {
  * 模块切换 Tablist（支持键盘左右方向键）
  * ========================================================================== */
 
-function switchTab(tabName) {
+async function switchTab(tabName, options = {}) {
+  const { persist = true } = options;
   if (!els.panels[tabName]) return;
   state.activeTab = tabName;
   for (const btn of els.tabs) {
@@ -394,12 +436,18 @@ function switchTab(tabName) {
   for (const [key, panel] of Object.entries(els.panels)) {
     panel.hidden = key !== tabName;
   }
-  if (tabName === 'capsule') {
-    renderCapsuleModule();
-  } else if (tabName === 'palette') {
-    renderPaletteCanvasAndExtract(state.palette.colors.length === 0);
+  if (persist) {
+    persistState();
   }
-  persistState();
+  if (tabName === 'microscope') {
+    if (!renderedTabs.has('microscope')) {
+      await renderMicroscopeModule();
+    }
+  } else if (tabName === 'capsule') {
+    await renderCapsuleModule();
+  } else if (tabName === 'palette') {
+    await renderPaletteCanvasAndExtract(state.palette.colors.length === 0);
+  }
 }
 
 function setupTabEvents() {
@@ -662,6 +710,7 @@ function renderAnchors() {
     const stripBtn = document.createElement('button');
     stripBtn.type = 'button';
     stripBtn.className = 'anchor-tab' + (isSelected ? ' selected' : '');
+    stripBtn.dataset.anchorId = anchor.id;
     stripBtn.textContent = `${code} ${anchor.title || '未命名细节'}`;
     stripBtn.addEventListener('click', () => {
       state.microscope.selectedAnchorId = anchor.id;
@@ -671,6 +720,20 @@ function renderAnchors() {
     });
     els.anchorStrip.appendChild(stripBtn);
   });
+}
+
+function updateSelectedAnchorTitleDom(anchorId, title) {
+  const idx = state.microscope.anchors.findIndex((a) => a.id === anchorId);
+  if (idx === -1) return;
+  const code = formatAnchorIndex(idx);
+  const pin = Array.from(els.anchorLayer.children).find((el) => el.dataset?.anchorId === anchorId);
+  if (pin) {
+    pin.setAttribute('aria-label', `锚点 ${code}：${title}，按方向键可微调位置`);
+  }
+  const stripBtn = Array.from(els.anchorStrip.children).find((el) => el.dataset?.anchorId === anchorId);
+  if (stripBtn) {
+    stripBtn.textContent = `${code} ${title || '未命名细节'}`;
+  }
 }
 
 async function renderMicroscopeModule() {
@@ -694,6 +757,7 @@ async function renderMicroscopeModule() {
   renderAnchors();
   renderLoupe(false);
   renderAnchorForm();
+  renderedTabs.add('microscope');
 }
 
 function setupMicroscopeEvents() {
@@ -830,15 +894,22 @@ function setupMicroscopeEvents() {
   });
 
   // 编辑当前锚点表单
-  const syncAnchorField = (field, value) => {
+  const syncAnchorField = (field, value, immediate = false) => {
     const selected = getSelectedAnchor();
     if (!selected) return;
     state.microscope.anchors = updateAnchor(state.microscope.anchors, selected.id, { [field]: value });
-    if (field === 'title') renderAnchors();
-    persistState();
+    if (field === 'title') {
+      const updated = state.microscope.anchors.find((a) => a.id === selected.id);
+      updateSelectedAnchorTitleDom(selected.id, updated ? updated.title : value);
+    }
+    if (immediate) {
+      persistState();
+    } else {
+      schedulePersistState();
+    }
   };
   els.anchorTitle.addEventListener('input', () => syncAnchorField('title', els.anchorTitle.value));
-  els.anchorCategory.addEventListener('change', () => syncAnchorField('category', els.anchorCategory.value));
+  els.anchorCategory.addEventListener('change', () => syncAnchorField('category', els.anchorCategory.value, true));
   els.anchorMaterial.addEventListener('input', () => syncAnchorField('material', els.anchorMaterial.value));
   els.anchorNote.addEventListener('input', () => syncAnchorField('note', els.anchorNote.value));
 
@@ -1000,15 +1071,15 @@ async function renderCapsuleModule() {
     sceneInput.addEventListener('input', () => {
       state.capsule = updateCapsuleLook(state.capsule, look.id, { scene: sceneInput.value });
       pill.textContent = `LOOK ${num} · ${sceneInput.value || '场景'}`;
-      persistState();
+      schedulePersistState();
     });
     piecesInput.addEventListener('input', () => {
       state.capsule = updateCapsuleLook(state.capsule, look.id, { pieces: piecesInput.value });
-      persistState();
+      schedulePersistState();
     });
     noteInput.addEventListener('input', () => {
       state.capsule = updateCapsuleLook(state.capsule, look.id, { reuseNote: noteInput.value });
-      persistState();
+      schedulePersistState();
     });
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -1027,6 +1098,7 @@ async function renderCapsuleModule() {
       }
     });
   }
+  renderedTabs.add('capsule');
 }
 
 function renderCropPreview() {
@@ -1070,12 +1142,12 @@ function setupCapsuleEvents() {
 
   els.capsuleItemName.addEventListener('input', () => {
     state.capsule.itemName = els.capsuleItemName.value.slice(0, 36);
-    persistState();
+    schedulePersistState();
   });
 
   els.capsuleItemNote.addEventListener('input', () => {
     state.capsule.itemNote = els.capsuleItemNote.value.slice(0, 80);
-    persistState();
+    schedulePersistState();
   });
 
   els.capsuleItemUpload.addEventListener('change', async (e) => {
@@ -1108,8 +1180,11 @@ function setupCapsuleEvents() {
   });
 
   // 从主图框选弹窗
-  els.capsuleCropBtn.addEventListener('click', () => {
+  els.capsuleCropBtn.addEventListener('click', async () => {
     lastDialogTrigger = els.capsuleCropBtn;
+    if (!renderedTabs.has('microscope')) {
+      await renderMicroscopeModule();
+    }
     renderCropPreview();
     els.cropDialog.showModal();
   });
@@ -1206,6 +1281,7 @@ async function renderPaletteCanvasAndExtract(forceExtract = false) {
     persistState();
   }
   renderPaletteUI();
+  renderedTabs.add('palette');
 }
 
 function renderPaletteUI() {
@@ -1267,7 +1343,7 @@ function renderPaletteUI() {
     nameInput.value = c.name;
     nameInput.addEventListener('input', () => {
       state.palette.colors = renamePaletteColor(state.palette.colors, c.id, nameInput.value);
-      persistState();
+      schedulePersistState();
     });
 
     const copyHex = async () => {
@@ -1748,12 +1824,9 @@ async function bootstrap() {
   setupCapsuleEvents();
   setupPaletteEvents();
   setupExportDialogEvents();
+  setupPersistenceFlushEvents();
 
-  await renderMicroscopeModule();
-  await renderCapsuleModule();
-  await renderPaletteCanvasAndExtract(state.palette.colors.length === 0);
-
-  switchTab(state.activeTab || 'microscope');
+  await switchTab(state.activeTab || 'microscope', { persist: false });
 }
 
 bootstrap();

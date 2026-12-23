@@ -225,6 +225,71 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         page.keyboard.press("Escape")
         expect(page.locator("#export-dialog")).to_be_hidden()
 
+        # Add anchors 05-08 and verify all 01-08 pins and anchor 08 text export cleanly without footer overlap
+        extra_coords = [
+            (0.18, 0.25),
+            (0.82, 0.25),
+            (0.18, 0.80),
+            (0.82, 0.80),
+        ]
+        for idx_offset, (rx, ry) in enumerate(extra_coords, start=5):
+            page.locator("#micro-canvas").click(
+                position={"x": canvas_box["width"] * rx, "y": canvas_box["height"] * ry}
+            )
+            expect(page.locator("#anchor-counter")).to_contain_text(f"{idx_offset} / 12")
+        page.fill("#anchor-title", "手工包边羊绒袖口")
+        page.fill("#anchor-material", "苏格兰粗纺羊绒")
+
+        page.evaluate("""() => {
+            window.__posterFillTexts = [];
+            const orig = CanvasRenderingContext2D.prototype.fillText;
+            window.__origFillText = orig;
+            CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
+                window.__posterFillTexts.push({ text: String(text), x, y });
+                return orig.apply(this, arguments);
+            };
+        }""")
+        page.click("#export-microscope-btn")
+        expect(page.locator("#export-dialog")).to_be_visible()
+        poster8_info = page.evaluate("""() => {
+            if (window.__origFillText) {
+                CanvasRenderingContext2D.prototype.fillText = window.__origFillText;
+                delete window.__origFillText;
+            }
+            const img = document.getElementById('export-preview-img');
+            const calls = window.__posterFillTexts || [];
+            delete window.__posterFillTexts;
+            return {
+                complete: !!(img && img.complete),
+                naturalWidth: img ? img.naturalWidth : 0,
+                naturalHeight: img ? img.naturalHeight : 0,
+                calls,
+            };
+        }""")
+        assert poster8_info["complete"], f"[{vp_name}] 8-anchor poster preview image did not render"
+        assert poster8_info["naturalWidth"] == 1080, (
+            f"[{vp_name}] expected 8-anchor poster width 1080, got {poster8_info['naturalWidth']}"
+        )
+        assert poster8_info["naturalHeight"] == 1240, (
+            f"[{vp_name}] expected 8-anchor poster height 1240, got {poster8_info['naturalHeight']}"
+        )
+        for pin_num in range(1, 9):
+            pin_label = f"{pin_num:02d}"
+            matches = [c for c in poster8_info["calls"] if c["text"] == pin_label]
+            assert len(matches) >= 2, (
+                f"[{vp_name}] expected pin and legend '{pin_label}' in 8-anchor poster, got {matches}"
+            )
+        anchor08_title_calls = [c for c in poster8_info["calls"] if "手工包边羊绒袖口" in c["text"]]
+        assert anchor08_title_calls, f"[{vp_name}] missing anchor 08 title in 8-anchor poster"
+        footer_line_y = poster8_info["naturalHeight"] - 98
+        assert anchor08_title_calls[-1]["y"] + 28 < footer_line_y, (
+            f"[{vp_name}] anchor 08 text overlaps manifesto footer: {anchor08_title_calls[-1]} vs footer_y={footer_line_y}"
+        )
+        if vp_name == "desktop":
+            save_shot(page, "05-export-microscope-poster-8-anchors.png")
+        page.keyboard.press("Escape")
+        expect(page.locator("#export-dialog")).to_be_hidden()
+
         # 3. Module 2: One-Item Multi-Wear
         page.click("#tab-capsule")
         expect(page.locator("#panel-capsule")).to_be_visible()

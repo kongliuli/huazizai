@@ -1243,7 +1243,7 @@ function drawManifestoFooter(ctx, w, h) {
 }
 
 function generateMicroscopePoster() {
-  const anchors = state.microscope.anchors.slice(0, 6);
+  const anchors = state.microscope.anchors.slice(0, MAX_ANCHORS);
   const layout = computeMicroscopePosterLayout(anchors.length);
   const canvas = document.createElement('canvas');
   canvas.width = layout.width;

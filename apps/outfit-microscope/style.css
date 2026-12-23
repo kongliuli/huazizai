@@ -136,7 +136,7 @@ body {
   background-repeat: no-repeat;
   background-position: bottom, bottom;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--ink-faint);
 }
@@ -153,7 +153,7 @@ body {
 .eyebrow {
   margin: 0 0 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   color: var(--accent);
@@ -432,7 +432,7 @@ body {
 
 .tab-num {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.72;
   letter-spacing: 0.1em;
 }
@@ -745,7 +745,7 @@ body {
   background: rgba(26, 23, 20, 0.88);
   color: #fffdf9;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   display: grid;
@@ -903,7 +903,7 @@ body {
   border: 1px solid rgba(255, 253, 249, 0.22);
   color: #fffdf9;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   backdrop-filter: blur(4px);
@@ -1000,7 +1000,7 @@ body {
 
 .item-tag {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   padding: 3px 9px;
   border-radius: 999px;
@@ -1066,7 +1066,7 @@ body {
 
 .look-badge {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--accent-deep);
   font-weight: 700;
@@ -1199,7 +1199,7 @@ body {
   display: grid;
   place-items: center;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1232,7 +1232,7 @@ body {
 }
 
 .swatch-role {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--paper-soft);
@@ -1245,7 +1245,7 @@ body {
   flex-wrap: wrap;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1257,7 +1257,7 @@ body {
   background: var(--paper-card);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1446,11 +1446,18 @@ body {
 
 @media (max-width: 680px) {
   .editorial-shell {
-    padding: 12px 14px 48px;
+    padding: 8px 14px 48px;
+  }
+
+  .masthead {
+    margin-bottom: 10px;
   }
 
   .ruler-strip {
-    font-size: 10px;
+    padding: 5px 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    gap: 8px;
   }
 
   .ruler-strip span:nth-child(2) {
@@ -1458,7 +1465,31 @@ body {
   }
 
   .masthead-main {
-    padding: 12px 0 10px;
+    padding: 8px 0 8px;
+    gap: 8px;
+  }
+
+  .eyebrow {
+    margin-bottom: 3px;
+  }
+
+  .brand-lockup h1 {
+    font-size: 1.75rem;
+  }
+
+  .subtitle {
+    margin-top: 4px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .privacy-pill {
+    padding: 5px 12px;
+  }
+
+  .manifesto-bar {
+    padding: 10px 12px;
+    margin-bottom: 10px;
   }
 
   .manifesto-input-row {
@@ -1470,13 +1501,39 @@ body {
     display: none;
   }
 
+  .manifesto-input {
+    min-height: 40px;
+  }
+
+  .manifesto-presets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-top: 8px;
+    padding-bottom: 2px;
+  }
+
+  .manifesto-presets::-webkit-scrollbar {
+    display: none;
+  }
+
+  .preset-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
   .tab-list {
     gap: 6px;
   }
 
   .tab-btn {
-    padding: 9px 10px;
-    min-height: 56px;
+    padding: 8px 10px;
+    min-height: 50px;
   }
 
   .tab-label {
@@ -1485,6 +1542,51 @@ body {
 
   .tab-sub {
     display: none;
+  }
+
+  .panel-toolbar {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .stage-card,
+  .inspector-card {
+    padding: 12px;
+  }
+
+  .stage-head {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+  }
+
+  .btn,
+  .btn-sm {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .chip-btn,
+  .anchor-tab,
+  .hex-copy-btn,
+  .swatch-name-input,
+  .field-row input[type="text"],
+  .field-row select,
+  .raw-details summary,
+  .crop-sliders input[type="range"] {
+    min-height: 40px;
+  }
+
+  .seg-btn,
+  .icon-mini-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .anchor-pin {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
   }
 
   .anchor-item-card {
@@ -1521,7 +1623,7 @@ body {
   }
 
   .swatch-item {
-    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
   }
 
   .swatch-actions {

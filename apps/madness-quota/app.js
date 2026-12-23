@@ -67,6 +67,10 @@ const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 orb.setReducedMotion(reducedMotionQuery.matches);
 reducedMotionQuery.addEventListener?.('change', (e) => {
   orb.setReducedMotion(e.matches);
+  syncOrbPlayback();
+  if (e.matches) {
+    orb.render();
+  }
 });
 
 function getStorageSafe() {
@@ -111,15 +115,49 @@ let keyChargeStartMs = 0;
 let keyChargeRaf = null;
 let dragDirectionToggle = 1;
 
+function shouldAnimateOrb() {
+  return (
+    (phase === 'playing' || phase === 'climax') &&
+    !document.hidden &&
+    !reducedMotionQuery.matches
+  );
+}
+
+function syncOrbPlayback(forceStop = false) {
+  if (!forceStop && shouldAnimateOrb()) {
+    orb.start();
+  } else {
+    orb.stop();
+  }
+}
+
+function handleOrbResize() {
+  orb.resize();
+  if (orb.rafId === null) {
+    orb.render();
+  }
+}
+
 function init() {
   todayDateEl.textContent = formatDateKey(new Date());
   updateHistoryBadge();
   applyThemePalette(getMadnessTier(0));
-  orb.start();
+  orb.resize();
+  orb.render();
 
-  const ro = new ResizeObserver(() => orb.resize());
-  ro.observe(canvas);
-  window.addEventListener('resize', () => orb.resize());
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(handleOrbResize);
+    ro.observe(canvas);
+  } else {
+    window.addEventListener('resize', handleOrbResize);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    syncOrbPlayback();
+  });
+  window.addEventListener('pagehide', () => {
+    syncOrbPlayback(true);
+  });
 
   bindEvents();
   syncHud();
@@ -148,6 +186,7 @@ function setPhase(nextPhase) {
     phaseTagEl.textContent = '已完成';
     startOverlayEl.classList.add('hidden');
   }
+  syncOrbPlayback();
 }
 
 function ensureRoundStarted() {
@@ -196,6 +235,9 @@ function finishRound() {
 
   audio.playClimaxBurst();
   orb.triggerClimaxBurst();
+  if (reducedMotionQuery.matches) {
+    orb.render();
+  }
   showFeedback('情绪球爆裂 · 揭示今日发疯类型！');
 
   const delayMs = reducedMotionQuery.matches ? 320 : 1020;
@@ -258,6 +300,7 @@ function resetRound() {
   timerValueEl.textContent = '20.0s';
   timerBarEl.style.width = '100%';
   setPhase('ready');
+  orb.render();
   syncHud();
 }
 
@@ -289,6 +332,10 @@ function recordGesture(type, intensity = 1, visualMeta = {}) {
       visualMeta.y2 ?? center.y + 30,
       intensity,
     );
+  }
+
+  if (reducedMotionQuery.matches) {
+    orb.render();
   }
 
   pulseChip(type);

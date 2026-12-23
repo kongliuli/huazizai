@@ -544,6 +544,9 @@ def run_storage_guard_tests(browser, base_url: str, console_errors, page_errors,
     attach_monitors(page_q, console_errors, page_errors, bad_responses)
     page_q.goto(url, wait_until="networkidle")
     page_q.fill("#manifesto-input", "上一份完好存档")
+    page_q.wait_for_function(
+        f"() => (localStorage.getItem('{STORAGE_KEY}') || '').includes('上一份完好存档')"
+    )
     previous_raw = page_q.evaluate(f"localStorage.getItem('{STORAGE_KEY}')")
     assert "上一份完好存档" in previous_raw
 
@@ -562,6 +565,115 @@ def run_storage_guard_tests(browser, base_url: str, console_errors, page_errors,
     ctx_q.close()
 
 
+def run_perf_regression_tests(browser, base_url: str, console_errors, page_errors, bad_responses):
+    url = f"{base_url}/apps/outfit-microscope/"
+
+    for vp_name, vp in VIEWPORTS:
+        # 1. Default startup defers hidden capsule-*.webp images until Capsule tab is activated
+        ctx = browser.new_context(viewport=vp)
+        page = ctx.new_page()
+        page.set_default_timeout(10000)
+        attach_monitors(page, console_errors, page_errors, bad_responses)
+
+        requested_urls: list[str] = []
+        page.on("request", lambda req: requested_urls.append(req.url))
+
+        page.goto(url, wait_until="networkidle")
+        capsule_on_boot = [u for u in requested_urls if "capsule-" in u and u.endswith(".webp")]
+        assert not capsule_on_boot, f"[{vp_name}] unexpected capsule images loaded on default startup: {capsule_on_boot}"
+
+        # Switching to Capsule loads capsule images and renders cards cleanly
+        page.click("#tab-capsule")
+        expect(page.locator("#panel-capsule")).to_be_visible()
+        expect(page.locator("#capsule-grid .capsule-card")).to_have_count(3)
+        page.wait_for_function(
+            "() => performance.getEntriesByType('resource').some((e) => e.name.includes('capsule-core-trench.webp'))"
+        )
+
+        # Switching to Palette renders swatches cleanly
+        page.click("#tab-palette")
+        expect(page.locator("#panel-palette")).to_be_visible()
+        page.wait_for_function("() => document.querySelectorAll('#swatch-list .swatch-item').length >= 3")
+
+        # Switch back to Microscope and test rapid typing: in-place DOM patch, coalesced setItem, and reload flush
+        page.click("#tab-microscope")
+        expect(page.locator("#panel-microscope")).to_be_visible()
+
+        page.evaluate("""() => {
+            window.__setItemCount = 0;
+            const orig = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(...args) {
+                window.__setItemCount++;
+                return orig.apply(this, args);
+            };
+            window.__pinBefore = document.querySelector('#anchor-layer .anchor-pin.selected');
+            window.__stripBefore = document.querySelector('#anchor-strip .anchor-tab.selected');
+        }""")
+        page.locator("#anchor-title").fill("")
+        page.wait_for_timeout(350)
+        page.evaluate("() => { window.__setItemCount = 0; }")
+
+        typed_title = "手工牛角扣双排风衣领口细节"
+        page.locator("#anchor-title").press_sequentially(typed_title, delay=5)
+
+        typing_stats = page.evaluate("""() => {
+            const pin = document.querySelector('#anchor-layer .anchor-pin.selected');
+            const strip = document.querySelector('#anchor-strip .anchor-tab.selected');
+            return {
+                immediateWrites: window.__setItemCount,
+                samePinNode: window.__pinBefore === pin,
+                sameStripNode: window.__stripBefore === strip,
+                pinAria: pin ? pin.getAttribute('aria-label') : '',
+                stripText: strip ? strip.textContent : '',
+            };
+        }""")
+        assert typing_stats["immediateWrites"] == 0, f"[{vp_name}] expected 0 writes during rapid typing burst, got {typing_stats}"
+        assert typing_stats["samePinNode"], f"[{vp_name}] anchor pin DOM node was replaced during title typing"
+        assert typing_stats["sameStripNode"], f"[{vp_name}] anchor strip button DOM node was replaced during title typing"
+        assert typed_title in typing_stats["pinAria"], f"[{vp_name}] pin aria-label not updated in place: {typing_stats}"
+        assert typed_title in typing_stats["stripText"], f"[{vp_name}] strip text not updated in place: {typing_stats}"
+
+        page.wait_for_timeout(400)
+        after_debounce_writes = page.evaluate("() => window.__setItemCount")
+        assert after_debounce_writes == 1, f"[{vp_name}] expected 1 coalesced setItem after debounce, got {after_debounce_writes}"
+
+        # Immediate reload before 300ms debounce expires must flush via pagehide/visibilitychange
+        flushed_title = "立即刷新不丢失标题"
+        page.locator("#anchor-title").fill("")
+        page.locator("#anchor-title").press_sequentially(flushed_title, delay=2)
+        page.reload(wait_until="networkidle")
+        expect(page.locator("#anchor-title")).to_have_value(flushed_title)
+        ctx.close()
+
+        # 2. Starting on saved activeTab='capsule' still allows opening crop dialog via #capsule-crop-btn
+        ctx_cap = browser.new_context(viewport=vp)
+        page_cap = ctx_cap.new_page()
+        page_cap.set_default_timeout(10000)
+        attach_monitors(page_cap, console_errors, page_errors, bad_responses)
+        page_cap.goto(url, wait_until="networkidle")
+        page_cap.click("#tab-capsule")
+        expect(page_cap.locator("#panel-capsule")).to_be_visible()
+        page_cap.reload(wait_until="networkidle")
+        expect(page_cap.locator("#panel-capsule")).to_be_visible()
+
+        page_cap.click("#capsule-crop-btn")
+        expect(page_cap.locator("#crop-dialog")).to_be_visible()
+        crop_variance = page_cap.evaluate("""() => {
+            const c = document.getElementById('crop-source-canvas');
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            const seen = new Set();
+            for (let i = 0; i < d.length; i += 400) {
+                seen.add((d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3));
+            }
+            return seen.size;
+        }""")
+        assert crop_variance >= 20, f"[{vp_name}] expected rendered crop preview when starting on capsule tab, got {crop_variance}"
+        page_cap.click("#crop-dialog-apply")
+        expect(page_cap.locator("#crop-dialog")).to_be_hidden()
+        ctx_cap.close()
+
+
 def main():
     server, base_url = start_server(REPO_ROOT)
     console_errors: list[str] = []
@@ -573,6 +685,7 @@ def main():
             browser = launch_browser(pw)
             run_core_flows(browser, base_url, console_errors, page_errors, bad_responses)
             run_storage_guard_tests(browser, base_url, console_errors, page_errors, bad_responses)
+            run_perf_regression_tests(browser, base_url, console_errors, page_errors, bad_responses)
             browser.close()
     finally:
         server.shutdown()

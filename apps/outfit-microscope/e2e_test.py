@@ -144,6 +144,93 @@ def assert_a11y_baseline(page, label: str):
     )
 
 
+def assert_mobile_ux_targets(page, label: str, check_stage_fold: bool = False):
+    assert_no_horizontal_overflow(page, label)
+    metrics = page.evaluate("""(checkStageFold) => {
+        const smallControls = [];
+        const interactive = document.querySelectorAll(
+            'button, a[href], label.file-label, input:not([type="file"]):not([type="hidden"]), select, textarea, summary'
+        );
+        for (const el of interactive) {
+            if (el.classList.contains('skip-link')) continue;
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            if (r.height < 39.5 || r.width < 39.5) {
+                smallControls.push({
+                    tag: el.tagName,
+                    id: el.id,
+                    cls: el.className,
+                    w: Math.round(r.width * 10) / 10,
+                    h: Math.round(r.height * 10) / 10,
+                });
+            }
+        }
+
+        const smallTexts = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            if (!node.nodeValue || !node.nodeValue.trim()) continue;
+            const el = node.parentElement;
+            if (!el || el.closest('.sr-only, script, style, [hidden]')) continue;
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            const fontSize = parseFloat(style.fontSize);
+            if (fontSize < 12) {
+                smallTexts.push({
+                    tag: el.tagName,
+                    cls: el.className,
+                    fontSize,
+                    text: node.nodeValue.trim().slice(0, 24),
+                });
+            }
+        }
+
+        let stageTop = null;
+        let presetsHeight = null;
+        let pinHeadOverlaps = [];
+        if (checkStageFold) {
+            const stage = document.getElementById('micro-stage');
+            if (stage) stageTop = Math.round(stage.getBoundingClientRect().top * 10) / 10;
+            const presets = document.getElementById('manifesto-presets');
+            if (presets) presetsHeight = Math.round(presets.getBoundingClientRect().height * 10) / 10;
+            const stageHead = document.querySelector('#panel-microscope .stage-head');
+            const headRect = stageHead ? stageHead.getBoundingClientRect() : null;
+            if (headRect) {
+                for (const pin of document.querySelectorAll('#anchor-layer .anchor-pin')) {
+                    const pr = pin.getBoundingClientRect();
+                    if (pr.top < headRect.bottom) {
+                        pinHeadOverlaps.push({ text: pin.textContent.trim(), pinTop: pr.top, headBottom: headRect.bottom });
+                    }
+                }
+            }
+        }
+
+        return { smallControls, smallTexts, stageTop, presetsHeight, pinHeadOverlaps };
+    }""", check_stage_fold)
+
+    assert not metrics["smallControls"], (
+        f"[{label}] visible mobile controls below 40px: {metrics['smallControls']}"
+    )
+    assert not metrics["smallTexts"], (
+        f"[{label}] visible mobile text below 12px: {metrics['smallTexts']}"
+    )
+    if check_stage_fold:
+        assert metrics["stageTop"] is not None and metrics["stageTop"] < 844, (
+            f"[{label}] expected #micro-stage top < 844px (above fold), got {metrics['stageTop']}"
+        )
+        assert metrics["presetsHeight"] is not None and metrics["presetsHeight"] < 64, (
+            f"[{label}] expected single-row .manifesto-presets (< 64px), got {metrics['presetsHeight']}"
+        )
+        assert not metrics["pinHeadOverlaps"], (
+            f"[{label}] anchor pins overlap .stage-head: {metrics['pinHeadOverlaps']}"
+        )
+
+
 def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_responses):
     url = f"{base_url}/apps/outfit-microscope/"
 
@@ -157,6 +244,8 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         expect(page.locator("h1")).to_contain_text("穿搭显微镜")
         assert_no_horizontal_overflow(page, f"{vp_name}/initial")
         assert_a11y_baseline(page, f"{vp_name}/microscope")
+        if vp_name == "mobile":
+            assert_mobile_ux_targets(page, "mobile/microscope", check_stage_fold=True)
 
         # Verify local WebP sample image rendered cleanly onto canvas (non-tainted, photographic variance)
         canvas_stats = page.evaluate("""() => {
@@ -295,6 +384,8 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         expect(page.locator("#panel-capsule")).to_be_visible()
         assert_no_horizontal_overflow(page, f"{vp_name}/capsule")
         assert_a11y_baseline(page, f"{vp_name}/capsule")
+        if vp_name == "mobile":
+            assert_mobile_ux_targets(page, "mobile/capsule")
 
         # Toggle 2-set / 3-set mode
         expect(page.locator("#capsule-grid .capsule-card")).to_have_count(3)
@@ -326,6 +417,8 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         expect(page.locator("#panel-palette")).to_be_visible()
         assert_no_horizontal_overflow(page, f"{vp_name}/palette")
         assert_a11y_baseline(page, f"{vp_name}/palette")
+        if vp_name == "mobile":
+            assert_mobile_ux_targets(page, "mobile/palette")
 
         initial_swatches = page.locator("#swatch-list .swatch-item").count()
         assert initial_swatches >= 3, f"[{vp_name}] expected >= 3 auto-extracted swatches, got {initial_swatches}"

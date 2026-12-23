@@ -265,6 +265,36 @@ test('poster layout & image compression dimensions', () => {
   assert.equal(mLayout.width, 1080);
   assert.ok(mLayout.height >= 1080);
 
+  // 0..6 anchors preserve exact legacy rowH and height
+  const m0 = computeMicroscopePosterLayout(0);
+  assert.equal(m0.rowH, 102);
+  assert.equal(m0.height, 1080);
+
+  const m3 = computeMicroscopePosterLayout(3);
+  assert.equal(m3.rowH, 102);
+  assert.equal(m3.height, 1080);
+
+  const m6 = computeMicroscopePosterLayout(6);
+  assert.equal(m6.rowH, 76);
+  assert.equal(m6.height, 564 + 6 * 76 + 128 + 36);
+  assert.ok(m6.listStartY + 6 * m6.rowH <= m6.height - m6.footerH);
+
+  // >6 anchors (8 and MAX_ANCHORS=12) use compact rowH=64 and avoid footer overlap
+  const m8 = computeMicroscopePosterLayout(8);
+  assert.equal(m8.rowH, 64);
+  assert.equal(m8.height, 564 + 8 * 64 + 128 + 36);
+  assert.ok(m8.listStartY + 8 * m8.rowH <= m8.height - m8.footerH);
+
+  const m12 = computeMicroscopePosterLayout(MAX_ANCHORS);
+  assert.equal(m12.rowH, 64);
+  assert.equal(m12.height, 564 + MAX_ANCHORS * 64 + 128 + 36);
+  assert.ok(m12.listStartY + MAX_ANCHORS * m12.rowH <= m12.height - m12.footerH);
+  assert.ok(m12.listStartY + (MAX_ANCHORS - 1) * m12.rowH + 48 < m12.height - 98);
+
+  // Above MAX_ANCHORS clamps to MAX_ANCHORS
+  const mOver = computeMicroscopePosterLayout(MAX_ANCHORS + 5);
+  assert.deepEqual(mOver, m12);
+
   const c2 = computeCapsulePosterLayout(2);
   assert.equal(c2.cards.length, 2);
   const c3 = computeCapsulePosterLayout(3);

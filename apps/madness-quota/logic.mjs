@@ -386,31 +386,136 @@ export function formatDateKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+export function isQuotaExceededError(err) {
+  if (!err) return false;
+  const name = String(err.name || '');
+  const msg = String(err.message || '');
+  return (
+    name === 'QuotaExceededError'
+    || name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    || err.code === 22
+    || err.code === 1014
+    || /quota/i.test(msg)
+  );
+}
+
+export function isSecurityError(err) {
+  if (!err) return false;
+  const name = String(err.name || '');
+  const msg = String(err.message || '');
+  return (
+    name === 'SecurityError'
+    || err.code === 18
+    || /security|storage|denied|disabled|access/i.test(msg)
+  );
+}
+
+export function createHistoryStorageGuard() {
+  return {
+    status: 'ok', // 'ok' | 'restricted' | 'corrupt' | 'quota'
+    locked: false,
+    corruptKey: null,
+    corruptRaw: null,
+    message: '',
+  };
+}
+
+export function buildCorruptExportText(key = STORAGE_KEY, rawString = '') {
+  return [
+    '《今天发疯额度》损坏存档原始数据备份',
+    `导出时间: ${new Date().toISOString()}`,
+    `存储键名: ${key}`,
+    '----------------------------------------',
+    String(rawString ?? ''),
+    '',
+  ].join('\n');
+}
+
+export function resetHistoryStorageKey(storage, key = STORAGE_KEY, guard = null) {
+  if (storage && typeof storage.removeItem === 'function') {
+    try {
+      storage.removeItem(key);
+    } catch {
+      // ignore restricted storage removal errors
+    }
+  }
+  const nextGuard = createHistoryStorageGuard();
+  if (guard) {
+    Object.assign(guard, nextGuard);
+  }
+  return nextGuard;
+}
+
 /**
  * Safely loads namespaced daily history from storage (never throws).
+ * When a guard object is provided, records corrupt-lock or restricted status on it.
  */
-export function safeLoadHistory(storage, key = STORAGE_KEY) {
-  if (!storage || typeof storage.getItem !== 'function') {
+export function safeLoadHistory(storage, key = STORAGE_KEY, guard = null) {
+  if (guard?.locked && (!guard.corruptKey || guard.corruptKey === key)) {
     return [];
   }
+  if (!storage || typeof storage.getItem !== 'function') {
+    if (guard) {
+      guard.status = 'restricted';
+      guard.locked = false;
+      guard.message = '当前浏览器处于隐私模式或受限存储环境，本次记录仅在当前会话生效，刷新后不会保留。';
+    }
+    return [];
+  }
+  let raw = null;
   try {
-    const raw = storage.getItem(key);
-    if (!raw) return [];
+    raw = storage.getItem(key);
+  } catch (err) {
+    if (guard) {
+      if (isQuotaExceededError(err)) {
+        guard.status = 'quota';
+        guard.message = '本地存储空间不足，暂无法读取历史记录。';
+      } else {
+        guard.status = 'restricted';
+        guard.locked = false;
+        guard.message = '当前浏览器处于隐私模式或受限存储环境，本次记录仅在当前会话生效，刷新后不会保留。';
+      }
+    }
+    return [];
+  }
+
+  if (raw === null || raw === undefined || raw === '') {
+    if (guard && guard.status === 'restricted') {
+      guard.status = 'ok';
+      guard.message = '';
+    }
+    return [];
+  }
+
+  try {
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) {
+      throw new Error('Invalid history schema');
+    }
+    if (guard && guard.status === 'restricted') {
+      guard.status = 'ok';
+      guard.message = '';
+    }
     return parsed
       .filter((item) => item && typeof item.title === 'string' && typeof item.quota === 'number')
       .slice(0, MAX_HISTORY_ITEMS);
   } catch {
+    if (guard) {
+      guard.status = 'corrupt';
+      guard.locked = true;
+      guard.corruptKey = key;
+      guard.corruptRaw = String(raw);
+      guard.message = `检测到本地历史记录（${key}）已损坏，已暂停自动保存以防覆盖原始数据。你可以先查看或导出原始数据，再决定是否重置此键以恢复保存。`;
+    }
     return [];
   }
 }
 
 /**
- * Safely saves a round summary into namespaced daily history with quota-error protection.
- * Returns { ok: boolean, items: Array, error?: string }.
+ * Safely saves a round summary into namespaced daily history with corrupt-lock and quota-error protection.
+ * Returns { ok: boolean, reason: string, items: Array, error?: string, guard?: object }.
  */
-export function safeSaveHistory(storage, summary, key = STORAGE_KEY) {
+export function safeSaveHistory(storage, summary, key = STORAGE_KEY, guard = null) {
   const entry = {
     date: summary.date,
     title: summary.ending.title,
@@ -419,26 +524,80 @@ export function safeSaveHistory(storage, summary, key = STORAGE_KEY) {
     badge: summary.dominant.badge,
     timestamp: Date.now(),
   };
-  const existing = safeLoadHistory(storage, key);
+
+  if (guard?.locked && (!guard.corruptKey || guard.corruptKey === key)) {
+    return {
+      ok: false,
+      reason: 'corrupt-locked',
+      items: [],
+      error: 'CorruptStorageLocked',
+      guard,
+    };
+  }
+
+  const existing = safeLoadHistory(storage, key, guard);
+  if (guard?.locked && (!guard.corruptKey || guard.corruptKey === key)) {
+    return {
+      ok: false,
+      reason: 'corrupt-locked',
+      items: existing,
+      error: 'CorruptStorageLocked',
+      guard,
+    };
+  }
+
   const next = [entry, ...existing].slice(0, MAX_HISTORY_ITEMS);
 
   if (!storage || typeof storage.setItem !== 'function') {
-    return { ok: false, items: next, error: 'unavailable' };
+    if (guard) {
+      guard.status = 'restricted';
+      guard.locked = false;
+      guard.message = '当前浏览器处于隐私模式或受限存储环境，本次战绩仅在当前会话生效，刷新后不会保存。';
+    }
+    return { ok: false, reason: 'restricted', items: next, error: 'unavailable', guard };
   }
   try {
     storage.setItem(key, JSON.stringify(next));
-    return { ok: true, items: next };
+    if (guard && (guard.status === 'quota' || guard.status === 'restricted')) {
+      guard.status = 'ok';
+      guard.message = '';
+    }
+    return { ok: true, reason: 'saved', items: next, guard };
   } catch (err) {
+    if (isSecurityError(err)) {
+      if (guard) {
+        guard.status = 'restricted';
+        guard.locked = false;
+        guard.message = '当前浏览器处于隐私模式或受限存储环境，本次战绩仅在当前会话生效，刷新后不会保存。';
+      }
+      return {
+        ok: false,
+        reason: 'restricted',
+        items: next,
+        error: err && err.name ? err.name : 'SecurityError',
+        guard,
+      };
+    }
     // Fallback: try trimming to 3 recent items if storage quota is tight
     try {
       const trimmed = next.slice(0, 3);
       storage.setItem(key, JSON.stringify(trimmed));
-      return { ok: true, items: trimmed };
+      if (guard && guard.status === 'quota') {
+        guard.status = 'ok';
+        guard.message = '';
+      }
+      return { ok: true, reason: 'saved', items: trimmed, guard };
     } catch {
+      if (guard) {
+        guard.status = 'quota';
+        guard.message = '本地存储空间已满，本次战绩未能写入浏览器（已有记录未受影响），建议清理空间后重试。';
+      }
       return {
         ok: false,
+        reason: 'quota',
         items: existing,
         error: err && err.name ? err.name : 'QuotaExceededError',
+        guard,
       };
     }
   }

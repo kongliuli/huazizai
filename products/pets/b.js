@@ -82,16 +82,168 @@
  const hints=['明天也要一起晒太阳。','新的一岁，记得多给自己放假。','回到你身边，我就到家了。','明年春天，还去看那棵树吧。']
  const limitNote=value=>typeof value==='string'?Array.from(value.replace(/[\r\n]/g,'')).slice(0,20).join(''):''
  const attribute=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ const corruptKeys=new Map()
+ let storageRestricted=false
+ let quotaExceeded=false
  let writable=true
+ function isQuotaError(err){
+  if(!err)return false
+  const name=String(err.name||'')
+  const msg=String(err.message||'')
+  return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg)
+ }
+ function isSecurityError(err){
+  if(!err)return false
+  const name=String(err.name||'')
+  const msg=String(err.message||'')
+  return name==='SecurityError'||err.code===18||/security|storage|denied|disabled|access/i.test(msg)
+ }
+ function getStorage(){
+  try{return localStorage}catch{storageRestricted=true;writable=false;return null}
+ }
+ function buildExportText(key,raw){
+  return [
+   '《毛孩子来信》损坏存档原始数据备份',
+   '导出时间: '+new Date().toISOString(),
+   '存储键名: '+key,
+   '----------------------------------------',
+   String(raw??''),
+   ''
+  ].join('\n')
+ }
+ function mountBStorageGuard(){
+  if(typeof document==='undefined')return
+  const existing=document.getElementById('pets-b-storage-guard')
+  if(!corruptKeys.size&&!storageRestricted&&!quotaExceeded){
+   if(existing)existing.remove()
+   return
+  }
+  if(!document.body){
+   document.addEventListener('DOMContentLoaded',mountBStorageGuard,{once:true})
+   return
+  }
+  if(!document.getElementById('pets-b-storage-guard-style')){
+   const st=document.createElement('style')
+   st.id='pets-b-storage-guard-style'
+   st.textContent='#pets-b-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:12px 0 16px;padding:14px 16px;border-radius:14px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#pets-b-storage-guard *{box-sizing:border-box}#pets-b-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#pets-b-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#pets-b-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#pets-b-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#pets-b-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#pets-b-storage-guard button:hover{background:#fdebe4}#pets-b-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#pets-b-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#pets-b-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#pets-b-storage-guard .guard-confirm[hidden]{display:none}#pets-b-storage-guard details{margin-top:10px}#pets-b-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:34px;display:inline-flex;align-items:center}#pets-b-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}'
+   document.head.append(st)
+  }
+  if(existing)existing.remove()
+  const banner=document.createElement('div')
+  banner.id='pets-b-storage-guard'
+  banner.setAttribute('role','alert')
+  banner.setAttribute('aria-live','assertive')
+  banner.setAttribute('aria-label','信笺本机数据提醒')
+  if(storageRestricted){
+   const block=document.createElement('div')
+   block.className='guard-block'
+   block.setAttribute('role','status')
+   block.setAttribute('aria-live','polite')
+   const h=document.createElement('h2')
+   h.textContent='本地存储受限，信笺仅本次会话有效'
+   const p=document.createElement('p')
+   p.textContent='当前浏览器禁用了本地存储（隐私模式或存储权限受限），信笺记录仅在本次会话中生效，刷新后不会保留。'
+   block.append(h,p)
+   banner.append(block)
+  }
+  let idx=0
+  for(const [corruptKey,rawVal] of corruptKeys.entries()){
+   const suffix=idx===0?'':'-'+idx
+   idx++
+   const block=document.createElement('div')
+   block.className='guard-block'
+   block.dataset.corruptKey=corruptKey
+   const h=document.createElement('h2')
+   h.textContent='本机保存的信笺草稿似乎已损坏，已暂停该键自动保存'
+   const p=document.createElement('p')
+   p.textContent='为避免覆盖原始记录（键名：'+corruptKey+'），此封信的改动暂不会自动写入对应本机存储，其余健康信笺不受影响。你可以先导出或查看原始数据，再决定是否仅重置此键以恢复保存。'
+   const actions=document.createElement('div')
+   actions.className='guard-actions'
+   const exportBtn=document.createElement('button')
+   exportBtn.type='button';exportBtn.id='pets-b-storage-export-raw'+suffix;exportBtn.textContent='导出原始数据'
+   exportBtn.onclick=()=>{
+    const dump=buildExportText(corruptKey,rawVal)
+    const url=URL.createObjectURL(new Blob([dump],{type:'text/plain;charset=utf-8'}))
+    const a=document.createElement('a');a.href=url;a.download='毛孩子来信-'+corruptKey+'-损坏原始数据-'+new Date().toISOString().slice(0,10)+'.txt';a.click()
+    setTimeout(()=>URL.revokeObjectURL(url),30000)
+   }
+   const resetTrigger=document.createElement('button')
+   resetTrigger.type='button';resetTrigger.id='pets-b-storage-reset-trigger'+suffix;resetTrigger.textContent='重置此键并恢复保存'
+   actions.append(exportBtn,resetTrigger)
+   const confirmBox=document.createElement('div')
+   confirmBox.id='pets-b-storage-reset-confirm'+suffix;confirmBox.className='guard-confirm';confirmBox.hidden=true
+   const confirmText=document.createElement('p')
+   confirmText.textContent='确认仅清除损坏的本机记录（'+corruptKey+'）并恢复自动保存吗？此操作无法撤销，其他信笺与存档不受影响，建议先导出原始数据。'
+   const confirmActions=document.createElement('div')
+   confirmActions.className='guard-actions'
+   const confirmBtn=document.createElement('button')
+   confirmBtn.type='button';confirmBtn.id='pets-b-storage-reset-confirm-btn'+suffix;confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置'
+   const cancelBtn=document.createElement('button')
+   cancelBtn.type='button';cancelBtn.id='pets-b-storage-reset-cancel-btn'+suffix;cancelBtn.textContent='取消'
+   resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus()}
+   cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus()}
+   confirmBtn.onclick=()=>{
+    corruptKeys.delete(corruptKey)
+    const st=getStorage()
+    if(st){try{st.removeItem(corruptKey)}catch{}}
+    mountBStorageGuard()
+    if(typeof render==='function')render()
+   }
+   confirmActions.append(confirmBtn,cancelBtn)
+   confirmBox.append(confirmText,confirmActions)
+   const details=document.createElement('details')
+   details.id='pets-b-storage-raw-details'+suffix
+   const summary=document.createElement('summary')
+   summary.textContent='查看原始数据（'+corruptKey+'）'
+   const pre=document.createElement('pre')
+   pre.id='pets-b-storage-raw-content'+suffix
+   pre.textContent=rawVal
+   details.append(summary,pre)
+   block.append(h,p,actions,confirmBox,details)
+   banner.append(block)
+  }
+  if(quotaExceeded){
+   const block=document.createElement('div')
+   block.className='guard-block'
+   block.setAttribute('role','status')
+   block.setAttribute('aria-live','polite')
+   const h=document.createElement('h2')
+   h.textContent='本地存储空间已满'
+   const p=document.createElement('p')
+   p.textContent='浏览器本地存储空间已满，本次信笺更改未能保存（已有记录未受影响）。建议导出备份并清理旧记录后重试。'
+   block.append(h,p)
+   banner.append(block)
+  }
+  const anchor=document.getElementById('pets-c-storage-guard')||document.getElementById('pets-storage-guard')||document.querySelector('main > header')
+  if(anchor)anchor.after(banner)
+  else document.body.prepend(banner)
+ }
  const drafts=papers.map((_,i)=>{
+  const key=storageKey(i)
+  const st=getStorage()
+  if(!st)return {answers:[],playful:false,note:''}
+  let raw=null
+  try{raw=st.getItem(key)}catch{storageRestricted=true;writable=false;return {answers:[],playful:false,note:''}}
+  if(raw===null||raw==='')return {answers:[],playful:false,note:''}
   try{
-   const data=JSON.parse(localStorage.getItem(storageKey(i)))
-   if(Array.isArray(data?.answers)&&data.answers.length<=3&&data.answers.every(v=>[0,1,2].includes(v))){
+   const data=JSON.parse(raw)
+   if(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.answers)&&data.answers.length<=3&&data.answers.every(v=>[0,1,2].includes(v))){
     return {answers:data.answers,playful:data.playful===true,note:limitNote(data.note)}
    }
-  }catch{writable=false}
-  return {answers:[],playful:false,note:''}
+   throw Error('invalid')
+  }catch{
+   corruptKeys.set(key,String(raw))
+   return {answers:[],playful:false,note:''}
+  }
  })
+ mountBStorageGuard()
+ window.__petsBStorageGuard={
+  isBlocked:key=>corruptKeys.has(key),
+  getCorruptKeys:()=>[...corruptKeys.keys()],
+  isRestricted:()=>storageRestricted,
+  isQuotaExceeded:()=>quotaExceeded,
+  mountGuard:mountBStorageGuard
+ }
  let selected=0,playful=false
  const lines=()=>papers[selected].lines(answers[0]??0)
  window.petCatalog.b=()=>papers.map(({title,note,art},i)=>({id:String(i),title,note,art,progress:drafts[i].answers.length+'/3'}))
@@ -103,15 +255,46 @@
  }
  window.mailPostscript=()=>drafts[selected].note
  function persist(){
+  const key=storageKey(selected)
   const draft=drafts[selected]
   draft.playful=playful
+  if(corruptKeys.has(key)){
+   mountBStorageGuard()
+   return false
+  }
+  const st=getStorage()
+  if(!st){
+   storageRestricted=true
+   writable=false
+   mountBStorageGuard()
+   return false
+  }
   try{
-   if(!answers.length&&!draft.note)localStorage.removeItem(storageKey(selected))
-   else localStorage.setItem(storageKey(selected),JSON.stringify(draft))
+   if(!answers.length&&!draft.note)st.removeItem(key)
+   else st.setItem(key,JSON.stringify(draft))
    writable=true
-  }catch{writable=false}
+   if(quotaExceeded){
+    quotaExceeded=false
+    mountBStorageGuard()
+   }
+   return true
+  }catch(err){
+   if(isSecurityError(err)){
+    storageRestricted=true
+    writable=false
+   }else{
+    quotaExceeded=true
+   }
+   mountBStorageGuard()
+   return false
+  }
  }
- const storageMessage=()=>writable?(answers.length||window.mailPostscript()?'此信已在本机保存，可随时续写。':'每封信的选择都会单独保存在本机。'):'当前浏览器无法存储，刷新后进度可能丢失。'
+ const storageMessage=()=>{
+  if(corruptKeys.has(storageKey(selected)))return '当前信笺本机存档异常，已暂停自动保存，请先在上方查看或重置。'
+  if(storageRestricted||!writable)return '当前浏览器无法存储，刷新后进度可能丢失。'
+  if(quotaExceeded)return '本地存储空间已满，本次更改未能保存。'
+  return answers.length||window.mailPostscript()?'此信已在本机保存，可随时续写。':'每封信的选择都会单独保存在本机。'
+ }
  window.saveMailNote=field=>{
   const note=limitNote(field.value)
   if(field.value!==note)field.value=note

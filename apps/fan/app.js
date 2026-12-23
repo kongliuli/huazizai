@@ -544,16 +544,221 @@ const webOutput = (() => {
 
 
   const FANBOX_KEY='huazizai:recentFans:1';
+  const fanCorruptKeys=new Map();
+  let fanStorageRestricted=false;
+  let fanQuotaExceeded=false;
+  function isFanQuotaError(err){
+    if(!err)return false;
+    const name=String(err.name||'');
+    const msg=String(err.message||'');
+    return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg);
+  }
+  function isFanSecurityError(err){
+    if(!err)return false;
+    const name=String(err.name||'');
+    const msg=String(err.message||'');
+    return name==='SecurityError'||err.code===18||/security|storage|denied|disabled|access/i.test(msg);
+  }
+  function getFanStorage(){
+    try{return localStorage;}catch{fanStorageRestricted=true;return null;}
+  }
+  function buildFanCorruptExportText(key,raw){
+    return [
+      '《水拓漆扇》损坏存档原始数据备份',
+      '导出时间: '+new Date().toISOString(),
+      '存储键名: '+key,
+      '----------------------------------------',
+      String(raw??''),
+      ''
+    ].join('\n');
+  }
+  function mountFanStorageGuard(){
+    if(typeof document==='undefined')return;
+    const existing=document.getElementById('fan-storage-guard');
+    if(!fanCorruptKeys.size&&!fanStorageRestricted&&!fanQuotaExceeded){
+      if(existing)existing.remove();
+      return;
+    }
+    if(!document.body){
+      document.addEventListener('DOMContentLoaded',mountFanStorageGuard,{once:true});
+      return;
+    }
+    if(!document.getElementById('fan-storage-guard-style')){
+      const st=document.createElement('style');
+      st.id='fan-storage-guard-style';
+      st.textContent='#fan-storage-guard{position:fixed;top:calc(var(--host-top,0px) + var(--safe-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:9500;box-sizing:border-box;width:min(calc(100vw - 24px),496px);max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);overflow-y:auto;padding:14px 16px;border-radius:14px;border:1.5px solid #a33528;background:#fff8f4;color:#2e1611;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 12px 32px rgba(46,22,17,.18)}#fan-storage-guard *{box-sizing:border-box}#fan-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(163,53,40,.28)}#fan-storage-guard .guard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}#fan-storage-guard h2{margin:0 0 6px;font:700 15px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8a2318}#fan-storage-guard p{margin:0;font-size:13px;line-height:1.6;color:#4a2016;overflow-wrap:anywhere}#fan-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#fan-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid rgba(163,53,40,.4);background:#fff;color:#6c1f10}#fan-storage-guard button:hover{background:#fdebe4}#fan-storage-guard .guard-danger{background:#a33528;border-color:#a33528;color:#fff}#fan-storage-guard .guard-danger:hover{background:#85271d;border-color:#85271d;color:#fff}#fan-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(163,53,40,.35);background:#fff}#fan-storage-guard .guard-confirm[hidden]{display:none}#fan-storage-guard details{margin-top:10px}#fan-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8a2318;min-height:34px;display:inline-flex;align-items:center}#fan-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(46,22,17,.06);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto;user-select:text;-webkit-user-select:text;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}';
+      document.head.append(st);
+    }
+    if(existing)existing.remove();
+    const banner=document.createElement('div');
+    banner.id='fan-storage-guard';
+    banner.setAttribute('role','alert');
+    banner.setAttribute('aria-live','assertive');
+    banner.setAttribute('aria-label','水拓漆扇本机数据提醒');
+    if(fanStorageRestricted){
+      const block=document.createElement('div');
+      block.className='guard-block';
+      block.setAttribute('role','status');
+      block.setAttribute('aria-live','polite');
+      const head=document.createElement('div');
+      head.className='guard-head';
+      const h=document.createElement('h2');
+      h.textContent='本地存储受限，扇匣仅本次会话有效';
+      const dismiss=document.createElement('button');
+      dismiss.type='button';dismiss.textContent='知道了';
+      dismiss.onclick=()=>{fanStorageRestricted=false;mountFanStorageGuard();};
+      head.append(h,dismiss);
+      const p=document.createElement('p');
+      p.textContent='当前浏览器禁用了本地存储（隐私模式或存储权限受限），扇匣记录仅在本次会话中生效，仍可下载漆扇成品图。';
+      block.append(head,p);
+      banner.append(block);
+    }
+    for(const [corruptKey,rawVal] of fanCorruptKeys.entries()){
+      const block=document.createElement('div');
+      block.className='guard-block';
+      const h=document.createElement('h2');
+      h.textContent='本机扇匣数据似乎已损坏，已暂停自动保存';
+      const p=document.createElement('p');
+      p.textContent='为避免覆盖原始记录（键名：'+corruptKey+'），当前扇匣改动暂不会自动写入本机存储。你可以先查看或导出原始数据，再决定是否重置该损坏键以恢复保存。';
+      const actions=document.createElement('div');
+      actions.className='guard-actions';
+      const exportBtn=document.createElement('button');
+      exportBtn.type='button';exportBtn.id='fan-storage-export-raw';exportBtn.textContent='导出原始数据';
+      exportBtn.onclick=()=>{
+        const dump=buildFanCorruptExportText(corruptKey,rawVal);
+        const url=URL.createObjectURL(new Blob([dump],{type:'text/plain;charset=utf-8'}));
+        const a=document.createElement('a');a.href=url;a.download='水拓漆扇-损坏原始数据-'+new Date().toISOString().slice(0,10)+'.txt';a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      };
+      const resetTrigger=document.createElement('button');
+      resetTrigger.type='button';resetTrigger.id='fan-storage-reset-trigger';resetTrigger.textContent='重置此键并恢复保存';
+      actions.append(exportBtn,resetTrigger);
+      const confirmBox=document.createElement('div');
+      confirmBox.id='fan-storage-reset-confirm';confirmBox.className='guard-confirm';confirmBox.hidden=true;
+      const confirmText=document.createElement('p');
+      confirmText.textContent='确认仅清除损坏的本机记录（'+corruptKey+'）并恢复扇匣保存吗？此操作无法撤销，不会影响其他水纹存档，建议先导出原始数据。';
+      const confirmActions=document.createElement('div');
+      confirmActions.className='guard-actions';
+      const confirmBtn=document.createElement('button');
+      confirmBtn.type='button';confirmBtn.id='fan-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置';
+      const cancelBtn=document.createElement('button');
+      cancelBtn.type='button';cancelBtn.id='fan-storage-reset-cancel-btn';cancelBtn.textContent='取消';
+      resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus();};
+      cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus();};
+      confirmBtn.onclick=()=>{
+        fanCorruptKeys.delete(corruptKey);
+        const st=getFanStorage();
+        if(st){try{st.removeItem(corruptKey);}catch{}}
+        mountFanStorageGuard();
+        showToast('已重置损坏扇匣记录，已恢复自动保存。');
+      };
+      confirmActions.append(confirmBtn,cancelBtn);
+      confirmBox.append(confirmText,confirmActions);
+      const details=document.createElement('details');
+      details.id='fan-storage-raw-details';
+      const summary=document.createElement('summary');
+      summary.textContent='查看原始数据';
+      const pre=document.createElement('pre');
+      pre.id='fan-storage-raw-content';
+      pre.textContent=rawVal;
+      details.append(summary,pre);
+      block.append(h,p,actions,confirmBox,details);
+      banner.append(block);
+    }
+    if(fanQuotaExceeded){
+      const block=document.createElement('div');
+      block.className='guard-block';
+      block.setAttribute('role','status');
+      block.setAttribute('aria-live','polite');
+      const head=document.createElement('div');
+      head.className='guard-head';
+      const h=document.createElement('h2');
+      h.textContent='本地存储空间已满';
+      const dismiss=document.createElement('button');
+      dismiss.type='button';dismiss.textContent='知道了';
+      dismiss.onclick=()=>{fanQuotaExceeded=false;mountFanStorageGuard();};
+      head.append(h,dismiss);
+      const p=document.createElement('p');
+      p.textContent='浏览器本地存储空间已满，本次扇匣更改未能保存（已有记录未受影响）。建议先下载漆扇成品图或清理旧记录后重试。';
+      block.append(head,p);
+      banner.append(block);
+    }
+    document.body.prepend(banner);
+  }
   function loadFanBox(){
-   try{
-    const items=JSON.parse(localStorage.getItem(FANBOX_KEY)||'[]');
-    if(!Array.isArray(items))throw Error();
-    state.fanBox=items.filter(x=>x&&typeof x.title==='string'&&typeof x.thumb==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(x.thumb)&&['folding','round'].includes(x.shape)).slice(0,8);
-   }catch{showToast('暂时无法打开扇匣，仍可下载漆扇。')}
+    const st=getFanStorage();
+    if(!st){
+      fanStorageRestricted=true;
+      mountFanStorageGuard();
+      showToast('本地存储受限，仍可下载漆扇。');
+      return;
+    }
+    let raw=null;
+    try{
+      raw=st.getItem(FANBOX_KEY);
+    }catch(err){
+      if(isFanSecurityError(err)||!isFanQuotaError(err)){
+        fanStorageRestricted=true;
+      }else{
+        fanQuotaExceeded=true;
+      }
+      mountFanStorageGuard();
+      showToast('暂时无法打开扇匣，仍可下载漆扇。');
+      return;
+    }
+    if(raw===null||raw===''){
+      state.fanBox=[];
+      return;
+    }
+    try{
+      const items=JSON.parse(raw);
+      if(!Array.isArray(items))throw Error('invalid');
+      state.fanBox=items.filter(x=>x&&typeof x.title==='string'&&typeof x.thumb==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(x.thumb)&&['folding','round'].includes(x.shape)).slice(0,8);
+    }catch{
+      fanCorruptKeys.set(FANBOX_KEY,String(raw));
+      state.fanBox=[];
+      mountFanStorageGuard();
+      showToast('扇匣数据异常，已暂停自动保存，仍可下载漆扇。');
+    }
   }
   function persistFanBox(){
-    try{localStorage.setItem(FANBOX_KEY,JSON.stringify(state.fanBox));return true}catch{return false}
+    if(fanCorruptKeys.has(FANBOX_KEY)){
+      mountFanStorageGuard();
+      return false;
+    }
+    const st=getFanStorage();
+    if(!st){
+      fanStorageRestricted=true;
+      mountFanStorageGuard();
+      return false;
+    }
+    try{
+      st.setItem(FANBOX_KEY,JSON.stringify(state.fanBox));
+      if(fanQuotaExceeded){
+        fanQuotaExceeded=false;
+        mountFanStorageGuard();
+      }
+      return true;
+    }catch(err){
+      if(isFanSecurityError(err)){
+        fanStorageRestricted=true;
+      }else{
+        fanQuotaExceeded=true;
+      }
+      mountFanStorageGuard();
+      return false;
+    }
   }
+  window.__fanStorageGuard={
+    key:FANBOX_KEY,
+    isBlocked:(key=FANBOX_KEY)=>fanCorruptKeys.has(key),
+    getCorruptKeys:()=>[...fanCorruptKeys.keys()],
+    isRestricted:()=>fanStorageRestricted,
+    isQuotaExceeded:()=>fanQuotaExceeded,
+    mountGuard:mountFanStorageGuard,
+    loadFanBox,
+    persistFanBox
+  };
       
     let toastTimer = null;
     function showToast(msg, duration = 2200) {

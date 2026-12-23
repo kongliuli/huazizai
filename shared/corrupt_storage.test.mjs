@@ -779,3 +779,529 @@ test('products/pets/c.js: storage guard handles SecurityError, corrupt JSON/wron
   assert.equal(findOne(rQuota.body, '#pets-c-storage-reset-trigger'), null);
 });
 
+test('apps/fan/app.js: storage guard locks corrupt huazizai:recentFans:1, separates SecurityError/QuotaExceededError, and supports single-key reset', () => {
+  const src = fs.readFileSync(path.join(root, 'apps/fan/app.js'), 'utf8');
+  const match = src.match(/const FANBOX_KEY='huazizai:recentFans:1';[\s\S]*?window\.__fanStorageGuard=\{[\s\S]*?\};/);
+  assert.ok(match, 'apps/fan/app.js should contain FANBOX_KEY storage guard block');
+  const guardSrc = match[0];
+
+  function runFanGuard(storage, { throwOnGetter = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const blobs = [];
+    const toasts = [];
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => findOne(body, sel),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-fan'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0,
+    };
+    windowObj.window = windowObj;
+    const state = { fanBox: [] };
+    const ctxObj = {
+      window: windowObj,
+      document,
+      state,
+      showToast: (msg) => toasts.push(msg),
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Error, console,
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(ctxObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      ctxObj.localStorage = storage;
+    }
+    const ctx = vm.createContext(ctxObj);
+    vm.runInContext(guardSrc, ctx);
+    windowObj.__fanStorageGuard.loadFanBox();
+    return { guard: windowObj.__fanStorageGuard, state, body, blobs, toasts };
+  }
+
+  // 1. SecurityError (getter throw & getItem throw) -> restricted, NOT corrupt
+  const rSecGetter = runFanGuard(null, { throwOnGetter: true });
+  assert.equal(rSecGetter.guard.isRestricted(), true);
+  assert.equal(rSecGetter.guard.isBlocked(), false);
+  const secBanner = findOne(rSecGetter.body, '#fan-storage-guard');
+  assert.ok(secBanner);
+  assert.equal(secBanner.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner, '#fan-storage-reset-trigger'), null);
+
+  const rSecGet = runFanGuard(makeMockStorage({}, { throwOnGet: true }));
+  assert.equal(rSecGet.guard.isRestricted(), true);
+  assert.equal(rSecGet.guard.isBlocked(), false);
+
+  // 2. Corrupt JSON locks huazizai:recentFans:1, preserves raw value & sibling key, supports Export + two-step reset
+  const corrupt = makeMockStorage({
+    'huazizai:recentFans:1': '{broken-fan',
+    'huazizai:fan:water:v1': '[{"id":"w1"}]',
+  });
+  const rCorrupt = runFanGuard(corrupt);
+  assert.equal(rCorrupt.guard.isBlocked('huazizai:recentFans:1'), true);
+  rCorrupt.state.fanBox = [{ id: 1, title: '新扇', shape: 'folding', thumb: 'data:image/jpeg;base64,AA==' }];
+  assert.equal(rCorrupt.guard.persistFanBox(), false);
+  assert.equal(corrupt.map.get('huazizai:recentFans:1'), '{broken-fan');
+  assert.equal(corrupt.writes.length, 0);
+
+  const banner = findOne(rCorrupt.body, '#fan-storage-guard');
+  assert.ok(banner);
+  assert.equal(banner.getAttribute('role'), 'alert');
+  assert.equal(findOne(banner, '#fan-storage-raw-content').textContent, '{broken-fan');
+
+  // Export raw data
+  findOne(banner, '#fan-storage-export-raw').click();
+  assert.equal(rCorrupt.blobs.length, 1);
+  assert.ok(rCorrupt.blobs[0].parts[0].includes('{broken-fan'));
+
+  // Two-step reset: cancel preserves data, confirm clears ONLY huazizai:recentFans:1
+  const trigger = findOne(banner, '#fan-storage-reset-trigger');
+  const confirmBox = findOne(banner, '#fan-storage-reset-confirm');
+  const cancelBtn = findOne(banner, '#fan-storage-reset-cancel-btn');
+  const confirmBtn = findOne(banner, '#fan-storage-reset-confirm-btn');
+  assert.equal(confirmBox.hidden, true);
+  trigger.click();
+  assert.equal(confirmBox.hidden, false);
+  cancelBtn.click();
+  assert.equal(confirmBox.hidden, true);
+  assert.equal(corrupt.map.get('huazizai:recentFans:1'), '{broken-fan');
+
+  trigger.click();
+  confirmBtn.click();
+  assert.equal(rCorrupt.guard.isBlocked(), false);
+  assert.equal(corrupt.map.has('huazizai:recentFans:1'), false);
+  assert.equal(corrupt.map.get('huazizai:fan:water:v1'), '[{"id":"w1"}]');
+  assert.equal(findOne(rCorrupt.body, '#fan-storage-guard'), null);
+
+  // Subsequent save succeeds
+  assert.equal(rCorrupt.guard.persistFanBox(), true);
+  assert.ok(corrupt.map.get('huazizai:recentFans:1').includes('新扇'));
+
+  // 3. QuotaExceededError aborts write, preserves existing data, mounts quota notice
+  const quotaStore = makeMockStorage({ 'huazizai:recentFans:1': '[]' }, { throwOnSet: true });
+  const rQuota = runFanGuard(quotaStore);
+  assert.equal(rQuota.guard.persistFanBox(), false);
+  assert.equal(rQuota.guard.isQuotaExceeded(), true);
+  assert.equal(quotaStore.map.get('huazizai:recentFans:1'), '[]');
+  const qBanner = findOne(rQuota.body, '#fan-storage-guard');
+  assert.ok(qBanner);
+  assert.equal(findOne(qBanner, '#fan-storage-reset-trigger'), null);
+});
+
+test('products/pets/b.js: per-key corrupt write locks protect petLetterV6.* while keeping sibling healthy keys writable', () => {
+  const src = fs.readFileSync(path.join(root, 'products/pets/b.js'), 'utf8');
+
+  function runPetsB(storage, { throwOnGetter = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    body.appendChild(main);
+    const blobs = [];
+
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const location = { hash: '#b/0' };
+    const windowObj = {
+      document,
+      location,
+      petCatalog: {},
+      petViews: {},
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-pets-b'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0,
+    };
+    windowObj.window = windowObj;
+
+    const ctxObj = {
+      window: windowObj,
+      document,
+      location,
+      answers: [],
+      render() {},
+      poster: () => 'media/love.png',
+      btn: (label) => label,
+      offers: [[], ['样书']],
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(ctxObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      ctxObj.localStorage = storage;
+    }
+    const ctx = vm.createContext(ctxObj);
+    vm.runInContext(src, ctx);
+    return { windowObj, body, blobs, location };
+  }
+
+  // 1. SecurityError -> restricted, NOT corrupt
+  const rSec = runPetsB(null, { throwOnGetter: true });
+  assert.equal(rSec.windowObj.__petsBStorageGuard.isRestricted(), true);
+  assert.deepEqual([...rSec.windowObj.__petsBStorageGuard.getCorruptKeys()], []);
+  const secBanner = findOne(rSec.body, '#pets-b-storage-guard');
+  assert.ok(secBanner);
+  assert.equal(secBanner.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner, '#pets-b-storage-reset-trigger'), null);
+
+  // 2. Corrupt petLetterV6.0 locked while healthy petLetterV6.1 remains readable & writable
+  const mixed = makeMockStorage({
+    'petLetterV6.0': '{broken-letter',
+    'petLetterV6.1': JSON.stringify({ answers: [0], playful: false, note: 'hi' }),
+  });
+  const rMixed = runPetsB(mixed);
+  const bGuard = rMixed.windowObj.__petsBStorageGuard;
+  assert.equal(bGuard.isBlocked('petLetterV6.0'), true);
+  assert.equal(bGuard.isBlocked('petLetterV6.1'), false);
+
+  // Interacting with letter 0 must NOT overwrite or remove petLetterV6.0
+  rMixed.location.hash = '#b/0';
+  rMixed.windowObj.petViews.b();
+  rMixed.windowObj.mailStep(1);
+  rMixed.windowObj.mailStep('reset');
+  assert.equal(mixed.map.get('petLetterV6.0'), '{broken-letter');
+  assert.equal(mixed.removals.includes('petLetterV6.0'), false);
+
+  // Sibling letter 1 remains writable
+  rMixed.location.hash = '#b/1';
+  rMixed.windowObj.petViews.b();
+  rMixed.windowObj.mailStep(2);
+  const saved1 = JSON.parse(mixed.map.get('petLetterV6.1'));
+  assert.deepEqual(saved1.answers, [0, 2]);
+
+  // Export & two-step single-key reset clears ONLY petLetterV6.0
+  const banner = findOne(rMixed.body, '#pets-b-storage-guard');
+  assert.ok(banner);
+  findOne(banner, '#pets-b-storage-export-raw').click();
+  assert.equal(rMixed.blobs.length, 1);
+  assert.ok(rMixed.blobs[0].parts[0].includes('{broken-letter'));
+
+  findOne(banner, '#pets-b-storage-reset-trigger').click();
+  findOne(banner, '#pets-b-storage-reset-confirm-btn').click();
+  assert.equal(bGuard.isBlocked('petLetterV6.0'), false);
+  assert.equal(mixed.map.has('petLetterV6.0'), false);
+  assert.ok(mixed.map.has('petLetterV6.1'));
+  assert.equal(findOne(rMixed.body, '#pets-b-storage-guard'), null);
+
+  // Subsequent save to letter 0 succeeds
+  rMixed.location.hash = '#b/0';
+  rMixed.windowObj.petViews.b();
+  rMixed.windowObj.mailStep(0);
+  assert.deepEqual(JSON.parse(mixed.map.get('petLetterV6.0')).answers, [0]);
+
+  // 3. QuotaExceededError -> warning banner, preserves existing data
+  const quotaStore = makeMockStorage(
+    { 'petLetterV6.0': JSON.stringify({ answers: [0], playful: false, note: '' }) },
+    { throwOnSet: true },
+  );
+  const rQuota = runPetsB(quotaStore);
+  rQuota.location.hash = '#b/0';
+  rQuota.windowObj.petViews.b();
+  rQuota.windowObj.mailStep(1);
+  assert.equal(rQuota.windowObj.__petsBStorageGuard.isQuotaExceeded(), true);
+  assert.equal(quotaStore.map.get('petLetterV6.0'), JSON.stringify({ answers: [0], playful: false, note: '' }));
+  assert.ok(findOne(rQuota.body, '#pets-b-storage-guard'));
+});
+
+test('products/pets/d.js: per-key corrupt write locks protect petBookV4 and petBookV6.* while keeping sibling healthy keys writable', () => {
+  const src = fs.readFileSync(path.join(root, 'products/pets/d.js'), 'utf8');
+
+  function runPetsD(storage, { throwOnGetter = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    body.appendChild(main);
+    const blobs = [];
+
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const location = { hash: '#d/0' };
+    const windowObj = {
+      document,
+      location,
+      petCatalog: {},
+      petViews: {},
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-pets-d'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0,
+    };
+    windowObj.window = windowObj;
+
+    const bookshelf = [
+      { title: '炭团', note: 'n0', art: 'book', pet: '炭团', parts: ['上', '中', '下'], options: ['A', 'B'], question: 'Q' },
+      { title: '橘猫', note: 'n1', art: 'orange', pet: '橘猫', parts: ['上', '中', '下'], options: ['A', 'B'], question: 'Q', pages: [['t0', 'b0'], ['t1', 'b1'], [['t2', 'b2'], ['t3', 'b3'], ['t4', 'b4'], ['t5', 'b5']], [['t2b', 'b2b'], ['t3b', 'b3b'], ['t4b', 'b4b'], ['t5b', 'b5b']]] },
+    ];
+    const ctxObj = {
+      window: windowObj,
+      document,
+      location,
+      bookshelf,
+      page: 0,
+      render() {},
+      portrait: () => '',
+      bookScenery: () => '',
+      btn: (label) => label,
+      matchMedia: () => ({ matches: false }),
+      scrollTo() {},
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(ctxObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      ctxObj.localStorage = storage;
+    }
+    const ctx = vm.createContext(ctxObj);
+    vm.runInContext(src, ctx);
+    return { windowObj, ctx, body, blobs, location };
+  }
+
+  // 1. SecurityError -> restricted, NOT corrupt
+  const rSec = runPetsD(null, { throwOnGetter: true });
+  assert.equal(rSec.windowObj.__petsDStorageGuard.isRestricted(), true);
+  assert.deepEqual([...rSec.windowObj.__petsDStorageGuard.getCorruptKeys()], []);
+  const secBanner = findOne(rSec.body, '#pets-d-storage-guard');
+  assert.ok(secBanner);
+  assert.equal(secBanner.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner, '#pets-d-storage-reset-trigger'), null);
+
+  // 2. Corrupt petBookV4 locked while healthy petBookV6.1 remains writable
+  const mixed = makeMockStorage({
+    petBookV4: '{broken-book',
+    'petBookV6.1': JSON.stringify({ page: 1, route: 0 }),
+  });
+  const rMixed = runPetsD(mixed);
+  const dGuard = rMixed.windowObj.__petsDStorageGuard;
+  assert.equal(dGuard.isBlocked('petBookV4'), true);
+  assert.equal(dGuard.isBlocked('petBookV6.1'), false);
+
+  // Attempting saveMark on volume 0 must NOT overwrite petBookV4
+  rMixed.location.hash = '#d/0';
+  rMixed.windowObj.petViews.d();
+  vm.runInContext('saveMark()', rMixed.ctx);
+  assert.equal(mixed.map.get('petBookV4'), '{broken-book');
+
+  // Sibling volume 1 remains writable
+  rMixed.location.hash = '#d/1';
+  rMixed.windowObj.petViews.d();
+  vm.runInContext('turnBook(2, 0); saveMark()', rMixed.ctx);
+  assert.deepEqual(JSON.parse(mixed.map.get('petBookV6.1')), { page: 2, route: 0 });
+  assert.deepEqual(JSON.parse(mixed.map.get('petBookV6.1.auto')), { page: 2, route: 0 });
+
+  // Export & two-step single-key reset clears ONLY petBookV4
+  const banner = findOne(rMixed.body, '#pets-d-storage-guard');
+  assert.ok(banner);
+  findOne(banner, '#pets-d-storage-export-raw').click();
+  assert.equal(rMixed.blobs.length, 1);
+  assert.ok(rMixed.blobs[0].parts[0].includes('{broken-book'));
+
+  findOne(banner, '#pets-d-storage-reset-trigger').click();
+  findOne(banner, '#pets-d-storage-reset-confirm-btn').click();
+  assert.equal(dGuard.isBlocked('petBookV4'), false);
+  assert.equal(mixed.map.has('petBookV4'), false);
+  assert.ok(mixed.map.has('petBookV6.1'));
+  assert.equal(findOne(rMixed.body, '#pets-d-storage-guard'), null);
+
+  // Subsequent saveMark on volume 0 succeeds
+  rMixed.location.hash = '#d/0';
+  rMixed.windowObj.petViews.d();
+  vm.runInContext('turnBook(1, 0); saveMark()', rMixed.ctx);
+  assert.deepEqual(JSON.parse(mixed.map.get('petBookV4')), { page: 1, route: 0 });
+
+  // 3. QuotaExceededError -> warning banner, preserves existing data
+  const quotaStore = makeMockStorage(
+    { petBookV4: JSON.stringify({ page: 1, route: 0 }) },
+    { throwOnSet: true },
+  );
+  const rQuota = runPetsD(quotaStore);
+  rQuota.location.hash = '#d/0';
+  rQuota.windowObj.petViews.d();
+  vm.runInContext('saveMark()', rQuota.ctx);
+  assert.equal(rQuota.windowObj.__petsDStorageGuard.isQuotaExceeded(), true);
+  assert.equal(quotaStore.map.get('petBookV4'), JSON.stringify({ page: 1, route: 0 }));
+  assert.ok(findOne(rQuota.body, '#pets-d-storage-guard'));
+});
+
+test('apps/battery-8/storage.js: distinguishes SecurityError from corrupt JSON/schema, locks writes, reports QuotaExceededError, and supports single-key reset', async () => {
+  const mod = await import('../apps/battery-8/storage.js');
+
+  // 1. Unavailable / SecurityError -> restricted, NOT corrupt
+  mod.resetStorageGuardState();
+  const unavail = makeMockStorage({}, { throwOnGet: true });
+  mod.loadProgress(unavail);
+  assert.equal(mod.getStorageGuard().status, 'restricted');
+  assert.equal(mod.getStorageGuard().locked, false);
+  const unavailSave = mod.saveProgress({ runs: 1, unlockedEndings: ['master'], bestBattery: 6, muted: false }, null);
+  assert.equal(unavailSave.ok, false);
+  assert.equal(unavailSave.reason, 'restricted');
+  assert.equal(unavailSave.guard.status, 'restricted');
+
+  // 2. Corrupt JSON locks huazizai.battery8.v1 and blocks recordRunResult & setMutedPreference
+  mod.resetStorageGuardState();
+  const corrupt = makeMockStorage({
+    [mod.STORAGE_KEY]: '{broken-battery',
+    'unrelated.key': 'keep-me',
+  });
+  const loaded = mod.loadProgress(corrupt);
+  assert.equal(loaded.runs, 0);
+  assert.equal(mod.getStorageGuard().status, 'corrupt');
+  assert.equal(mod.getStorageGuard().locked, true);
+  assert.equal(mod.getStorageGuard().corruptRaw, '{broken-battery');
+
+  const runRes = mod.recordRunResult('master', 6, corrupt);
+  assert.equal(runRes.ok, false);
+  assert.equal(runRes.reason, 'corrupt-locked');
+  assert.equal(corrupt.map.get(mod.STORAGE_KEY), '{broken-battery');
+
+  const muteRes = mod.setMutedPreference(true, corrupt);
+  assert.equal(muteRes.ok, false);
+  assert.equal(muteRes.reason, 'corrupt-locked');
+  assert.equal(corrupt.map.get(mod.STORAGE_KEY), '{broken-battery');
+  assert.equal(corrupt.writes.length, 0);
+
+  // Single-key reset clears ONLY huazizai.battery8.v1 and unlocks saving
+  const afterReset = mod.resetCorruptProgressKey(corrupt);
+  assert.equal(afterReset.status, 'ok');
+  assert.equal(afterReset.locked, false);
+  assert.equal(corrupt.map.has(mod.STORAGE_KEY), false);
+  assert.equal(corrupt.map.get('unrelated.key'), 'keep-me');
+
+  const savedAfter = mod.recordRunResult('master', 6, corrupt);
+  assert.equal(savedAfter.ok, true);
+  assert.equal(savedAfter.reason, 'saved');
+  assert.equal(JSON.parse(corrupt.map.get(mod.STORAGE_KEY)).runs, 1);
+
+  // 3. Invalid schema (array instead of object) also triggers corrupt lock
+  mod.resetStorageGuardState();
+  const wrongSchema = makeMockStorage({ [mod.STORAGE_KEY]: '[1,2,3]' });
+  mod.loadProgress(wrongSchema);
+  assert.equal(mod.getStorageGuard().status, 'corrupt');
+  assert.equal(mod.getStorageGuard().locked, true);
+
+  // 4. QuotaExceededError returns { ok: false, reason: 'quota', guard } and preserves existing data
+  mod.resetStorageGuardState();
+  const existingVal = JSON.stringify({ runs: 2, unlockedEndings: ['master'], bestBattery: 6, muted: false });
+  const quotaStore = makeMockStorage({ [mod.STORAGE_KEY]: existingVal }, { throwOnSet: true });
+  const qRes = mod.recordRunResult('clutch_1', 1, quotaStore);
+  assert.equal(qRes.ok, false);
+  assert.equal(qRes.reason, 'quota');
+  assert.equal(qRes.guard.status, 'quota');
+  assert.equal(quotaStore.map.get(mod.STORAGE_KEY), existingVal);
+
+  mod.resetStorageGuardState();
+});
+
+test('apps/madness-quota/logic.mjs: tracks corrupt lock, separates SecurityError/QuotaExceededError, and supports single-key reset', async () => {
+  const mod = await import('../apps/madness-quota/logic.mjs');
+  let s = mod.createRoundState();
+  s = mod.applyGesture(s, 'charge', 1.4, 100).state;
+  const summary = mod.buildRoundSummary(s, '2026-12-22');
+
+  // 1. SecurityError -> restricted, NOT corrupt
+  const secGuard = mod.createHistoryStorageGuard();
+  const unavail = makeMockStorage({}, { throwOnGet: true });
+  assert.deepEqual(mod.safeLoadHistory(unavail, mod.STORAGE_KEY, secGuard), []);
+  assert.equal(secGuard.status, 'restricted');
+  assert.equal(secGuard.locked, false);
+
+  const nullSave = mod.safeSaveHistory(null, summary, mod.STORAGE_KEY, secGuard);
+  assert.equal(nullSave.ok, false);
+  assert.equal(nullSave.reason, 'restricted');
+
+  // 2. Corrupt JSON locks huazizai:madness-quota:v1 and safeSaveHistory returns corrupt-locked without overwriting
+  const corruptGuard = mod.createHistoryStorageGuard();
+  const corrupt = makeMockStorage({
+    [mod.STORAGE_KEY]: '{broken-madness',
+    'unrelated.key': 'keep-me',
+  });
+  assert.deepEqual(mod.safeLoadHistory(corrupt, mod.STORAGE_KEY, corruptGuard), []);
+  assert.equal(corruptGuard.status, 'corrupt');
+  assert.equal(corruptGuard.locked, true);
+  assert.equal(corruptGuard.corruptRaw, '{broken-madness');
+
+  const blockedSave = mod.safeSaveHistory(corrupt, summary, mod.STORAGE_KEY, corruptGuard);
+  assert.equal(blockedSave.ok, false);
+  assert.equal(blockedSave.reason, 'corrupt-locked');
+  assert.equal(corrupt.map.get(mod.STORAGE_KEY), '{broken-madness');
+  assert.equal(corrupt.writes.length, 0);
+
+  // Single-key reset clears ONLY huazizai:madness-quota:v1 and unlocks saving
+  mod.resetHistoryStorageKey(corrupt, mod.STORAGE_KEY, corruptGuard);
+  assert.equal(corruptGuard.status, 'ok');
+  assert.equal(corruptGuard.locked, false);
+  assert.equal(corrupt.map.has(mod.STORAGE_KEY), false);
+  assert.equal(corrupt.map.get('unrelated.key'), 'keep-me');
+
+  const okSave = mod.safeSaveHistory(corrupt, summary, mod.STORAGE_KEY, corruptGuard);
+  assert.equal(okSave.ok, true);
+  assert.equal(okSave.reason, 'saved');
+  assert.equal(JSON.parse(corrupt.map.get(mod.STORAGE_KEY)).length, 1);
+
+  // 3. QuotaExceededError returns { ok: false, reason: 'quota' } and preserves existing data
+  const quotaGuard = mod.createHistoryStorageGuard();
+  const quotaStore = makeMockStorage({ [mod.STORAGE_KEY]: '[]' }, { throwOnSet: true });
+  const qSave = mod.safeSaveHistory(quotaStore, summary, mod.STORAGE_KEY, quotaGuard);
+  assert.equal(qSave.ok, false);
+  assert.equal(qSave.reason, 'quota');
+  assert.equal(quotaGuard.status, 'quota');
+  assert.equal(quotaStore.map.get(mod.STORAGE_KEY), '[]');
+});
+
+

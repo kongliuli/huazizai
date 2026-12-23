@@ -1,0 +1,29 @@
+/*
+ * Shared WCAG 2.2 Level AA (SC 1.4.3, >= 4.5:1 normal text) semantic ink tokens.
+ *
+ * Verified surface pairings:
+ * --aa-ink-muted-parchment (#625b51):
+ *   5.01:1 on #e7dfd0 / #e7decb (hover), 5.44:1 on #eee7d7 (muted),
+ *   5.49:1 on --accent-soft over #fbf8f1, 5.94:1 on #f5f1e6 (canvas),
+ *   6.32:1 on #fbf8f1 (surface)
+ * --aa-ink-muted-dark (#8ea1bd):
+ *   4.76:1 on --accent-soft over #182334, 5.32:1 on --accent-soft over #121a26,
+ *   5.35:1 on #1e2c41 (hover), 6.01:1 on #182334 (muted),
+ *   6.64:1 on #121a26 (surface), 7.25:1 on #0b1018 (canvas)
+ * --aa-ink-amber-paper (#875628):
+ *   5.43:1 on #f6efe6 (amber-soft), 5.83:1 on #faf8f3 (paper), 6.19:1 on #ffffff
+ * --aa-ink-bronze-white (#8a6337):
+ *   5.36:1 on #ffffff
+ * --aa-ink-muted-slate (#676b70):
+ *   4.97:1 on #f8f6f1 (paper)
+ * --aa-ink-muted-teal (#4e706d):
+ *   4.70:1 on #e5f1ee (teal paper)
+ */
+:root {
+  --aa-ink-muted-parchment: #625b51;
+  --aa-ink-muted-dark: #8ea1bd;
+  --aa-ink-amber-paper: #875628;
+  --aa-ink-bronze-white: #8a6337;
+  --aa-ink-muted-slate: #676b70;
+  --aa-ink-muted-teal: #4e706d;
+}

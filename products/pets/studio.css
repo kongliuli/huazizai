@@ -171,6 +171,8 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 .gallery .switcher button{font-size:14px;font-weight:500;padding:9px 18px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--hairline);background:rgba(253,251,247,.88);color:#5c554d}
 .gallery .switcher button:hover{border-color:#c5bba8;background:#fffdf9;color:#24211e}
 .gallery .switcher button.on{background:var(--forest);border-color:var(--forest);color:#fdfbf7;box-shadow:0 2px 6px rgba(42,57,49,.16)}
+.personaLink{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;align-items:center;background:linear-gradient(120deg,#203861,#382d4c);border:1px solid #9ab3dc60;padding:18px 22px;border-radius:16px;margin:18px 0;color:#ffdbb2}
+.personaLink span{font-size:14px;color:#e4edff}
 .library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px}
 .volume{display:block}
 .volume small{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#7d756b}

@@ -32,11 +32,11 @@ dialog{padding:25px;max-width:min(90vw,520px);border:0;color:inherit;background:
 dialog h2{font:600 24px var(--serif);margin-bottom:18px}dialog form{float:right}form button{font:29px Arial}
 dialog::backdrop{background:#0a2b26ad}dialog p{margin-top:14px}
 @media(max-width:720px){
- header{height:65px}.brand{font-size:22px}body{padding-inline:5vw}.intro{font-size:13px}.welcome{padding:23px;position:relative}.welcome svg{width:95px;position:absolute;right:14px;top:11px}
+ header{height:65px}.brand{font-size:22px;min-height:44px}a.back,#install,.tools button{display:inline-flex;align-items:center;min-height:44px}body{padding-inline:5vw}.intro{font-size:13px}.welcome{padding:23px;position:relative}.welcome svg{width:95px;position:absolute;right:14px;top:11px}
  .welcome h1{font-size:29px}.welcome p{font-size:14px}#count{font-size:13px}
  section article{display:grid;grid-template-columns:59px minmax(0,1fr);gap:8px 17px;padding-right:0}
- article img{width:59px;height:79px}.copy a{font-size:20px}.actions{grid-column:2;justify-content:flex-start;gap:8px}.actions button,.actions a{padding:7px 12px;min-height:40px}.actions .remove{padding:6px}
- .tools{font-size:14px}#all h2{font-size:22px}
+ article img{width:59px;height:79px}.copy a{display:inline-flex;align-items:center;min-height:44px;font-size:20px}.actions{grid-column:2;justify-content:flex-start;gap:8px}.actions button,.actions a{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;min-height:44px}.actions .remove{padding:6px 10px}
+ .tools{font-size:14px}#all h2{font-size:22px}details>summary{display:flex;align-items:center;min-height:44px}
 }
 @media(max-width:362px){.welcome svg{width:68px;top:26px}.welcome{padding:18px}.actions{grid-column:1/3}.actions button,.actions a{padding-inline:10px}}
 

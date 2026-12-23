@@ -243,4 +243,104 @@ export class SquishyAudioEngine {
     gain.connect(out);
     src.start(now, 0.1, 0.34);
   }
+
+  /**
+   * 全碎结算：捏捏抛起时的轻盈气流感 + 最后一声清脆爆壳
+   */
+  playCompletionLaunch({ tempId = 'room' } = {}) {
+    this.playCrackle({ pan: 0, intensity: 0.9, tempId, waxLayers: 1, count: 4 });
+    const ctx = this.ensureContext();
+    if (!ctx || !this.noiseBuffer) return;
+
+    const now = ctx.currentTime;
+    const out = this._connectPanner(ctx, 0);
+
+    // 轻盈上抛气流扫频
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(320, now);
+    bp.frequency.exponentialRampToValueAtTime(1680, now + 0.24);
+    bp.Q.setValueAtTime(2.0, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, now);
+    nGain.gain.exponentialRampToValueAtTime(0.15, now + 0.05);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+    src.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(out);
+    src.start(now, 0.05, 0.3);
+
+    // 柔和升调弹性音
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+
+    const oGain = ctx.createGain();
+    oGain.gain.setValueAtTime(0.0001, now);
+    oGain.gain.exponentialRampToValueAtTime(0.09, now + 0.03);
+    oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+
+    osc.connect(oGain);
+    oGain.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
+
+  /**
+   * 全碎结算：砸盘压扁软体声 + 盘面共鸣 + 温暖五声音阶完成提示音
+   */
+  playCompletionImpact({ trayId = 'ceramic', feelId = 'bouncy', tempId = 'room' } = {}) {
+    this.playTrayClink({ pan: 0, trayId, strength: 1.0 });
+    this.playSquish({ pan: 0, feelId, tempId, gestureId: 'press', strength: 1.25 });
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const out = this._connectPanner(ctx, 0);
+
+    // 1. 低频砸盘厚实闷响（thud）
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(135, now);
+    sub.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(0.0001, now);
+    subGain.gain.exponentialRampToValueAtTime(0.24, now + 0.008);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    sub.connect(subGain);
+    subGain.connect(out);
+    sub.start(now);
+    sub.stop(now + 0.21);
+
+    // 2. 温暖治愈的五声音阶琶音（C5 - E5 - G5 - C6）
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((hz, idx) => {
+      const t = now + 0.08 + idx * 0.075;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(hz, t);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2600, t);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.085, t + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+
+      const pan = this._connectPanner(ctx, (idx - 1.5) * 0.22);
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(pan);
+      osc.start(t);
+      osc.stop(t + 0.45);
+    });
+  }
 }

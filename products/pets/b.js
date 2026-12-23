@@ -150,7 +150,7 @@
     <div class="actions">${lines()[n].map(([label],i)=>btn(label,'mailStep('+i+')')).join('')}</div>
    `
   const cover=poster(1).replace('media/love.png','media/'+paper.art+'.png').replace('from Orange',['from Orange','Happy Birthday','Home again','Old friends'][selected])
-  return `<div class="mail-tabs" aria-label="切换信笺">${tabs}</div><div class="stage mail paper${selected}">
+  return `<div class="mail-tabs" role="group" aria-label="切换信笺">${tabs}</div><div class="stage mail paper${selected}">
     <div class="mail-head"><small>${paper.tag}　 /　 ${done?'已送达':'第 0'+(n+1)+' 站'}</small>
      <h1>${selected?paper.title:'它有多爱你'}</h1><p>${done?'用你选的三个片段，写一封想象中的来信。':paper.note}</p></div>
     <aside>${cover}<div class="postmark" aria-hidden="true">大橘邮戳<b>✦ ${phase} ✦</b>私 人 信 件</div></aside>

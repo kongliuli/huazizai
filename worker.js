@@ -169,7 +169,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if((req.cache==='reload'&&req.mode!=='navigate')||req.method!=='GET'||!url.href.startsWith(base)||req.headers.has('range'))return;
  const path=url.href.slice(base.length).split(/[?#]/)[0];
- if(!path.startsWith('shared/')&&!path.startsWith('images/')&&!path.startsWith('games/')&&!path.startsWith('exhibit/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
+ if(!path.startsWith('shared/')&&!path.startsWith('images/')&&!path.startsWith('games/')&&!path.startsWith('exhibit/')&&!path.startsWith('products/')&&!path.startsWith('apps/')&&!path.startsWith('pocket/')&&!front.includes(path)&&!['index.html','return.js','support.js','selection.js'].includes(path)&&req.mode!=='navigate')return;
  event.respondWith((async()=>{
   if(req.cache!=='reload'){
    const cached=await cacheFirst(path,req,event.clientId);

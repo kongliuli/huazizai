@@ -1,4 +1,25 @@
 (() => {
+ const nativeDecode=typeof HTMLImageElement!=='undefined'&&HTMLImageElement.prototype.decode;
+ const hydrateImg=im=>{if(im.dataset.src){im.src=im.dataset.src;im.removeAttribute('data-src')}if(Object.prototype.hasOwnProperty.call(im,'decode'))delete im.decode};
+ const io='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+  for(const e of entries){
+   if(!e.isIntersecting)continue;
+   hydrateImg(e.target);
+   io.unobserve(e.target);
+   const themes=e.target.closest&&e.target.closest('#themes');
+   if(themes)themes.querySelectorAll('img[data-src]').forEach(im=>{hydrateImg(im);io.unobserve(im)});
+  }
+ },{rootMargin:'40px 0px'}):null;
+ const observeLazyImages=(root=document)=>{
+  const imgs=Array.from(root.querySelectorAll('img[data-src]')).filter(im=>!(im.closest&&im.closest('.mount')));
+  if(io)imgs.forEach(im=>{
+   if(nativeDecode)im.decode=function(){hydrateImg(this);io.unobserve(this);return nativeDecode.call(this)};
+   io.observe(im);
+  });
+  else imgs.forEach(hydrateImg);
+ };
+ window.observeLazyImages=observeLazyImages;
+ observeLazyImages(document);
  const $=s=>document.querySelector(s),box=$('#lightbox'),img=box.querySelector('img');
  const video=$('video'),moments=[...document.querySelectorAll('.moments button')];
  const captions=window.HuazizaiCaptions?window.HuazizaiCaptions.bind(video):null;

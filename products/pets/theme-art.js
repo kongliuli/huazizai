@@ -170,7 +170,8 @@ const COVER_CACHE_MAX=128
 function loadThemeImage(t,n,cb){
  const name=themeImage(t,n)
  const artSrc=window.petArt?.[name]
- const key=artSrc?'art:'+name:'media:'+name+':'+n
+ const useInlineSvg=!window.petArt&&!artSrc
+ const key=artSrc?'art:'+name:(useInlineSvg?'svg:'+n:'media:'+name+':'+n)
  let entry=sourceImageCache.get(key)
  if(entry){
   if(entry.ready){cb(entry.img);return}
@@ -186,12 +187,17 @@ function loadThemeImage(t,n,cb){
   const cbs=entry.cbs.splice(0)
   for(const fn of cbs)fn(img)
  }
+ const inlineSvg=()=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(2,n).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" '))
  img.onload=done
- img.onerror=()=>{
-  img.onerror=null
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portrait(2,n).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" '))
+ if(useInlineSvg){
+  img.src=inlineSvg()
+ }else{
+  img.onerror=()=>{
+   img.onerror=null
+   img.src=inlineSvg()
+  }
+  img.src=artSrc||'media/'+name+'.png'
  }
- img.src=artSrc||'media/'+name+'.png'
  if(img.complete&&img.naturalWidth>0)done()
 }
 function getCachedCover(key){
@@ -215,26 +221,49 @@ function blitCover(el,bmp){
  g.clearRect(0,0,el.width,el.height)
  g.drawImage(bmp,0,0)
 }
-function fillCovers(root=document){
- const nodes=root&&root.matches&&root.matches('canvas[data-theme]')?[root]:(root||document).querySelectorAll('canvas[data-theme]')
- nodes.forEach(el=>{
-  const themeId=el.dataset.theme,t=petThemes.find(x=>x.id===themeId),n=Number(el.dataset.scene)
-  if(!t)return
-  const title=el.dataset.title||'',sub=el.dataset.sub||'',w=el.width,h=el.height
-  const cacheKey=themeId+'\0'+n+'\0'+title+'\0'+sub+'\0'+w+'x'+h
-  const hit=getCachedCover(cacheKey)
-  if(hit){blitCover(el,hit);return}
-  loadThemeImage(t,n,image=>{
-   if(el.dataset.theme!==themeId||Number(el.dataset.scene)!==n||(el.dataset.title||'')!==title||(el.dataset.sub||'')!==sub||el.width!==w||el.height!==h)return
-   let bmp=getCachedCover(cacheKey)
-   if(!bmp){
-    const off=document.createElement('canvas')
-    off.width=w;off.height=h
-    paintTheme(off.getContext('2d'),t,n,image,title,sub)
-    setCachedCover(cacheKey,off)
-    bmp=off
-   }
-   blitCover(el,bmp)
-  })
+let coverObserver=null
+function paintCoverNode(el){
+ const themeId=el.dataset.theme,t=petThemes.find(x=>x.id===themeId),n=Number(el.dataset.scene)
+ if(!t)return
+ const title=el.dataset.title||'',sub=el.dataset.sub||'',w=el.width,h=el.height
+ const cacheKey=themeId+'\0'+n+'\0'+title+'\0'+sub+'\0'+w+'x'+h
+ const hit=getCachedCover(cacheKey)
+ if(hit){blitCover(el,hit);el.dataset.coverPainted='theme';return}
+ loadThemeImage(t,n,image=>{
+  if(el.dataset.theme!==themeId||Number(el.dataset.scene)!==n||(el.dataset.title||'')!==title||(el.dataset.sub||'')!==sub||el.width!==w||el.height!==h)return
+  let bmp=getCachedCover(cacheKey)
+  if(!bmp){
+   const off=document.createElement('canvas')
+   off.width=w;off.height=h
+   paintTheme(off.getContext('2d'),t,n,image,title,sub)
+   setCachedCover(cacheKey,off)
+   bmp=off
+  }
+  blitCover(el,bmp)
+  el.dataset.coverPainted='theme'
  })
+}
+function fillCovers(root=document){
+ const target=root||document
+ if(target===document&&coverObserver){
+  coverObserver.disconnect()
+  coverObserver=null
+ }
+ const nodes=target.matches&&target.matches('canvas[data-theme]')?[target]:[...target.querySelectorAll('canvas[data-theme]')]
+ if(!nodes.length)return
+ if(typeof IntersectionObserver!=='function'){
+  nodes.forEach(paintCoverNode)
+  return
+ }
+ if(!coverObserver){
+  coverObserver=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue
+    const el=entry.target
+    coverObserver?.unobserve(el)
+    paintCoverNode(el)
+   }
+  },{rootMargin:'200px'})
+ }
+ nodes.forEach(el=>coverObserver.observe(el))
 }

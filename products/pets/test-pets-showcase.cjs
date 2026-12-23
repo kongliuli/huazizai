@@ -571,21 +571,30 @@ function findAll(root, sel, out = []) {
   {
     const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8')
     const cssLinks = [...html.matchAll(/<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)].map(m => m[1])
-    const syncScripts = [...html.matchAll(/<script\s+([^>]*)>/gi)]
-      .map(m => m[1])
+    const scriptTags = [...html.matchAll(/<script\s+([^>]*)>/gi)].map(m => m[1])
+    const syncScripts = scriptTags
       .filter(attrs => /\bsrc=/.test(attrs) && !/\b(?:defer|async)\b/i.test(attrs))
+      .map(attrs => attrs.match(/\bsrc=["']([^"']+)["']/i)[1])
+    const deferredScripts = scriptTags
+      .filter(attrs => /\bsrc=/.test(attrs) && /\bdefer\b/i.test(attrs))
       .map(attrs => attrs.match(/\bsrc=["']([^"']+)["']/i)[1])
 
     const blockingAssets = [...cssLinks, ...syncScripts]
+    assert.equal(syncScripts.length, 0, `index.html must not load synchronous external scripts, got: ${syncScripts.join(', ')}`)
     assert.ok(blockingAssets.length <= 7, `index.html must load <= 7 blocking CSS/JS assets, got ${blockingAssets.length}: ${blockingAssets.join(', ')}`)
-    for (const core of ['studio.css', 'art.js', 'loader.js', 'catalog.js', 'demo.js', 'album.js', 'library.js']) {
-      assert.ok(blockingAssets.includes(core), `core asset ${core} must be loaded in index.html`)
+    assert.ok(cssLinks.includes('studio.css'), 'core stylesheet studio.css must be loaded in index.html')
+    const startupScripts = ['art.js', 'loader.js', 'catalog.js', 'demo.js', 'album.js', 'library.js']
+    for (const script of startupScripts) {
+      assert.ok(deferredScripts.includes(script), `startup script ${script} must be deferred in index.html`)
     }
+    const startupAssets = [...cssLinks, ...startupScripts]
     for (const lazy of ['a.css', 'a.js', 'b.css', 'b.js', 'c.css', 'c.js', 'd.css', 'd.js', 'personality.js', 'samples.js', 'bonus.js', 'print.js', 'theme-art.js']) {
-      assert.ok(!blockingAssets.includes(lazy), `lazy asset ${lazy} must not be blocking in index.html`)
+      assert.ok(!blockingAssets.includes(lazy) && !deferredScripts.includes(lazy), `lazy asset ${lazy} must not be eagerly loaded in index.html`)
     }
-    const blockingBytes = blockingAssets.reduce((sum, file) => sum + fs.statSync(path.join(dir, file)).size, 0)
-    assert.ok(blockingBytes < 55 * 1024, `blocking assets must total < 55 KB, got ${blockingBytes} B`)
+    const startupBytes = startupAssets.reduce((sum, file) => sum + fs.statSync(path.join(dir, file)).size, 0)
+    assert.ok(startupBytes < 55 * 1024, `startup assets must total < 55 KB, got ${startupBytes} B`)
+    assert.match(html, /DOMContentLoaded/, 'inline startup script must wait for DOMContentLoaded')
+    assert.match(html, /document\.readyState/, 'inline startup script must guard against already-loaded readyState')
 
     // Test loader.js behavior
     const loaderSrc = fs.readFileSync(path.join(dir, 'loader.js'), 'utf8')
@@ -642,7 +651,244 @@ function findAll(root, sel, out = []) {
     assert.deepEqual(events, ['load:b.css', 'fail:b.js', 'load:b.js'])
   }
 
-  console.log('All pets showcase regression tests passed (caching, 72-card hall search, storage warnings, Blob album save, catalog parity, loader & budget)')
+  // 7. Deterministic all-tab ordering, lazy fallback covers, observer cleanup, and lazy theme-art painting
+  {
+    const catalogSrc = fs.readFileSync(path.join(dir, 'catalog.js'), 'utf8')
+    const librarySrc = fs.readFileSync(path.join(dir, 'library.js'), 'utf8')
+    const themeArtSrc = fs.readFileSync(path.join(dir, 'theme-art.js'), 'utf8')
+
+    // 7a. library.js ordering + lazy fallback painting + observer disconnect + deferred theme-art load
+    const observerInstances = []
+    class MockIntersectionObserver {
+      constructor(cb, opts) {
+        this.cb = cb
+        this.opts = opts
+        this.observed = new Set()
+        this.disconnected = false
+        observerInstances.push(this)
+      }
+      observe(el) { this.observed.add(el) }
+      unobserve(el) { this.observed.delete(el) }
+      disconnect() {
+        this.disconnected = true
+        this.observed.clear()
+      }
+      trigger(targets) {
+        this.cb(targets.map(target => ({ target, isIntersecting: true })))
+      }
+    }
+
+    const section = makeEl('section')
+    let canvasNodes = []
+    function buildCanvasNodes(html) {
+      const matches = [...html.matchAll(/<canvas\b[^>]*data-theme="([^"]+)"[^>]*data-title="([^"]+)"[^>]*>/g)]
+      return matches.map(([, theme, title]) => {
+        const c = makeEl('canvas')
+        c.width = 405
+        c.height = 540
+        c.dataset = { theme, scene: '0', title, sub: '平行世界' }
+        c._fillRects = 0
+        c.getContext = () => ({
+          fillStyle: '',
+          textAlign: '',
+          font: '',
+          fillRect() { c._fillRects++ },
+          fillText() {},
+        })
+        return c
+      })
+    }
+
+    let loadBundleCalls = 0
+    const rafQueue = []
+    const timeoutQueue = []
+    const libWin = {
+      petCatalog: {},
+      petLoader: {
+        loadBundle(name) {
+          if (name === 'theme-art') loadBundleCalls++
+          return Promise.resolve()
+        },
+      },
+    }
+    libWin.window = libWin
+
+    const libDoc = {
+      body: { className: 'gallery' },
+      querySelector(sel) {
+        return sel === 'section' ? section : null
+      },
+      querySelectorAll(sel) {
+        if (sel === 'canvas[data-theme]') {
+          canvasNodes = buildCanvasNodes(section.innerHTML)
+          return canvasNodes
+        }
+        return []
+      },
+    }
+
+    const libCtx = vm.createContext({
+      window: libWin,
+      document: libDoc,
+      localStorage: { getItem: () => null, setItem() {} },
+      location: { hash: '' },
+      ids: ['a', 'b', 'c', 'd'],
+      names: ['成就局', '来信', '平行世界', '故事馆'],
+      styles: ['s0', 's1', 's2', 's3'],
+      pick: -1,
+      $: sel => libDoc.querySelector(sel),
+      btn: label => `<button>${label}</button>`,
+      poster: () => '<div></div>',
+      portrait: () => '<svg></svg>',
+      IntersectionObserver: MockIntersectionObserver,
+      requestAnimationFrame: fn => rafQueue.push(fn),
+      setTimeout: fn => timeoutQueue.push(fn),
+      Map, Set, Array, Object, JSON, String, Number, Math, console,
+    })
+    vm.runInContext(catalogSrc, libCtx)
+    vm.runInContext(librarySrc, libCtx)
+
+    libCtx.renderLibrary()
+    const renderedLinks = [...section.innerHTML.matchAll(/<a class="volume" href="([^"]+)">/g)].map(m => m[1])
+    assert.deepEqual(renderedLinks, [
+      '#a/0', '#b/0', '#c/space', '#d/0',
+      '#a/1', '#b/1', '#c/wuxia', '#d/1',
+      '#a/2', '#b/2', '#c/court', '#d/2',
+      '#a/3', '#b/3', '#c/wilds',
+      '#a/4', '#c/canal',
+      '#a/5', '#c/bakery',
+      '#c/railtrip', '#c/campus', '#c/garageband', '#c/spell', '#c/clue', '#c/clockwork',
+    ], 'all-tab cards must preserve exact deterministic round-robin group order')
+
+    assert.equal(canvasNodes.length, 12, 'all-tab should render 12 theme canvases')
+    assert.equal(observerInstances.length, 1, 'paintFallbackCovers must register an IntersectionObserver')
+    assert.equal(observerInstances[0].opts.rootMargin, '200px')
+    assert.equal(observerInstances[0].observed.size, 12, 'all 12 canvases must be observed')
+    assert.equal(canvasNodes.filter(c => c._fillRects > 0).length, 0, 'no canvas should be painted before intersection')
+    assert.equal(loadBundleCalls, 0, 'theme-art bundle must not load before first visible canvas intersection')
+
+    // Intersect first 2 canvases
+    observerInstances[0].trigger([canvasNodes[0], canvasNodes[1]])
+    assert.equal(canvasNodes.filter(c => c._fillRects > 0).length, 2, 'only intersecting canvases should be painted')
+    assert.equal(observerInstances[0].observed.size, 10, 'painted canvases must be unobserved')
+    assert.equal(loadBundleCalls, 0, 'theme-art load must be deferred until after requestAnimationFrame')
+    assert.equal(rafQueue.length, 1, 'first visible intersection should schedule requestAnimationFrame')
+    rafQueue.shift()()
+    assert.equal(timeoutQueue.length, 1)
+    timeoutQueue.shift()()
+    assert.equal(loadBundleCalls, 1, 'theme-art bundle should load after first paint frame')
+
+    // Re-render library (tab switch) must disconnect previous observer
+    const firstObserver = observerInstances[0]
+    libCtx.renderLibrary()
+    assert.equal(firstObserver.disconnected, true, 'renderLibrary must disconnect previous IntersectionObserver')
+
+    // 7b. theme-art.js lazy fillCovers + direct inline SVG without media/*.png error probes
+    const artObservers = []
+    class ArtIntersectionObserver {
+      constructor(cb, opts) {
+        this.cb = cb
+        this.opts = opts
+        this.observed = new Set()
+        this.disconnected = false
+        artObservers.push(this)
+      }
+      observe(el) { this.observed.add(el) }
+      unobserve(el) { this.observed.delete(el) }
+      disconnect() {
+        this.disconnected = true
+        this.observed.clear()
+      }
+      trigger(targets) {
+        this.cb(targets.map(target => ({ target, isIntersecting: true })))
+      }
+    }
+
+    const imgSrcs = []
+    let onerrorAssigned = 0
+    class ProbingImage {
+      constructor() {
+        this.naturalWidth = 360
+        this.naturalHeight = 420
+        this.width = 360
+        this.height = 420
+        this.complete = false
+      }
+      set onerror(fn) {
+        if (fn) onerrorAssigned++
+        this._onerror = fn
+      }
+      get onerror() { return this._onerror }
+      set src(val) {
+        imgSrcs.push(val)
+        this._src = val
+        this.complete = true
+        if (this.onload) this.onload()
+      }
+      get src() { return this._src }
+    }
+
+    function makeArtCanvas(theme, title) {
+      const c = makeEl('canvas')
+      c.width = 405
+      c.height = 540
+      c.dataset = { theme, scene: '0', title, sub: '平行世界' }
+      c._draws = 0
+      c.getContext = () => ({
+        canvas: c,
+        save() {}, restore() {}, scale() {}, translate() {}, rotate() {},
+        beginPath() {}, arc() {}, ellipse() {}, moveTo() {}, lineTo() {},
+        fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, clip() {},
+        fillText() {}, clearRect() {},
+        drawImage() { c._draws++ },
+      })
+      return c
+    }
+
+    const artCanvases = [
+      makeArtCanvas('space', '星际远航'),
+      makeArtCanvas('wuxia', '江湖夜行'),
+    ]
+    const artCtx = vm.createContext({
+      window: {},
+      petThemes: [
+        { id: 'space', tag: '幻想', name: '星际远航', mark: 'ORBIT', skin: 'space', art: 'moon', routes: [{ place: '月背' }] },
+        { id: 'wuxia', tag: '东方', name: '江湖夜行', mark: 'WUXIA', skin: 'ink', art: 'moon', routes: [{ place: '听雨客栈' }] },
+      ],
+      portrait: () => '<svg viewBox="0 0 360 420"></svg>',
+      Image: ProbingImage,
+      Path2D: class { constructor(d) { this.d = d } },
+      IntersectionObserver: ArtIntersectionObserver,
+      document: {
+        querySelectorAll: () => artCanvases,
+        createElement: () => makeArtCanvas('', ''),
+      },
+      Map, Set, Array, Object, Number, String, Math, encodeURIComponent, console,
+    })
+    vm.runInContext(themeArtSrc, artCtx)
+
+    artCtx.fillCovers()
+    assert.equal(artObservers.length, 1, 'fillCovers must create an IntersectionObserver')
+    assert.equal(artObservers[0].opts.rootMargin, '200px')
+    assert.equal(artCanvases[0]._draws, 0, 'off-screen canvas must not paint before intersection')
+    assert.equal(artCanvases[1]._draws, 0, 'off-screen canvas must not paint before intersection')
+    assert.equal(imgSrcs.length, 0, 'no image should load before canvas intersects viewport')
+
+    // Intersect only first canvas
+    artObservers[0].trigger([artCanvases[0]])
+    assert.equal(artCanvases[0]._draws, 1, 'intersecting canvas must be painted')
+    assert.equal(artCanvases[1]._draws, 0, 'non-intersecting canvas must remain unpainted')
+    assert.equal(imgSrcs.length, 1)
+    assert.ok(imgSrcs[0].startsWith('data:image/svg+xml;charset=utf-8,'), 'must use inline SVG directly when !window.petArt')
+    assert.equal(onerrorAssigned, 0, 'must skip wasted PNG error probe when !window.petArt')
+
+    // Calling fillCovers() again disconnects prior observer
+    const firstArtObserver = artObservers[0]
+    artCtx.fillCovers()
+    assert.equal(firstArtObserver.disconnected, true, 'full fillCovers() pass must disconnect prior IntersectionObserver')
+  }
+
+  console.log('All pets showcase regression tests passed (caching, 72-card hall search, storage warnings, Blob album save, catalog parity, loader & budget, deferred scripts & lazy covers)')
 })().catch(err => {
   console.error(err)
   process.exit(1)

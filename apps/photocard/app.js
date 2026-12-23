@@ -165,7 +165,7 @@ const webOutput = (() => {
       
       if (n === 1) renderLayouts();
       if(n===2){
-        if(!state.img){const image=new Image();image.onload=()=>{if(!state.img){state.img=image;buildPoster()}};image.src=filmImages[state.layoutIdx].src}
+        if(!state.img){const image=new Image();image.onload=()=>{if(!state.img){state.img=image;buildPoster()}};image.src=filmImages[state.layoutIdx].dataset.fullSrc||filmImages[state.layoutIdx].src}
         buildPoster()
       }
     }
@@ -734,9 +734,12 @@ function viewCollection(){
 }
 async function introSet(){
  try{
-  await Promise.all(filmImages.map(n=>n.decode()));
   const words=['海风','雪线','午后','远山'];
-  const incoming=await Promise.all(filmImages.map(async(img,i)=>({...restartSlot(i),img:await loadImageFrom(img.src),title:words[i],sub:'风景来信　/　0'+(i+1),layout:i,seal:'山海回信'[i]})));
+  const incoming=await Promise.all(filmImages.map(async(img,i)=>{
+   const full=await loadImageFrom(img.dataset.fullSrc||img.src);
+   if(full.decode)await full.decode();
+   return {...restartSlot(i),img:full,title:words[i],sub:'风景来信　/　0'+(i+1),layout:i,seal:'山海回信'[i]};
+  }));
   activeBefore=snapshotProject();edits=HZZ.history(24);activeSet=-1;readToken++;slots=incoming;
   selectedSaved=null;which=0;field('series').value='山海回信';field('stock').value='night';showSerial()
  }catch{toast('样片未能打开，请再试一次。')}

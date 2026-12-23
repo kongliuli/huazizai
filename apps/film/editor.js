@@ -22,7 +22,13 @@ function demo(i){
   return {...samples[i]};
 }
 function ensureSamples(){if(inDemo)for(let i=0;i<count;i++)photos[i]??=demo(i)}
-ensureSamples();
+let filmReady=false,thumbsRendered=false;
+function ensureFilmReady(){
+  if(filmReady)return;
+  filmReady=true;
+  if(!photos.some(Boolean))ensureSamples();
+  if(!slots.length)refresh();
+}
 function msg(text){
   const t=$('toast');
   t.textContent=text;t.classList.remove('toast-hidden');
@@ -37,27 +43,40 @@ function thumbnail(b,w,h){
   const t=document.createElement('canvas');t.width=w;t.height=h;
   t.setAttribute('aria-hidden','true');b.prepend(t);return t.getContext('2d');
 }
-for(const n of [4,6,9])button('counts',n,n+' 张',()=>{count=n;ensureSamples();refresh()});
+const layoutThumbs=[],toneThumbs=[];
+for(const n of [4,6,9])button('counts',n,n+' 张',()=>{ensureFilmReady();count=n;ensureSamples();refresh()});
 presets.forEach((p,i)=>{
-  const b=button('layouts',i,p.name,()=>{layout=i;refresh()});
-  const c=thumbnail(b,150,108);
-  c.fillStyle=p.paper;c.fillRect(0,0,150,108);
-  const box=(x,y,w,h,k)=>{c.fillStyle=i===1?'#fbf1d8':p.ink;c.fillRect(x-2,y-2,w+4,h+4);drawImage(c,photos[k],x,y,w,h,0)};
-  if(i===2){box(9,12,73,84,0);box(93,12,47,36,1);box(93,60,47,36,2)}
-  else if(i===3){
-    c.fillStyle=p.ink;c.fillRect(0,0,150,16);
-    for(let j=0;j<3;j++)box(6+j*49,26,39,51,j);
-    for(let j=0;j<20;j++)c.fillRect(7+j*3,88,1+j%2,12);
-  }else{
-    for(let j=0;j<4;j++)box(23+j%2*55,10+Math.floor(j/2)*48,49,40,j);
-    if(i===0){c.fillStyle='#f3e9d2';for(let j=0;j<8;j++)for(const x of [6,137])c.fillRect(x,5+j*13,7,7)}
-    else {c.fillStyle='#fdf2cead';c.fillRect(54,4,39,10);c.fillRect(54,94,39,10)}
-  }
+  const b=button('layouts',i,p.name,()=>{ensureFilmReady();layout=i;refresh()});
+  layoutThumbs.push([p,i,thumbnail(b,150,108)]);
 });
 tones.forEach(([name],i)=>{
-  const b=button('filters',i,name,()=>{tone=i;draw()});
-  drawImage(thumbnail(b,172,88),photos[3],0,0,172,88,i);
+  const b=button('filters',i,name,()=>{ensureFilmReady();tone=i;draw()});
+  toneThumbs.push([i,thumbnail(b,172,88)]);
 });
+function renderThumbnails(){
+  if(thumbsRendered)return;
+  thumbsRendered=true;
+  const previewPhotos=[0,1,2,3].map(demo);
+  layoutThumbs.forEach(([p,i,c])=>{
+    c.fillStyle=p.paper;c.fillRect(0,0,150,108);
+    const box=(x,y,w,h,k)=>{c.fillStyle=i===1?'#fbf1d8':p.ink;c.fillRect(x-2,y-2,w+4,h+4);drawImage(c,previewPhotos[k],x,y,w,h,0)};
+    if(i===2){box(9,12,73,84,0);box(93,12,47,36,1);box(93,60,47,36,2)}
+    else if(i===3){
+      c.fillStyle=p.ink;c.fillRect(0,0,150,16);
+      for(let j=0;j<3;j++)box(6+j*49,26,39,51,j);
+      for(let j=0;j<20;j++)c.fillRect(7+j*3,88,1+j%2,12);
+    }else{
+      for(let j=0;j<4;j++)box(23+j%2*55,10+Math.floor(j/2)*48,49,40,j);
+      if(i===0){c.fillStyle='#f3e9d2';for(let j=0;j<8;j++)for(const x of [6,137])c.fillRect(x,5+j*13,7,7)}
+      else {c.fillStyle='#fdf2cead';c.fillRect(54,4,39,10);c.fillRect(54,94,39,10)}
+    }
+  });
+  toneThumbs.forEach(([i,c])=>drawImage(c,previewPhotos[3],0,0,172,88,i));
+}
+function initCanvases(){
+  renderThumbnails();
+  ensureFilmReady();
+}
 function rect(color,x,y,w,h){pen.fillStyle=color;pen.fillRect(x,y,w,h)}
 function label(text,x,y,max,color,size,face=font,weight=500,align='left'){
   pen.fillStyle=color;pen.textAlign=align;pen.textBaseline='middle';
@@ -108,8 +127,9 @@ function syncStrip(){
     if(photo)drawImage(ctx,photo,0,0,152,152,tone);
   }
 }
-function missing(){return slots.reduce((n,_,i)=>n+!photos[i],0)}
+function missing(){ensureFilmReady();return slots.reduce((n,_,i)=>n+!photos[i],0)}
 function refresh(){
+  if(photos.some(Boolean))filmReady=true;
   slots=grid(layout,count);
   $('route').hidden=layout!==3;
   mark('counts',count);mark('layouts',layout);
@@ -152,6 +172,7 @@ function getKraftGrain(){
   return kraftGrain=c;
 }
 function draw(){
+  if(!slots.length){ensureFilmReady();return}
   mark('filters',tone);
   $('frame-total').textContent=presets[layout].name+'    /    '+String(count).padStart(2,'0')+' 张';
   document.body.dataset.paper=String(layout);
@@ -261,7 +282,12 @@ let redrawId;
   $(k).value=[new Date().getFullYear(),'远方','晴天','慢慢走','那些在路上的日子，后来都成了光。','海边','山间'][i];
   $(k).oninput=()=>{if(k==='year')$(k).value=$(k).value.replace(/\D/g,'');cancelAnimationFrame(redrawId);redrawId=requestAnimationFrame(draw)};
 });
-refresh();
+mark('counts',count);mark('layouts',layout);mark('filters',tone);
+$('frame-total').textContent=presets[layout].name+'    /    '+String(count).padStart(2,'0')+' 张';
+document.body.dataset.paper=String(layout);
+const scheduleCanvases=()=>requestAnimationFrame(initCanvases);
+if(document.readyState==='complete')scheduleCanvases();
+else document.addEventListener('DOMContentLoaded',scheduleCanvases,{once:true});
 async function decode(f){
   if(f.size>35*1024*1024||!/^image\/(jpeg|png|webp|avif|gif|heic|heif|bmp)$/i.test(f.type))throw new Error('format');
   const url=URL.createObjectURL(f);
@@ -280,8 +306,9 @@ function lock(b){
   for(const el of document.querySelectorAll('#counts button,#targets button,#contact-sheet button'))el.disabled=b;
   if($('edit').open&&!b)preview();
 }
-$('pick').onclick=()=>$('batch').click();
+$('pick').onclick=()=>{ensureFilmReady();$('batch').click()};
 $('batch').onchange=async(e)=>{
+  ensureFilmReady();
   const files=[...e.target.files];e.target.value='';
   if(!files.length||busy)return;
   const add=!inDemo&&missing()>0;
@@ -299,6 +326,7 @@ $('batch').onchange=async(e)=>{
 };
 function openEdit(i){
   if(busy)return;
+  ensureFilmReady();
   selected=i;draft=photos.map(p=>p&&{...p});
   if(!draft[i]){$('single').click();return}
   clearSteps();$('edit').showModal();preview();
@@ -415,6 +443,7 @@ cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=e=>{
 $('replace').onclick=()=>$('single').click();
 $('single').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||busy)return;
+  ensureFilmReady();
   lock(true);
   try{
     const pic=await decode(f);
@@ -436,6 +465,7 @@ $('done').onclick=()=>{
 };
 $('save').onclick=()=>{
   if(busy)return;
+  ensureFilmReady();
   if(missing()){msg('还有 '+missing()+' 个空位，请补选照片再保存。');return}
   draw();lock(true);
   const name='胶卷档案袋-'+($('year').value||'留影')+'-'+presets[layout].name+'.png';

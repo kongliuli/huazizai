@@ -70,7 +70,7 @@
  function sync(){
   control.setAttribute('aria-pressed',String(enabled));
   control.textContent=enabled?'水纹已开':'开启水纹';
-  control.setAttribute('aria-label',enabled?'关闭互动水纹':'开启互动水纹');
+  control.setAttribute('aria-label',enabled?'水纹已开 · 点击关闭互动水纹':'开启水纹 · 开启互动水纹');
   more.hidden=!enabled;
  }
  function sprinkle(){drop(.68*w,.44*h,6.4,11);setTimeout(()=>drop(.79*w,.54*h,4.2,8),205)}

@@ -392,6 +392,27 @@ test('worker.js keeps pocket/, exhibit/, and root navigation network-first with 
   assert.equal(worker.fetchCalls.length, 3);
 });
 
+test('exhibit assets remain network-first and fall back to the caller pack when the shelf uses a different thumbnail', async () => {
+  const scope = 'https://example.test/huazizai/';
+  const image = 'exhibit/food-small.jpg';
+  let mode = 'online';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => {
+      if (mode === 'offline') throw new Error('offline');
+      return new Response('live', { status: mode === 'online' ? 200 : 503 });
+    },
+  });
+  await worker.seedPack('food', 'hzz-pouch-food-1-v1', { [image]: 'food-pack' });
+  const request = referrer => worker.dispatchFetch(scope + image, { referrer: scope + referrer });
+  assert.equal(await (await request('apps/food/')).response.text(), 'live');
+  mode = 'offline';
+  assert.equal(await (await request('apps/food/')).response.text(), 'food-pack');
+  assert.equal((await request('apps/book/')).response.type, 'error');
+  mode = 'unavailable';
+  assert.equal(await (await request('apps/food/')).response.text(), 'food-pack');
+});
+
 test('worker.js skips cache-first when X-Pouch-Bad header is present and preserves req.cache === reload bypass', async () => {
   const scope = 'https://example.test/';
   const worker = loadWorker({

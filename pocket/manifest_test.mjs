@@ -47,6 +47,18 @@ for (const slug of appSlugs) {
   assert.match(appIndex, /return\.js|'return'/, `apps/${slug}/index.html must load return.js`);
 }
 
+// The shelf and its offline shell use pack.thumb. A valid exhibit fallback
+// can hide a lost compact thumbnail mapping after a manifest merge.
+const compactIds = [
+  'fan', 'film', 'shijing', 'tongpin', 'itabag', 'photocard', 'wardrobe',
+  'starwhisper', 'stars', 'kline', 'food', 'year', 'pet', 'book', 'outfit-microscope',
+];
+for (const id of compactIds) {
+  const asset = id === 'outfit-microscope' ? 'wardrobe' : id;
+  assert.equal(packs.find(pack => pack.id === id)?.thumb, `pocket/thumbs/${asset}.webp`,
+    `${id}: Pocket shelf must use its compact thumbnail`);
+}
+
 // Verify every pack thumbnail exists on disk (avoiding broken exhibit/<id>-small.webp fallback)
 for (const pack of packs) {
   const thumbPath = pack.thumb || `exhibit/${pack.id}-small.webp`;

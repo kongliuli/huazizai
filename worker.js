@@ -142,7 +142,8 @@ async function fallback(path,req,clientId){
   const exact=await matchPackAsset(slug,addr(path.endsWith('/')?path+'index.html':path));
   if(exact)return exact;
  }
- if(path.startsWith('shared/')||path.startsWith('images/')||path.startsWith('games/')){
+ // The Pocket shell caches compact thumbnails, while apps keep full exhibit images in their packs.
+ if(path.startsWith('shared/')||path.startsWith('images/')||path.startsWith('games/')||path.startsWith('exhibit/')){
   const {slug:callerSlug,hasCaller}=await resolveSharedCaller(req,clientId);
   if(callerSlug){
    const asset=await matchPackAsset(callerSlug,addr(path));

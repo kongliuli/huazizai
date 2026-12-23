@@ -75,6 +75,11 @@ def check_return_widget(page, app: str, vp_name: str):
             svgAriaHidden: svg ? svg.getAttribute('aria-hidden') : null,
             w: r.width,
             h: r.height,
+            top: r.top,
+            bottom: r.bottom,
+            right: r.right,
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
             outlineStyle: csFocus.outlineStyle,
           };
         }
@@ -90,6 +95,57 @@ def check_return_widget(page, app: str, vp_name: str):
         f"[{app}/{vp_name}] return.js Label in Name mismatch: span={info['spanText']!r}, aria={info['ariaLabel']!r}"
     )
     assert info["svgAriaHidden"] == "true", f"[{app}/{vp_name}] return.js svg should be aria-hidden='true'"
+    assert abs(info["right"] - info["viewportWidth"]) <= 2, (
+        f"[{app}/{vp_name}] return.js should stay pinned to right edge: {info}"
+    )
+    if vp_name == "mobile":
+        assert info["w"] >= 30 and info["h"] >= 44, (
+            f"[{app}/{vp_name}] mobile return.js touch target below 30x44: {info['w']}x{info['h']}"
+        )
+        bottom_gap = info["viewportHeight"] - info["bottom"]
+        assert abs(bottom_gap - 92) <= 2, (
+            f"[{app}/{vp_name}] mobile return.js bottom gap expected ~92px, got {bottom_gap:.1f}px: {info}"
+        )
+        # Verify dragged vertical position clamps inside visible bounds on viewport resize
+        page.evaluate("""() => {
+          for (const div of document.querySelectorAll('body > div')) {
+            if (div.shadowRoot && div.shadowRoot.querySelector('a')) {
+              div.style.bottom = 'auto';
+              div.style.top = '740px';
+              break;
+            }
+          }
+        }""")
+        page.set_viewport_size({"width": 390, "height": 600})
+        page.wait_for_timeout(50)
+        clamped = page.evaluate("""() => {
+          for (const div of document.querySelectorAll('body > div')) {
+            if (div.shadowRoot && div.shadowRoot.querySelector('a')) {
+              const r = div.shadowRoot.querySelector('a').getBoundingClientRect();
+              return {top: r.top, bottom: r.bottom, styleTop: div.style.top, vh: window.innerHeight};
+            }
+          }
+          return null;
+        }""")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.evaluate("""() => {
+          for (const div of document.querySelectorAll('body > div')) {
+            if (div.shadowRoot && div.shadowRoot.querySelector('a')) {
+              div.style.top = '';
+              div.style.bottom = '';
+              break;
+            }
+          }
+        }""")
+        page.wait_for_timeout(50)
+        assert clamped and clamped["top"] >= 8 and clamped["bottom"] <= clamped["vh"], (
+            f"[{app}/{vp_name}] dragged return.js not clamped inside viewport on resize: {clamped}"
+        )
+    else:
+        expected_top = max(96, 0.27 * info["viewportHeight"])
+        assert abs(info["top"] - expected_top) <= 2, (
+            f"[{app}/{vp_name}] desktop return.js top expected ~{expected_top:.1f}px, got {info['top']:.1f}px: {info}"
+        )
 
 
 def check_skip_link_and_main(page, app: str, vp_name: str):

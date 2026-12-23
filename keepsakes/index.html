@@ -24,6 +24,9 @@ body,h1,h2,p{margin:0}
 body{background:var(--paper);color:var(--ink);font:16px/1.7 var(--sans);min-height:100dvh;display:flex;flex-direction:column}
 a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.skip-nav{position:fixed;top:0;left:0;z-index:9999;margin:0;padding:0;border:0;width:0;height:0;overflow:visible}
+.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip-link:focus,.skip-link:focus-visible{position:fixed;left:12px;top:12px;width:auto;height:auto;min-height:44px;display:inline-flex;align-items:center;overflow:visible;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--card);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25);outline:3px solid var(--accent);outline-offset:2px}
 .wrap{width:min(92%,1140px);margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0;border-bottom:1px solid var(--rule)}
 .brand{display:inline-flex;align-items:center;gap:9px;font:700 22px/1 var(--serif);letter-spacing:.08em}
@@ -84,6 +87,7 @@ footer a:hover{color:var(--accent);text-decoration:underline;text-underline-offs
 </style>
 </head>
 <body>
+<nav class="skip-nav" aria-label="快捷跳转"><a class="skip-link" href="#main-content">跳到主内容</a></nav>
 <header class="wrap">
  <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">化自在</a>
  <nav class="top-links" aria-label="页面导航">
@@ -91,7 +95,7 @@ footer a:hover{color:var(--accent);text-decoration:underline;text-underline-offs
   <a href="../">返回主站 ↗</a>
  </nav>
 </header>
-<main class="wrap">
+<main id="main-content" tabindex="-1" class="wrap">
  <section class="hero">
   <h1>生活纪念册</h1>
   <p>四款打开就能填的小册子：勾出百道风味、写下八段岁末回答、收藏与毛孩子相伴的日子，或和家人接力写一段老故事。无需注册，记录只留在你的设备里，实时预览并带走一张高清纪念海报。</p>

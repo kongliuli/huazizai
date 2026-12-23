@@ -163,13 +163,17 @@
             <div class="stage-head">
               <div>
                 <h2 class="section-title">主图观察台</h2>
-                <p class="stage-tip">点击画面任意位置添加锚点，拖拽编号微调焦点。</p>
+                <p class="stage-tip">点击或按方向键定位后回车添加锚点，拖拽或方向键微调焦点。</p>
               </div>
-              <span class="anchor-counter" id="anchor-counter">3 / 12 锚点</span>
+              <div class="stage-head-actions">
+                <span class="anchor-counter" id="anchor-counter">3 / 12 锚点</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="add-anchor-btn">添加锚点</button>
+              </div>
             </div>
 
             <div class="photo-stage" id="micro-stage">
-              <canvas id="micro-canvas" width="720" height="960" aria-label="穿搭主图观察画布，点击可添加细节锚点"></canvas>
+              <canvas id="micro-canvas" width="720" height="960" tabindex="0" aria-label="穿搭主图观察画布，方向键移动定位点，回车或空格添加细节锚点，也可点击添加"></canvas>
+              <div class="canvas-reticle" id="micro-reticle" aria-hidden="true" hidden></div>
               <div class="anchor-layer" id="anchor-layer" role="group" aria-label="细节锚点列表"></div>
             </div>
 
@@ -205,6 +209,16 @@
               <div class="form-head-row">
                 <h3 class="sub-heading" id="anchor-form-heading">锚点 01 · 细节标注</h3>
                 <button type="button" class="btn btn-ghost btn-sm" id="delete-anchor-btn">删除此锚点</button>
+              </div>
+
+              <div class="nudge-row">
+                <span class="nudge-label" id="anchor-nudge-label">微调锚点位置</span>
+                <div class="nudge-group" role="group" aria-labelledby="anchor-nudge-label">
+                  <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-anchor-nudge="up" aria-label="向上微调锚点">↑ 上</button>
+                  <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-anchor-nudge="down" aria-label="向下微调锚点">↓ 下</button>
+                  <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-anchor-nudge="left" aria-label="向左微调锚点">← 左</button>
+                  <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-anchor-nudge="right" aria-label="向右微调锚点">→ 右</button>
+                </div>
               </div>
 
               <div class="field-row">
@@ -324,7 +338,8 @@
             </div>
 
             <div class="photo-stage palette-photo-stage" id="palette-stage">
-              <canvas id="palette-canvas" width="720" height="960" aria-label="穿搭取色样本画布"></canvas>
+              <canvas id="palette-canvas" width="720" height="960" tabindex="0" aria-label="穿搭取色样本画布，开启吸管补色后可用方向键移动取色点，回车或空格取色"></canvas>
+              <div class="canvas-reticle" id="palette-reticle" aria-hidden="true" hidden></div>
               <div class="eyedropper-loupe" id="eyedropper-feedback" aria-live="polite" hidden></div>
             </div>
           </div>
@@ -383,13 +398,22 @@
       <button type="button" class="btn btn-ghost btn-sm" id="crop-dialog-close">关闭</button>
     </div>
     <div class="dialog-body">
-      <p class="stage-tip">在下方拖动或点击调整取景中心与裁切范围，将作为「一衣多穿」的核心单品徽标。</p>
+      <p class="stage-tip">点击、按方向键或使用下方微调按钮移动取景中心，回车或点击确认应用裁切。</p>
       <div class="crop-preview-wrap">
-        <canvas id="crop-source-canvas" width="480" height="640" aria-label="主图单品框选画布"></canvas>
+        <canvas id="crop-source-canvas" width="480" height="640" tabindex="0" aria-label="主图单品框选画布，方向键移动框选中心，回车或空格确认框选"></canvas>
       </div>
       <div class="crop-sliders">
         <label for="crop-size-range">框选范围大小</label>
         <input type="range" id="crop-size-range" min="25" max="85" value="52">
+      </div>
+      <div class="nudge-row crop-nudge-row">
+        <span class="nudge-label" id="crop-nudge-label">微调框选中心</span>
+        <div class="nudge-group" role="group" aria-labelledby="crop-nudge-label">
+          <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-crop-nudge="up" aria-label="向上移动框选中心">↑ 上</button>
+          <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-crop-nudge="down" aria-label="向下移动框选中心">↓ 下</button>
+          <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-crop-nudge="left" aria-label="向左移动框选中心">← 左</button>
+          <button type="button" class="btn btn-secondary btn-sm nudge-btn" data-crop-nudge="right" aria-label="向右移动框选中心">→ 右</button>
+        </div>
       </div>
     </div>
     <div class="dialog-foot">

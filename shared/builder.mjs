@@ -69,7 +69,7 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
         deferred.unshift(js);return '';
       })
       .replace('</body>',()=>deferred.map(s=>s.endsWith('.js')?'<script src="'+s+'"></script>':'<script type="module">'+s+'</script>').join('')+'</body>')
-      .replace(/<script src="\.\.\/\.\.\/support\.js"><\/script>(?!<script src="\.\.\/\.\.\/shared\/runtime\.js")/,'<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>');
+      .replace(/<script (?:defer )?src="\.\.\/\.\.\/support\.js"(?: defer)?><\/script>(?!<script src="\.\.\/\.\.\/shared\/runtime\.js")/,'<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>');
     if(id==='tongpin'){
       html=html.replace(/<a href="\.\.\/(quiz|pair)\/">.*?<\/a>/g,(a,k)=>companions.includes(k)?a.replace('../'+k+'/',k+'.html'):'');
     }

@@ -311,13 +311,33 @@ export class SquishySceneEngine {
     this.pointerNdc = new THREE.Vector2();
     this.clock = new THREE.Clock();
     this.rafId = null;
+    this._boundAnimate = () => this._animate();
+
+    this.initialized = false;
+    this.disposed = false;
+    this.coreDirty = false;
+    this.shellDirty = false;
+    this._idleTime = 0;
 
     this.restPositions = null;
     this.velocities = null;
     this.shellRestPositions = null;
     this.shellVelocities = null;
+  }
 
+  init() {
+    if (this.initialized || this.disposed) return this.webglAvailable;
+    this.initialized = true;
     this._initThree();
+    if (this.webglAvailable) {
+      this._applyTemperatureLight();
+      if (this.config) {
+        this.loadVisualConfig(this.config, { resetIntegrity: false });
+      } else {
+        this._requestRender();
+      }
+    }
+    return this.webglAvailable;
   }
 
   _initThree() {
@@ -422,7 +442,7 @@ export class SquishySceneEngine {
     this._buildTray(this.trayId);
     this._bindEvents();
     this.resize();
-    this._animate();
+    this._requestRender();
   }
 
   _buildTray(trayId) {
@@ -470,8 +490,9 @@ export class SquishySceneEngine {
 
   setTray(trayId) {
     this.trayId = trayId;
-    if (!this.webglAvailable) return;
+    if (!this.initialized || !this.webglAvailable) return;
     this._buildTray(trayId);
+    this._requestRender();
   }
 
   setGesture(gestureId) {
@@ -512,24 +533,31 @@ export class SquishySceneEngine {
 
   setFeel(feelId) {
     this.feelId = feelId;
-    if (!this.webglAvailable) return;
+    if (!this.initialized || !this.webglAvailable) return;
     this._applyCoreMaterialFeel();
+    this._requestRender();
   }
 
-  setTemperature(tempId) {
-    this.tempId = tempId;
-    if (!this.webglAvailable) return;
-    if (tempId === 'cold') {
+  _applyTemperatureLight() {
+    if (!this.tempLight) return;
+    if (this.tempId === 'cold') {
       this.tempLight.color.setHex(0xbbe9ff);
       this.tempLight.intensity = 1.35;
-    } else if (tempId === 'warm') {
+    } else if (this.tempId === 'warm') {
       this.tempLight.color.setHex(0xffc78e);
       this.tempLight.intensity = 1.05;
     } else {
       this.tempLight.intensity = 0;
     }
+  }
+
+  setTemperature(tempId) {
+    this.tempId = tempId;
+    if (!this.initialized || !this.webglAvailable) return;
+    this._applyTemperatureLight();
     this._redrawCrackTextures();
     this._updateShellMaterialAppearance();
+    this._requestRender();
   }
 
   loadVisualConfig(config, { resetIntegrity = true } = {}) {
@@ -539,9 +567,16 @@ export class SquishySceneEngine {
       this.crackMarks = [];
       this.peelHoles = [];
     }
-    if (!this.webglAvailable) {
+    if (!this.initialized || !this.webglAvailable) {
       if (resetIntegrity) {
         resetCompletionState(this.completion);
+        this.bodySquash = 0;
+        this.bodySquashVel = 0;
+        this.bodyTiltX = 0;
+        this.bodyTiltZ = 0;
+        this.bodyTiltVelX = 0;
+        this.bodyTiltVelZ = 0;
+        this.callbacks.onCompletionPhase?.({ phase: 'idle', canSquishCore: true });
       }
       this._emitShellState();
       return;
@@ -626,13 +661,28 @@ export class SquishySceneEngine {
     this.squishyPivot.add(this.shellMesh);
 
     const sPos = shellGeo.attributes.position.array;
+    const minLocalY = -this.coreLocalBaseY + 0.002;
+    let clampedShellBottom = false;
+    for (let i = 1; i < sPos.length; i += 3) {
+      if (sPos[i] < minLocalY) {
+        sPos[i] = minLocalY;
+        clampedShellBottom = true;
+      }
+    }
+    if (clampedShellBottom) {
+      shellGeo.attributes.position.needsUpdate = true;
+      shellGeo.computeVertexNormals();
+    }
     this.shellRestPositions = new Float32Array(sPos);
     this.shellVelocities = new Float32Array(sPos.length);
+    this.coreDirty = true;
+    this.shellDirty = true;
 
     this._redrawCrackTextures();
     this._updateShellMaterialAppearance();
     this._buildToppings(config.toppings);
     this._emitShellState();
+    this._requestRender();
   }
 
   _updateShellMaterialAppearance() {
@@ -1060,9 +1110,12 @@ export class SquishySceneEngine {
     };
 
     deformTarget(this.coreMesh, this.restPositions, this.velocities);
+    this.coreDirty = true;
     if (this.shellMesh && this.shellMesh.visible) {
       deformTarget(this.shellMesh, this.shellRestPositions, this.shellVelocities);
+      this.shellDirty = true;
     }
+    this._requestRender();
   }
 
   _interactAtHit(hit, gestureId, pan = 0, strength = 1.0, { isDrag = false } = {}) {
@@ -1113,6 +1166,7 @@ export class SquishySceneEngine {
     }
 
     this._emitShellState();
+    this._requestRender();
     this.callbacks.onInteract?.({
       gestureId,
       pan,
@@ -1168,6 +1222,7 @@ export class SquishySceneEngine {
 
   rotateBy(deltaRad) {
     this.targetCameraAngle += deltaRad;
+    this._requestRender();
   }
 
   resetShell() {
@@ -1181,7 +1236,7 @@ export class SquishySceneEngine {
     this.bodyTiltZ = 0;
     this.bodyTiltVelX = 0;
     this.bodyTiltVelZ = 0;
-    if (this.webglAvailable) {
+    if (this.initialized && this.webglAvailable) {
       this._clearShards();
       this._clearBurstParticles();
       this._redrawCrackTextures();
@@ -1190,6 +1245,9 @@ export class SquishySceneEngine {
       this.squishyPivot.scale.set(1, 1, 1);
       this.squishyPivot.rotation.set(0, 0, 0);
       this.trayGroup.position.set(0, 0, 0);
+      this.coreDirty = true;
+      this.shellDirty = true;
+      this._requestRender();
     }
     this.callbacks.onCompletionPhase?.({ phase: 'idle', canSquishCore: true });
     this._emitShellState();
@@ -1282,6 +1340,7 @@ export class SquishySceneEngine {
         this.lastDragDamageAt = now;
       } else {
         this.pointerMode = 'orbit';
+        this._requestRender();
       }
     };
 
@@ -1295,6 +1354,7 @@ export class SquishySceneEngine {
       if (this.pointerMode === 'orbit') {
         this.targetCameraAngle -= dx * 0.011;
         this.cameraPitch = clamp(this.cameraPitch + dy * 0.006, 0.24, 1.18);
+        this._requestRender();
       } else if (this.pointerMode === 'squish' && this.completion.canSquishCore) {
         const now = performance.now();
         if (now - this.lastDragDamageAt > 240) {
@@ -1323,24 +1383,102 @@ export class SquishySceneEngine {
       this.pointerMode = null;
     };
 
+    this._onResize = () => this.resize();
+    this._onVisibilityChange = () => {
+      if (document.hidden) {
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      } else {
+        this.clock.getDelta();
+        this._requestRender();
+      }
+    };
+
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
     this.canvas.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this._onResize);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
+  }
+
+  _requestRender() {
+    if (!this.initialized || !this.webglAvailable || this.disposed) return;
+    this._idleTime = 0;
+    if (this.rafId !== null) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    this.clock.getDelta();
+    this.rafId = requestAnimationFrame(this._boundAnimate);
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this._onPointerDown && this.canvas) {
+      this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    }
+    if (this._onPointerMove && this.canvas) {
+      this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    }
+    if (this._onPointerUp) {
+      window.removeEventListener('pointerup', this._onPointerUp);
+    }
+    if (this._onResize) {
+      window.removeEventListener('resize', this._onResize);
+    }
+    if (this._onVisibilityChange && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    if (this.coreMesh) {
+      this.coreMesh.geometry?.dispose?.();
+      this.coreMesh.material?.map?.dispose?.();
+      this.coreMesh.material?.dispose?.();
+    }
+    if (this.shellMesh) {
+      this.shellMesh.geometry?.dispose?.();
+      this.shellMesh.material?.dispose?.();
+    }
+    if (this.tableMesh) {
+      this.tableMesh.geometry?.dispose?.();
+      this.tableMesh.material?.map?.dispose?.();
+      this.tableMesh.material?.dispose?.();
+    }
+    if (this.trayGroup) {
+      while (this.trayGroup.children.length > 0) {
+        const child = this.trayGroup.children.pop();
+        child.geometry?.dispose?.();
+        child.material?.map?.dispose?.();
+        child.material?.dispose?.();
+      }
+    }
+    if (this.toppingGroup) this._clearToppings();
+    if (this.shardGroup) this._clearShards();
+    if (this.burstGroup) this._clearBurstParticles();
+    this.crackAlphaTex?.dispose?.();
+    this.crackColorTex?.dispose?.();
+    this.renderer?.dispose?.();
   }
 
   resize() {
-    if (!this.webglAvailable || !this.renderer) return;
+    if (!this.initialized || !this.webglAvailable || !this.renderer) return;
     const rect = this.canvas.parentElement?.getBoundingClientRect() || this.canvas.getBoundingClientRect();
     const w = Math.max(240, Math.floor(rect.width));
     const h = Math.max(260, Math.floor(rect.height));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this._requestRender();
   }
 
-  _stepSoftBody(mesh, rest, vel, dt, stiffness, damping) {
-    if (!mesh || !rest || !vel) return;
+  _stepSoftBody(mesh, rest, vel, dt, stiffness, damping, dirty = true) {
+    if (!dirty || !mesh || !rest || !vel) return false;
     const pos = mesh.geometry.attributes.position;
     const arr = pos.array;
     const minLocalY = -this.coreLocalBaseY + 0.002;
@@ -1349,13 +1487,14 @@ export class SquishySceneEngine {
     for (let i = 0; i < arr.length; i += 3) {
       for (let c = 0; c < 3; c++) {
         const idx = i + c;
-        const disp = arr[idx] - rest[idx];
+        const target = c === 1 ? Math.max(rest[idx], minLocalY) : rest[idx];
+        const disp = arr[idx] - target;
         if (Math.abs(disp) > 0.0004 || Math.abs(vel[idx]) > 0.0004) {
           const acc = -stiffness * disp - damping * vel[idx];
           vel[idx] += acc * dt;
           arr[idx] += vel[idx] * dt;
-          const nextDisp = clamp(arr[idx] - rest[idx], -0.46, 0.46);
-          arr[idx] = rest[idx] + nextDisp;
+          const nextDisp = clamp(arr[idx] - target, -0.46, 0.46);
+          arr[idx] = target + nextDisp;
           moved = true;
         }
       }
@@ -1371,9 +1510,28 @@ export class SquishySceneEngine {
       pos.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
     }
+    return moved;
   }
 
   _stepBodySpring(dt, phys) {
+    const eps = 0.0004;
+    if (
+      Math.abs(this.bodySquash) <= eps &&
+      Math.abs(this.bodySquashVel) <= eps &&
+      Math.abs(this.bodyTiltX) <= eps &&
+      Math.abs(this.bodyTiltVelX) <= eps &&
+      Math.abs(this.bodyTiltZ) <= eps &&
+      Math.abs(this.bodyTiltVelZ) <= eps
+    ) {
+      this.bodySquash = 0;
+      this.bodySquashVel = 0;
+      this.bodyTiltX = 0;
+      this.bodyTiltVelX = 0;
+      this.bodyTiltZ = 0;
+      this.bodyTiltVelZ = 0;
+      return false;
+    }
+
     const k = phys.stiffness * 1.15;
     const c = phys.damping * 0.92;
 
@@ -1388,14 +1546,33 @@ export class SquishySceneEngine {
     const tzAcc = -k * 0.85 * this.bodyTiltZ - c * 1.1 * this.bodyTiltVelZ;
     this.bodyTiltVelZ += tzAcc * dt;
     this.bodyTiltZ = clamp(this.bodyTiltZ + this.bodyTiltVelZ * dt, -0.18, 0.18);
+
+    const active =
+      Math.abs(this.bodySquash) > eps ||
+      Math.abs(this.bodySquashVel) > eps ||
+      Math.abs(this.bodyTiltX) > eps ||
+      Math.abs(this.bodyTiltVelX) > eps ||
+      Math.abs(this.bodyTiltZ) > eps ||
+      Math.abs(this.bodyTiltVelZ) > eps;
+    if (!active) {
+      this.bodySquash = 0;
+      this.bodySquashVel = 0;
+      this.bodyTiltX = 0;
+      this.bodyTiltVelX = 0;
+      this.bodyTiltZ = 0;
+      this.bodyTiltVelZ = 0;
+    }
+    return active;
   }
 
   _stepShards(dt) {
+    let active = false;
     for (const s of this.shards) {
       if (s.phys.settled) continue;
       const res = stepShardPhysics(s.phys, dt);
       s.mesh.position.set(s.phys.x, s.phys.y, s.phys.z);
       s.mesh.rotation.set(s.phys.rotX, s.phys.rotY, s.phys.rotZ);
+      if (!s.phys.settled) active = true;
       if (res.bounced) {
         const pan = clamp(s.phys.x / 2.2, -0.8, 0.8);
         this.callbacks.onTrayBounce?.({
@@ -1405,6 +1582,7 @@ export class SquishySceneEngine {
         });
       }
     }
+    return active;
   }
 
   _stepBurstParticles(dt) {
@@ -1433,27 +1611,59 @@ export class SquishySceneEngine {
   }
 
   _animate() {
-    this.rafId = requestAnimationFrame(() => this._animate());
-    const dt = Math.min(this.clock.getDelta(), 0.045);
+    this.rafId = null;
+    if (
+      this.disposed ||
+      !this.initialized ||
+      !this.webglAvailable ||
+      !this.renderer ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
+      return;
+    }
+
+    const rawDt = this.clock.getDelta();
+    const dt = Math.min(rawDt, 0.045);
     const elapsed = this.clock.elapsedTime;
 
-    this.cameraAngle += (this.targetCameraAngle - this.cameraAngle) * Math.min(1, dt * 8);
+    const camDiff = this.targetCameraAngle - this.cameraAngle;
+    let cameraMoving = false;
+    if (Math.abs(camDiff) > 0.0004) {
+      this.cameraAngle += camDiff * Math.min(1, dt * 8);
+      cameraMoving = Math.abs(this.targetCameraAngle - this.cameraAngle) > 0.0004;
+      if (!cameraMoving) {
+        this.cameraAngle = this.targetCameraAngle;
+      }
+    } else if (camDiff !== 0) {
+      this.cameraAngle = this.targetCameraAngle;
+    }
     this._updateCameraPosition();
 
     const phys = computeEffectivePhysics(this.feelId, this.tempId, this.config?.waxLayers || 2);
-    this._stepSoftBody(this.coreMesh, this.restPositions, this.velocities, dt, phys.stiffness, phys.damping);
+    this.coreDirty = this._stepSoftBody(
+      this.coreMesh,
+      this.restPositions,
+      this.velocities,
+      dt,
+      phys.stiffness,
+      phys.damping,
+      this.coreDirty,
+    );
     if (this.shellMesh && this.shellMesh.visible) {
-      this._stepSoftBody(
+      this.shellDirty = this._stepSoftBody(
         this.shellMesh,
         this.shellRestPositions,
         this.shellVelocities,
         dt,
         phys.stiffness * 1.15,
         phys.damping * 1.1,
+        this.shellDirty,
       );
+    } else {
+      this.shellDirty = false;
     }
-    this._stepBodySpring(dt, phys);
-    this._stepShards(dt);
+    const bodyActive = this._stepBodySpring(dt, phys);
+    let shardsActive = this._stepShards(dt);
     this._stepBurstParticles(dt);
 
     // 推进全碎结算状态机
@@ -1467,6 +1677,7 @@ export class SquishySceneEngine {
           s.phys.vy = 0.75 + Math.random() * 0.65;
           s.phys.vx = (Math.random() - 0.5) * 0.9;
           s.phys.vz = (Math.random() - 0.5) * 0.9;
+          shardsActive = true;
         }
       }
       this.callbacks.onCompletionPhase?.({ phase: 'impact', canSquishCore: false });
@@ -1476,10 +1687,38 @@ export class SquishySceneEngine {
       this._emitShellState();
     }
 
+    const comp = this.completion;
+    const inCinematic = comp.phase !== 'idle' && comp.phase !== 'completed';
+    const hasTrayShake = (comp.trayShake || 0) > 0.0005;
+    const burstActive = this.burstParticles.length > 0;
+    const isPhysicallyActive =
+      this.coreDirty ||
+      this.shellDirty ||
+      bodyActive ||
+      cameraMoving ||
+      shardsActive ||
+      burstActive ||
+      inCinematic ||
+      hasTrayShake;
+
+    let breathingActive = false;
+    let breathe = 0;
+    if (isPhysicallyActive) {
+      this._idleTime = 0;
+      if (!this.reducedMotion) {
+        breathe = Math.sin(elapsed * 2.0) * 0.01;
+      }
+    } else if (!this.reducedMotion) {
+      this._idleTime += Math.min(rawDt, 0.25);
+      if (this._idleTime < 1.5) {
+        const fade = this._idleTime > 1.0 ? Math.max(0, 1 - (this._idleTime - 1.0) / 0.5) : 1;
+        breathe = Math.sin(elapsed * 2.0) * 0.01 * fade;
+        breathingActive = true;
+      }
+    }
+
     // 组合软体弹性与结算变换到贴地枢轴
     if (this.squishyPivot) {
-      const comp = this.completion;
-      const inCinematic = comp.phase !== 'idle' && comp.phase !== 'completed';
       if (inCinematic) {
         this.squishyPivot.position.y = SHARD_WORLD.TRAY_SURFACE_Y + comp.offsetY;
         this.squishyPivot.scale.set(comp.scaleX, comp.scaleY, comp.scaleZ);
@@ -1487,7 +1726,6 @@ export class SquishySceneEngine {
       } else {
         const sy = clamp(1 - this.bodySquash, 0.72, 1.24);
         const sxz = 1 / Math.sqrt(sy);
-        const breathe = this.reducedMotion ? 0 : Math.sin(elapsed * 2.0) * 0.01;
         this.squishyPivot.position.y = SHARD_WORLD.TRAY_SURFACE_Y;
         this.squishyPivot.scale.set(sxz * (1 - breathe * 0.4), sy * (1 + breathe), sxz * (1 - breathe * 0.4));
         this.squishyPivot.rotation.set(this.bodyTiltX, 0, this.bodyTiltZ);
@@ -1496,7 +1734,7 @@ export class SquishySceneEngine {
 
     // 砸盘微震反馈
     if (this.trayGroup) {
-      const shake = this.completion.trayShake || 0;
+      const shake = comp.trayShake || 0;
       if (shake > 0.0005 && !this.reducedMotion) {
         this.trayGroup.position.set(
           Math.sin(elapsed * 68) * shake,
@@ -1509,5 +1747,15 @@ export class SquishySceneEngine {
     }
 
     this.renderer.render(this.scene, this.camera);
+
+    const shouldContinue = isPhysicallyActive || breathingActive;
+    if (
+      shouldContinue &&
+      this.rafId === null &&
+      !this.disposed &&
+      (typeof document === 'undefined' || !document.hidden)
+    ) {
+      this.rafId = requestAnimationFrame(this._boundAnimate);
+    }
   }
 }

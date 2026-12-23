@@ -60,7 +60,7 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
       html=html.replace('disabled:!l||!c,className:`at-primary`,onClick:m,children:`确认恢复并刷新`',
         'disabled:deliveryStore.mode==="memory"||!l||!c,className:`at-primary`,onClick:m,children:deliveryStore.mode==="memory"?"临时模式不支持重载恢复":"确认恢复并刷新"');
     }
-    html=html.replace(/<link [^>]*href="(?:\.\/)?([a-z]+\.css)"[^>]*>/g,(_,css)=>'<style>'+read(new URL(css,base))+'</style>')
+    html=html.replace(/<link [^>]*href="((?:\.\/)?[a-z]+\.css|\.\.\/\.\.\/shared\/contrast-tokens\.css)"[^>]*>/g,(_,css)=>'<style>'+read(new URL(css,base))+'</style>')
       .replace(/<script (?:defer )?src="((?:\.\/)?[a-z]+\.js)"(?: defer)?><\/script>/g,(tag,name)=>{
         if(!tag.includes('defer'))return tag;
         deferred.push(name);return '';

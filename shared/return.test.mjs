@@ -11,6 +11,9 @@ function runReturn({
   useCurrentScript=true,
   dataRoot=undefined,
   onLine=true,
+  innerHeight=800,
+  isMobile=false,
+  holderTop=120,
 }={}){
   const listeners=new Map();
   const docListeners=new Map();
@@ -41,7 +44,7 @@ function runReturn({
   const holder={
     style:{},
     attachShadow(){return shadowRoot},
-    getBoundingClientRect(){return {top:120}},
+    getBoundingClientRect(){return {top:holderTop}},
   };
   const scriptEl=scriptSrc===null&&dataRoot===undefined?null:{
     src:scriptSrc??'',
@@ -70,8 +73,8 @@ function runReturn({
     location:{href:locationHref},
     navigator,
     document,
-    innerHeight:800,
-    matchMedia:()=>({matches:false}),
+    innerHeight,
+    matchMedia:query=>({matches:isMobile&&query==='(max-width:700px)'}),
     addEventListener(type,fn){
       listeners.set(type,fn);
     },
@@ -89,6 +92,17 @@ function runReturn({
       navigator.onLine=next;
       const fn=listeners.get(next?'online':'offline');
       if(fn)fn();
+    },
+    setInnerHeight(next){
+      context.innerHeight=next;
+    },
+    dispatchResize(){
+      const fn=listeners.get('resize');
+      if(fn)fn();
+    },
+    dispatchDocPointerDown(target){
+      const fn=docListeners.get('pointerdown');
+      if(fn)fn({target});
     },
   };
 }
@@ -227,4 +241,40 @@ test('falls back to ../../ when script element is unavailable and handles malfor
   });
   assert.equal(badSrcAndLocation.anchor.href,'../../pocket/');
   assert.equal(badSrcAndLocation.span.textContent,'离线作品夹');
+});
+
+test('mobile CSS lifts return tab above fixed bottom bars while preserving desktop placement and touch target',()=>{
+  const env=runReturn();
+  assert.match(env.shadowHtml,/:host\{[^}]*z-index:9999;right:0;top:max\(96px,27vh\)/);
+  assert.match(env.shadowHtml,/@media\(max-width:700px\)\{:host\{top:auto;bottom:calc\(92px \+ env\(safe-area-inset-bottom,0px\)\)\}/);
+  assert.match(env.shadowHtml,/@media\(max-width:700px\)\{[^}]*\}a\{[^}]*min-width:30px;width:30px;[^}]*height:44px/);
+});
+
+test('mobile tap-to-expand, outside-tap collapse, vertical drag, and viewport resize clamping work as expected',()=>{
+  const env=runReturn({innerHeight:844,isMobile:true,holderTop:708});
+
+  let prevented=false;
+  env.anchor.onclick({detail:1,preventDefault(){prevented=true}});
+  assert.equal(prevented,true);
+  assert.equal(env.anchor.classList.contains('open'),true);
+
+  env.dispatchDocPointerDown({});
+  assert.equal(env.anchor.classList.contains('open'),false);
+
+  env.dispatchResize();
+  assert.equal(env.holder.style.top,undefined);
+
+  env.anchor.onpointerdown({button:0,clientY:720,pointerId:1});
+  env.anchor.onpointermove({clientY:760});
+  assert.equal(env.holder.style.bottom,'auto');
+  assert.equal(env.holder.style.top,'748px');
+  env.anchor.onlostpointercapture();
+
+  env.setInnerHeight(600);
+  env.dispatchResize();
+  assert.equal(env.holder.style.top,'550px');
+
+  env.holder.style.top='-20px';
+  env.dispatchResize();
+  assert.equal(env.holder.style.top,'8px');
 });

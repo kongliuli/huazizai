@@ -131,7 +131,7 @@ function render(){
  document.body.className=ids[i]||'gallery'
  document.title=(names[i]||'毛孩子产品')+' · 化自在'
  const navLabels=['成就','来信','世界','故事']
- $('nav').innerHTML=ids.map((k,j)=>`<a href="#${k}" aria-label="${names[j]}" class="${i===j?'on':''}">${navLabels[j]}</a>`).join('')
+ $('nav').innerHTML=ids.map((k,j)=>`<a href="#${k}" aria-label="${navLabels[j]} · ${names[j]}" class="${i===j?'on':''}">${navLabels[j]}</a>`).join('')
  $('footer').innerHTML=`<small>本地设计样稿　/　无真实交易</small>`+(i<0?(pick<0?'选一款喜欢的画风': '你的首选　'+names[pick]):'<a href="#home">← 返回主题大厅</a>')
  document.querySelector('nav').insertAdjacentHTML('beforeend',`<a class="album-link${hash==='#album'?' on':''}" href="#album">作品夹</a>`)
  exitAlbum()

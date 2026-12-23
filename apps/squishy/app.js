@@ -63,6 +63,10 @@ const els = {
   shellStateBadge: $('shell-state-badge'),
   tempBadge: $('temp-badge'),
   shardCountBadge: $('shard-count-badge'),
+  integrityFill: $('integrity-fill'),
+  canvasWrap: $('canvas-wrap'),
+  completionToast: $('completion-toast'),
+  completionText: $('completion-text'),
   shellHint: $('shell-hint'),
   canvas: $('squishy-canvas'),
   webglFallback: $('webgl-fallback'),
@@ -139,20 +143,53 @@ const scene = new SquishySceneEngine(els.canvas, {
   onShellChange({ integrity, shellState, shardCount }) {
     const meta = SHELL_STATES[shellState] || SHELL_STATES.intact;
     els.shellStateBadge.textContent = `${meta.label} · ${integrity}%`;
+    els.shellStateBadge.dataset.state = shellState;
     els.shardCountBadge.textContent = `碎壳 ${shardCount} 片`;
     els.shellHint.textContent = meta.hint;
+    if (els.integrityFill) {
+      els.integrityFill.style.width = `${integrity}%`;
+      els.integrityFill.dataset.state = shellState;
+    }
   },
-  onInteract({ gestureId, pan, impact, feelId, tempId, waxLayers }) {
-    if (gestureId === 'peel') {
+  onCompletionPhase({ phase }) {
+    if (phase === 'launch') {
+      audio.playCompletionLaunch({ tempId: state.tempId });
+      if (els.completionToast) {
+        els.completionToast.hidden = true;
+      }
+    } else if (phase === 'impact') {
+      audio.playCompletionImpact({
+        trayId: state.trayId,
+        feelId: state.feelId,
+        tempId: state.tempId,
+      });
+    } else if (phase === 'completed') {
+      if (els.completionToast) {
+        els.completionToast.hidden = false;
+      }
+    } else if (phase === 'idle') {
+      if (els.completionToast) {
+        els.completionToast.hidden = true;
+      }
+    }
+  },
+  onInteract({ gestureId, pan, impact, feelId, tempId, waxLayers, bareCore }) {
+    if (gestureId === 'peel' && !bareCore) {
       state.stats.peels += 1;
       audio.playPeel({ pan, tempId });
     } else {
       state.stats.squishes += 1;
-      audio.playSquish({ pan, feelId, tempId, gestureId, strength: gestureId === 'press' ? 1.1 : 0.85 });
+      audio.playSquish({
+        pan,
+        feelId,
+        tempId,
+        gestureId: bareCore && gestureId === 'peel' ? 'pinch' : gestureId,
+        strength: gestureId === 'press' ? 1.1 : 0.88,
+      });
       if (impact.damage > 0) {
         audio.playCrackle({
           pan,
-          intensity: gestureId === 'press' ? 0.95 : 0.72,
+          intensity: gestureId === 'press' ? 0.92 : 0.68,
           tempId,
           waxLayers,
           count: Math.max(2, impact.spawnShards || 2),
@@ -166,6 +203,8 @@ const scene = new SquishySceneEngine(els.canvas, {
     audio.playTrayClink({ pan, trayId, strength });
   },
 });
+
+window.__squishyDiagnostics = () => scene.getDiagnostics();
 
 if (!scene.webglAvailable && els.webglFallback) {
   els.webglFallback.hidden = false;
@@ -188,8 +227,12 @@ function renderActiveHeader() {
   els.activeSubtitle.textContent = vis.subtitle;
   const temp = getTempById(state.tempId);
   els.tempBadge.textContent = `${temp.label} ${temp.badge}`;
+  els.tempBadge.dataset.temp = state.tempId;
   els.tempDesc.textContent = temp.desc;
   els.gestureDesc.textContent = getGestureById(state.gestureId).desc;
+  if (els.canvasWrap) {
+    els.canvasWrap.dataset.temp = state.tempId;
+  }
 }
 
 function renderControls() {

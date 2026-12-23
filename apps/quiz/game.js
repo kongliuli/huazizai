@@ -114,7 +114,7 @@
       <p>${game.sample?'这是一组演示答案。和身边的人出一份自己的题试试。':'猜中次数只属于本局，不评价关系。挑一道没猜到的题，听听对方怎么想。'}</p></div>
       <div class="split">${primary(game.sample?'两个人一起玩':'换我出题',game.sample?'setup':'reverse')}${secondary(game.sample?'再试一次':'原主题再来一局',game.sample?'trial':'again')}</div>
       <div class="filter">${[['all','全部 '+game.count],['no','没猜到 '+diff],['yes','猜中 '+n]].map(([key,txt])=>`<button data-do="filter" data-type="${key}" aria-pressed="${key===game.filter}">${txt}</button>`).join('')}</div>
-      <div aria-live="polite" aria-label="逐题对照">${filtered.map(({i,t,q,match})=>{
+      <div role="region" aria-live="polite" aria-label="逐题对照">${filtered.map(({i,t,q,match})=>{
         const row=topics[t].questions[q];
         return `<article class="breakdown">
           <div class="result-line" style="justify-content:space-between"><span>${i+1} · ${topics[t].name}</span><span class="flag ${match?'':'no'}">${match?'猜中了':'没猜到'}</span></div>

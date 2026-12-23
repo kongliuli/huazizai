@@ -133,7 +133,8 @@ function makeMockStorage(initial = {}, { throwOnGet = false, throwOnSet = false 
       return map.has(k) ? map.get(k) : null;
     },
     setItem(k, v) {
-      if (throwOnSet) throw new Error('QuotaExceededError');
+      if (throwOnSet === true) throw new Error('QuotaExceededError');
+      if (throwOnSet) throw throwOnSet;
       writes.push([k, String(v)]);
       map.set(k, String(v));
     },
@@ -779,6 +780,12 @@ test('products/pets/c.js: storage guard handles SecurityError, corrupt JSON/wron
   assert.equal(findOne(rQuota.body, '#pets-c-storage-reset-trigger'), null);
 });
 
+// Chromium names the Storage API in the message even when only the quota is exhausted.
+const browserQuota = new DOMException(
+  "Failed to execute 'setItem' on 'Storage': Setting the value of 'example' exceeded the quota.",
+  'QuotaExceededError',
+);
+
 test('apps/fan/app.js: storage guard locks corrupt huazizai:recentFans:1, separates SecurityError/QuotaExceededError, and supports single-key reset', () => {
   const src = fs.readFileSync(path.join(root, 'apps/fan/app.js'), 'utf8');
   const match = src.match(/const FANBOX_KEY='huazizai:recentFans:1';[\s\S]*?window\.__fanStorageGuard=\{[\s\S]*?\};/);
@@ -896,7 +903,7 @@ test('apps/fan/app.js: storage guard locks corrupt huazizai:recentFans:1, separa
   assert.ok(corrupt.map.get('huazizai:recentFans:1').includes('新扇'));
 
   // 3. QuotaExceededError aborts write, preserves existing data, mounts quota notice
-  const quotaStore = makeMockStorage({ 'huazizai:recentFans:1': '[]' }, { throwOnSet: true });
+  const quotaStore = makeMockStorage({ 'huazizai:recentFans:1': '[]' }, { throwOnSet: browserQuota });
   const rQuota = runFanGuard(quotaStore);
   assert.equal(rQuota.guard.persistFanBox(), false);
   assert.equal(rQuota.guard.isQuotaExceeded(), true);
@@ -1029,7 +1036,7 @@ test('products/pets/b.js: per-key corrupt write locks protect petLetterV6.* whil
   // 3. QuotaExceededError -> warning banner, preserves existing data
   const quotaStore = makeMockStorage(
     { 'petLetterV6.0': JSON.stringify({ answers: [0], playful: false, note: '' }) },
-    { throwOnSet: true },
+    { throwOnSet: browserQuota },
   );
   const rQuota = runPetsB(quotaStore);
   rQuota.location.hash = '#b/0';
@@ -1168,7 +1175,7 @@ test('products/pets/d.js: per-key corrupt write locks protect petBookV4 and petB
   // 3. QuotaExceededError -> warning banner, preserves existing data
   const quotaStore = makeMockStorage(
     { petBookV4: JSON.stringify({ page: 1, route: 0 }) },
-    { throwOnSet: true },
+    { throwOnSet: browserQuota },
   );
   const rQuota = runPetsD(quotaStore);
   rQuota.location.hash = '#d/0';
@@ -1238,7 +1245,7 @@ test('apps/battery-8/storage.js: distinguishes SecurityError from corrupt JSON/s
   // 4. QuotaExceededError returns { ok: false, reason: 'quota', guard } and preserves existing data
   mod.resetStorageGuardState();
   const existingVal = JSON.stringify({ runs: 2, unlockedEndings: ['master'], bestBattery: 6, muted: false });
-  const quotaStore = makeMockStorage({ [mod.STORAGE_KEY]: existingVal }, { throwOnSet: true });
+  const quotaStore = makeMockStorage({ [mod.STORAGE_KEY]: existingVal }, { throwOnSet: browserQuota });
   const qRes = mod.recordRunResult('clutch_1', 1, quotaStore);
   assert.equal(qRes.ok, false);
   assert.equal(qRes.reason, 'quota');
@@ -1296,7 +1303,7 @@ test('apps/madness-quota/logic.mjs: tracks corrupt lock, separates SecurityError
 
   // 3. QuotaExceededError returns { ok: false, reason: 'quota' } and preserves existing data
   const quotaGuard = mod.createHistoryStorageGuard();
-  const quotaStore = makeMockStorage({ [mod.STORAGE_KEY]: '[]' }, { throwOnSet: true });
+  const quotaStore = makeMockStorage({ [mod.STORAGE_KEY]: '[]' }, { throwOnSet: browserQuota });
   const qSave = mod.safeSaveHistory(quotaStore, summary, mod.STORAGE_KEY, quotaGuard);
   assert.equal(qSave.ok, false);
   assert.equal(qSave.reason, 'quota');

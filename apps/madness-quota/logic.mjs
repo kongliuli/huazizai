@@ -406,7 +406,7 @@ export function isSecurityError(err) {
   return (
     name === 'SecurityError'
     || err.code === 18
-    || /security|storage|denied|disabled|access/i.test(msg)
+    || (!isQuotaExceededError(err) && /security|storage|denied|disabled|access/i.test(msg))
   );
 }
 

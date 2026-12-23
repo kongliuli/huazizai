@@ -96,7 +96,7 @@
   if(!err)return false
   const name=String(err.name||'')
   const msg=String(err.message||'')
-  return name==='SecurityError'||err.code===18||/security|storage|denied|disabled|access/i.test(msg)
+  return name==='SecurityError'||err.code===18||(!isQuotaError(err)&&/security|storage|denied|disabled|access/i.test(msg))
  }
  function getStorage(){
   try{return localStorage}catch{storageRestricted=true;writable=false;return null}

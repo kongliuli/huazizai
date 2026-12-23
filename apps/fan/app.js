@@ -557,7 +557,7 @@ const webOutput = (() => {
     if(!err)return false;
     const name=String(err.name||'');
     const msg=String(err.message||'');
-    return name==='SecurityError'||err.code===18||/security|storage|denied|disabled|access/i.test(msg);
+    return name==='SecurityError'||err.code===18||(!isFanQuotaError(err)&&/security|storage|denied|disabled|access/i.test(msg));
   }
   function getFanStorage(){
     try{return localStorage;}catch{fanStorageRestricted=true;return null;}

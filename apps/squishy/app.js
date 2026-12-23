@@ -207,8 +207,21 @@ const scene = new SquishySceneEngine(els.canvas, {
 
 window.__squishyDiagnostics = () => scene.getDiagnostics();
 
-if (!scene.webglAvailable && els.webglFallback) {
-  els.webglFallback.hidden = false;
+let sceneBootstrapped = false;
+let bootstrapRafId = null;
+
+function ensureSceneInitialized({ resetIntegrity = true } = {}) {
+  if (sceneBootstrapped) return;
+  sceneBootstrapped = true;
+  if (bootstrapRafId !== null) {
+    cancelAnimationFrame(bootstrapRafId);
+    bootstrapRafId = null;
+  }
+  scene.init();
+  if (!scene.webglAvailable && els.webglFallback) {
+    els.webglFallback.hidden = false;
+  }
+  applyAllToScene({ resetIntegrity });
 }
 
 function renderStats() {
@@ -282,7 +295,11 @@ function renderControls() {
     btn.setAttribute('aria-pressed', String(state.gestureId === g.id));
     btn.addEventListener('click', () => {
       state.gestureId = g.id;
-      scene.setGesture(g.id);
+      if (!sceneBootstrapped) {
+        ensureSceneInitialized({ resetIntegrity: true });
+      } else {
+        scene.setGesture(g.id);
+      }
       renderControls();
       renderActiveHeader();
       persistState();
@@ -301,7 +318,11 @@ function renderControls() {
     btn.setAttribute('aria-pressed', String(state.feelId === f.id));
     btn.addEventListener('click', () => {
       state.feelId = f.id;
-      scene.setFeel(f.id);
+      if (!sceneBootstrapped) {
+        ensureSceneInitialized({ resetIntegrity: true });
+      } else {
+        scene.setFeel(f.id);
+      }
       renderControls();
       persistState();
     });
@@ -319,7 +340,11 @@ function renderControls() {
     btn.setAttribute('aria-pressed', String(state.tempId === t.id));
     btn.addEventListener('click', () => {
       state.tempId = t.id;
-      scene.setTemperature(t.id);
+      if (!sceneBootstrapped) {
+        ensureSceneInitialized({ resetIntegrity: true });
+      } else {
+        scene.setTemperature(t.id);
+      }
       renderControls();
       renderActiveHeader();
       persistState();
@@ -338,7 +363,11 @@ function renderControls() {
     btn.setAttribute('aria-pressed', String(state.trayId === tr.id));
     btn.addEventListener('click', () => {
       state.trayId = tr.id;
-      scene.setTray(tr.id);
+      if (!sceneBootstrapped) {
+        ensureSceneInitialized({ resetIntegrity: true });
+      } else {
+        scene.setTray(tr.id);
+      }
       audio.playTrayClink({ pan: 0, trayId: tr.id, strength: 0.7 });
       renderControls();
       persistState();
@@ -348,6 +377,10 @@ function renderControls() {
 }
 
 function applyAllToScene({ resetIntegrity = false } = {}) {
+  if (!sceneBootstrapped) {
+    ensureSceneInitialized({ resetIntegrity });
+    return;
+  }
   scene.setGesture(state.gestureId);
   scene.setFeel(state.feelId);
   scene.setTemperature(state.tempId);
@@ -407,16 +440,44 @@ function bindEvents() {
     persistState();
   });
 
+  // 画布首次交互前若尚未完成延迟初始化，立即初始化 3D 场景
+  els.canvas?.addEventListener(
+    'pointerdown',
+    () => {
+      ensureSceneInitialized({ resetIntegrity: true });
+    },
+    { once: true, capture: true },
+  );
+
   // 键盘兜底操作栏
-  els.kbRotLeft.addEventListener('click', () => scene.rotateBy(-0.55));
-  els.kbRotRight.addEventListener('click', () => scene.rotateBy(0.55));
-  els.kbPoke.addEventListener('click', () => scene.triggerKeyboardAction('poke'));
-  els.kbPinch.addEventListener('click', () => scene.triggerKeyboardAction('pinch'));
-  els.kbPress.addEventListener('click', () => scene.triggerKeyboardAction('press'));
-  els.kbPeel.addEventListener('click', () => scene.triggerKeyboardAction('peel'));
+  els.kbRotLeft.addEventListener('click', () => {
+    ensureSceneInitialized({ resetIntegrity: true });
+    scene.rotateBy(-0.55);
+  });
+  els.kbRotRight.addEventListener('click', () => {
+    ensureSceneInitialized({ resetIntegrity: true });
+    scene.rotateBy(0.55);
+  });
+  els.kbPoke.addEventListener('click', () => {
+    ensureSceneInitialized({ resetIntegrity: true });
+    scene.triggerKeyboardAction('poke');
+  });
+  els.kbPinch.addEventListener('click', () => {
+    ensureSceneInitialized({ resetIntegrity: true });
+    scene.triggerKeyboardAction('pinch');
+  });
+  els.kbPress.addEventListener('click', () => {
+    ensureSceneInitialized({ resetIntegrity: true });
+    scene.triggerKeyboardAction('press');
+  });
+  els.kbPeel.addEventListener('click', () => {
+    ensureSceneInitialized({ resetIntegrity: true });
+    scene.triggerKeyboardAction('peel');
+  });
 
   els.resetShellBtn.addEventListener('click', () => {
     state.stats.waxDips += 1;
+    ensureSceneInitialized({ resetIntegrity: true });
     scene.resetShell();
     audio.playWaxDip();
     renderStats();
@@ -513,4 +574,7 @@ renderMuteButton();
 renderControls();
 renderActiveHeader();
 renderStats();
-applyAllToScene({ resetIntegrity: true });
+bootstrapRafId = requestAnimationFrame(() => {
+  bootstrapRafId = null;
+  ensureSceneInitialized({ resetIntegrity: true });
+});

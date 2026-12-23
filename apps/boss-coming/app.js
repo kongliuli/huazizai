@@ -66,9 +66,17 @@ const state = createGameState();
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let rafId = null;
+let resultModalTimerId = null;
 let lastFrameTs = 0;
 let particles = [];
 let shakeTrauma = 0;
+
+function clearResultModalTimer() {
+  if (resultModalTimerId !== null) {
+    clearTimeout(resultModalTimerId);
+    resultModalTimerId = null;
+  }
+}
 
 /* ---------------- Particle & Comic Pop FX ---------------- */
 
@@ -241,7 +249,7 @@ function resetPropVisuals() {
   // Task 1: Game Window
   gameWindowEl.classList.remove('dragging', 'dismissed');
   gameWindowEl.style.transform = '';
-  gameWindowEl.setAttribute('aria-disabled', 'false');
+  gameWindowCloseBtn.disabled = false;
   taskbarGameTab.hidden = false;
 
   // Task 2: Snacks & Drawer
@@ -266,6 +274,7 @@ function resetPropVisuals() {
 }
 
 function beginRound() {
+  clearResultModalTimer();
   audio.unlock();
   resetPropVisuals();
   startRound(state);
@@ -280,6 +289,8 @@ function beginRound() {
 }
 
 function showResultModal() {
+  clearResultModalTimer();
+  if (state.phase !== 'ended') return;
   const summary = buildResultSummary(state);
   const { ending } = summary;
   const isCaught = ending.id === 'caught';
@@ -358,7 +369,8 @@ function handleTaskCompletion(taskId, originEl, burstLabel) {
     audio.playVictory(res.ending.id);
     const stageRect = officeStage.getBoundingClientRect();
     spawnBurst(stageRect.width * 0.5, stageRect.height * 0.45, '伪装成功！', ['#1b8a5a', '#ffcf56', '#4adede', '#fffdf6']);
-    setTimeout(showResultModal, 260);
+    clearResultModalTimer();
+    resultModalTimerId = setTimeout(showResultModal, 260);
   }
 }
 
@@ -395,6 +407,9 @@ function loop(now) {
 
 function dismissGameWindow(dx = -160, dy = -90) {
   if (state.tasks.gameWindow) return;
+  const wasCloseFocused = document.activeElement === gameWindowCloseBtn;
+  if (state.phase === 'ready') beginRound();
+  if (state.phase !== 'playing') return;
   audio.unlock();
   audio.playWindowSwoosh();
   const dirX = dx === 0 ? -180 : Math.sign(dx) * Math.max(180, Math.abs(dx) + 90);
@@ -402,9 +417,19 @@ function dismissGameWindow(dx = -160, dy = -90) {
   gameWindowEl.classList.remove('dragging');
   gameWindowEl.classList.add('dismissed');
   gameWindowEl.style.transform = `translate3d(${dirX}px, ${dirY}px, 0) rotate(${dirX > 0 ? 14 : -14}deg) scale(0.72)`;
-  gameWindowEl.setAttribute('aria-disabled', 'true');
+  gameWindowCloseBtn.disabled = true;
   taskbarGameTab.hidden = true;
   handleTaskCompletion('gameWindow', gameWindowEl, 'SWOOSH!');
+  if (wasCloseFocused && state.phase === 'playing') {
+    const nextTarget = !state.tasks.workDoc
+      ? workDocTaskbarBtn
+      : !state.tasks.phone
+        ? phoneProp
+        : !state.tasks.snacks
+          ? snackBag
+          : quickRestartBtn;
+    nextTarget?.focus();
+  }
 }
 
 let winDrag = null;
@@ -454,13 +479,6 @@ gameWindowCloseBtn.addEventListener('click', (e) => {
   dismissGameWindow(-180, -80);
 });
 
-gameWindowEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    dismissGameWindow(-180, -80);
-  }
-});
-
 /* ---------------- Task 2: Hide Snacks into Drawer ---------------- */
 
 function syncDrawerUi() {
@@ -505,7 +523,8 @@ function triggerStashSnacks() {
   if (res.ended) {
     if (rafId) cancelAnimationFrame(rafId);
     audio.playVictory(res.ending.id);
-    setTimeout(showResultModal, 260);
+    clearResultModalTimer();
+    resultModalTimerId = setTimeout(showResultModal, 260);
   }
 }
 

@@ -17,6 +17,7 @@ import {
   getGestureById,
   getPresetById,
   getTempById,
+  isPresetDefaultConfig,
   loadStateFromStorage,
   resetCorruptStorageKey,
   sanitizeDiyConfig,
@@ -380,19 +381,22 @@ function populateDiySelects() {
   }
 }
 
+function applyDiyFormValues(config, feelId) {
+  els.diyShape.value = config.shape;
+  els.diyFeel.value = feelId;
+  els.diyCoreA.value = config.coreColorA;
+  els.diyCoreB.value = config.coreColorB;
+  els.diyLava.checked = Boolean(config.lavaFilling);
+  els.diyLavaColor.value = config.lavaColor;
+  els.diyWaxLayers.value = String(config.waxLayers);
+  els.diyLayersVal.textContent = String(config.waxLayers);
+  els.diyWaxColor.value = config.waxColor;
+  els.diyIce.checked = Boolean(config.iceTranslucent);
+  els.diyToppings.value = config.toppings;
+}
+
 function syncDiyFormFromState() {
-  const active = getActiveVisualConfig(state);
-  els.diyShape.value = active.shape;
-  els.diyFeel.value = state.feelId;
-  els.diyCoreA.value = active.coreColorA;
-  els.diyCoreB.value = active.coreColorB;
-  els.diyLava.checked = Boolean(active.lavaFilling);
-  els.diyLavaColor.value = active.lavaColor;
-  els.diyWaxLayers.value = String(active.waxLayers);
-  els.diyLayersVal.textContent = String(active.waxLayers);
-  els.diyWaxColor.value = active.waxColor;
-  els.diyIce.checked = Boolean(active.iceTranslucent);
-  els.diyToppings.value = active.toppings;
+  applyDiyFormValues(getActiveVisualConfig(state), state.feelId);
 }
 
 function bindEvents() {
@@ -438,20 +442,14 @@ function bindEvents() {
   });
 
   els.diyResetPresetBtn.addEventListener('click', () => {
-    const preset = getPresetById(state.presetId);
-    state.useCustomDiy = false;
-    state.feelId = preset.defaultFeel;
-    state.diy = createDefaultDiy(preset);
-    syncDiyFormFromState();
+    const preset = getPresetById(els.diyShape.value || state.presetId);
+    applyDiyFormValues(createDefaultDiy(preset), preset.defaultFeel);
   });
 
   els.diyForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const preset = getPresetById(els.diyShape.value);
-    state.presetId = preset.id;
-    state.feelId = els.diyFeel.value;
-    state.useCustomDiy = true;
-    state.diy = sanitizeDiyConfig(
+    const nextDiy = sanitizeDiyConfig(
       {
         shape: els.diyShape.value,
         coreColorA: els.diyCoreA.value,
@@ -465,6 +463,10 @@ function bindEvents() {
       },
       preset,
     );
+    state.presetId = preset.id;
+    state.feelId = els.diyFeel.value;
+    state.diy = nextDiy;
+    state.useCustomDiy = !isPresetDefaultConfig(preset.id, state.feelId, nextDiy);
     state.stats.waxDips += 1;
     applyAllToScene({ resetIntegrity: true });
     audio.playWaxDip();

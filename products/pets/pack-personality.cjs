@@ -15,13 +15,23 @@ const js=['album','personality-data','personality-scenes','personality-card','pe
 if(/<\/script/i.test(js))throw Error('Unexpected closing script tag')
 const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
 <title>毛孩子平行世界 · 单宠十六型</title>
 <style>${read('studio.css')}\n${read('personality.css')}
 .persona>a{display:none}body.gallery header{color:#23443a}
-</style><main><header><a href="#home">毛孩子平行世界 · 单宠十六型</a><nav><a href="#album">作品夹</a></nav></header>
+header{flex-wrap:nowrap;padding:10px 0}
+header>a,footer>a,header nav a{display:inline-flex;align-items:center;min-height:44px}
+header>a{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header nav{width:auto;flex-shrink:0}
+main>section{margin-top:18px}
+footer{flex-wrap:wrap;gap:6px 12px}
+footer>a{flex-shrink:0}
+.skip-nav{position:fixed;top:0;left:0;z-index:9999;margin:0;padding:0;border:0;width:0;height:0;overflow:visible}
+.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip-link:focus,.skip-link:focus-visible{position:fixed;left:12px;top:12px;width:auto;height:auto;min-height:44px;display:inline-flex;align-items:center;overflow:visible;padding:10px 16px;background:#131e40;color:#fff;border-radius:8px;z-index:9999;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;outline:3px solid #ffce9e;outline-offset:2px}
+</style><nav class="skip-nav" aria-label="快捷跳转"><a class="skip-link" href="#main-content">跳到主内容</a></nav><main id="main-content" tabindex="-1"><header><a href="#home">毛孩子平行世界 · 单宠十六型</a><nav><a href="#album">作品夹</a></nav></header>
 <section></section><footer>单文件离线版 · 不联网，参考图只在本机处理。<a href="#home">返回测评</a></footer></main>
-<dialog id="artwork"><img alt=""><form method="dialog"><button>关闭</button></form></dialog>
+<dialog id="artwork" aria-label="放大查看作品图"><img alt=""><form method="dialog"><button>关闭</button></form></dialog>
 <script>
 window.petStandalone=true
 const petThemes=${JSON.stringify(names)},$=s=>document.querySelector(s)
@@ -36,5 +46,5 @@ function render(){
 }
 window.onhashchange=()=>{render();scrollTo(0,0)}
 render()
-</script></html>`
+</script><script src="../../../return.js" defer></script></html>`
 fs.writeFileSync(target,html,{flag:'wx'})

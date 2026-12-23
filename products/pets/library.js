@@ -6,8 +6,28 @@ function rememberVisit(){
  try{localStorage.setItem('petLastVisit',recent)}catch{}
 }
 const areas=['成就','来信','世界','故事']
+function paintFallbackCovers(){
+ const themes=window.petHomeCatalog?.themes
+ if(!themes)return
+ const byId=new Map(themes.map(t=>[t.id,t]))
+ document.querySelectorAll('canvas[data-theme]').forEach(el=>{
+  const t=byId.get(el.dataset.theme)
+  if(!t)return
+  const g=el.getContext?.('2d')
+  if(!g)return
+  const w=el.width,h=el.height
+  g.fillStyle=t.bg||'#1f2937'
+  g.fillRect(0,0,w,h)
+  g.fillStyle=t.fg||'#f8f5ee'
+  g.textAlign='center'
+  g.font='bold '+Math.round(w*0.13)+'px Georgia,serif'
+  g.fillText(t.mark||'',w/2,h*0.14,w*0.85)
+  g.font='bold '+Math.round(w*0.1)+'px "Microsoft YaHei",sans-serif'
+  g.fillText(el.dataset.title||t.name||'',w/2,h*0.86,w*0.85)
+ })
+}
 function renderLibrary(){
- const all=ids.flatMap((k,i)=>(window.petCatalog[k]?.()||[]).map(v=>({...v,k,i,link:'#'+k+'/'+v.id})))
+ const all=ids.flatMap((k,i)=>(window.petCatalog[k]?.()||window.petHomeCatalog?.[k]?.()||[]).map(v=>({...v,k,i,link:'#'+k+'/'+v.id})))
  const resumed=all.find(v=>recent===v.link||recent.startsWith(v.link+'/'))
  const index=ids.indexOf(recent[1])
  const tabs=['all',...ids,'covers']
@@ -24,5 +44,16 @@ function renderLibrary(){
  <div class="switcher">${filters}</div>
  ${['all','c'].includes(shelfTab)?'<a class="personaLink" href="#c/personality"><b>平行世界 · 它的异时空身份</b><span>猫咪 / 狗狗　单宠十六型 →</span></a>':''}
  ${shelfTab==='covers'?'<div class="grid">'+posters+'</div>':'<div class="library">'+library+'</div>'}`
- if(shelfTab==='all'||shelfTab==='c')fillCovers()
+ if(shelfTab==='all'||shelfTab==='c'){
+  if(typeof fillCovers==='function'){
+   fillCovers()
+  }else{
+   paintFallbackCovers()
+   window.petLoader?.loadBundle('theme-art').then(()=>{
+    if(document.body.className==='gallery'&&(shelfTab==='all'||shelfTab==='c')&&typeof fillCovers==='function'){
+     fillCovers()
+    }
+   }).catch(()=>{})
+  }
+ }
 }

@@ -11,8 +11,8 @@
 | 来源 | 当前状态 | 目标目录 | 处理 |
 |---|---|---|---|
 | 10 个核心作品 | 已在 `apps/`、`products/`、首页展陈 | 保持现状 | 不重复迁移 |
-| 4 个纪念册 | `apps/book|food|pet|year` 已在库，展示页共用 `products/pets` | `products/pets` 后续可拆展示页 | 单独提交展示页时再做 |
-| `pair`、`quiz` | 已在 `apps/`，暂无独立产品页 | `products/tongpin` 或独立展示页 | 先做信息架构，不阻塞 |
+| 4 个纪念册 | `apps/book\|food\|pet\|year` 已在库，独立展示页已落地至 `products/book`、`products/food`、`products/year`、`products/pets`（初稿阶段曾共用 `products/pets`） | `products/{book,food,year,pets}` | 已完成拆分并上线 |
+| `pair`、`quiz` | 已在 `apps/`，独立产品页已落地至 `products/pair`、`products/quiz`（初稿阶段曾暂缺独立产品页） | `products/pair`、`products/quiz`（及 `products/tongpin` 合集入口） | 已完成独立展示页上线 |
 | 职场群聊样板 | 已独立研究、Codex Site 已公开 | `games/chat-stories/office-rectify` | 本轮纳入源码与剧本，暂不接首页 |
 | 四套新群聊剧本 | 在 Google Drive，未入仓库 | `games/chat-stories/stories` | 本轮纳入 JSON 与校验器 |
 | 公共聊天底座 | 在 Google Drive，未入仓库 | `shared/chat/{interactive-engine,artifact-exporter,host-bridge,sound-fx}` | 本轮纳入可复用源代码 |
@@ -43,7 +43,7 @@ huazizai/
 └─ docs/migrations/              # 来源、边界、提交与验收记录
 ```
 
-`games/chat-stories` 是剧本源资产层。第 3 批已经新增 `apps/chat-stories` 统一播放页，但尚未把它加入首页展陈，先通过独立 URL 验收。
+`games/chat-stories` 是剧本源资产层。第 3 批新增了 `apps/chat-stories` 统一播放页，经独立 URL 验收后现已接入首页展陈（`index.html`）。
 
 ## 分批提交
 

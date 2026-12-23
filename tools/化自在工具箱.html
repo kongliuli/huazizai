@@ -1041,10 +1041,36 @@ function boot(){
   $id('pin').hidden=true;
  }
  document.querySelector('.eyebrow').textContent=toolCatalog.length+' 款工具　/　'+groups.length+' 个分类';
+ const validIds=new Set(toolCatalog.map(t=>t.id));
+ const chunkLoads=new Map();
+ function chunkFor(id){
+  if(id>=1&&id<=6)return 'a.js';
+  if(id>=7&&id<=18)return 'b.js';
+  if(id>=19&&id<=30)return 'c.js';
+  return '';
+ }
+ function loadChunk(id){
+  if(tools.has(id))return Promise.resolve();
+  const src=chunkFor(id);
+  if(!src)return Promise.reject(Error('未知工具模块'));
+  if(!chunkLoads.has(src)){
+   chunkLoads.set(src,new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=src;
+    script.onload=()=>{
+     if(tools.has(id))resolve();
+     else{chunkLoads.delete(src);script.remove();reject(Error('工具模块未注册'))}
+    };
+    script.onerror=()=>{chunkLoads.delete(src);script.remove();reject(Error('无法加载工具模块'))};
+    (document.head||document.documentElement).append(script);
+   }));
+  }
+  return chunkLoads.get(src);
+ }
  const idsFor=key=>{
   if(single)return [];
   const ids=read(key,[]);
-  return Array.isArray(ids)?[...new Set(ids.filter(i=>tools.has(i)))]:[];
+  return Array.isArray(ids)?[...new Set(ids.filter(i=>validIds.has(i)))]:[];
  };
  let selection='全部',pins=idsFor('pins'),active=0,origin=0;
  const q=$id('query'),nav=$id('filters'),catalog=$id('catalog'),pin=$id('pin');
@@ -1148,10 +1174,12 @@ function boot(){
   const link=e.target.closest('a[href^="#"]')
   if(link){origin=Number(link.hash.slice(1));lastY=scrollY;fromRecent=personal.contains(link)}
  });
+ let routeSeq=0;
  function route(){
+ const seq=++routeSeq;
  tools.leave();
  if(!active&&!origin)lastY=scrollY;
- active=single?toolCatalog[0].id:Number(location.hash.slice(1));if(!tools.has(active))active=0;
+ active=single?toolCatalog[0].id:Number(location.hash.slice(1));if(!validIds.has(active))active=0;
  const root=document.createElement('section');root.id='tool';$id('tool').replaceWith(root);
  $id('detail').classList.remove('wide-detail')
  $id('home').hidden=!!active;$id('detail').hidden=!active;
@@ -1169,13 +1197,28 @@ function boot(){
    root.classList.add('special-tool','view-'+active)
    $id('detail').classList.add('wide-detail')
   }
+  const isCalc=[1,2,3,19,20,29].includes(active);
+  if(isCalc)$id('detail').classList.add('wide-detail');
+  const mount=()=>{
+   if(seq!==routeSeq)return;
+   tools.open(active,root);
+   if(isCalc)setupCalculator(root);
+  };
   if(showScope(active)&&[21,22,23,24,25,30].includes(active)){
    root.innerHTML='<div class="result" role="status"><h3>暂时无法打开记录</h3><p>请检查浏览器存储权限或宿主连接，恢复后重新加载。原有记录未修改。</p><button type="button">重新加载</button></div>'
    root.querySelector('button').onclick=()=>location.reload()
-  }else tools.open(active,root);
-  if([1,2,3,19,20,29].includes(active)){
-   $id('detail').classList.add('wide-detail')
-   setupCalculator(root)
+  }else if(tools.has(active)){
+   mount();
+  }else{
+   loadChunk(active).then(()=>{
+    if(seq!==routeSeq)return;
+    if(!tools.has(active))throw Error('工具模块未注册');
+    mount();
+   }).catch(()=>{
+    if(seq!==routeSeq)return;
+    root.innerHTML='<div class="result" role="alert"><h3>暂时无法加载工具</h3><p>当前网络可能已断开或模块加载失败，请检查网络后重试。</p><button type="button">重试加载</button></div>';
+    root.querySelector('button').onclick=()=>{if(seq===routeSeq)route()};
+   });
   }
   $id('title').focus({preventScroll:true});
  }

@@ -16,7 +16,7 @@ const readCanonical = fileUrl => {
 vm.runInNewContext(fs.readFileSync(collectionPath, 'utf8'), sandbox, {filename: collectionPath.pathname});
 const packs = sandbox.self.HZZ_PACKS;
 
-assert.equal(packs.length, 16, 'Pocket must contain exactly 16 packs');
+assert.equal(packs.length, 20, 'Pocket must contain exactly 20 packs');
 assert.ok(packs.find(pack => pack.id === 'fan')?.files.includes('return.js'), 'fan pack must include return.js');
 const fanIndex = fs.readFileSync(new URL('../apps/fan/index.html', import.meta.url), 'utf8');
 assert.match(fanIndex, /(?:src|\+\+).*return\.js|\['support','selection','return'\]/, 'fan must load return.js');
@@ -26,6 +26,58 @@ assert.match(outfitIndex, /src=.*return\.js/, 'outfit-microscope must load retur
 assert.ok(packs.find(pack => pack.id === 'squishy')?.files.includes('return.js'), 'squishy pack must include return.js');
 const squishyIndex = fs.readFileSync(new URL('../apps/squishy/index.html', import.meta.url), 'utf8');
 assert.match(squishyIndex, /src=.*return\.js/, 'squishy must load return.js');
+
+const appsDirUrl = new URL('../apps/', import.meta.url);
+const appSlugs = fs.readdirSync(appsDirUrl, {withFileTypes: true})
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+  .sort();
+const bundledIn = {pair: 'tongpin', quiz: 'tongpin'};
+
+for (const slug of appSlugs) {
+  const packId = bundledIn[slug] || slug;
+  const pack = packs.find(item => item.id === packId);
+  assert.ok(pack, `apps/${slug}: missing Pocket pack "${packId}" in pocket/collection.js`);
+  assert.ok(pack.files.includes(`apps/${slug}/index.html`), `apps/${slug}: pack "${packId}" must include apps/${slug}/index.html`);
+  assert.ok(pack.files.includes('return.js'), `apps/${slug}: pack "${packId}" must include return.js`);
+  assert.ok(pack.files.includes('support.js'), `apps/${slug}: pack "${packId}" must include support.js`);
+
+  const appIndex = fs.readFileSync(new URL(`../apps/${slug}/index.html`, import.meta.url), 'utf8');
+  assert.match(appIndex, /support\.js|\['support'/, `apps/${slug}/index.html must load support.js`);
+  assert.match(appIndex, /return\.js|'return'/, `apps/${slug}/index.html must load return.js`);
+}
+
+// Verify every pack thumbnail exists on disk (avoiding broken exhibit/<id>-small.webp fallback)
+for (const pack of packs) {
+  const thumbPath = pack.thumb || `exhibit/${pack.id}-small.webp`;
+  assert.ok(fs.existsSync(new URL(thumbPath, root)), `${pack.id}: missing thumbnail ${thumbPath}`);
+}
+
+// Verify homepage #random selector covers every public /apps/* work (excluding pair/quiz bundled in tongpin)
+const siteJs = fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8');
+const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(siteJs, /#keepsakes \.ks-card/, 'site.js #random must include #keepsakes .ks-card');
+assert.match(siteJs, /#mini-games \.quick-list a/, 'site.js #random must include #mini-games .quick-list a');
+assert.match(siteJs, /#new-works \.quick-list a/, 'site.js #random must include #new-works .quick-list a');
+
+const itemsMatch = siteJs.match(/const items=(\[[\s\S]*?\n\]);/);
+assert.ok(itemsMatch, 'site.js must declare items');
+const classicIds = new Set(vm.runInNewContext(`(${itemsMatch[1]})`).map(row => row[0]));
+const extractSectionLinks = sectionId => {
+  const re = new RegExp(`<section id="${sectionId}"[\\s\\S]*?<\\/section>`);
+  const section = indexHtml.match(re)?.[0] || '';
+  return Array.from(section.matchAll(/href="\.\/apps\/([a-z0-9-]+)\/"/g), m => m[1]);
+};
+const randomReachable = new Set([
+  ...classicIds,
+  ...extractSectionLinks('keepsakes'),
+  ...extractSectionLinks('mini-games'),
+  ...extractSectionLinks('new-works'),
+]);
+for (const slug of appSlugs) {
+  if (bundledIn[slug]) continue;
+  assert.ok(randomReachable.has(slug), `apps/${slug}: must be reachable from homepage #random selectors`);
+}
 
 for (const pack of packs) {
   let total = 0;
@@ -39,7 +91,7 @@ for (const pack of packs) {
   }
   assert.equal(pack.total, total, `${pack.id}: stale byte total`);
   assert.equal(pack.version, hash.digest('hex').slice(0, 12), `${pack.id}: stale version hash`);
-  console.log(`PASS ${pack.id.padEnd(12)} files=${String(pack.files.length).padStart(3)} total=${String(total).padStart(8)} version=${pack.version}`);
+  console.log(`PASS ${pack.id.padEnd(18)} files=${String(pack.files.length).padStart(3)} total=${String(total).padStart(8)} version=${pack.version}`);
 }
 
-console.log('ALL 16 POCKET PACKS VERIFIED');
+console.log('ALL 20 POCKET PACKS & PARITY CHECKS VERIFIED');

@@ -52,13 +52,15 @@
 }
 @media(max-width:680px){
  header nav{gap:10px}nav a[href="#showroom"]{display:inline;font-size:14px}
- .water-tools{left:5%;bottom:3%}
+ .water-tools{left:5%;bottom:3%}.water-tools button{min-height:44px;padding:8px 12px}
  #showroom{padding:22px 0 16px}
  #exhibits{--gap:12px;grid-auto-columns:calc((100% - var(--gap))/2.28)}
  #showroom.all #exhibits{grid-template-columns:repeat(2,minmax(0,1fr))}
  #showroom h2,#cinema h2,#works h2{font-size:23px}
+ #showroom .salon-head .view-tabs button{min-height:44px}
  .display h3{font-size:16px;margin:12px 0 3px;text-wrap:balance}
- .display>a,.all-samples{font-size:13px}
+ .display>a,.all-samples,.piece>.learn{display:inline-flex;align-items:center;min-height:44px}
+ .all-samples{font-size:13px;padding:0 4px}
  #exhibits .sample{aspect-ratio:.84}
  .display>a{font-size:12px}
 }

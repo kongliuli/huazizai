@@ -72,7 +72,7 @@ sup{font:15px Arial;letter-spacing:0;margin-left:9px;vertical-align:top;color:va
 .card{background:linear-gradient(16deg,#8b9fa8,#d7d7c9)}
 .polaroid{position:absolute;width:37%;height:82%;left:16%;top:10%;background:#fffdf4;box-shadow:0 8px 18px #4e45384f;transform:rotate(-12deg);padding:2%;text-align:center}
 .polaroid img{display:block;width:100%;height:84%;object-fit:cover}
-.polaroid span{font:clamp(10px,1vw,14px)/2.2 var(--serif)}
+.polaroid span{font:clamp(12px,1vw,14px)/2.2 var(--serif)}
 .polaroid+.polaroid{left:48%;transform:rotate(9deg)}
 .wear{background:#eee4d3}
 .garment{position:absolute;width:70%;height:90%;object-fit:contain;mix-blend-mode:multiply;left:8%}
@@ -97,7 +97,7 @@ dialog p{margin:12px 0 20px;font-size:15px;line-height:1.8}
 dialog a{text-decoration:underline;color:var(--accent)}
 @media(max-width:930px){.intro{max-width:42%}.hero{min-height:320px}.lead{object-position:49% center}.feature:first-child:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c3633 6%,#0c3633b0 34%,transparent 57%)}#collection{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){
- .wrap{width:91%}header{height:68px}.logo{font-size:23px;gap:5px}.logo img{width:31px}nav{gap:18px;font-size:14px}nav>a{display:none}#random{font-size:13px;padding:7px 12px}
+ .wrap{width:91%}header{height:68px}.logo{font-size:23px;gap:5px;min-height:44px}.logo img{width:31px}nav{gap:18px;font-size:14px}nav>a{display:none}#my-pocket,#toolbox{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:44px}header nav #find-open{width:40px;height:40px}#random{font-size:13px;padding:7px 12px}
  .hero{aspect-ratio:auto;height:clamp(370px,104vw,465px);border-radius:11px}
  .intro{top:7%;left:7%;max-width:85%;transform:none}.rubric{font-size:12px;gap:8px}.rubric:before{width:20px}
  h1{font-size:38px;margin:9px 0}.intro p{font-size:14px;max-width:23em;line-height:1.65}
@@ -106,12 +106,13 @@ dialog a{text-decoration:underline;color:var(--accent)}
  .feature[data-theme=tongpin] .lead{inset:auto 0 0;width:100%;mask-image:linear-gradient(transparent,black 22%)}
  .gallery-film{width:100%;inset:43% 0 0;height:56%;mask-image:none}
  #open{margin-top:14px;font-size:14px;padding:7px 14px;gap:16px}#open span{font-size:19px}
- .pages{top:4.8%;right:5%;bottom:auto;gap:4px}.pages>button{height:31px;width:31px;font-size:17px}
- #steps button{width:24px}
+ .pages{top:4.8%;right:5%;bottom:auto;gap:4px}.pages>button{height:40px;width:40px;font-size:17px}
+ #steps button{min-width:40px;width:40px;min-height:44px;height:44px}
  .toolbar{padding:28px 0 14px;align-items:start;flex-direction:column;gap:10px}
- h2{font-size:26px}.filters{gap:24px;font-size:14px}
+ #works .toolbar #random-small{min-height:44px}
+ h2{font-size:26px}.filters{gap:14px;font-size:14px}.filters button{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:44px;padding:8px 6px}
  #collection{grid-template-columns:1fr;gap:26px}.art{aspect-ratio:1.9}.caption{margin:12px 0 4px}.caption h3{font-size:22px}
- footer{font-size:12px;gap:14px;margin-top:38px!important}footer span{font-size:17px}dialog{padding:22px}
+ footer{font-size:12px;gap:14px;margin-top:38px!important}footer span{font-size:17px}footer button,footer a{display:inline-flex;align-items:center;min-height:44px;padding:6px 0}dialog{padding:22px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 

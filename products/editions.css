@@ -181,8 +181,8 @@ dialog::backdrop{background:#101916df;backdrop-filter:blur(8px)}
 }
 @media(max-width:710px){
  header,main,footer{width:90%}
- header{height:61px;gap:8px}nav{gap:11px;font-size:12.5px;white-space:nowrap}header nav a{display:inline-flex;align-items:center;min-height:24px}
- .mark{font-size:19px;gap:4px}.mark img{width:24px}
+ header{height:61px;gap:8px}nav{gap:8px;font-size:12.5px;white-space:nowrap}header nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:40px;padding:0 2px}
+ .mark{font-size:19px;gap:4px;min-height:44px}.mark img{width:24px}
  .lead-copy{padding:26px 20px 30px}
  .intro,.film .intro,.shijing .intro{grid-template-columns:1fr;gap:0}
  .intro .category{font-size:14px;margin-bottom:10px}
@@ -196,6 +196,7 @@ dialog::backdrop{background:#101916df;backdrop-filter:blur(8px)}
  .film .showpiece{margin:0}
  .modes,.cuts{margin-top:15px;font-size:13px}
  .modes{flex-direction:row;align-items:center}
+ .modes a,.cuts a,.versions a,.roll-head a,footer a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:6px 0}
  .show{grid-template-columns:1fr;padding:36px 11px;gap:27px}
  .lesson{grid-column:1;grid-row:2}
  .clip{grid-column:1;grid-row:1;max-width:min(68vw,310px)}
@@ -228,4 +229,7 @@ dialog::backdrop{background:#101916df;backdrop-filter:blur(8px)}
 .start{gap:10px 20px}
 .start a:not(:first-child){font-size:15px;white-space:nowrap;text-decoration:underline;text-underline-offset:5px}
 @media(max-width:780px){.issue-panel{padding:36px 20px;gap:6%}.issue-text p{font-size:15px}}
-@media(max-width:690px){.issue-panel{grid-template-columns:1fr;gap:25px;padding:25px 14px 33px}.issue-panel figure{max-width:250px}.issue-panel.mobile-page figure{max-width:224px}.issue-text h2{margin:10px 0 14px}.issue-text .issue-by{font-size:14px}.start a:not(:first-child){font-size:14px}.start{gap:12px 15px}}
+@media(max-width:710px){
+ .start a:not(:first-child),.issue-text .booklet,.return-note a{display:inline-flex;align-items:center;min-height:44px;padding:6px 2px}
+}
+@media(max-width:690px){.issue-panel{grid-template-columns:1fr;gap:25px;padding:25px 14px 33px}.issue-panel figure{max-width:250px}.issue-panel.mobile-page figure{max-width:224px}.issue-text h2{margin:10px 0 14px}.issue-text .issue-by{font-size:14px}.start a:not(:first-child){font-size:14px}.start{gap:8px 15px}}

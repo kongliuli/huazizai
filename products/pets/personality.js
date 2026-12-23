@@ -43,7 +43,7 @@
  function startPage(){
   return `<h1>它在异时空，是什么身份？</h1><p>回想最近一个月，选出它平时的样子。先答 12 题，遇到拿不准的维度再补问，最多 20 题。仅作趣味创作。</p>
   <div class="pets">${['cat','dog'].map((s,i)=>`<button data-species="${s}" aria-pressed="${s===species}"><img alt="">${i?'狗狗':'猫咪'}</button>`).join('')}</div>
-  <label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button>
+  <div class="startRow"><label>昵称 · 可选<input id="pq-name" type="text" maxlength="8" placeholder="它的小名"></label><button class="primary" id="pq-start">开始测评 →</button></div>
    <details class="look"><summary>先看 16 个身份与提示词</summary><p>选好猫或狗，再挑一个身份。可以在同一身份下切换猫狗，对照站位和动作。试阅不计入测评。</p><div class="roles">${petQuiz.roles.map(r=>`<button data-try="${r.code}"><small>${themeName(r.theme)} · ${r.place}</small><b>${r.role}</b><span>${r.name}</span></button>`).join('')}</div></details>`
  }
  function question(q){
@@ -191,7 +191,7 @@
      drawPersonality(frame,{...buildModel(),species:pet,theme:pet==='cat'?'clockwork':'railtrip'})
      thumb.width=420;thumb.height=345
      thumb.getContext('2d').drawImage(frame,42,228,996,817,0,0,420,345)
-     img.onerror=null;img.src=thumb.toDataURL();img.style.borderRadius='16px'
+     img.onerror=null;img.src=thumb.toDataURL();img.classList.add('is-fallback')
     }
     if(window.petStandalone)fallback()
     else{img.onerror=fallback;img.src='media/'+(pet==='cat'?'orange':'corgi')+'.png'}

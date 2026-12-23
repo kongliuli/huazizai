@@ -544,7 +544,7 @@ a:focus-visible,
 }
 
 .action-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: #ffde7a;
   font-weight: 800;
 }
@@ -580,7 +580,7 @@ a:focus-visible,
 }
 
 .win-status-chip {
-  font-size: 11px;
+  font-size: 12px;
   background: rgba(255, 255, 255, 0.22);
   padding: 2px 7px;
   border-radius: 999px;
@@ -611,7 +611,7 @@ a:focus-visible,
 }
 
 .kpi-box span {
-  font-size: 11px;
+  font-size: 12px;
   color: #3c6550;
 }
 
@@ -796,7 +796,7 @@ a:focus-visible,
   border-radius: 6px;
   background: #5b295e;
   color: #ffd7ea;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -968,7 +968,7 @@ a:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -978,11 +978,11 @@ a:focus-visible,
   color: #fff;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .phone-msg {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 6px;
   border-radius: 8px;
@@ -1000,7 +1000,7 @@ a:focus-visible,
 .phone-cue {
   margin-top: auto;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   color: #b4361d;
 }
@@ -1104,7 +1104,7 @@ a:focus-visible,
 .bag-tag {
   background: #ffe054;
   color: var(--ink);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   padding: 1px 6px;
   border-radius: 999px;
@@ -1118,7 +1118,7 @@ a:focus-visible,
 }
 
 .bag-sub {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   color: #ffe8b0;
 }
@@ -1390,7 +1390,7 @@ a:focus-visible,
 }
 
 .stat-tile span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: #6b503c;
 }
@@ -1519,7 +1519,7 @@ a:focus-visible,
   }
 
   .timer-label {
-    font-size: 11px;
+    font-size: 12px;
     padding: 3px 7px;
   }
 
@@ -1595,7 +1595,7 @@ a:focus-visible,
 
   .desk-right-zone {
     display: grid;
-    grid-template-columns: 126px minmax(0, 1fr);
+    grid-template-columns: 142px minmax(0, 1fr);
     align-items: end;
     gap: 10px;
   }
@@ -1605,18 +1605,19 @@ a:focus-visible,
   }
 
   .phone-prop {
-    width: 124px;
-    height: 136px;
+    width: 140px;
+    height: 158px;
   }
 
   .phone-front {
     padding: 6px;
-    gap: 4px;
+    gap: 3px;
   }
 
   .phone-msg {
-    font-size: 10px;
-    padding: 3px 5px;
+    font-size: 12px;
+    line-height: 1.25;
+    padding: 2px 5px;
   }
 
   .snack-drawer-zone {

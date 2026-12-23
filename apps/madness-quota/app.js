@@ -7,11 +7,14 @@ import {
   ROUND_DURATION_MS,
   STORAGE_KEY,
   applyGesture,
+  buildCorruptExportText,
   buildRoundSummary,
+  createHistoryStorageGuard,
   createRoundState,
   formatDateKey,
   formatShareText,
   getMadnessTier,
+  resetHistoryStorageKey,
   safeLoadHistory,
   safeSaveHistory,
 } from './logic.mjs';
@@ -73,10 +76,15 @@ reducedMotionQuery.addEventListener?.('change', (e) => {
   }
 });
 
+const storageGuard = createHistoryStorageGuard();
+
 function getStorageSafe() {
   try {
     return window.localStorage;
   } catch {
+    storageGuard.status = 'restricted';
+    storageGuard.locked = false;
+    storageGuard.message = '当前浏览器处于隐私模式或受限存储环境，本次记录仅在当前会话生效，刷新后不会保留。';
     return null;
   }
 }
@@ -89,7 +97,152 @@ let timerRafId = null;
 let lastCountdownSec = 4;
 let feedbackTimer = null;
 let lastSummary = null;
-let historyItems = safeLoadHistory(getStorageSafe(), STORAGE_KEY);
+let historyItems = safeLoadHistory(getStorageSafe(), STORAGE_KEY, storageGuard);
+
+function syncStorageGuardBanner(guard = storageGuard) {
+  if (typeof document === 'undefined') return;
+  const existing = document.getElementById('madness-storage-guard');
+  if (!guard || guard.status === 'ok') {
+    if (existing) existing.remove();
+    return;
+  }
+  if (!document.getElementById('madness-storage-guard-style')) {
+    const st = document.createElement('style');
+    st.id = 'madness-storage-guard-style';
+    st.textContent = [
+      '#madness-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:8px 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid #ff5ea8;background:#221121;color:#ffecf6;font:13.5px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.38);position:relative;z-index:20}',
+      '#madness-storage-guard *{box-sizing:border-box}',
+      '#madness-storage-guard .guard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}',
+      '#madness-storage-guard h2{margin:0 0 6px;font:700 14.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#ff9fd0}',
+      '#madness-storage-guard p{margin:0;font-size:13px;line-height:1.6;color:#f8d4e8;overflow-wrap:anywhere}',
+      '#madness-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}',
+      '#madness-storage-guard button{cursor:pointer;font:inherit;font-size:12.5px;min-height:36px;padding:6px 11px;border-radius:8px;border:1px solid rgba(255,94,168,.55);background:#331830;color:#ffecf6}',
+      '#madness-storage-guard button:hover{background:#472043}',
+      '#madness-storage-guard .guard-danger{background:#d92d72;border-color:#d92d72;color:#fff}',
+      '#madness-storage-guard .guard-danger:hover{background:#b8225e;border-color:#b8225e;color:#fff}',
+      '#madness-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,94,168,.45);background:#170a16}',
+      '#madness-storage-guard .guard-confirm[hidden]{display:none}',
+      '#madness-storage-guard details{margin-top:10px}',
+      '#madness-storage-guard summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#ff9fd0;min-height:32px;display:inline-flex;align-items:center}',
+      '#madness-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.45);color:#ffe4f2;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
+    ].join('');
+    document.head.append(st);
+  }
+  if (existing) existing.remove();
+
+  const banner = document.createElement('div');
+  banner.id = 'madness-storage-guard';
+  banner.setAttribute('role', 'alert');
+  banner.setAttribute('aria-live', 'assertive');
+  banner.setAttribute('aria-label', '本地历史记录状态提醒');
+
+  if (guard.status === 'corrupt') {
+    const keyName = guard.corruptKey || STORAGE_KEY;
+    const rawVal = String(guard.corruptRaw ?? '');
+    const h = document.createElement('h2');
+    h.textContent = '本机历史记录似乎已损坏，已暂停自动保存';
+    const p = document.createElement('p');
+    p.textContent = guard.message || `为避免覆盖原始记录（键名：${keyName}），当前战绩暂不会自动写入本机存储。`;
+
+    const actions = document.createElement('div');
+    actions.className = 'guard-actions';
+
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.id = 'madness-storage-export-raw';
+    exportBtn.textContent = '导出原始数据';
+    exportBtn.onclick = () => {
+      const dump = buildCorruptExportText(keyName, rawVal);
+      const url = URL.createObjectURL(new Blob([dump], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `madness-quota-损坏原始数据-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    };
+
+    const resetTrigger = document.createElement('button');
+    resetTrigger.type = 'button';
+    resetTrigger.id = 'madness-storage-reset-trigger';
+    resetTrigger.textContent = '重置此键并恢复保存';
+    actions.append(exportBtn, resetTrigger);
+
+    const confirmBox = document.createElement('div');
+    confirmBox.id = 'madness-storage-reset-confirm';
+    confirmBox.className = 'guard-confirm';
+    confirmBox.hidden = true;
+
+    const confirmText = document.createElement('p');
+    confirmText.textContent = `确认仅清除损坏的本机记录（${keyName}）并恢复自动保存吗？此操作无法撤销，建议先导出原始数据。`;
+
+    const confirmActions = document.createElement('div');
+    confirmActions.className = 'guard-actions';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.id = 'madness-storage-reset-confirm-btn';
+    confirmBtn.className = 'guard-danger';
+    confirmBtn.textContent = '确认重置';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.id = 'madness-storage-reset-cancel-btn';
+    cancelBtn.textContent = '取消';
+
+    resetTrigger.onclick = () => {
+      confirmBox.hidden = false;
+      confirmBtn.focus();
+    };
+    cancelBtn.onclick = () => {
+      confirmBox.hidden = true;
+      resetTrigger.focus();
+    };
+    confirmBtn.onclick = () => {
+      resetHistoryStorageKey(getStorageSafe(), keyName, storageGuard);
+      historyItems = safeLoadHistory(getStorageSafe(), STORAGE_KEY, storageGuard);
+      updateHistoryBadge();
+      syncStorageGuardBanner(storageGuard);
+      showFeedback('已清除损坏历史记录，恢复自动保存');
+    };
+
+    confirmActions.append(confirmBtn, cancelBtn);
+    confirmBox.append(confirmText, confirmActions);
+
+    const details = document.createElement('details');
+    details.id = 'madness-storage-raw-details';
+    const summary = document.createElement('summary');
+    summary.textContent = '查看原始数据';
+    const pre = document.createElement('pre');
+    pre.id = 'madness-storage-raw-content';
+    pre.textContent = rawVal;
+    details.append(summary, pre);
+
+    banner.append(h, p, actions, confirmBox, details);
+  } else {
+    const head = document.createElement('div');
+    head.className = 'guard-head';
+    const h = document.createElement('h2');
+    h.textContent = guard.status === 'quota' ? '本地存储空间已满' : '本地存储受限，仅本次会话有效';
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.textContent = '知道了';
+    dismiss.onclick = () => banner.remove();
+    head.append(h, dismiss);
+
+    const p = document.createElement('p');
+    p.textContent = guard.message || (guard.status === 'quota'
+      ? '浏览器本地存储空间已满，本次战绩未能保存（已有记录未受影响）。'
+      : '当前浏览器禁用了本地存储（隐私模式或存储权限受限），记录仅本次会话有效。');
+    banner.append(head, p);
+  }
+
+  const topBar = document.querySelector('.app-shell > .top-bar');
+  if (topBar) {
+    topBar.after(banner);
+  } else {
+    document.body.prepend(banner);
+  }
+}
 
 // Pointer gesture tracking
 const pointerState = {
@@ -141,6 +294,7 @@ function handleOrbResize() {
 function init() {
   todayDateEl.textContent = formatDateKey(new Date());
   updateHistoryBadge();
+  syncStorageGuardBanner(storageGuard);
   applyThemePalette(getMadnessTier(0));
   orb.resize();
   orb.render();
@@ -249,9 +403,14 @@ function finishRound() {
 function showResultPanel() {
   setPhase('result');
   lastSummary = buildRoundSummary(roundState, formatDateKey(new Date()));
-  const saved = safeSaveHistory(getStorageSafe(), lastSummary, STORAGE_KEY);
+  const saved = safeSaveHistory(getStorageSafe(), lastSummary, STORAGE_KEY, storageGuard);
   historyItems = saved.items;
   updateHistoryBadge();
+  if (!saved.ok) {
+    syncStorageGuardBanner(storageGuard);
+  } else if (storageGuard.status === 'ok') {
+    syncStorageGuardBanner(storageGuard);
+  }
 
   applyThemePalette({
     primary: lastSummary.ending.accentColor,

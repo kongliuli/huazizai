@@ -10,7 +10,15 @@ import {
 } from './engine.js';
 import { renderResultPoster } from './poster.js';
 import { SoundEngine } from './sound.js';
-import { loadProgress, recordRunResult, setMutedPreference } from './storage.js';
+import {
+  STORAGE_KEY,
+  buildCorruptExportText,
+  getStorageGuard,
+  loadProgress,
+  recordRunResult,
+  resetCorruptProgressKey,
+  setMutedPreference,
+} from './storage.js';
 
 const ZONE_LABELS = {
   warn: '低电量警戒 · 建议立刻节流',
@@ -79,6 +87,153 @@ const sound = new SoundEngine(progress.muted);
 let state = createInitialState();
 let busy = false;
 let currentPosterUrl = '';
+
+function syncStorageGuardBanner(guard = getStorageGuard()) {
+  if (typeof document === 'undefined') return;
+  const existing = document.getElementById('battery8-storage-guard');
+  if (!guard || guard.status === 'ok') {
+    if (existing) existing.remove();
+    return;
+  }
+  if (!document.getElementById('battery8-storage-guard-style')) {
+    const st = document.createElement('style');
+    st.id = 'battery8-storage-guard-style';
+    st.textContent = [
+      '#battery8-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:8px 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid #ff6b4a;background:#24110f;color:#ffece6;font:13.5px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}',
+      '#battery8-storage-guard *{box-sizing:border-box}',
+      '#battery8-storage-guard .guard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}',
+      '#battery8-storage-guard h2{margin:0 0 6px;font:700 14.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#ffb4a1}',
+      '#battery8-storage-guard p{margin:0;font-size:13px;line-height:1.6;color:#ffdcd3;overflow-wrap:anywhere}',
+      '#battery8-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}',
+      '#battery8-storage-guard button{cursor:pointer;font:inherit;font-size:12.5px;min-height:36px;padding:6px 11px;border-radius:8px;border:1px solid rgba(255,138,110,.5);background:#331815;color:#ffece6}',
+      '#battery8-storage-guard button:hover{background:#47201c}',
+      '#battery8-storage-guard .guard-danger{background:#c93b25;border-color:#c93b25;color:#fff}',
+      '#battery8-storage-guard .guard-danger:hover{background:#a72f1d;border-color:#a72f1d;color:#fff}',
+      '#battery8-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,138,110,.45);background:#1b0c0a}',
+      '#battery8-storage-guard .guard-confirm[hidden]{display:none}',
+      '#battery8-storage-guard details{margin-top:10px}',
+      '#battery8-storage-guard summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#ffb4a1;min-height:32px;display:inline-flex;align-items:center}',
+      '#battery8-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.45);color:#ffe8e0;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
+    ].join('');
+    document.head.append(st);
+  }
+  if (existing) existing.remove();
+
+  const banner = document.createElement('div');
+  banner.id = 'battery8-storage-guard';
+  banner.setAttribute('role', 'alert');
+  banner.setAttribute('aria-live', 'assertive');
+  banner.setAttribute('aria-label', '本地存档状态提醒');
+
+  if (guard.status === 'corrupt') {
+    const keyName = guard.corruptKey || STORAGE_KEY;
+    const rawVal = String(guard.corruptRaw ?? '');
+    const h = document.createElement('h2');
+    h.textContent = '本机存档似乎已损坏，已暂停自动保存';
+    const p = document.createElement('p');
+    p.textContent = guard.message || `为避免覆盖原始记录（键名：${keyName}），当前进度与音效改动暂不会自动写入本机存储。`;
+
+    const actions = document.createElement('div');
+    actions.className = 'guard-actions';
+
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.id = 'battery8-storage-export-raw';
+    exportBtn.textContent = '导出原始数据';
+    exportBtn.onclick = () => {
+      const dump = buildCorruptExportText(keyName, rawVal);
+      const url = URL.createObjectURL(new Blob([dump], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `battery8-损坏原始数据-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    };
+
+    const resetTrigger = document.createElement('button');
+    resetTrigger.type = 'button';
+    resetTrigger.id = 'battery8-storage-reset-trigger';
+    resetTrigger.textContent = '重置此键并恢复保存';
+    actions.append(exportBtn, resetTrigger);
+
+    const confirmBox = document.createElement('div');
+    confirmBox.id = 'battery8-storage-reset-confirm';
+    confirmBox.className = 'guard-confirm';
+    confirmBox.hidden = true;
+
+    const confirmText = document.createElement('p');
+    confirmText.textContent = `确认仅清除损坏的本机记录（${keyName}）并恢复自动保存吗？此操作无法撤销，建议先导出原始数据。`;
+
+    const confirmActions = document.createElement('div');
+    confirmActions.className = 'guard-actions';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.id = 'battery8-storage-reset-confirm-btn';
+    confirmBtn.className = 'guard-danger';
+    confirmBtn.textContent = '确认重置';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.id = 'battery8-storage-reset-cancel-btn';
+    cancelBtn.textContent = '取消';
+
+    resetTrigger.onclick = () => {
+      confirmBox.hidden = false;
+      confirmBtn.focus();
+    };
+    cancelBtn.onclick = () => {
+      confirmBox.hidden = true;
+      resetTrigger.focus();
+    };
+    confirmBtn.onclick = () => {
+      const nextGuard = resetCorruptProgressKey();
+      progress = loadProgress();
+      updateGalleryCount();
+      syncStorageGuardBanner(nextGuard);
+      showToast('存储已恢复', '已清除损坏存档', '后续通关结局与音效偏好将恢复自动保存。');
+    };
+
+    confirmActions.append(confirmBtn, cancelBtn);
+    confirmBox.append(confirmText, confirmActions);
+
+    const details = document.createElement('details');
+    details.id = 'battery8-storage-raw-details';
+    const summary = document.createElement('summary');
+    summary.textContent = '查看原始数据';
+    const pre = document.createElement('pre');
+    pre.id = 'battery8-storage-raw-content';
+    pre.textContent = rawVal;
+    details.append(summary, pre);
+
+    banner.append(h, p, actions, confirmBox, details);
+  } else {
+    const head = document.createElement('div');
+    head.className = 'guard-head';
+    const h = document.createElement('h2');
+    h.textContent = guard.status === 'quota' ? '本地存储空间已满' : '本地存储受限，仅本次会话有效';
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.textContent = '知道了';
+    dismiss.onclick = () => banner.remove();
+    head.append(h, dismiss);
+
+    const p = document.createElement('p');
+    p.textContent = guard.message || (guard.status === 'quota'
+      ? '浏览器本地存储空间已满，本次更改未能保存（已有记录未受影响）。'
+      : '当前浏览器禁用了本地存储（隐私模式或存储权限受限），进度仅本次会话有效。');
+    banner.append(head, p);
+  }
+
+  const topControls = el.frame?.querySelector('.top-controls');
+  if (topControls) {
+    topControls.after(banner);
+  } else if (el.frame) {
+    el.frame.prepend(banner);
+  } else {
+    document.body.prepend(banner);
+  }
+}
 
 function updateSoundButton() {
   const active = !sound.isMuted();
@@ -297,8 +452,10 @@ function renderEnding() {
   currentPosterUrl = renderResultPoster(state);
   el.posterImg.src = currentPosterUrl;
 
-  progress = recordRunResult(ending.id, state.battery);
+  const saveRes = recordRunResult(ending.id, state.battery);
+  progress = saveRes.progress;
   updateGalleryCount();
+  syncStorageGuardBanner(saveRes.guard);
 
   el.srStatus.textContent = `本局结束：${ending.title}，剩余电量 ${state.battery}%。`;
 }
@@ -443,7 +600,9 @@ async function copyShareText() {
 el.soundToggle.addEventListener('click', () => {
   const nextMuted = !sound.isMuted();
   sound.setMuted(nextMuted);
-  progress = setMutedPreference(nextMuted);
+  const saveRes = setMutedPreference(nextMuted);
+  progress = saveRes.progress;
+  syncStorageGuardBanner(saveRes.guard);
   updateSoundButton();
   if (!nextMuted) {
     sound.playTap();
@@ -477,6 +636,7 @@ el.downloadBtn.addEventListener('click', downloadPoster);
 el.copyBtn.addEventListener('click', copyShareText);
 
 // 初始化：直接进入 8% 深夜通勤第一关
+syncStorageGuardBanner(getStorageGuard());
 updateSoundButton();
 updateGalleryCount();
 renderBatteryHud(state.battery);

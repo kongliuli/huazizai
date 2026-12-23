@@ -124,10 +124,10 @@ export const TOPPINGS = Object.freeze([
 ]);
 
 export const SHELL_STATES = Object.freeze({
-  intact: { id: 'intact', label: '完整蜡壳', hint: '轻戳或掌压，听第一声清脆开裂' },
-  cracked: { id: 'cracked', label: '初现裂纹', hint: '裂纹正在蔓延，继续捏压或切到「剥壳」掀起脆片' },
-  shattered: { id: 'shattered', label: '酥脆碎壳', hint: '脆壳已大片酥碎，可掌压二次碎化或逐片剥落' },
-  peeled: { id: 'peeled', label: '剥壳露芯', hint: '软糯内芯完全露出，随时可「重新淋蜡」复原脆壳' },
+  intact: { id: 'intact', label: '完整蜡壳', hint: '轻戳或反复揉捏，先听细密裂纹慢慢蔓延' },
+  cracked: { id: 'cracked', label: '裂纹蔓延', hint: '蛛网裂纹正在扩散，继续揉捏或切到「剥壳」掀起零星脆片' },
+  shattered: { id: 'shattered', label: '酥脆剥落', hint: '脆壳已大片酥碎，可掌压二次碎化或逐片剥落露芯' },
+  peeled: { id: 'peeled', label: '全碎露芯', hint: '脆皮已全部剥落，继续在盘里自由捏软芯，或随时「重新淋蜡」' },
 });
 
 export const SQUISHY_PRESETS = Object.freeze([
@@ -275,23 +275,38 @@ export function computeEffectivePhysics(feelId, tempId, waxLayers = 2) {
 
 /**
  * 根据完整度推导四态碎壳阶段
- * 100..78 -> intact
- * 77..42  -> cracked
- * 41..12  -> shattered
- * 11..0   -> peeled
+ * 100..80 -> intact（轻按微裂阶段）
+ * 79..46  -> cracked（裂纹蔓延、局部零星剥落）
+ * 45..1   -> shattered（逐步大面积剥落露芯）
+ * 0       -> peeled（100% 全碎露芯）
  */
 export function deriveShellState(integrity) {
   const v = clamp(Math.round(integrity), 0, 100);
-  if (v >= 78) return 'intact';
-  if (v >= 42) return 'cracked';
-  if (v >= 12) return 'shattered';
+  if (v >= 80) return 'intact';
+  if (v >= 46) return 'cracked';
+  if (v >= 1) return 'shattered';
   return 'peeled';
 }
 
+export const PEEL_PACING = Object.freeze({
+  MAX_SINGLE_DAMAGE: 9,
+  MAX_DRAG_DAMAGE: 4,
+  FLAKING_START_INTEGRITY: 82,
+  MAJOR_PEEL_INTEGRITY: 48,
+});
+
 /**
  * 施加一次手势对脆壳造成的损伤计算（纯函数）
+ * 明显放慢剥落节奏：轻按微裂 -> 反复揉捏裂纹蔓延 -> 局部零星剥落 -> 逐步大面积露芯
  */
-export function applyShellImpact({ integrity, gestureId, tempId, waxLayers = 2, strength = 1 }) {
+export function applyShellImpact({
+  integrity,
+  gestureId,
+  tempId,
+  waxLayers = 2,
+  strength = 1,
+  isDrag = false,
+}) {
   const current = clamp(integrity, 0, 100);
   const prevState = deriveShellState(current);
   if (current <= 0) {
@@ -301,30 +316,74 @@ export function applyShellImpact({ integrity, gestureId, tempId, waxLayers = 2, 
       nextState: 'peeled',
       damage: 0,
       spawnShards: 0,
+      peelHoleCount: 0,
       secondaryShatter: false,
+      justCompleted: false,
     };
   }
 
   const phys = computeEffectivePhysics('bouncy', tempId, waxLayers);
   const baseDamageByGesture = {
-    poke: 11,
-    pinch: 8,
-    press: 18,
-    peel: current <= 85 ? 24 : 15,
+    poke: 3.4,
+    pinch: 2.8,
+    press: 5.2,
+    peel: current <= PEEL_PACING.FLAKING_START_INTEGRITY ? 6.4 : 3.2,
   };
-  const base = baseDamageByGesture[gestureId] ?? 10;
-  const rawDamage = (base * clamp(strength, 0.3, 2.0) * phys.brittleness) / phys.shellResistance;
-  const damage = Math.max(2, Math.round(rawDamage));
+  const base = baseDamageByGesture[gestureId] ?? 3.2;
+
+  // 早期完好阶段（integrity > 82）抗裂韧性更高，需要先反复按压积累裂纹
+  const stageResistance = current > PEEL_PACING.FLAKING_START_INTEGRITY
+    ? 1.28
+    : current > PEEL_PACING.MAJOR_PEEL_INTEGRITY
+      ? 1.06
+      : 0.96;
+
+  const dragScale = isDrag ? 0.52 : 1.0;
+  const clampedStrength = clamp(strength, 0.25, 1.6);
+  const rawDamage = (base * clampedStrength * dragScale * phys.brittleness)
+    / (phys.shellResistance * stageResistance);
+
+  const maxCap = isDrag ? PEEL_PACING.MAX_DRAG_DAMAGE : PEEL_PACING.MAX_SINGLE_DAMAGE;
+  const damage = clamp(Math.max(1, Math.round(rawDamage)), 1, maxCap);
   const nextIntegrity = clamp(current - damage, 0, 100);
   const nextState = deriveShellState(nextIntegrity);
+  const justCompleted = current > 0 && nextIntegrity === 0;
 
   let spawnShards = 0;
-  if (gestureId === 'peel') {
-    spawnShards = current > 0 ? Math.min(6, Math.max(2, Math.round(damage / 4))) : 0;
-  } else if (nextState === 'shattered' || nextState === 'peeled') {
-    spawnShards = Math.min(8, Math.max(2, Math.round(damage / 3.5)));
-  } else if (nextState === 'cracked' && (prevState === 'intact' || gestureId === 'press')) {
-    spawnShards = Math.min(4, Math.max(1, Math.round(damage / 5)));
+  let peelHoleCount = 0;
+
+  if (justCompleted) {
+    // 最后一片脆壳剥落：触发收尾碎壳飞散
+    spawnShards = 5;
+    peelHoleCount = 2;
+  } else if (nextIntegrity > PEEL_PACING.FLAKING_START_INTEGRITY) {
+    // 100 -> 83：轻按微裂阶段，只扩展裂纹，不立刻大片脱落
+    spawnShards = 0;
+    peelHoleCount = 0;
+  } else if (nextIntegrity > PEEL_PACING.MAJOR_PEEL_INTEGRITY) {
+    // 82 -> 49：裂纹蔓延 + 局部零星剥落
+    if (gestureId === 'peel') {
+      spawnShards = isDrag ? 1 : 2;
+      peelHoleCount = 1;
+    } else if (gestureId === 'press') {
+      spawnShards = isDrag ? 1 : 2;
+      peelHoleCount = 1;
+    } else if (prevState === 'intact' || damage >= 3) {
+      spawnShards = 1;
+      peelHoleCount = gestureId === 'poke' ? 0 : 1;
+    }
+  } else {
+    // 48 -> 1：逐步大面积露芯
+    if (gestureId === 'peel') {
+      spawnShards = isDrag ? 1 : 3;
+      peelHoleCount = 1;
+    } else if (gestureId === 'press') {
+      spawnShards = isDrag ? 2 : 3;
+      peelHoleCount = 1;
+    } else {
+      spawnShards = isDrag ? 1 : 2;
+      peelHoleCount = 1;
+    }
   }
 
   const secondaryShatter = gestureId === 'press' && (prevState === 'cracked' || prevState === 'shattered');
@@ -334,8 +393,315 @@ export function applyShellImpact({ integrity, gestureId, tempId, waxLayers = 2, 
     nextState,
     damage,
     spawnShards,
+    peelHoleCount,
     secondaryShatter,
+    justCompleted,
   };
+}
+
+/* ============================================================================
+ * 碎块落地与防浮空物理（纯函数，供 scene.js 与单元测试共享）
+ * ========================================================================== */
+
+export const SHARD_WORLD = Object.freeze({
+  TRAY_SURFACE_Y: -0.87,
+  TRAY_INNER_RADIUS: 1.94,
+  TRAY_RIM_RADIUS: 2.18,
+  TRAY_RIM_CREST_Y: -0.785,
+  TABLE_SURFACE_Y: -1.05,
+  STAGE_MAX_RADIUS: 3.5,
+  GRAVITY: -14.8,
+});
+
+/**
+ * 计算任意 (x, z) 位置下碎块中心应接触的真实支撑面高度
+ */
+export function getShardSupportY(x, z, halfThickness = 0.012) {
+  const r = Math.hypot(x, z);
+  const ht = Math.max(0.004, Number(halfThickness) || 0.012);
+  if (r <= SHARD_WORLD.TRAY_INNER_RADIUS) {
+    return SHARD_WORLD.TRAY_SURFACE_Y + ht;
+  }
+  if (r <= SHARD_WORLD.TRAY_RIM_RADIUS) {
+    // 沿盘沿弧面过渡，不可在此处悬空静止
+    const t = (r - SHARD_WORLD.TRAY_INNER_RADIUS)
+      / (SHARD_WORLD.TRAY_RIM_RADIUS - SHARD_WORLD.TRAY_INNER_RADIUS);
+    const rimArc = Math.sin(t * Math.PI);
+    const base = SHARD_WORLD.TRAY_SURFACE_Y * (1 - t) + SHARD_WORLD.TABLE_SURFACE_Y * t;
+    return base + rimArc * 0.085 + ht;
+  }
+  return SHARD_WORLD.TABLE_SURFACE_Y + ht;
+}
+
+/**
+ * 单步推进碎块刚体物理：真实重力、盘沿碰撞滑落、桌面落地与贴平静止
+ * 返回 { bounced, surface }，保证不会在空中或盘沿悬空停滞
+ */
+export function stepShardPhysics(shard, dt) {
+  if (!shard || shard.settled) {
+    return { bounced: false, surface: shard?.surface || 'tray' };
+  }
+
+  const stepDt = clamp(dt, 0.001, 0.05);
+  shard.vy += SHARD_WORLD.GRAVITY * stepDt;
+
+  // 轻微空气阻力
+  const airDrag = Math.max(0, 1 - 0.35 * stepDt);
+  shard.vx *= airDrag;
+  shard.vz *= airDrag;
+
+  shard.x += shard.vx * stepDt;
+  shard.y += shard.vy * stepDt;
+  shard.z += shard.vz * stepDt;
+
+  // 限制在可见桌面舞台边界内，避免飞出画面
+  const horizR = Math.hypot(shard.x, shard.z);
+  if (horizR > SHARD_WORLD.STAGE_MAX_RADIUS) {
+    const scale = SHARD_WORLD.STAGE_MAX_RADIUS / horizR;
+    shard.x *= scale;
+    shard.z *= scale;
+    shard.vx *= -0.35;
+    shard.vz *= -0.35;
+  }
+
+  shard.rotX += shard.rotVx * stepDt;
+  shard.rotY += shard.rotVy * stepDt;
+  shard.rotZ += shard.rotVz * stepDt;
+
+  const r = Math.hypot(shard.x, shard.z);
+  const ht = Math.max(0.004, Number(shard.halfThickness) || 0.012);
+  const supportY = getShardSupportY(shard.x, shard.z, ht);
+  const onRim = r > SHARD_WORLD.TRAY_INNER_RADIUS && r <= SHARD_WORLD.TRAY_RIM_RADIUS;
+  const surface = r <= SHARD_WORLD.TRAY_INNER_RADIUS ? 'tray' : onRim ? 'rim' : 'table';
+
+  let bouncedNow = false;
+
+  if (shard.y <= supportY) {
+    shard.y = supportY;
+
+    if (!shard.bounced && Math.abs(shard.vy) > 0.35) {
+      shard.bounced = true;
+      bouncedNow = true;
+    }
+
+    if (onRim) {
+      // 落到盘沿时根据位置向盘内或盘外桌面自然滑落，绝不卡在盘沿半空
+      const midRim = (SHARD_WORLD.TRAY_INNER_RADIUS + SHARD_WORLD.TRAY_RIM_RADIUS) * 0.5;
+      const nx = r > 0.0001 ? shard.x / r : 1;
+      const nz = r > 0.0001 ? shard.z / r : 0;
+      const pushDir = r < midRim ? -1 : 1;
+      shard.vx += nx * pushDir * 6.5 * stepDt;
+      shard.vz += nz * pushDir * 6.5 * stepDt;
+      shard.vy = 0;
+      shard.rotVx *= 0.75;
+      shard.rotVz *= 0.75;
+      shard.surface = 'rim';
+      return { bounced: bouncedNow, surface: 'rim' };
+    }
+
+    // 碰撞反弹与表面摩擦（反弹阈值随 dt 自适应，避免低帧率下重力步长引发永动微跳）
+    const restitution = surface === 'tray' ? 0.24 : 0.16;
+    const bounceThreshold = Math.max(0.5, Math.abs(SHARD_WORLD.GRAVITY * stepDt) * 1.45);
+    if (shard.vy < -bounceThreshold) {
+      shard.vy = Math.abs(shard.vy) * restitution;
+    } else {
+      shard.vy = 0;
+    }
+
+    const friction = Math.pow(surface === 'tray' ? 0.04 : 0.02, stepDt);
+    shard.vx *= friction;
+    shard.vz *= friction;
+    shard.rotVx *= Math.pow(0.02, stepDt);
+    shard.rotVy *= Math.pow(0.05, stepDt);
+    shard.rotVz *= Math.pow(0.02, stepDt);
+
+    // 落地后平滑放平（ExtrudeGeometry 扁平片沿 XY 平面，rotX -> ±PI/2 即平贴托盘/桌面）
+    const targetRotX = Math.PI / 2;
+    const diffX = targetRotX - shard.rotX;
+    shard.rotX += diffX * Math.min(1, stepDt * 18);
+    shard.rotZ *= Math.max(0, 1 - stepDt * 14);
+
+    const horizSpeed = Math.hypot(shard.vx, shard.vz);
+    if (Math.abs(shard.vy) < 0.06 && horizSpeed < 0.06) {
+      shard.y = supportY;
+      shard.vx = 0;
+      shard.vy = 0;
+      shard.vz = 0;
+      shard.rotVx = 0;
+      shard.rotVy = 0;
+      shard.rotVz = 0;
+      shard.rotX = targetRotX;
+      shard.rotZ = 0;
+      shard.settled = true;
+      shard.surface = surface;
+    } else {
+      shard.surface = surface;
+    }
+  }
+
+  return { bounced: bouncedNow, surface };
+}
+
+/* ============================================================================
+ * 全碎结算动画状态机（100% 剥落 -> 抛起 -> 下落 -> 砸盘压扁 -> 弹性回弹 -> 继续捏内芯）
+ * ========================================================================== */
+
+export const COMPLETION_DURATIONS = Object.freeze({
+  launch: 0.34,
+  fall: 0.24,
+  impact: 0.22,
+  rebound: 0.56,
+});
+
+export function createCompletionState() {
+  return {
+    phase: 'idle', // 'idle' | 'launch' | 'fall' | 'impact' | 'rebound' | 'completed'
+    timer: 0,
+    reducedMotion: false,
+    offsetY: 0,
+    scaleX: 1,
+    scaleY: 1,
+    scaleZ: 1,
+    rotY: 0,
+    rotZ: 0,
+    trayShake: 0,
+    canSquishCore: true,
+    completedCount: 0,
+  };
+}
+
+export function resetCompletionState(comp) {
+  const next = createCompletionState();
+  if (comp && typeof comp === 'object') {
+    next.completedCount = comp.completedCount || 0;
+    Object.assign(comp, next);
+    return comp;
+  }
+  return next;
+}
+
+export function triggerCompletionSequence(comp, { reducedMotion = false } = {}) {
+  const state = comp || createCompletionState();
+  if (state.phase !== 'idle') return state;
+
+  state.reducedMotion = Boolean(reducedMotion);
+  state.timer = 0;
+
+  if (state.reducedMotion) {
+    state.phase = 'completed';
+    state.offsetY = 0;
+    state.scaleX = 1;
+    state.scaleY = 1;
+    state.scaleZ = 1;
+    state.rotY = 0;
+    state.rotZ = 0;
+    state.trayShake = 0;
+    state.canSquishCore = true;
+    state.completedCount += 1;
+    return state;
+  }
+
+  state.phase = 'launch';
+  state.canSquishCore = false;
+  return state;
+}
+
+export function stepCompletionSequence(comp, dt) {
+  const events = { launched: false, impacted: false, finished: false };
+  if (!comp || comp.phase === 'idle' || comp.phase === 'completed') {
+    return { state: comp, events };
+  }
+
+  const stepDt = clamp(dt, 0.001, 0.05);
+  comp.timer += stepDt;
+
+  if (comp.phase === 'launch') {
+    const dur = COMPLETION_DURATIONS.launch;
+    const t = clamp(comp.timer / dur, 0, 1);
+    const easeOut = 1 - Math.pow(1 - t, 2.2);
+    comp.offsetY = easeOut * 1.28;
+    const stretch = Math.sin(t * Math.PI) * 0.22;
+    comp.scaleY = 1 + stretch;
+    const xz = 1 / Math.sqrt(comp.scaleY);
+    comp.scaleX = xz;
+    comp.scaleZ = xz;
+    comp.rotY = easeOut * Math.PI * 0.55;
+    comp.rotZ = Math.sin(t * Math.PI) * 0.16;
+    comp.trayShake = 0;
+
+    if (comp.timer >= dur) {
+      comp.phase = 'fall';
+      comp.timer = 0;
+    }
+  } else if (comp.phase === 'fall') {
+    const dur = COMPLETION_DURATIONS.fall;
+    const t = clamp(comp.timer / dur, 0, 1);
+    const easeIn = t * t;
+    comp.offsetY = (1 - easeIn) * 1.28;
+    comp.scaleY = 1 + easeIn * 0.18;
+    const xz = 1 / Math.sqrt(comp.scaleY);
+    comp.scaleX = xz;
+    comp.scaleZ = xz;
+    comp.rotY = Math.PI * 0.55 + easeIn * Math.PI * 0.2;
+    comp.rotZ = (1 - easeIn) * 0.08;
+    comp.trayShake = 0;
+
+    if (comp.timer >= dur) {
+      comp.phase = 'impact';
+      comp.timer = 0;
+      comp.offsetY = 0;
+      events.impacted = true;
+    }
+  } else if (comp.phase === 'impact') {
+    const dur = COMPLETION_DURATIONS.impact;
+    const t = clamp(comp.timer / dur, 0, 1);
+    // 快速砸盘压扁形变（保持体积守恒）
+    const squashCurve = Math.sin(t * Math.PI * 0.65);
+    comp.offsetY = 0;
+    comp.scaleY = 1 - squashCurve * 0.44;
+    const xz = 1 / Math.sqrt(Math.max(0.45, comp.scaleY));
+    comp.scaleX = xz;
+    comp.scaleZ = xz;
+    comp.rotY = Math.PI * 0.75 * (1 - t);
+    comp.rotZ = Math.sin(t * Math.PI * 3) * 0.05 * (1 - t);
+    comp.trayShake = (1 - t) * 0.045;
+
+    if (comp.timer >= dur) {
+      comp.phase = 'rebound';
+      comp.timer = 0;
+    }
+  } else if (comp.phase === 'rebound') {
+    const dur = COMPLETION_DURATIONS.rebound;
+    const t = clamp(comp.timer / dur, 0, 1);
+    // 阻尼弹性回弹，自然恢复原始形态
+    const damp = Math.exp(-t * 5.2);
+    const wave = Math.cos(t * Math.PI * 3.2) * damp * 0.24;
+    comp.offsetY = Math.max(0, -wave * 0.35);
+    comp.scaleY = 1 - wave;
+    const xz = 1 / Math.sqrt(Math.max(0.65, comp.scaleY));
+    comp.scaleX = xz;
+    comp.scaleZ = xz;
+    comp.rotY = 0;
+    comp.rotZ = Math.sin(t * Math.PI * 2.5) * damp * 0.04;
+    comp.trayShake = Math.max(0, (1 - t * 2.5) * 0.015);
+
+    if (comp.timer >= dur) {
+      comp.phase = 'completed';
+      comp.timer = 0;
+      comp.offsetY = 0;
+      comp.scaleX = 1;
+      comp.scaleY = 1;
+      comp.scaleZ = 1;
+      comp.rotY = 0;
+      comp.rotZ = 0;
+      comp.trayShake = 0;
+      comp.canSquishCore = true;
+      comp.completedCount += 1;
+      events.finished = true;
+    }
+  }
+
+  return { state: comp, events };
 }
 
 export function createDefaultDiy(preset = SQUISHY_PRESETS[0]) {

@@ -527,6 +527,42 @@ def test_pair(page, base_url: str, vp_name: str, shots_dir: Path | None):
     # Wait for React mount
     page.wait_for_selector("main#main-content", timeout=5000)
     check_common_a11y(page, "pair", vp_name)
+
+    # Verify birth drawer toggle expands #pair-birth-drawer-body with visible height > 0
+    toggle = page.locator('button[aria-controls="pair-birth-drawer-body"]')
+    assert toggle.count() == 1, f"[pair/{vp_name}] expected 1 birth drawer toggle button, got {toggle.count()}"
+    assert toggle.get_attribute("aria-expanded") == "false", (
+        f"[pair/{vp_name}] birth drawer should start collapsed"
+    )
+    drawer_body = page.locator("#pair-birth-drawer-body")
+    assert drawer_body.count() == 0, f"[pair/{vp_name}] #pair-birth-drawer-body should not be rendered when collapsed"
+
+    toggle.click()
+    page.wait_for_selector("#pair-birth-drawer-body", state="visible", timeout=3000)
+    assert toggle.get_attribute("aria-expanded") == "true", (
+        f"[pair/{vp_name}] birth drawer aria-expanded should be 'true' after clicking toggle"
+    )
+    drawer_info = page.evaluate("""() => {
+        const el = document.getElementById('pair-birth-drawer-body');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return { display: cs.display, visibility: cs.visibility, width: r.width, height: r.height };
+    }""")
+    assert (
+        drawer_info
+        and drawer_info["display"] != "none"
+        and drawer_info["visibility"] == "visible"
+        and drawer_info["height"] > 0
+    ), f"[pair/{vp_name}] #pair-birth-drawer-body should be visible with height > 0, got {drawer_info}"
+
+    toggle.click()
+    page.wait_for_timeout(120)
+    assert toggle.get_attribute("aria-expanded") == "false", (
+        f"[pair/{vp_name}] birth drawer aria-expanded should return to 'false' after collapsing"
+    )
+    assert drawer_body.count() == 0, f"[pair/{vp_name}] #pair-birth-drawer-body should unmount when collapsed"
+
     if shots_dir:
         page.screenshot(path=str(shots_dir / f"pair-home-{vp_name}.png"))
 

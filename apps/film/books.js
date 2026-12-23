@@ -5,11 +5,14 @@
  function snapshot(){
   return {count,layout,tone,inDemo,storyCode,storyLine,photos:photos.map(p=>p?{...p}:p),text:fields.map(id=>$(id).value)}
  }
- function showStatus(){
+ function drawMiniView(){
+  $('mini-view').getContext('2d').drawImage(printScene(Math.max(0,storyCode),0,144),0,0,94,94);
+ }
+ function showStatus(deferCanvas=false){
   const f=themes[storyCode];
   $('story-use').hidden=!f;$('undo-story').hidden=!back;
   $('theme-title').textContent=f?'换一卷主题':'从一卷故事开始';
-  $('mini-view').getContext('2d').drawImage(printScene(Math.max(0,storyCode),0,144),0,0,94,94);
+  if(!deferCanvas)drawMiniView();
   if(!f)return;
   $('selected-story').textContent=f.name;
   $('shotlist').replaceChildren();
@@ -52,6 +55,7 @@
   if(busy)return;
   const t=themes[chosen];
   const commit=()=>{
+   ensureFilmReady();
    const images=sample?Array.from({length:4},(_,i)=>item(printScene(chosen,i))):null;
    back=snapshot();
    window.dispatchEvent(new Event('film:new'));
@@ -93,7 +97,10 @@
   });
  };
  addEventListener('story:restored',()=>{back=null;showStatus()});
- showStatus();
+ showStatus(true);
+ const scheduleMini=()=>requestAnimationFrame(drawMiniView);
+ if(document.readyState==='complete')scheduleMini();
+ else document.addEventListener('DOMContentLoaded',scheduleMini,{once:true});
  const requested=new URLSearchParams(location.search).get('story');
  if(requested&&/^[1-9]\d*$/.test(requested)&&Number(requested)<=themes.length&&!location.hash){
   $('pick-story').click();choose(Number(requested)-1,0);

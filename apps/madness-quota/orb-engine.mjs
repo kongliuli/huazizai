@@ -79,15 +79,25 @@ export class OrbEngine {
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!rect.width || !rect.height) return false;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pixelWidth = Math.round(rect.width * dpr);
+    const pixelHeight = Math.round(rect.height * dpr);
+    const changed =
+      this.canvas.width !== pixelWidth ||
+      this.canvas.height !== pixelHeight ||
+      this.dpr !== dpr;
+    this.dpr = dpr;
     this.width = rect.width;
     this.height = rect.height;
-    this.canvas.width = Math.round(rect.width * this.dpr);
-    this.canvas.height = Math.round(rect.height * this.dpr);
+    if (changed) {
+      this.canvas.width = pixelWidth;
+      this.canvas.height = pixelHeight;
+    }
     this.centerX = rect.width / 2;
     this.centerY = rect.height / 2;
     this.baseRadius = Math.max(66, Math.min(118, Math.min(rect.width, rect.height) * 0.27));
+    return changed;
   }
 
   start() {

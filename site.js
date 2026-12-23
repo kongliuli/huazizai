@@ -13,14 +13,14 @@ const items=[
  ['kline','人生 K 线','看看自己','选一件具体的小事，写下这一年。','year']
 ];
 const img=(n,cls='',defer=false)=>'<img loading="lazy" class="'+cls+'" alt="" '+(defer?'data-src':'src')+'="./images/'+n+'">';
-const filmArt='<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'.webp')).join('')+'</div>';
+const filmArt='<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'-400.webp')).join('')+'</div>';
 const artwork={
- film:'<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'.webp','',true)).join('')+'</div>',
+ film:'<div class="strip">'+[1,0,2,3].map(n=>img('scene-'+n+'-400.webp','',true)).join('')+'</div>',
  cups:img('two.jpg','fill',true),
  history:'<div class="portraits"><img loading="lazy" alt="" data-src="./apps/shijing/portraits/su-shi.jpg"><img loading="lazy" alt="" data-src="./apps/shijing/portraits/marie-curie.jpg"></div>',
  fan:img('lacquer-800.webp','fill',true),
  bag:img('bag.webp','fill',true),
- card:'<div class="polaroid">'+img('scene-2.webp','',true)+'<span>风吹过麦田</span></div><div class="polaroid">'+img('scene-0.webp','',true)+'<span>寄自海边</span></div>',
+ card:'<div class="polaroid">'+img('scene-2-400.webp','',true)+'<span>风吹过麦田</span></div><div class="polaroid">'+img('scene-0-400.webp','',true)+'<span>寄自海边</span></div>',
  wear:img('knit.webp','garment',true)+'<div class="swatches"><i></i><i></i><i></i></div>',
  night:img('star.webp','arcana',true),
  day:'<div class="reading">'+img('temperance.webp','',true)+img('fool.webp','',true)+img('wheel.webp','',true)+'</div>',

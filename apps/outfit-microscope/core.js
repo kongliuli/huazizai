@@ -865,13 +865,13 @@ export function buildCorruptExportText(key, rawString) {
  * ========================================================================== */
 
 export function computeMicroscopePosterLayout(anchorCount) {
-  const count = clamp(anchorCount, 1, 6);
+  const count = clamp(anchorCount, 1, MAX_ANCHORS);
   const width = 1080;
   const headerH = 140;
   const mainPhotoBox = { x: 64, y: 164, w: 540, h: 720 };
   const loupeBox = { x: 644, y: 164, w: 372, h: 372 };
   const listStartY = 564;
-  const rowH = count <= 3 ? 102 : 76;
+  const rowH = count <= 3 ? 102 : count <= 6 ? 76 : 64;
   const footerH = 128;
   const height = Math.max(1080, listStartY + count * rowH + footerH + 36);
   return { width, height, headerH, mainPhotoBox, loupeBox, listStartY, rowH, footerH };

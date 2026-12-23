@@ -1206,7 +1206,8 @@ body{background:#e5dfcf}
 .recipe-detail>label{flex:1;min-width:0}
 @media(max-width:359px){#stage-1 .pearl-row{padding:5px;gap:5px}#stage-6 .poster-buttons button{font-size:12px!important;padding-inline:9px!important}}
 @media(max-height:705px){#stage-1 .porcelain-basin{width:min(69vw,44vh,320px);height:min(69vw,44vh,320px)}#stage-1 .basin-stage-wrap{padding-bottom:108px}#stage-1 .basin-gesture-hint{margin-top:9px}#stage-1 .top-right-tools{gap:4px}#stage-1 .top-right-tools .hairline-btn{min-width:44px;width:auto;flex-direction:column;gap:2px}#stage-1 .top-right-tools{flex-direction:row}}
-.hairline-btn:focus-visible,.back-fab:focus-visible,.next-fab:focus-visible,.pearl-dot:focus-visible,.shape-card:focus-visible,.dialog-close:focus-visible,.seal-mode-pill:focus-visible,.seal-primary-btn:focus-visible,.poetic-chip:focus-visible,.ghost-link-btn:focus-visible,#stage-6 #collect-fan:focus-visible,#stage-1 .water-tools button:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
+.hairline-btn:focus-visible,.back-fab:focus-visible,.next-fab:focus-visible,.pearl-dot:focus-visible,.shape-card:focus-visible,.dialog-close:focus-visible,.seal-mode-pill:focus-visible,.seal-primary-btn:focus-visible,.poetic-chip:focus-visible,.ghost-link-btn:focus-visible,#stage-6 #collect-fan:focus-visible,#stage-1 .water-tools button:focus-visible,#dip-canvas:focus-visible{outline:3px solid #ba603f;outline-offset:2px}
+#basin-canvas:focus-visible{outline:3px solid #ba603f;outline-offset:-4px}
 </style><style>.studio .vol-label{font:600 12px/1.4 Georgia,"Microsoft YaHei",sans-serif;color:#92603d;letter-spacing:.15em;display:block;margin-bottom:4px}
 .studio .vol-head{margin-bottom:14px}
 .studio .vol-head h3{font:600 25px/1.3 var(--fine-serif);letter-spacing:.025em;color:#203e35}
@@ -2132,7 +2133,7 @@ dialog.sheet-dialog::backdrop{
       <div class="basin-stage-wrap">
         <div class="porcelain-basin">
           <div class="basin-water-well" id="basin-well">
-            <canvas id="basin-canvas"></canvas>
+            <canvas id="basin-canvas" tabindex="0" role="img" aria-label="漆盆水面，按空格或回车滴入当前漆色"></canvas>
             <canvas id="ripple-canvas"></canvas>
           </div>
         </div>
@@ -2191,7 +2192,7 @@ dialog.sheet-dialog::backdrop{
       <div class="tip-capsule" id="dip-tip-capsule">垂直入水，保留原纹</div>
 
       <button id="trial">试染</button><div class="dip-canvas-wrap">
-        <canvas id="dip-canvas" aria-label="手拓时按住扇面下拉入水"></canvas>
+        <canvas id="dip-canvas" tabindex="0" role="img" aria-label="手拓时按住扇面下拉入水，或按方向键下浸与微调、按回车或空格收扇"></canvas>
         <div id="hand-guide" hidden>按住扇面下拉入水 · 松手留白</div>
       </div>
 

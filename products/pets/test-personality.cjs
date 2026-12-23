@@ -111,4 +111,40 @@ const example=petQuiz.questions.cat.filter((_,i)=>i%5<3).map((q,i)=>({id:q.id,va
 const result=petQuiz.score('cat',example)
 assert.equal(result.code,'1001')
 assert.ok(result.evidence[1].includes('顶你的手'))
-console.log('32 role and scene prompts, both species, four-axis reserves, backtracking, starred evidence, unknowns and 1001 passed')
+
+// Regression checks for layout, arch portrait framing, standalone a11y/header, and bundle sync.
+const fs=require('node:fs')
+const os=require('node:os')
+const path=require('node:path')
+const {execFileSync}=require('node:child_process')
+const jsSrc=fs.readFileSync(path.join(__dirname,'personality.js'),'utf8')
+const cssSrc=fs.readFileSync(path.join(__dirname,'personality.css'),'utf8')
+const packSrc=fs.readFileSync(path.join(__dirname,'pack-personality.cjs'),'utf8')
+const standaloneHtml=fs.readFileSync(path.join(__dirname,'personality','index.html'),'utf8')
+assert.ok(jsSrc.includes('<div class="startRow">'),'startPage should wrap nickname and start button in .startRow')
+assert.ok(jsSrc.includes("img.classList.add('is-fallback')"),'fallback should apply semantic .is-fallback class')
+assert.doesNotMatch(jsSrc,/img\.style\.borderRadius\s*=/,'fallback must not inject inline borderRadius')
+assert.match(cssSrc,/\.persona \.pets img\{[^}]*object-fit:contain/,'transparent pet cutouts must keep object-fit:contain')
+assert.match(cssSrc,/\.persona \.pets img\.is-fallback\{[^}]*border-radius:78px 78px 14px 14px[^}]*object-fit:cover/,'fallback portraits must use arch-matched border-radius and object-fit:cover')
+assert.match(cssSrc,/@media\(min-width:640px\)\{[^}]*\.persona \.startRow/,'desktop startRow must switch to two columns at 640px')
+for(const token of [
+ 'header{flex-wrap:nowrap',
+ 'header>a,footer>a',
+ 'min-height:44px',
+ 'header nav{width:auto;flex-shrink:0}',
+ 'class="skip-link" href="#main-content"',
+ '<main id="main-content" tabindex="-1">',
+ '<dialog id="artwork" aria-label="放大查看作品图">',
+ '<script src="../../../return.js" defer></script>'
+]){
+ assert.ok(packSrc.includes(token),'pack-personality.cjs missing: '+token)
+ assert.ok(standaloneHtml.includes(token),'standalone index.html missing: '+token)
+}
+const tmpOut=path.join(os.tmpdir(),`personality-sync-check-${process.pid}-${Date.now()}.html`)
+try{
+ execFileSync(process.execPath,[path.join(__dirname,'pack-personality.cjs'),tmpOut],{stdio:'pipe'})
+ assert.equal(standaloneHtml,fs.readFileSync(tmpOut,'utf8'),'products/pets/personality/index.html is out of sync with pack-personality.cjs')
+}finally{
+ fs.rmSync(tmpOut,{force:true})
+}
+console.log('32 role and scene prompts, both species, four-axis reserves, backtracking, starred evidence, unknowns, 1001, and layout/framing/bundle-sync regressions passed')

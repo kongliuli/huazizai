@@ -30,7 +30,7 @@ function isBookSecurityError(err){
  if(!err)return false
  const name=String(err.name||'')
  const msg=String(err.message||'')
- return name==='SecurityError'||err.code===18||/security|storage|denied|disabled|access/i.test(msg)
+ return name==='SecurityError'||err.code===18||(!isBookQuotaError(err)&&/security|storage|denied|disabled|access/i.test(msg))
 }
 function getBookStorage(){
  try{return localStorage}catch{bookStorageRestricted=true;return null}
@@ -138,6 +138,7 @@ function mountDStorageGuard(){
  }
  if(bookQuotaExceeded){
   const block=document.createElement('div')
+  block.id='pets-d-storage-warning'
   block.className='guard-block'
   block.setAttribute('role','status')
   block.setAttribute('aria-live','polite')

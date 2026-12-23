@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-power-zone="warn" data-battery="8">
-  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <nav class="skip-nav" aria-label="快捷跳转"><a class="skip-link" href="#main-content">跳到主要内容</a></nav>
   <div class="oled-ambient" aria-hidden="true"></div>
   <div class="oled-scanlines" aria-hidden="true"></div>
   <div class="oled-vignette" aria-hidden="true"></div>
@@ -38,7 +38,7 @@
       </header>
 
       <!-- 顶部快捷工具条 -->
-      <div class="top-controls">
+      <section class="top-controls" aria-label="游戏标题与控制">
         <div class="title-lockup">
           <span class="eyebrow">LATE-NIGHT 8% SURVIVAL</span>
           <h1>你的手机电量还能撑多久</h1>
@@ -47,7 +47,7 @@
           <button type="button" class="icon-btn" id="sound-toggle" aria-pressed="true" title="切换合成音效">音效：开</button>
           <button type="button" class="icon-btn" id="gallery-btn" title="查看已解锁结局">图鉴 <span id="gallery-count">0/5</span></button>
         </div>
-      </div>
+      </section>
 
       <!-- 紧急通知横幅 -->
       <div class="notif-toast" id="notif-toast" role="status" aria-live="polite">

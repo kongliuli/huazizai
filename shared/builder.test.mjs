@@ -137,3 +137,41 @@ test('工具箱网页按需加载分块，离线单文件与单工具 assemble()
     }
   }
 });
+
+test('film 与 profile 注入产品均会转义内联 JSON 中的 </script> 标签且脚本语法有效', () => {
+  const payload = 'test</script><script>alert(1)</script>';
+  const cases = [
+    {label: 'film namespace', html: bundle('film', 'local', payload), expectedStorage: 'local', expectedNamespace: payload},
+    {label: 'film storage', html: bundle('film', {'film.negatives': payload}, 'safe-ns'), expectedStorage: {'film.negatives': payload}, expectedNamespace: 'safe-ns'},
+    {label: 'year namespace (control)', html: bundle('year', {}, payload), expectedStorage: {}, expectedNamespace: payload}
+  ];
+
+  for (const {label, html, expectedStorage, expectedNamespace} of cases) {
+    assert.ok(html.includes('\\u003c/script>'), `${label} 输出应将 < 转义为 \\u003c/script>`);
+
+    const scripts = extractScripts(html);
+    assert.ok(scripts.length > 0, `${label} 应包含内联脚本`);
+
+    const profileScript = scripts.find(({code}) => code.includes('globalThis.HZZ_PROFILE='));
+    assert.ok(profileScript, `${label} 应包含 HZZ_PROFILE 注入脚本`);
+    assert.ok(profileScript.code.includes('\\u003c/script>'), `${label} 的 HZZ_PROFILE 脚本应包含转义后的 \\u003c/script>`);
+    assert.doesNotMatch(profileScript.code, /<\/script>/i, `${label} 的 HZZ_PROFILE 脚本不应包含未转义的 </script>`);
+
+    const profileLine = profileScript.code.split('\n').find(line => line.startsWith('globalThis.HZZ_PROFILE='));
+    assert.ok(profileLine, `${label} 应包含完整的 HZZ_PROFILE 赋值语句`);
+    const sandbox = {};
+    vm.runInNewContext(profileLine, sandbox);
+    assert.deepEqual(structuredClone(sandbox.HZZ_PROFILE), {storage: expectedStorage, namespace: expectedNamespace},
+      `${label} 的 HZZ_PROFILE 在运行时应准确还原原始配置`);
+
+    for (const [index, {attrs, code}] of scripts.entries()) {
+      if (/type=["']application\/json["']/i.test(attrs)) {
+        assert.doesNotThrow(() => JSON.parse(code), `${label} JSON 脚本解析失败`);
+      } else if (!/type=["']module["']/i.test(attrs)) {
+        assert.doesNotThrow(() => new vm.Script(code, {filename: `${label}-script-${index}.js`}),
+          `${label} 第 ${index + 1} 个内联脚本存在语法错误`);
+      }
+    }
+  }
+});
+

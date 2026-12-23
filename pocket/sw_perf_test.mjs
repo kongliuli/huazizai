@@ -953,3 +953,107 @@ test('worker.js serves offline games/chat-stories/*.json requests from chat-stor
   assert.equal(worker.fetchCalls.length, 0, 'offline cached games/ JSON must resolve without network');
 });
 
+test('worker.js intercepts all HZZ_PACKS thumbs and files offline and keeps products/ network-first with 5xx fallback', async () => {
+  const scope = 'https://example.test/';
+  const collectionCode = fs.readFileSync(path.join(repoRoot, 'pocket/collection.js'), 'utf8');
+  const colSandbox = { self: {} };
+  vm.runInNewContext(collectionCode, colSandbox, { filename: 'pocket/collection.js' });
+  const packs = colSandbox.self.HZZ_PACKS;
+
+  assert.ok(Array.isArray(packs) && packs.length >= 20, `expected at least 20 packs in HZZ_PACKS, got ${packs?.length}`);
+  const squishy = packs.find(p => p.id === 'squishy');
+  assert.ok(squishy, 'expected squishy pack in HZZ_PACKS');
+  assert.equal(squishy.thumb, 'products/squishy/cover.svg');
+
+  const coreShellFiles = ['return.js', 'selection.js', 'support.js', 'icon.svg', 'pocket/icon192.png'];
+
+  // 1. Offline coverage for every pack.thumb and every pack.files entry across all HZZ_PACKS
+  const offlineWorker = loadWorker({
+    scope,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+  const offlineMeta = await offlineWorker.caches.open('hzz-pouch-shell-1');
+  for (const coreFile of coreShellFiles) {
+    await offlineMeta.put(scope + coreFile, new Response(`core:${coreFile}`, { status: 200 }));
+  }
+  for (const pack of packs) {
+    const thumb = pack.thumb || `exhibit/${pack.id}-small.webp`;
+    await offlineMeta.put(scope + thumb, new Response(`thumb:${thumb}`, { status: 200 }));
+    const fileMap = {};
+    for (const relPath of pack.files) {
+      fileMap[relPath] = `pack:${pack.id}:${relPath}`;
+    }
+    await offlineWorker.seedPack(pack.id, `hzz-pouch-${pack.id}-1-${pack.version}`, fileMap);
+  }
+  offlineWorker.resetStats();
+
+  for (const pack of packs) {
+    const thumb = pack.thumb || `exhibit/${pack.id}-small.webp`;
+    const thumbRes = await offlineWorker.dispatchFetch(scope + thumb, {
+      referrer: scope + 'pocket/index.html',
+    });
+    assert.equal(thumbRes.intercepted, true, `thumb ${thumb} for pack ${pack.id} must be intercepted offline`);
+    assert.equal(thumbRes.response.status, 200, `thumb ${thumb} for pack ${pack.id} must return HTTP 200 offline`);
+
+    for (const relPath of pack.files) {
+      const fileRes = await offlineWorker.dispatchFetch(scope + relPath, {
+        referrer: scope + `apps/${pack.id}/index.html`,
+      });
+      assert.equal(fileRes.intercepted, true, `file ${relPath} for pack ${pack.id} must be intercepted offline`);
+      assert.equal(fileRes.response.status, 200, `file ${relPath} for pack ${pack.id} must return HTTP 200 offline`);
+    }
+  }
+
+  // Uncached products/ subresource offline -> Response.error() and never written to cache
+  const uncachedPath = 'products/pets/a.js';
+  const uncachedOffline = await offlineWorker.dispatchFetch(scope + uncachedPath);
+  assert.equal(uncachedOffline.intercepted, true, `${uncachedPath} must be intercepted by SW`);
+  assert.equal(uncachedOffline.response.type, 'error', `uncached ${uncachedPath} offline must return Response.error()`);
+  assert.equal(uncachedOffline.response.ok, false);
+  assert.equal(offlineWorker.stats.putCalls, 0, 'fetch handler must never write to cache offline');
+  assert.equal(await offlineMeta.match(scope + uncachedPath), undefined);
+
+  // 2. Online behavior: products/squishy/cover.svg stays network-first, uncached products/ hits network without caching
+  const onlineWorker = loadWorker({
+    scope,
+    fetchImpl: async (req) => new Response('live:' + req.url, { status: 200 }),
+  });
+  const onlineMeta = await onlineWorker.caches.open('hzz-pouch-shell-1');
+  await onlineMeta.put(scope + 'products/squishy/cover.svg', new Response('<svg>cached-squishy</svg>', { status: 200 }));
+  onlineWorker.resetStats();
+
+  const onlineSquishy = await onlineWorker.dispatchFetch(scope + 'products/squishy/cover.svg', {
+    referrer: scope + 'pocket/index.html',
+  });
+  assert.equal(onlineSquishy.intercepted, true);
+  assert.equal(onlineSquishy.response.status, 200);
+  assert.equal(await onlineSquishy.response.text(), 'live:' + scope + 'products/squishy/cover.svg');
+
+  const onlineUncached = await onlineWorker.dispatchFetch(scope + uncachedPath);
+  assert.equal(onlineUncached.intercepted, true);
+  assert.equal(onlineUncached.response.status, 200);
+  assert.equal(await onlineUncached.response.text(), 'live:' + scope + uncachedPath);
+  assert.equal(onlineWorker.fetchCalls.length, 2, 'both online products/ requests must hit network');
+  assert.equal(onlineWorker.stats.putCalls, 0, 'online products/ fetches must not write to cache');
+  assert.equal(await onlineMeta.match(scope + uncachedPath), undefined);
+
+  // 3. HTTP 5xx fallback: products/squishy/cover.svg falls back to hzz-pouch-shell-1 on 5xx
+  const fallbackWorker = loadWorker({
+    scope,
+    fetchImpl: async () => new Response('upstream error', { status: 503 }),
+  });
+  const fallbackMeta = await fallbackWorker.caches.open('hzz-pouch-shell-1');
+  await fallbackMeta.put(scope + 'products/squishy/cover.svg', new Response('<svg>cached-squishy</svg>', { status: 200 }));
+  fallbackWorker.resetStats();
+
+  const fallbackRes = await fallbackWorker.dispatchFetch(scope + 'products/squishy/cover.svg', {
+    referrer: scope + 'pocket/index.html',
+  });
+  assert.equal(fallbackRes.intercepted, true);
+  assert.equal(fallbackRes.response.status, 200);
+  assert.equal(await fallbackRes.response.text(), '<svg>cached-squishy</svg>');
+  assert.equal(fallbackWorker.fetchCalls.length, 1);
+  assert.equal(fallbackWorker.stats.putCalls, 0, '5xx fallback must not write to cache');
+});
+
+

@@ -15,6 +15,10 @@ CLASSIC_PRODUCTS = [
     "starwhisper", "tongpin", "wardrobe", "photocard", "itabag",
 ]
 
+SHOWCASE_LIGHTBOX_PRODUCTS = [
+    "year", "quiz", "book", "pair", "food",
+]
+
 SKIP_LINK_PAGES = [
     "/",
     "/pocket/",
@@ -276,8 +280,70 @@ def main():
                     assert not page_errors, f"{path} ({vp_name}): page errors: {page_errors}"
                     assert not bad_responses, f"{path} ({vp_name}): 4xx/5xx responses: {bad_responses}"
 
+                for prod in SHOWCASE_LIGHTBOX_PRODUCTS:
+                    path = f"/products/{prod}/"
+                    console_errors = []
+                    page_errors = []
+                    bad_responses = []
+
+                    def on_console_sc(msg, _ce=console_errors):
+                        if msg.type == "error":
+                            _ce.append(msg.text)
+
+                    def on_pageerror_sc(err, _pe=page_errors):
+                        _pe.append(str(err))
+
+                    def on_response_sc(resp, _br=bad_responses):
+                        if resp.status >= 400:
+                            _br.append(f"{resp.status} {resp.url}")
+
+                    page.on("console", on_console_sc)
+                    page.on("pageerror", on_pageerror_sc)
+                    page.on("response", on_response_sc)
+
+                    page.goto(base + path, wait_until="load")
+                    check_no_overflow(page, path, vp_name)
+                    check_dialogs(page, path)
+
+                    # Open lightbox, verify aria-label, close with Escape and verify focus restoration
+                    page.locator(".enlarge").first.click()
+                    lb_info = page.evaluate("""() => {
+                      const d = document.getElementById('lightbox');
+                      return d ? {open: d.open, label: (d.getAttribute('aria-label') || '').trim()} : null;
+                    }""")
+                    assert lb_info and lb_info["open"] and lb_info["label"] == "放大查看作品图", (
+                        f"{path} ({vp_name}): lightbox open/label check failed: {lb_info}"
+                    )
+                    page.keyboard.press("Escape")
+                    after_esc = page.evaluate("""() => ({
+                      open: document.getElementById('lightbox').open,
+                      focusedEnlarge: document.activeElement?.classList?.contains('enlarge') || false,
+                    })""")
+                    assert not after_esc["open"] and after_esc["focusedEnlarge"], (
+                        f"{path} ({vp_name}): Escape close/focus restore failed: {after_esc}"
+                    )
+
+                    # Open lightbox again, close via #dismiss button and verify focus restoration
+                    page.locator(".enlarge").first.click()
+                    page.locator("#dismiss").click()
+                    after_btn = page.evaluate("""() => ({
+                      open: document.getElementById('lightbox').open,
+                      focusedEnlarge: document.activeElement?.classList?.contains('enlarge') || false,
+                    })""")
+                    assert not after_btn["open"] and after_btn["focusedEnlarge"], (
+                        f"{path} ({vp_name}): #dismiss close/focus restore failed: {after_btn}"
+                    )
+
+                    page.remove_listener("console", on_console_sc)
+                    page.remove_listener("pageerror", on_pageerror_sc)
+                    page.remove_listener("response", on_response_sc)
+
+                    assert not console_errors, f"{path} ({vp_name}): console errors: {console_errors}"
+                    assert not page_errors, f"{path} ({vp_name}): page errors: {page_errors}"
+                    assert not bad_responses, f"{path} ({vp_name}): 4xx/5xx responses: {bad_responses}"
+
                 context.close()
-                print(f"PASS: {vp_name} ({vp['width']}x{vp['height']}) across {len(SKIP_LINK_PAGES) + 1} pages")
+                print(f"PASS: {vp_name} ({vp['width']}x{vp['height']}) across {len(SKIP_LINK_PAGES) + 1 + len(SHOWCASE_LIGHTBOX_PRODUCTS)} pages")
             browser.close()
     finally:
         server.shutdown()

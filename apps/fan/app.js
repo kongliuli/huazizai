@@ -978,6 +978,30 @@ const webOutput = (() => {
       
     });
 
+    let basinKeyDropIndex = 0;
+    basinCanvas.addEventListener('keydown', event => {
+      if (state.step !== 1 || pointerState) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      checkpoint();
+      clearSeedQueue();
+      drift = null;
+      const s = basinEngine.size;
+      const ring = basinKeyDropIndex % 5;
+      const angle = basinKeyDropIndex * 2.39996;
+      const dist = ring * s * 0.045;
+      basinKeyDropIndex++;
+      const pt = {
+        x: s * 0.5 + Math.cos(angle) * dist,
+        y: s * 0.5 + Math.sin(angle) * dist
+      };
+      toolAt(pt, true);
+      stroke(pt.x, pt.y, pt.x, pt.y, true);
+      spawnRipple(pt.x, pt.y, 38);
+      basinHint.classList.add('is-hidden');
+      putBack();
+    });
+
     basinWell.addEventListener('pointermove', event => {
       if (!pointerState || pointerState.id !== event.pointerId) return;
       const pt = getBasinCoords(event);
@@ -1765,6 +1789,45 @@ const webOutput = (() => {
       play.setAttribute('aria-label','收扇');
     };
     dipCanvas.onpointercancel=dipCanvas.onpointerup;
+    dipCanvas.addEventListener('keydown', event => {
+      if (state.step !== 3 || dipAutoPlaying || dipDragging || state.dipMethod !== 'free') return;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        byId('hand-guide').hidden = true;
+        document.getElementById('trial').hidden = true;
+        const previous = dipProgress;
+        const firstStop = dipStops()[0];
+        const goal = clamp01(previous < firstStop ? firstStop : previous + 0.14);
+        dipProgress = goal;
+        const count = Math.max(1, Math.ceil(Math.abs(goal - previous) * 64));
+        for (let i = 1; i <= count; i++) {
+          contact(previous + (goal - previous) * (i / count), i === count);
+        }
+        if (stained) {
+          tip.textContent = '再拖动补染 · 右下角收扇';
+          play.hidden = false;
+          play.title = '收扇';
+          play.textContent = '收扇 ↑';
+          play.setAttribute('aria-label', '收扇');
+        }
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const delta = event.key === 'ArrowLeft' ? -0.15 : 0.15;
+        state.freeOffset.x = Math.max(-1, Math.min(1, state.freeOffset.x + delta));
+        state.freeOffset.tilt = state.freeOffset.x * 0.34;
+        contact(dipProgress, true);
+        if (stained) {
+          tip.textContent = '再拖动补染 · 右下角收扇';
+          play.hidden = false;
+          play.title = '收扇';
+          play.textContent = '收扇 ↑';
+          play.setAttribute('aria-label', '收扇');
+        }
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (stained) beginDip();
+      }
+    });
     document.getElementById('btn-back-step2').onclick=()=>goToStep(2);
     play.onclick=()=>{if(dipAutoPlaying)finishTransfer();else if(!dipDragging)beginDip()};
     // A separate light study keeps the mounted print and the stored surface unchanged.
@@ -2440,7 +2503,7 @@ function synchronizeHidden(){
  document.querySelectorAll('.stage').forEach(s=>{
    const hide=!s.classList.contains('is-active');
    s.setAttribute('aria-hidden',String(hide));
-   s.querySelectorAll('button,input,a[download],[tabindex="0"]').forEach(n=>{
+   s.querySelectorAll('button,input,a[download],[tabindex="0"],[data-pre-tab]').forEach(n=>{
     if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
     else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
    });
@@ -3074,7 +3137,7 @@ function toolAt(pt,first=false){
   const x=rect.left-root.left+pt.x*rect.width/basinEngine.size;
   const y=rect.top-root.top+pt.y*rect.height/basinEngine.size;
   const scale=tool===2?rect.width/basinEngine.size*19/15*brushWidth/100:1;
-  let angle=tool===2?(pointerState.direction??Math.PI/2)-Math.PI/2:.52;
+  let angle=tool===2?(pointerState?.direction??Math.PI/2)-Math.PI/2:.52;
   if(tool===2&&Math.cos(angle)<0)angle+=Math.PI;
   if(tool!==2&&x>root.width*.68)angle=-angle;
   held.style.transform='translate('+(x-38)+'px,'+(y-169)+'px) rotate('+angle+'rad) scale('+scale+',1)';

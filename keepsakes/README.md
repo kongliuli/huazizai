@@ -36,8 +36,18 @@
 四页均有备份与恢复入口。JSON 备份包含本页已保存记录，不含临时照片、未提交草稿或朋友菜单。导入先做类型、范围和长度校验，再显示摘要，确认后替换；恢复前记录保存在本机。运行 python keepsakes/test_backup.py 验证四页迁移、误导入、取消、覆盖恢复和模拟存储失败。
 宠物成长时间线按日期排序，随宠物档案备份，旧备份自动使用空时间线。时间线不显示在爪印海报中。运行 python keepsakes/test_milestones.py 检查独立档案、排序、撤销与备份兼容性。
 宠物成长纪念册按当前档案编排，名字、相遇日期、临时照片、时间线和爪印均默认不选。保存的 HTML 内嵌已选照片及成册当天的相伴天数。运行 python keepsakes/test_album.py 检查双档案隐私、断网阅读和 PDF 分页。
-吃货图鉴新增童年零食、地方小吃主题册，各 24 款，1、8、16、24 款解锁不同称号。主题数据跟随备份，不影响百道进度或 F1 菜单码。旧备份恢复时主题记录为空。运行 python keepsakes/test_collections.py 验证收藏、分享和恢复。
+吃货图鉴提供四本主题收藏册：童年零食、地方小吃、早市烟火、深夜食堂，各 24 款，1、8、16、24 款解锁不同称号。主题数据跟随备份，不影响百道进度或 F1 菜单码。旧备份恢复时主题记录为空。运行 python keepsakes/test_collections.py 验证收藏、分享和恢复。
 在 920px 及以下优先显示填写区和底部生成按钮。运行 python keepsakes/test_mobile.py 验证 320、360、375、768 和 1280px 的布局及预览入口。
-风味勋章馆根据当前勾选计算，五个分类各以 10 道为门槛，另有两本主题满册、每类至少 5 道和百味全收集。运行 python keepsakes/test_medals.py 验证变更、重载和导出。
+风味勋章馆根据当前勾选计算共 11 枚勋章：五个分类各以 10 道为门槛，另有四本主题满册（童年零食、地方小吃、早市烟火、深夜食堂，各 24 款）、每类至少 5 道和百味全收集。运行 python keepsakes/test_medals.py 验证变更、重载和导出。
 年度封面可在问答完成前单独制作，默认使用内嵌图，自拟标题与裁切仅用于当前 PNG。运行 python keepsakes/test_cover.py 验证照片隔离、裁切和跨年清空。
 在家庭纪念册编排页为每则故事添加或替换一张 JPG、PNG 或 WebP，题注最多 60 字。长边缩至最多 1280 像素后存为 JPEG。完整明文备份含配图与题注，接力文件仅含文字记录。浏览器存储有限，请另存原图。运行 python keepsakes/test_story_photos.py 验证双图选编、隐私、迁移和写入失败保护。
+
+## 全部测试脚本索引（33 个）
+
+以下为当前 `keepsakes/` 目录下的全部 `test*.py` 脚本（站内版直接运行，需传入独立版目录的脚本可先执行 `node keepsakes/build.mjs --standalone ./offline`）：
+
+- 基础与回归：`keepsakes/test.py`、`keepsakes/test_backup.py`、`keepsakes/test_batch_regressions.py`、`keepsakes/test_corrupt_storage.py`、`keepsakes/test_direct.py`、`keepsakes/test_mobile.py`、`keepsakes/test_perf_sync.py`、`keepsakes/test_poster.py`
+- 吃货图鉴：`keepsakes/test_collections.py`、`keepsakes/test_dinner.py`、`keepsakes/test_meals.py`、`keepsakes/test_medals.py`、`keepsakes/test_month.py`
+- 年度总结：`keepsakes/test_annual.py`、`keepsakes/test_cover.py`、`keepsakes/test_letters.py`、`keepsakes/test_year_history.py`
+- 毛孩子成就：`keepsakes/test_album.py`、`keepsakes/test_milestones.py`、`keepsakes/test_pet_custom.py`、`keepsakes/test_profiles.py`
+- 家庭回忆录：`keepsakes/test_binding.py`、`keepsakes/test_bio.py`、`keepsakes/test_family_interview.py`、`keepsakes/test_interview.py`、`keepsakes/test_memoir.py`、`keepsakes/test_projects.py`、`keepsakes/test_story_cards.py`、`keepsakes/test_story_edit.py`、`keepsakes/test_story_photos.py`、`keepsakes/test_timeline.py`、`keepsakes/test_volume.py`、`keepsakes/test_wall.py`

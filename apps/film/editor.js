@@ -338,6 +338,7 @@ function frameState(){
   return {selected,changed:draft.changed,frames:draft.map(p=>p&&{...p})};
 }
 function clearSteps(){
+  cancelPreview();
   cropBack.length=cropForward.length=0;zoomStart=null;drag=null;
 }
 function updateSteps(){
@@ -374,10 +375,25 @@ cut.onkeydown=e=>{
   if(cur.image.height*scale>cut.height+.01)cur.y=Math.min(1,Math.max(0,cur.y+direction[1]*step));
   noteChange(before);preview();
 };
+let previewRafId=0;
+function cancelPreview(){
+  if(!previewRafId)return;
+  cancelAnimationFrame(previewRafId);
+  previewRafId=0;
+}
+function schedulePreview(){
+  if(previewRafId)return;
+  previewRafId=requestAnimationFrame(()=>{previewRafId=0;preview()});
+}
 function preview(){
-  const {w,h}=slots[selected],cur=draft[selected];
+  cancelPreview();
+  const slot=slots[selected],cur=draft[selected];
+  if(!slot||!cur)return;
+  const {w,h}=slot;
   const k=Math.min(780/w,820/h);
-  cut.width=Math.round(w*k);cut.height=Math.round(h*k);
+  const targetWidth=Math.round(w*k),targetHeight=Math.round(h*k);
+  if(cut.width!==targetWidth||cut.height!==targetHeight){cut.width=targetWidth;cut.height=targetHeight}
+  else ctx.clearRect(0,0,cut.width,cut.height);
   drawImage(ctx,cur,0,0,cut.width,cut.height,tone);
   $('zoom').value=cur.scale;
   $('zoom-val').textContent=cur.scale.toFixed(2)+'×';
@@ -396,7 +412,13 @@ function move(dir){
   if(current.disabled)(other.disabled?$('done'):other).focus();
 }
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('zoom').oninput=e=>{zoomStart??=frameState();draft[selected].scale=+e.target.value;preview()};
+$('zoom').oninput=e=>{
+  zoomStart??=frameState();
+  const cur=draft[selected];
+  cur.scale=+e.target.value;
+  $('zoom-val').textContent=cur.scale.toFixed(2)+'×';
+  schedulePreview();
+};
 $('zoom').onchange=()=>{noteChange(zoomStart);zoomStart=null};
 $('reset-crop').onclick=()=>{const cur=draft[selected];if(!cur||busy)return;const before=frameState();cur.scale=1;cur.x=.5;cur.y=.5;noteChange(before);preview()};
 let drag;
@@ -409,8 +431,10 @@ cut.onpointermove=e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
   const {start,rect}=drag,s=start.image,r=Math.max(rect.width/s.width,rect.height/s.height)*start.scale;
   const crop=draft[selected],clamp=v=>Math.max(0,Math.min(1,v));
+  const prevX=crop.x,prevY=crop.y;
   if(s.width*r-rect.width>.5)crop.x=clamp(start.x-(e.clientX-drag.x)/Math.max(1,s.width*r-rect.width));
-  if(s.height*r-rect.height>.5)crop.y=clamp(start.y-(e.clientY-drag.y)/Math.max(1,s.height*r-rect.height));preview();
+  if(s.height*r-rect.height>.5)crop.y=clamp(start.y-(e.clientY-drag.y)/Math.max(1,s.height*r-rect.height));
+  if(crop.x!==prevX||crop.y!==prevY)schedulePreview();
 };
 cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
@@ -432,7 +456,7 @@ $('single').onchange=async e=>{
 };
 $('edit').onclick=e=>{if(e.target===$('edit')&&!busy)$('edit').close()};
 $('edit').oncancel=e=>{if(busy)e.preventDefault()};
-$('edit').onclose=()=>{draft=[];clearSteps()};
+$('edit').onclose=()=>{cancelPreview();draft=[];clearSteps()};
 $('cancel').onclick=()=>$('edit').close();
 $('done').onclick=()=>{
   photos.splice(0,photos.length,...draft);

@@ -912,3 +912,44 @@ test('pocket/archive.js caches existing film work signatures between preview and
   assert.equal(readAsDataURLCalls, callsAfterPreview, 'commit must reuse cached signature without re-encoding existing film tiles');
   assert.equal(appendedRows.length, 1, 'new film work should be appended to IndexedDB');
 });
+
+test('worker.js serves offline games/chat-stories/*.json requests from chat-stories pack cache', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+
+  await worker.seedPack('chat-stories', 'hzz-pouch-chat-stories-1-v1', {
+    'apps/chat-stories/index.html': '<h1>chat stories</h1>',
+    'games/chat-stories/stories/client-revision-hell.json': '{"id":"client-revision-hell"}',
+    'games/chat-stories/office-rectify/stories/office-rectify.json': '{"id":"office-rectify"}',
+  });
+
+  // Via clientId from apps/chat-stories/
+  worker.clientsMap.set('client-chat', { url: scope + 'apps/chat-stories/index.html' });
+  const r1 = await worker.dispatchFetch(
+    scope + 'games/chat-stories/stories/client-revision-hell.json',
+    { clientId: 'client-chat' }
+  );
+  assert.equal(r1.intercepted, true, 'games/ request must be intercepted by SW');
+  assert.equal(await r1.response.text(), '{"id":"client-revision-hell"}');
+
+  // Via referrer from apps/chat-stories/
+  const r2 = await worker.dispatchFetch(
+    scope + 'games/chat-stories/office-rectify/stories/office-rectify.json',
+    { referrer: scope + 'apps/chat-stories/' }
+  );
+  assert.equal(r2.intercepted, true, 'office-rectify story JSON request must be intercepted by SW');
+  assert.equal(await r2.response.text(), '{"id":"office-rectify"}');
+
+  // Empty caller fallback scans ready packs
+  const r3 = await worker.dispatchFetch(
+    scope + 'games/chat-stories/stories/client-revision-hell.json',
+    { clientId: '', referrer: '' }
+  );
+  assert.equal(r3.intercepted, true);
+  assert.equal(await r3.response.text(), '{"id":"client-revision-hell"}');
+  assert.equal(worker.fetchCalls.length, 0, 'offline cached games/ JSON must resolve without network');
+});
+

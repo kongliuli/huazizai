@@ -444,7 +444,205 @@ function findAll(root, sel, out = []) {
   assert.equal(stored.length, 2)
   assert.equal(stored[1].key, expectedHash)
 
-  console.log('All pets showcase regression tests passed (caching, 72-card hall search, storage warnings, Blob album save)')
+  // 5. Parity test: catalog.js IDs, titles, notes, art keys, and read-only progress match a.js, b.js, c.js, d.js
+  {
+    const catalogSrc = fs.readFileSync(path.join(dir, 'catalog.js'), 'utf8')
+    const aSrc = fs.readFileSync(path.join(dir, 'a.js'), 'utf8')
+    const bSrc = fs.readFileSync(path.join(dir, 'b.js'), 'utf8')
+    const eastSrc = fs.readFileSync(path.join(dir, 'themes-east.js'), 'utf8')
+    const lifeSrc = fs.readFileSync(path.join(dir, 'themes-life.js'), 'utf8')
+    const dreamSrc = fs.readFileSync(path.join(dir, 'themes-dream.js'), 'utf8')
+    const cSrc = fs.readFileSync(path.join(dir, 'c.js'), 'utf8')
+    const booksSrc = fs.readFileSync(path.join(dir, 'books.js'), 'utf8')
+    const dSrc = fs.readFileSync(path.join(dir, 'd.js'), 'utf8')
+
+    // Seed valid progress + corrupt JSON keys to verify both exact parity and read-only safety
+    const storeMap = new Map([
+      ['pet.medals.v1', JSON.stringify([0, 1, 4, 17])],
+      ['petLetterV6.0', JSON.stringify({ answers: [0, 2], playful: false, note: '' })],
+      ['petLetterV6.2', '{corrupt-letter'],
+      ['petOrbit.v1', JSON.stringify({ selected: [0, -1, -1], log: [0, 3] })],
+      ['petWorld.wuxia', '{corrupt-world'],
+      ['petBookV4.auto', JSON.stringify({ page: 3, route: 1 })],
+      ['petBookV6.1.auto', 'not-json'],
+    ])
+    let writeAttempts = 0
+    const readOnlyStorage = {
+      getItem: k => (storeMap.has(k) ? storeMap.get(k) : null),
+      setItem: () => { writeAttempts++ },
+      removeItem: () => { writeAttempts++ },
+    }
+
+    // Load catalog.js in isolation
+    const catWin = { petCatalog: {} }
+    catWin.window = catWin
+    const catCtx = vm.createContext({
+      window: catWin,
+      localStorage: readOnlyStorage,
+      Map, Set, Array, Object, JSON, String, Number, Math, console,
+    })
+    vm.runInContext(catalogSrc, catCtx)
+
+    // Load full route modules in a separate context against the same storage
+    const head = makeEl('head')
+    const body = makeEl('body')
+    const main = makeEl('main')
+    const header = makeEl('header')
+    main.appendChild(header)
+    body.appendChild(main)
+    const doc = {
+      head,
+      body,
+      createElement: tag => makeEl(tag),
+      getElementById: id => findAll(head, '#' + id)[0] || findAll(body, '#' + id)[0] || null,
+      querySelector: sel => (sel === 'main > header' ? header : findAll(body, sel)[0] || null),
+      addEventListener() {},
+    }
+    const routeWin = {
+      document: doc,
+      petThemes: [],
+      petCatalog: {},
+      petViews: {},
+      history: { state: null, replaceState() {}, pushState() {} },
+      location: { hash: '#home' },
+      addEventListener() {},
+    }
+    routeWin.window = routeWin
+    const routeCtx = vm.createContext({
+      window: routeWin,
+      document: doc,
+      localStorage: {
+        getItem: k => (storeMap.has(k) ? storeMap.get(k) : null),
+        setItem() {},
+        removeItem() {},
+      },
+      petThemes: routeWin.petThemes,
+      history: routeWin.history,
+      location: routeWin.location,
+      palettes: {},
+      matchMedia: () => ({ matches: false }),
+      scrollTo() {},
+      render() {},
+      fillCovers() {},
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    })
+    vm.runInContext(aSrc, routeCtx)
+    vm.runInContext(bSrc, routeCtx)
+    vm.runInContext(eastSrc, routeCtx)
+    vm.runInContext(lifeSrc, routeCtx)
+    vm.runInContext(dreamSrc, routeCtx)
+    vm.runInContext(cSrc, routeCtx)
+    vm.runInContext(booksSrc, routeCtx)
+    vm.runInContext(dSrc, routeCtx)
+
+    let totalEntries = 0
+    for (const k of ['a', 'b', 'c', 'd']) {
+      const expected = routeWin.petCatalog[k]()
+      const actual = catWin.petHomeCatalog[k]()
+      assert.equal(actual.length, expected.length, `catalog.${k} length must match ${k}.js`)
+      totalEntries += actual.length
+      for (let i = 0; i < expected.length; i++) {
+        assert.equal(actual[i].id, expected[i].id, `catalog.${k}[${i}].id mismatch`)
+        assert.equal(actual[i].title, expected[i].title, `catalog.${k}[${i}].title mismatch`)
+        assert.equal(actual[i].note, expected[i].note, `catalog.${k}[${i}].note mismatch`)
+        assert.equal(actual[i].art, expected[i].art, `catalog.${k}[${i}].art mismatch`)
+        assert.equal(actual[i].progress, expected[i].progress, `catalog.${k}[${i}].progress mismatch`)
+      }
+    }
+    assert.equal(totalEntries, 25, 'catalog must cover all 25 showcase entries')
+    assert.equal(writeAttempts, 0, 'catalog.js must never mutate or overwrite localStorage keys')
+
+    // Verify theme stub descriptors match petThemes skin, mark, tag, art, and first route place
+    assert.equal(catWin.petHomeCatalog.themes.length, routeWin.petThemes.length)
+    for (let i = 0; i < routeWin.petThemes.length; i++) {
+      const exp = routeWin.petThemes[i]
+      const act = catWin.petHomeCatalog.themes[i]
+      assert.equal(act.id, exp.id)
+      assert.equal(act.name, exp.name)
+      assert.equal(act.tag, exp.tag)
+      assert.equal(act.mark, exp.mark)
+      assert.equal(act.art, exp.art)
+      assert.equal(act.skin, exp.skin)
+      assert.equal(act.routes[0].place, exp.routes[0].place)
+    }
+  }
+
+  // 6. Entry HTML budget check & loader.js unit tests (order, caching, dedup, stylesheet wait, retry)
+  {
+    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8')
+    const cssLinks = [...html.matchAll(/<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)].map(m => m[1])
+    const syncScripts = [...html.matchAll(/<script\s+([^>]*)>/gi)]
+      .map(m => m[1])
+      .filter(attrs => /\bsrc=/.test(attrs) && !/\b(?:defer|async)\b/i.test(attrs))
+      .map(attrs => attrs.match(/\bsrc=["']([^"']+)["']/i)[1])
+
+    const blockingAssets = [...cssLinks, ...syncScripts]
+    assert.ok(blockingAssets.length <= 7, `index.html must load <= 7 blocking CSS/JS assets, got ${blockingAssets.length}: ${blockingAssets.join(', ')}`)
+    for (const core of ['studio.css', 'art.js', 'loader.js', 'catalog.js', 'demo.js', 'album.js', 'library.js']) {
+      assert.ok(blockingAssets.includes(core), `core asset ${core} must be loaded in index.html`)
+    }
+    for (const lazy of ['a.css', 'a.js', 'b.css', 'b.js', 'c.css', 'c.js', 'd.css', 'd.js', 'personality.js', 'samples.js', 'bonus.js', 'print.js', 'theme-art.js']) {
+      assert.ok(!blockingAssets.includes(lazy), `lazy asset ${lazy} must not be blocking in index.html`)
+    }
+    const blockingBytes = blockingAssets.reduce((sum, file) => sum + fs.statSync(path.join(dir, file)).size, 0)
+    assert.ok(blockingBytes < 55 * 1024, `blocking assets must total < 55 KB, got ${blockingBytes} B`)
+
+    // Test loader.js behavior
+    const loaderSrc = fs.readFileSync(path.join(dir, 'loader.js'), 'utf8')
+    const events = []
+    let failOnce = true
+    const head = makeEl('head')
+    head.appendChild = function (child) {
+      child.parentNode = head
+      head.children.push(child)
+      const asset = child.getAttribute('data-pet-asset')
+      if (asset === 'b.js' && failOnce) {
+        failOnce = false
+        events.push('fail:' + asset)
+        queueMicrotask(() => child.onerror && child.onerror())
+      } else {
+        events.push('load:' + asset)
+        queueMicrotask(() => child.onload && child.onload())
+      }
+      return child
+    }
+    const loaderDoc = {
+      head,
+      createElement: tag => makeEl(tag),
+      querySelectorAll: () => [],
+    }
+    const stubThemes = [{ id: 'space' }]
+    stubThemes._isHomeStub = true
+    const loaderWin = { petThemes: stubThemes }
+    const loaderCtx = vm.createContext({
+      window: loaderWin,
+      document: loaderDoc,
+      Map, Set, Promise, Error, console,
+    })
+    vm.runInContext(loaderSrc, loaderCtx)
+
+    // Deduplicate concurrent bundle calls & preserve script order
+    await Promise.all([loaderWin.petLoader.loadBundle('d'), loaderWin.petLoader.loadBundle('d')])
+    assert.equal(loaderWin.petLoader.isLoaded('d'), true)
+    assert.deepEqual(events, ['load:d.css', 'load:scenery.js', 'load:books.js', 'load:d.js'])
+
+    // Loading 'c' clears stub window.petThemes before themes-east.js
+    events.length = 0
+    await loaderWin.petLoader.loadBundle('c')
+    assert.equal(loaderWin.petLoader.isLoaded('c'), true)
+    assert.equal(loaderWin.petThemes._isHomeStub, undefined)
+    assert.deepEqual(events, ['load:c.css', 'load:theme-art.js', 'load:themes-east.js', 'load:themes-life.js', 'load:themes-dream.js', 'load:c.js'])
+
+    // Failed bundle can be retried without reloading cached CSS
+    events.length = 0
+    await assert.rejects(() => loaderWin.petLoader.loadBundle('b'))
+    assert.equal(loaderWin.petLoader.isLoaded('b'), false)
+    await loaderWin.petLoader.loadBundle('b')
+    assert.equal(loaderWin.petLoader.isLoaded('b'), true)
+    assert.deepEqual(events, ['load:b.css', 'fail:b.js', 'load:b.js'])
+  }
+
+  console.log('All pets showcase regression tests passed (caching, 72-card hall search, storage warnings, Blob album save, catalog parity, loader & budget)')
 })().catch(err => {
   console.error(err)
   process.exit(1)

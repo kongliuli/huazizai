@@ -161,6 +161,8 @@ const storageGuard = loaded.guard;
 let lastDialogTrigger = null;
 let toastTimer = null;
 let cropState = { cx: 0.5, cy: 0.46, size: 0.52 };
+let microCursor = { x: 0.5, y: 0.5 };
+let paletteCursor = { x: 0.5, y: 0.5 };
 let activeMobileCapsuleIndex = 0;
 let microRenderSeq = 0;
 let paletteRenderSeq = 0;
@@ -199,9 +201,12 @@ const els = {
   microSampleBtns: Array.from(document.querySelectorAll('[data-micro-sample]')),
   microStage: document.getElementById('micro-stage'),
   microCanvas: document.getElementById('micro-canvas'),
+  microReticle: document.getElementById('micro-reticle'),
   anchorLayer: document.getElementById('anchor-layer'),
   anchorStrip: document.getElementById('anchor-strip'),
   anchorCounter: document.getElementById('anchor-counter'),
+  addAnchorBtn: document.getElementById('add-anchor-btn'),
+  anchorNudgeBtns: Array.from(document.querySelectorAll('[data-anchor-nudge]')),
   zoomBtns: Array.from(document.querySelectorAll('[data-zoom]')),
   shapeBtns: Array.from(document.querySelectorAll('[data-shape]')),
   loupeFrame: document.getElementById('loupe-frame'),
@@ -234,6 +239,7 @@ const els = {
   reextractPaletteBtn: document.getElementById('reextract-palette-btn'),
   paletteStage: document.getElementById('palette-stage'),
   paletteCanvas: document.getElementById('palette-canvas'),
+  paletteReticle: document.getElementById('palette-reticle'),
   paletteStageTip: document.getElementById('palette-stage-tip'),
   eyedropperFeedback: document.getElementById('eyedropper-feedback'),
   moodChips: document.getElementById('mood-chips'),
@@ -253,6 +259,7 @@ const els = {
   cropDialog: document.getElementById('crop-dialog'),
   cropSourceCanvas: document.getElementById('crop-source-canvas'),
   cropSizeRange: document.getElementById('crop-size-range'),
+  cropNudgeBtns: Array.from(document.querySelectorAll('[data-crop-nudge]')),
   cropDialogClose: document.getElementById('crop-dialog-close'),
   cropDialogCancel: document.getElementById('crop-dialog-cancel'),
   cropDialogApply: document.getElementById('crop-dialog-apply'),
@@ -530,6 +537,9 @@ function renderAnchorForm() {
   els.anchorMaterial.disabled = disabled;
   els.anchorNote.disabled = disabled;
   els.deleteAnchorBtn.disabled = disabled || state.microscope.anchors.length <= 1;
+  els.anchorNudgeBtns.forEach((btn) => {
+    btn.disabled = disabled;
+  });
 
   if (!selected) {
     els.anchorFormHeading.textContent = '请点击左侧穿搭图添加锚点';
@@ -548,9 +558,88 @@ function renderAnchorForm() {
   els.anchorNote.value = selected.note;
 }
 
+function positionReticle(reticleEl, x, y) {
+  if (!reticleEl) return;
+  reticleEl.style.left = `${(x * 100).toFixed(2)}%`;
+  reticleEl.style.top = `${(y * 100).toFixed(2)}%`;
+}
+
+function getArrowDelta(key, shiftKey) {
+  const step = shiftKey ? 0.05 : 0.02;
+  if (key === 'ArrowLeft') return { dx: -step, dy: 0 };
+  if (key === 'ArrowRight') return { dx: step, dy: 0 };
+  if (key === 'ArrowUp') return { dx: 0, dy: -step };
+  if (key === 'ArrowDown') return { dx: 0, dy: step };
+  return null;
+}
+
+function getDirectionDelta(dir, step = 0.02) {
+  if (dir === 'left') return { dx: -step, dy: 0 };
+  if (dir === 'right') return { dx: step, dy: 0 };
+  if (dir === 'up') return { dx: 0, dy: -step };
+  if (dir === 'down') return { dx: 0, dy: step };
+  return null;
+}
+
+function syncSelectedAnchorInPlace(anchorId) {
+  state.microscope.selectedAnchorId = anchorId;
+  els.anchorLayer.querySelectorAll('.anchor-pin').forEach((el) => {
+    const active = el.dataset.anchorId === anchorId;
+    el.classList.toggle('selected', active);
+    el.setAttribute('aria-pressed', String(active));
+  });
+  els.anchorStrip.querySelectorAll('.anchor-tab').forEach((el, idx) => {
+    const a = state.microscope.anchors[idx];
+    el.classList.toggle('selected', Boolean(a && a.id === anchorId));
+  });
+  renderAnchorForm();
+}
+
+function nudgeAnchorInPlace(anchorId, dx, dy) {
+  const idx = state.microscope.anchors.findIndex((a) => a.id === anchorId);
+  if (idx === -1) return;
+  const current = state.microscope.anchors[idx];
+  const nx = clamp(current.x + dx, 0.04, 0.96);
+  const ny = clamp(current.y + dy, 0.04, 0.96);
+  state.microscope.anchors = updateAnchor(state.microscope.anchors, anchorId, { x: nx, y: ny });
+  if (state.microscope.selectedAnchorId !== anchorId) {
+    syncSelectedAnchorInPlace(anchorId);
+  }
+  const pin = els.anchorLayer.querySelector(`.anchor-pin[data-anchor-id="${anchorId}"]`);
+  if (pin) {
+    pin.style.left = `${(nx * 100).toFixed(2)}%`;
+    pin.style.top = `${(ny * 100).toFixed(2)}%`;
+  }
+  renderLoupe(false);
+  persistState();
+  const code = formatAnchorIndex(idx);
+  showToast(`已微调锚点 ${code} 位置（${Math.round(nx * 100)}%, ${Math.round(ny * 100)}%）`);
+}
+
+function createAnchorAt(nx, ny) {
+  const cx = clamp(nx, 0.04, 0.96);
+  const cy = clamp(ny, 0.04, 0.96);
+  const res = addAnchor(state.microscope.anchors, cx, cy);
+  if (res.limitReached) {
+    showToast(`最多添加 ${MAX_ANCHORS} 个细节锚点`);
+    return false;
+  }
+  state.microscope.anchors = res.anchors;
+  state.microscope.selectedAnchorId = res.added.id;
+  renderAnchors();
+  renderLoupe(true);
+  renderAnchorForm();
+  persistState();
+  showToast(`已添加锚点 ${formatAnchorIndex(res.anchors.length - 1)}`);
+  return true;
+}
+
 function renderAnchors() {
   const anchors = state.microscope.anchors;
   els.anchorCounter.textContent = `${anchors.length} / ${MAX_ANCHORS} 锚点`;
+  if (els.addAnchorBtn) {
+    els.addAnchorBtn.disabled = anchors.length >= MAX_ANCHORS;
+  }
   els.anchorLayer.innerHTML = '';
   els.anchorStrip.innerHTML = '';
 
@@ -558,7 +647,7 @@ function renderAnchors() {
     const code = formatAnchorIndex(idx);
     const isSelected = anchor.id === state.microscope.selectedAnchorId;
 
-    // 画面上的可拖拽锚点按钮
+    // 画面上的可拖拽/键盘微调锚点按钮
     const pin = document.createElement('button');
     pin.type = 'button';
     pin.className = 'anchor-pin' + (isSelected ? ' selected' : '');
@@ -566,7 +655,7 @@ function renderAnchors() {
     pin.style.top = `${(anchor.y * 100).toFixed(2)}%`;
     pin.textContent = code;
     pin.dataset.anchorId = anchor.id;
-    pin.setAttribute('aria-label', `锚点 ${code}：${anchor.title}`);
+    pin.setAttribute('aria-label', `锚点 ${code}：${anchor.title}，按方向键可微调位置`);
     pin.setAttribute('aria-pressed', String(isSelected));
 
     // 拖拽微调位置
@@ -601,6 +690,13 @@ function renderAnchors() {
       persistState();
       if (moved) showToast(`已微调锚点 ${code} 位置`);
     });
+    pin.addEventListener('keydown', (e) => {
+      const delta = getArrowDelta(e.key, e.shiftKey);
+      if (!delta) return;
+      e.preventDefault();
+      e.stopPropagation();
+      nudgeAnchorInPlace(anchor.id, delta.dx, delta.dy);
+    });
     pin.addEventListener('click', (e) => {
       e.stopPropagation();
       state.microscope.selectedAnchorId = anchor.id;
@@ -632,7 +728,7 @@ function updateSelectedAnchorTitleDom(anchorId, title) {
   const code = formatAnchorIndex(idx);
   const pin = Array.from(els.anchorLayer.children).find((el) => el.dataset?.anchorId === anchorId);
   if (pin) {
-    pin.setAttribute('aria-label', `锚点 ${code}：${title}`);
+    pin.setAttribute('aria-label', `锚点 ${code}：${title}，按方向键可微调位置`);
   }
   const stripBtn = Array.from(els.anchorStrip.children).find((el) => el.dataset?.anchorId === anchorId);
   if (stripBtn) {
@@ -711,18 +807,62 @@ function setupMicroscopeEvents() {
     const rect = els.microCanvas.getBoundingClientRect();
     const nx = clamp((e.clientX - rect.left) / rect.width, 0.04, 0.96);
     const ny = clamp((e.clientY - rect.top) / rect.height, 0.04, 0.96);
-    const res = addAnchor(state.microscope.anchors, nx, ny);
-    if (res.limitReached) {
-      showToast(`最多添加 ${MAX_ANCHORS} 个细节锚点`);
+    microCursor = { x: nx, y: ny };
+    createAnchorAt(nx, ny);
+  });
+
+  // 键盘操作主图画布（方向键移动定位点，回车/空格添加锚点）
+  els.microCanvas.addEventListener('focus', () => {
+    if (els.microReticle) {
+      positionReticle(els.microReticle, microCursor.x, microCursor.y);
+      els.microReticle.hidden = false;
+    }
+  });
+  els.microCanvas.addEventListener('blur', () => {
+    if (els.microReticle) els.microReticle.hidden = true;
+  });
+  els.microCanvas.addEventListener('keydown', (e) => {
+    const delta = getArrowDelta(e.key, e.shiftKey);
+    if (delta) {
+      e.preventDefault();
+      microCursor.x = clamp(microCursor.x + delta.dx, 0.04, 0.96);
+      microCursor.y = clamp(microCursor.y + delta.dy, 0.04, 0.96);
+      positionReticle(els.microReticle, microCursor.x, microCursor.y);
+      if (els.microReticle) els.microReticle.hidden = false;
+      els.srAnnouncer.textContent = `主图定位点 X ${Math.round(microCursor.x * 100)}% Y ${Math.round(microCursor.y * 100)}%`;
       return;
     }
-    state.microscope.anchors = res.anchors;
-    state.microscope.selectedAnchorId = res.added.id;
-    renderAnchors();
-    renderLoupe(true);
-    renderAnchorForm();
-    persistState();
-    showToast(`已添加锚点 ${formatAnchorIndex(res.anchors.length - 1)}`);
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      createAnchorAt(microCursor.x, microCursor.y);
+    }
+  });
+
+  // 单击按钮添加锚点（无拖拽/无精确点选替代方案）
+  els.addAnchorBtn?.addEventListener('click', () => {
+    let tx = microCursor.x;
+    let ty = microCursor.y;
+    const hasOverlap = () =>
+      state.microscope.anchors.some((a) => Math.hypot(a.x - tx, a.y - ty) < 0.02);
+    let tries = 0;
+    while (hasOverlap() && tries < 12) {
+      tx = 0.2 + ((tx - 0.2 + 0.11) % 0.62);
+      ty = 0.2 + ((ty - 0.2 + 0.09) % 0.62);
+      tries += 1;
+    }
+    microCursor = { x: clamp(tx, 0.04, 0.96), y: clamp(ty, 0.04, 0.96) };
+    createAnchorAt(microCursor.x, microCursor.y);
+  });
+
+  // 4 向单次点击微调当前选中锚点位置
+  els.anchorNudgeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = getSelectedAnchor();
+      if (!selected) return;
+      const delta = getDirectionDelta(btn.dataset.anchorNudge, 0.03);
+      if (!delta) return;
+      nudgeAnchorInPlace(selected.id, delta.dx, delta.dy);
+    });
   });
 
   // 切换放大倍数
@@ -1049,26 +1189,12 @@ function setupCapsuleEvents() {
     els.cropDialog.showModal();
   });
 
-  els.cropSourceCanvas.addEventListener('click', (e) => {
-    const rect = els.cropSourceCanvas.getBoundingClientRect();
-    cropState.cx = clamp((e.clientX - rect.left) / rect.width, 0.12, 0.88);
-    cropState.cy = clamp((e.clientY - rect.top) / rect.height, 0.12, 0.88);
-    renderCropPreview();
-  });
-
-  els.cropSizeRange.addEventListener('input', () => {
-    cropState.size = Number(els.cropSizeRange.value) / 100;
-    renderCropPreview();
-  });
-
   const closeCrop = () => {
-    els.cropDialog.close();
+    if (els.cropDialog.open) els.cropDialog.close();
     lastDialogTrigger?.focus();
   };
-  els.cropDialogClose.addEventListener('click', closeCrop);
-  els.cropDialogCancel.addEventListener('click', closeCrop);
 
-  els.cropDialogApply.addEventListener('click', async () => {
+  const applyCropSelection = async () => {
     const off = document.createElement('canvas');
     off.width = 360;
     off.height = 360;
@@ -1082,7 +1208,55 @@ function setupCapsuleEvents() {
     persistState();
     closeCrop();
     showToast('已从主图框选核心单品');
+  };
+
+  const nudgeCropCenter = (dx, dy) => {
+    cropState.cx = clamp(cropState.cx + dx, 0.12, 0.88);
+    cropState.cy = clamp(cropState.cy + dy, 0.12, 0.88);
+    renderCropPreview();
+    els.srAnnouncer.textContent = `框选中心 X ${Math.round(cropState.cx * 100)}% Y ${Math.round(cropState.cy * 100)}%`;
+  };
+
+  els.cropSourceCanvas.addEventListener('click', (e) => {
+    const rect = els.cropSourceCanvas.getBoundingClientRect();
+    cropState.cx = clamp((e.clientX - rect.left) / rect.width, 0.12, 0.88);
+    cropState.cy = clamp((e.clientY - rect.top) / rect.height, 0.12, 0.88);
+    renderCropPreview();
   });
+
+  els.cropSourceCanvas.addEventListener('keydown', (e) => {
+    const delta = getArrowDelta(e.key, e.shiftKey);
+    if (delta) {
+      e.preventDefault();
+      nudgeCropCenter(delta.dx, delta.dy);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      applyCropSelection();
+    }
+  });
+
+  els.cropNudgeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const delta = getDirectionDelta(btn.dataset.cropNudge, 0.04);
+      if (!delta) return;
+      nudgeCropCenter(delta.dx, delta.dy);
+    });
+  });
+
+  els.cropSizeRange.addEventListener('input', () => {
+    cropState.size = Number(els.cropSizeRange.value) / 100;
+    renderCropPreview();
+  });
+
+  els.cropDialogClose.addEventListener('click', closeCrop);
+  els.cropDialogCancel.addEventListener('click', closeCrop);
+  els.cropDialog.addEventListener('close', () => {
+    lastDialogTrigger?.focus();
+  });
+
+  els.cropDialogApply.addEventListener('click', applyCropSelection);
 
   // 导出「一衣多穿」对比海报
   els.exportCapsuleBtn.addEventListener('click', () => {
@@ -1241,11 +1415,10 @@ function setupPaletteEvents() {
       : '自动聚类提取主色/辅色/点缀色；开启「吸管补色」可点选任意配饰亮色。';
   });
 
-  els.paletteCanvas.addEventListener('click', (e) => {
-    if (!state.palette.eyedropperActive) return;
-    const rect = els.paletteCanvas.getBoundingClientRect();
-    const px = Math.floor(clamp((e.clientX - rect.left) / rect.width, 0, 0.999) * els.paletteCanvas.width);
-    const py = Math.floor(clamp((e.clientY - rect.top) / rect.height, 0, 0.999) * els.paletteCanvas.height);
+  const samplePaletteAt = (nx, ny) => {
+    if (!state.palette.eyedropperActive) return false;
+    const px = Math.floor(clamp(nx, 0, 0.999) * els.paletteCanvas.width);
+    const py = Math.floor(clamp(ny, 0, 0.999) * els.paletteCanvas.height);
     const ctx = els.paletteCanvas.getContext('2d', { willReadFrequently: true });
     const data = ctx.getImageData(px, py, 1, 1).data;
     const rgb = [data[0], data[1], data[2]];
@@ -1257,6 +1430,46 @@ function setupPaletteEvents() {
     els.eyedropperFeedback.hidden = false;
     els.eyedropperFeedback.innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${res.added.hex};border:1px solid #fff"></span> 已吸取 ${res.added.name} ${res.added.hex}`;
     showToast(res.duplicate ? `调色盘已存在 ${res.added.hex}` : `已吸管补充：${res.added.name} ${res.added.hex}`);
+    return true;
+  };
+
+  els.paletteCanvas.addEventListener('click', (e) => {
+    if (!state.palette.eyedropperActive) return;
+    const rect = els.paletteCanvas.getBoundingClientRect();
+    const nx = clamp((e.clientX - rect.left) / rect.width, 0, 0.999);
+    const ny = clamp((e.clientY - rect.top) / rect.height, 0, 0.999);
+    paletteCursor = { x: nx, y: ny };
+    samplePaletteAt(nx, ny);
+  });
+
+  els.paletteCanvas.addEventListener('focus', () => {
+    if (els.paletteReticle) {
+      positionReticle(els.paletteReticle, paletteCursor.x, paletteCursor.y);
+      els.paletteReticle.hidden = false;
+    }
+  });
+  els.paletteCanvas.addEventListener('blur', () => {
+    if (els.paletteReticle) els.paletteReticle.hidden = true;
+  });
+  els.paletteCanvas.addEventListener('keydown', (e) => {
+    const delta = getArrowDelta(e.key, e.shiftKey);
+    if (delta) {
+      e.preventDefault();
+      paletteCursor.x = clamp(paletteCursor.x + delta.dx, 0.02, 0.98);
+      paletteCursor.y = clamp(paletteCursor.y + delta.dy, 0.02, 0.98);
+      positionReticle(els.paletteReticle, paletteCursor.x, paletteCursor.y);
+      if (els.paletteReticle) els.paletteReticle.hidden = false;
+      els.srAnnouncer.textContent = `取色点 X ${Math.round(paletteCursor.x * 100)}% Y ${Math.round(paletteCursor.y * 100)}%`;
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!state.palette.eyedropperActive) {
+        showToast('请先开启「吸管补色」再按回车或空格取色');
+        return;
+      }
+      samplePaletteAt(paletteCursor.x, paletteCursor.y);
+    }
   });
 
   els.exportPaletteBtn.addEventListener('click', () => {

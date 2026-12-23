@@ -116,7 +116,7 @@ a:focus-visible,
 }
 
 .date-pill {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -182,7 +182,7 @@ a:focus-visible,
 
 .hud-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-soft);
   letter-spacing: 0.04em;
 }
@@ -217,7 +217,7 @@ a:focus-visible,
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -441,7 +441,7 @@ a:focus-visible,
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-soft);
-  font: 600 0.65rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 600 0.75rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .chip-count {
@@ -516,7 +516,7 @@ a:focus-visible,
 }
 
 .result-score-ring span {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -534,7 +534,7 @@ a:focus-visible,
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -725,7 +725,7 @@ a:focus-visible,
 
 .history-item small {
   color: var(--text-soft);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .history-quota {

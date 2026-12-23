@@ -358,7 +358,7 @@ dialog.edition-preview{width:min(480px,calc(100vw - 22px))}
  .swatch-line>div{padding:6px 6px 8px}
  .swatch-line i{height:30px}
  .swatch-line strong{font-size:13px}
- .swatch-line small{font-size:11px}
+ .swatch-line small{font-size:12px}
  .season-sub h2{font-size:21px}
 }
 

@@ -382,7 +382,7 @@
  .weekstudio .cs-strip h2{font-size:20px;line-height:1.4}
  .weekstudio .cs-pick{gap:6px}
  .weekstudio .cs-pick label{font-size:13px;padding:0 10px}
- .weekstudio .cs-strip>small{font-size:11px}
+ .weekstudio .cs-strip>small{font-size:12px}
  .weekstudio .cs-cover{min-height:188px}
  .palette-rail button{padding:12px 12px;gap:12px}
  .palette-rail .swatch-trio{width:94px;padding-left:4px}
@@ -404,7 +404,7 @@
  .palette-rail button em{font-size:12px;padding:4px 8px}
  .palette-rail .swatch-trio{width:78px}
  .palette-rail .swatch-trio i{width:26px;height:36px}
- .palette-rail small{font-size:11px}
+ .palette-rail small{font-size:12px}
  .repeat-tone .swatch-trio{width:76px}
  .repeat-list article button{padding-inline:8px;font-size:13px}
  .repeat-tone{gap:6px}
@@ -417,12 +417,13 @@
 .weekstudio .at-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .weekstudio .at-nav button{font-size:13px;white-space:normal;min-width:0;padding:6px}
 @media(max-width:360px){
- .weekstudio .cs-head .cs-strip small{font-size:10px!important;max-width:none}
+ .weekstudio .cs-head .cs-strip small{font-size:12px!important;max-width:none}
  .weekstudio .cs-head .cs-strip h2{font-size:18px;letter-spacing:-.02em}
  .weekstudio .at-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .pack-studio .pack-text,.at-weather button{min-height:44px}
 .weekstudio{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+svg text[font-size="10"],svg g[font-size="10.5"]{font-size:12px}
 
 @media(prefers-reduced-motion:reduce){
  .weekstudio .cs-pick label,

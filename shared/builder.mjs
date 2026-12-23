@@ -19,6 +19,9 @@ const allowed={
   itabag:['../../support.js','../../shared/runtime.js','../../shared/editions.js','./app.js']
 };
 const catalog=JSON.parse(read(new URL('tools/catalog.js',root)).trim().slice('const toolCatalog='.length,-1));
+function escapeInlineJson(json){
+  return json.replaceAll('<','\\u003c');
+}
 function selectedTools(ids){
   if(ids===undefined)return catalog;
   if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)throw Error('工具编号不能为空或重复');
@@ -87,10 +90,10 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
         }
       }
       html=html.replace(/src="\.\/assets\/cards\/([a-z]+-\d+)\.webp"/g,(_,key)=>'src="'+cards[key]+'"')
-        .replace('<script src="./topics.js">',()=>'<script>const deliveryCards='+JSON.stringify(cards)+'</script><script src="./topics.js">');
+        .replace('<script src="./topics.js">',()=>'<script>const deliveryCards='+escapeInlineJson(JSON.stringify(cards))+'</script><script src="./topics.js">');
     }
   }
-  const config='globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\u003c')+';\n';
+  const config='globalThis.HZZ_PROFILE='+escapeInlineJson(JSON.stringify({storage,namespace}))+';\n';
   if(volumes.includes(id)){
     const marker='const [title,kind,palette,brand,desc,data]=';
     const markerAt=html.indexOf(marker);
@@ -151,7 +154,7 @@ mount();})();</script>`;
   html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,name)=>{
     if(!pending.delete(name))throw Error('未登记脚本 '+name);
     const config=name.endsWith('/runtime.js')&&(namespace||Object.keys(storage).length)
-      ? 'globalThis.HZZ_PROFILE='+JSON.stringify({storage,namespace}).replaceAll('<','\\u003c')+';\n':'';
+      ? 'globalThis.HZZ_PROFILE='+escapeInlineJson(JSON.stringify({storage,namespace}))+';\n':'';
     const source=read(new URL(name,base));
     let body=selected?pickCode(name,source,selected):source;
     if(id==='starwhisper'&&name==='./app.js'){
@@ -177,7 +180,7 @@ mount();})();</script>`;
       if(!pictures.has(path))pictures.set(path,'data:image/'+(ext==='jpg'?'jpeg':ext)+';base64,'+read(new URL(path,base)));
       return pictures.get(path);
     });
-    const credits=read(new URL('credits.json',base)).replaceAll('<','\\u003c');
+    const credits=escapeInlineJson(read(new URL('credits.json',base)));
     html=html.replace('</body>',()=>'<script type="application/json" id="art-credits">'+credits+'</script></body>');
   }
   if(id==='shijing'){
@@ -193,7 +196,7 @@ mount();})();</script>`;
       if(!table[key])load(key);
       portraitMap[path]='data:image/'+(path.endsWith('.png')?'png':'jpeg')+';base64,'+read(new URL(path.slice(1),base));
     }
-    const data=JSON.stringify({table,portraitMap}).replaceAll('<','\\u003c');
+    const data=escapeInlineJson(JSON.stringify({table,portraitMap}));
     html=html.replace('</head>',()=>`<script>window.__MIRROR_PACKAGE__=${data};
       function mirrorData(path){
         const data=window.__MIRROR_PACKAGE__.table['/'+path.replace(/^\\//,'')];

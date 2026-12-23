@@ -836,6 +836,7 @@ const webOutput = (() => {
     }
     el.badgeCount.textContent = '已放 ' + state.badges.length + ' / ' + MAX_BADGES + ' 个吧唧';
 
+    var hasBadges = state.badges.length > 0;
     var selected = state.selected >= 0 && state.badges[state.selected] ? state.badges[state.selected] : null;
     el.sizeLabel.textContent = selected ? Math.round((selected.r / BASE_R) * 100) + '%' : '大小';
     el.rotLabel.textContent = selected ? selected.rot + '°' : '角度';
@@ -846,10 +847,18 @@ const webOutput = (() => {
     el.btnReplace.disabled = !selected;
     el.btnDelete.disabled = !selected;
     el.btnAdd.disabled = state.badges.length >= MAX_BADGES;
-    el.hint3.textContent = selected
-      ? '已选中第 ' + (state.selected + 1) + ' / ' + state.badges.length + ' 个吧唧：拖动、用方向键（Shift 精细）或在排版面板微调'
-      : '按住吧唧拖动，或聚焦画布用方向键微调；点选后可缩放、转角度';
-    el.hint3.classList.toggle('is-selected-hint', Boolean(selected));
+    if (el.btnToS4) el.btnToS4.disabled = !hasBadges;
+    if (el.btnS3Add) {
+      el.btnS3Add.hidden = hasBadges;
+      el.btnS3Add.disabled = state.badges.length >= MAX_BADGES;
+    }
+    el.hint3.textContent = !hasBadges
+      ? '当前没有吧唧：可直接加一个吧唧、点右上角撤销，或返回上一步选图'
+      : selected
+        ? '已选中第 ' + (state.selected + 1) + ' / ' + state.badges.length + ' 个吧唧：拖动、用方向键（Shift 精细）或在排版面板微调'
+        : '按住吧唧拖动，或聚焦画布用方向键微调；点选后可缩放、转角度';
+    el.hint3.classList.toggle('is-selected-hint', Boolean(hasBadges && selected));
+    synchronizeHidden();
   }
 
   const scenes=document.querySelectorAll('#backdrops button');
@@ -1005,6 +1014,12 @@ const webOutput = (() => {
     paintPreview();
     syncUI();
     toast('已移出这个吧唧');
+    if (state.step === 3 && state.badges.length === 0) {
+      announceCanvas('已移出最后一个吧唧，当前没有吧唧，可点加一个吧唧、撤销或返回上一步选图。');
+      if (el.btnS3Add && !el.btnS3Add.hidden) {
+        el.btnS3Add.focus();
+      }
+    }
   }
 
   
@@ -1139,8 +1154,10 @@ const webOutput = (() => {
     el.rotMinus = $('rot-minus');
     el.rotPlus = $('rot-plus');
     el.btnAdd = $('btn-add');
+    el.btnS3Add = $('btn-s3-add');
     el.btnReplace = $('btn-replace');
     el.btnDelete = $('btn-delete');
+    el.btnToS4 = $('btn-to-s4');
     el.hint3 = $('hint-3');
     el.cardImg = $('card-img');
     el.btnSave = $('btn-save');
@@ -1184,6 +1201,7 @@ const webOutput = (() => {
 
   function bindActions() {
     el.btnAdd.addEventListener('click', function () { openPicker('add'); });
+    if (el.btnS3Add) el.btnS3Add.addEventListener('click', function () { openPicker('add'); });
     el.btnReplace.addEventListener('click', function () { openPicker('replace'); });
     el.btnDelete.addEventListener('click', removeSelected);
     el.sizeMinus.addEventListener('click', function () { adjustSize(-12); });
@@ -1375,8 +1393,9 @@ function synchronizeHidden(){
    const hide=!s.classList.contains('is-active');
    s.setAttribute('aria-hidden',String(hide));
    s.querySelectorAll('button,input,a[download],[tabindex="0"]').forEach(n=>{
-    if(hide&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
-    else if(!hide&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
+    const nodeHidden=hide||n.hidden;
+    if(nodeHidden&&n.tabIndex>=0){n.dataset.preTab=String(n.tabIndex);n.tabIndex=-1}
+    else if(!nodeHidden&&'preTab' in n.dataset){n.tabIndex=Number(n.dataset.preTab);delete n.dataset.preTab}
    });
  });
 }
@@ -1490,7 +1509,7 @@ function assignBag(v,record=true){
  imageReadSeq++;
  canvas.classList.remove('is-dragging');
  state.charm=v.charm||0;state.bow=v.bow||0;syncBow();state.bagIdx=v.bagIdx;state.clothIdx=v.clothIdx;state.badges=v.badges;state.selected=v.selected;workingId=v.design;state.card=null;state.drag=null;
- renderChoices();$('badge-themes').close();goStep(v.badges.length?3:2); $('back-original').hidden=!clubShelf.has(-1)||workingId===-1;
+ renderChoices();$('badge-themes').close();$('back-original').hidden=!clubShelf.has(-1)||workingId===-1;goStep(v.badges.length?3:2);
 }
 function restorePersonal(){
  const prev=clubShelf.get(-1);if(!prev)return;

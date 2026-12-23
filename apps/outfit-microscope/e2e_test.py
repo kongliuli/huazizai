@@ -144,6 +144,93 @@ def assert_a11y_baseline(page, label: str):
     )
 
 
+def assert_mobile_ux_targets(page, label: str, check_stage_fold: bool = False):
+    assert_no_horizontal_overflow(page, label)
+    metrics = page.evaluate("""(checkStageFold) => {
+        const smallControls = [];
+        const interactive = document.querySelectorAll(
+            'button, a[href], label.file-label, input:not([type="file"]):not([type="hidden"]), select, textarea, summary'
+        );
+        for (const el of interactive) {
+            if (el.classList.contains('skip-link')) continue;
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            if (r.height < 39.5 || r.width < 39.5) {
+                smallControls.push({
+                    tag: el.tagName,
+                    id: el.id,
+                    cls: el.className,
+                    w: Math.round(r.width * 10) / 10,
+                    h: Math.round(r.height * 10) / 10,
+                });
+            }
+        }
+
+        const smallTexts = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            if (!node.nodeValue || !node.nodeValue.trim()) continue;
+            const el = node.parentElement;
+            if (!el || el.closest('.sr-only, script, style, [hidden]')) continue;
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            const fontSize = parseFloat(style.fontSize);
+            if (fontSize < 12) {
+                smallTexts.push({
+                    tag: el.tagName,
+                    cls: el.className,
+                    fontSize,
+                    text: node.nodeValue.trim().slice(0, 24),
+                });
+            }
+        }
+
+        let stageTop = null;
+        let presetsHeight = null;
+        let pinHeadOverlaps = [];
+        if (checkStageFold) {
+            const stage = document.getElementById('micro-stage');
+            if (stage) stageTop = Math.round(stage.getBoundingClientRect().top * 10) / 10;
+            const presets = document.getElementById('manifesto-presets');
+            if (presets) presetsHeight = Math.round(presets.getBoundingClientRect().height * 10) / 10;
+            const stageHead = document.querySelector('#panel-microscope .stage-head');
+            const headRect = stageHead ? stageHead.getBoundingClientRect() : null;
+            if (headRect) {
+                for (const pin of document.querySelectorAll('#anchor-layer .anchor-pin')) {
+                    const pr = pin.getBoundingClientRect();
+                    if (pr.top < headRect.bottom) {
+                        pinHeadOverlaps.push({ text: pin.textContent.trim(), pinTop: pr.top, headBottom: headRect.bottom });
+                    }
+                }
+            }
+        }
+
+        return { smallControls, smallTexts, stageTop, presetsHeight, pinHeadOverlaps };
+    }""", check_stage_fold)
+
+    assert not metrics["smallControls"], (
+        f"[{label}] visible mobile controls below 40px: {metrics['smallControls']}"
+    )
+    assert not metrics["smallTexts"], (
+        f"[{label}] visible mobile text below 12px: {metrics['smallTexts']}"
+    )
+    if check_stage_fold:
+        assert metrics["stageTop"] is not None and metrics["stageTop"] < 844, (
+            f"[{label}] expected #micro-stage top < 844px (above fold), got {metrics['stageTop']}"
+        )
+        assert metrics["presetsHeight"] is not None and metrics["presetsHeight"] < 64, (
+            f"[{label}] expected single-row .manifesto-presets (< 64px), got {metrics['presetsHeight']}"
+        )
+        assert not metrics["pinHeadOverlaps"], (
+            f"[{label}] anchor pins overlap .stage-head: {metrics['pinHeadOverlaps']}"
+        )
+
+
 def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_responses):
     url = f"{base_url}/apps/outfit-microscope/"
 
@@ -157,6 +244,8 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         expect(page.locator("h1")).to_contain_text("穿搭显微镜")
         assert_no_horizontal_overflow(page, f"{vp_name}/initial")
         assert_a11y_baseline(page, f"{vp_name}/microscope")
+        if vp_name == "mobile":
+            assert_mobile_ux_targets(page, "mobile/microscope", check_stage_fold=True)
 
         # Verify local WebP sample image rendered cleanly onto canvas (non-tainted, photographic variance)
         canvas_stats = page.evaluate("""() => {
@@ -225,11 +314,78 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         page.keyboard.press("Escape")
         expect(page.locator("#export-dialog")).to_be_hidden()
 
+        # Add anchors 05-08 and verify all 01-08 pins and anchor 08 text export cleanly without footer overlap
+        extra_coords = [
+            (0.18, 0.25),
+            (0.82, 0.25),
+            (0.18, 0.80),
+            (0.82, 0.80),
+        ]
+        for idx_offset, (rx, ry) in enumerate(extra_coords, start=5):
+            page.locator("#micro-canvas").click(
+                position={"x": canvas_box["width"] * rx, "y": canvas_box["height"] * ry}
+            )
+            expect(page.locator("#anchor-counter")).to_contain_text(f"{idx_offset} / 12")
+        page.fill("#anchor-title", "手工包边羊绒袖口")
+        page.fill("#anchor-material", "苏格兰粗纺羊绒")
+
+        page.evaluate("""() => {
+            window.__posterFillTexts = [];
+            const orig = CanvasRenderingContext2D.prototype.fillText;
+            window.__origFillText = orig;
+            CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
+                window.__posterFillTexts.push({ text: String(text), x, y });
+                return orig.apply(this, arguments);
+            };
+        }""")
+        page.click("#export-microscope-btn")
+        expect(page.locator("#export-dialog")).to_be_visible()
+        poster8_info = page.evaluate("""() => {
+            if (window.__origFillText) {
+                CanvasRenderingContext2D.prototype.fillText = window.__origFillText;
+                delete window.__origFillText;
+            }
+            const img = document.getElementById('export-preview-img');
+            const calls = window.__posterFillTexts || [];
+            delete window.__posterFillTexts;
+            return {
+                complete: !!(img && img.complete),
+                naturalWidth: img ? img.naturalWidth : 0,
+                naturalHeight: img ? img.naturalHeight : 0,
+                calls,
+            };
+        }""")
+        assert poster8_info["complete"], f"[{vp_name}] 8-anchor poster preview image did not render"
+        assert poster8_info["naturalWidth"] == 1080, (
+            f"[{vp_name}] expected 8-anchor poster width 1080, got {poster8_info['naturalWidth']}"
+        )
+        assert poster8_info["naturalHeight"] == 1240, (
+            f"[{vp_name}] expected 8-anchor poster height 1240, got {poster8_info['naturalHeight']}"
+        )
+        for pin_num in range(1, 9):
+            pin_label = f"{pin_num:02d}"
+            matches = [c for c in poster8_info["calls"] if c["text"] == pin_label]
+            assert len(matches) >= 2, (
+                f"[{vp_name}] expected pin and legend '{pin_label}' in 8-anchor poster, got {matches}"
+            )
+        anchor08_title_calls = [c for c in poster8_info["calls"] if "手工包边羊绒袖口" in c["text"]]
+        assert anchor08_title_calls, f"[{vp_name}] missing anchor 08 title in 8-anchor poster"
+        footer_line_y = poster8_info["naturalHeight"] - 98
+        assert anchor08_title_calls[-1]["y"] + 28 < footer_line_y, (
+            f"[{vp_name}] anchor 08 text overlaps manifesto footer: {anchor08_title_calls[-1]} vs footer_y={footer_line_y}"
+        )
+        if vp_name == "desktop":
+            save_shot(page, "05-export-microscope-poster-8-anchors.png")
+        page.keyboard.press("Escape")
+        expect(page.locator("#export-dialog")).to_be_hidden()
+
         # 3. Module 2: One-Item Multi-Wear
         page.click("#tab-capsule")
         expect(page.locator("#panel-capsule")).to_be_visible()
         assert_no_horizontal_overflow(page, f"{vp_name}/capsule")
         assert_a11y_baseline(page, f"{vp_name}/capsule")
+        if vp_name == "mobile":
+            assert_mobile_ux_targets(page, "mobile/capsule")
 
         # Toggle 2-set / 3-set mode
         expect(page.locator("#capsule-grid .capsule-card")).to_have_count(3)
@@ -261,6 +417,8 @@ def run_core_flows(browser, base_url: str, console_errors, page_errors, bad_resp
         expect(page.locator("#panel-palette")).to_be_visible()
         assert_no_horizontal_overflow(page, f"{vp_name}/palette")
         assert_a11y_baseline(page, f"{vp_name}/palette")
+        if vp_name == "mobile":
+            assert_mobile_ux_targets(page, "mobile/palette")
 
         initial_swatches = page.locator("#swatch-list .swatch-item").count()
         assert initial_swatches >= 3, f"[{vp_name}] expected >= 3 auto-extracted swatches, got {initial_swatches}"

@@ -534,9 +534,13 @@ export class SquishySceneEngine {
 
   loadVisualConfig(config, { resetIntegrity = true } = {}) {
     this.config = { ...config };
+    if (resetIntegrity) {
+      this.integrity = 100;
+      this.crackMarks = [];
+      this.peelHoles = [];
+    }
     if (!this.webglAvailable) {
       if (resetIntegrity) {
-        this.integrity = 100;
         resetCompletionState(this.completion);
       }
       this._emitShellState();

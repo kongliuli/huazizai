@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Playwright accessibility regression tests for 8 interactive apps:
-fan, itabag, photocard, starwhisper, film, tongpin, pair, quiz.
+"""Playwright accessibility regression tests for 9 interactive apps:
+fan, itabag, photocard, starwhisper, film, tongpin, pair, quiz, outfit-microscope.
 
 Runs against a local HTTP server on an ephemeral port and verifies both
 desktop (1280x800) and mobile (390x844) viewports.
@@ -19,7 +19,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-APPS = ["fan", "itabag", "photocard", "starwhisper", "film", "tongpin", "pair", "quiz"]
+APPS = ["fan", "itabag", "photocard", "starwhisper", "film", "tongpin", "pair", "quiz", "outfit-microscope"]
 VIEWPORTS = [
     ("desktop", {"width": 1280, "height": 800}),
     ("mobile", {"width": 390, "height": 844}),
@@ -682,6 +682,221 @@ def test_quiz(page, base_url: str, vp_name: str, shots_dir: Path | None):
     check_common_a11y(page, "quiz", vp_name)
 
 
+def check_nudge_label_in_name(page, selector: str, scope_label: str, expected_dirs: dict[str, str]):
+    """Verify directional nudge buttons satisfy WCAG 2.2 SC 2.5.3 (Label in Name)."""
+    items = page.evaluate("""(sel) => {
+        function getVisibleAccessibleText(root) {
+            let out = '';
+            for (const node of root.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    out += node.textContent || '';
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (node.getAttribute('aria-hidden') === 'true') continue;
+                    const cs = getComputedStyle(node);
+                    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                    out += ' ' + getVisibleAccessibleText(node) + ' ';
+                }
+            }
+            return out.replace(/\\s+/g, ' ').trim();
+        }
+        return [...document.querySelectorAll(sel)].map(el => {
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            const hiddenArrows = [...el.querySelectorAll('[aria-hidden="true"]')].map(n => (n.textContent || '').trim());
+            return {
+                dir: el.getAttribute('data-anchor-nudge') || el.getAttribute('data-crop-nudge') || '',
+                visible: cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0 && !el.closest('[hidden], [inert], [aria-hidden="true"]'),
+                visibleText: getVisibleAccessibleText(el),
+                ariaLabel: (el.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim(),
+                hiddenArrows,
+            };
+        });
+    }""", selector)
+    assert len(items) == len(expected_dirs), f"[{scope_label}] expected {len(expected_dirs)} nudge buttons for {selector}, got {items}"
+    seen = {}
+    for item in items:
+        d = item["dir"]
+        assert d in expected_dirs, f"[{scope_label}] unexpected nudge direction: {item}"
+        assert item["visible"], f"[{scope_label}] nudge button {d} is not visible: {item}"
+        expected_word = expected_dirs[d]
+        assert item["visibleText"] == expected_word, (
+            f"[{scope_label}] nudge button {d} non-hidden visible text expected '{expected_word}', got '{item['visibleText']}' (item={item})"
+        )
+        assert any(a in ("↑", "↓", "←", "→") for a in item["hiddenArrows"]), (
+            f"[{scope_label}] nudge button {d} decorative arrow must be wrapped in aria-hidden='true': {item}"
+        )
+        assert item["ariaLabel"].startswith(expected_word) and expected_word in item["ariaLabel"], (
+            f"[{scope_label}] SC 2.5.3 mismatch on {d}: aria-label '{item['ariaLabel']}' must start with and contain '{expected_word}'"
+        )
+        seen[d] = item
+    assert set(seen.keys()) == set(expected_dirs.keys()), f"[{scope_label}] missing directions: {seen.keys()}"
+
+
+def test_outfit_microscope(page, base_url: str, vp_name: str, shots_dir: Path | None):
+    page.goto(f"{base_url}/apps/outfit-microscope/index.html", wait_until="networkidle")
+
+    # Verify visible <h1>, accessible <dialog> names, and page-wide SC 2.5.3 Label-in-Name
+    h1_text = page.locator("h1").first.inner_text().strip()
+    assert "穿搭显微镜" in h1_text, f"[outfit-microscope/{vp_name}] expected visible <h1>, got '{h1_text}'"
+
+    dialog_issues = page.evaluate("""() => {
+        const issues = [];
+        for (const d of document.querySelectorAll('dialog')) {
+            const lb = d.getAttribute('aria-labelledby');
+            const al = d.getAttribute('aria-label');
+            let ok = false;
+            if (lb) {
+                const text = lb.split(/\\s+/).map(id => {
+                    const el = document.getElementById(id);
+                    return el ? (el.textContent || '').trim() : '';
+                }).join(' ').trim();
+                if (text) ok = true;
+            }
+            if (!ok && al && al.trim()) ok = true;
+            if (!ok) issues.push({ id: d.id, lb, al });
+        }
+        return issues;
+    }""")
+    assert not dialog_issues, f"[outfit-microscope/{vp_name}] dialogs missing accessible names: {dialog_issues}"
+
+    page_lin = page.evaluate("""() => {
+        function getVisibleAccessibleText(root) {
+            let out = '';
+            for (const node of root.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    out += node.textContent || '';
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (node.getAttribute('aria-hidden') === 'true') continue;
+                    const cs = getComputedStyle(node);
+                    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                    out += ' ' + getVisibleAccessibleText(node) + ' ';
+                }
+            }
+            return out.replace(/\\s+/g, ' ').trim();
+        }
+        const issues = [];
+        for (const el of document.querySelectorAll('button[aria-label], a[aria-label]')) {
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            if (cs.display === 'none' || cs.visibility === 'hidden' || r.width === 0 || r.height === 0) continue;
+            if (el.closest('[hidden], [inert], [aria-hidden="true"]')) continue;
+            const visibleText = getVisibleAccessibleText(el);
+            if (!visibleText || !/[\\u4e00-\\u9fffA-Za-z0-9]/.test(visibleText)) continue;
+            const ariaLabel = (el.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim();
+            if (!ariaLabel.toLowerCase().includes(visibleText.toLowerCase())) {
+                issues.push({ tag: el.tagName, id: el.id, visibleText, ariaLabel });
+            }
+        }
+        return issues;
+    }""")
+    assert not page_lin, f"[outfit-microscope/{vp_name}] Label-in-Name mismatches: {page_lin}"
+
+    expected_dirs = {"up": "上", "down": "下", "left": "左", "right": "右"}
+
+    # 1. Main panel 4 anchor nudge buttons: SC 2.5.3 Label in Name + keyboard interaction
+    check_nudge_label_in_name(page, "[data-anchor-nudge]", f"outfit-microscope/{vp_name}/anchor-nudge", expected_dirs)
+    if shots_dir:
+        page.locator("#anchor-form").scroll_into_view_if_needed()
+        page.screenshot(path=str(shots_dir / f"outfit-microscope-anchor-{vp_name}.png"))
+
+    before_pin = page.evaluate("""() => {
+        const p = document.querySelector('#anchor-layer .anchor-pin.is-selected') || document.querySelector('#anchor-layer .anchor-pin');
+        return p ? { left: parseFloat(p.style.left), top: parseFloat(p.style.top) } : null;
+    }""")
+    assert before_pin is not None, f"[outfit-microscope/{vp_name}] expected an anchor pin on initial load"
+
+    nudge_right = page.locator('[data-anchor-nudge="right"]')
+    page.keyboard.press("Shift")
+    nudge_right.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    after_pin = page.evaluate("""() => {
+        const p = document.querySelector('#anchor-layer .anchor-pin.is-selected') || document.querySelector('#anchor-layer .anchor-pin');
+        return {
+            left: p ? parseFloat(p.style.left) : null,
+            activeNudge: document.activeElement?.getAttribute('data-anchor-nudge'),
+        };
+    }""")
+    assert after_pin["left"] is not None and after_pin["left"] != before_pin["left"], (
+        f"[outfit-microscope/{vp_name}] keyboard Enter on [data-anchor-nudge='right'] did not move pin: {before_pin} -> {after_pin}"
+    )
+    assert after_pin["activeNudge"] == "right", (
+        f"[outfit-microscope/{vp_name}] focus lost after keyboard nudge on anchor button: {after_pin}"
+    )
+
+    # 2. Switch to capsule tab and open #crop-dialog via keyboard
+    tab_capsule = page.locator("#tab-capsule")
+    tab_capsule.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(150)
+
+    crop_trigger = page.locator("#capsule-crop-btn")
+    crop_trigger.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(150)
+
+    dlg_open = page.evaluate("() => Boolean(document.getElementById('crop-dialog')?.open)")
+    assert dlg_open, f"[outfit-microscope/{vp_name}] #crop-dialog did not open via keyboard Enter on #capsule-crop-btn"
+
+    # 3. Verify SC 2.5.3 on all 4 #crop-dialog nudge buttons + general Label-in-Name inside dialog
+    check_nudge_label_in_name(page, "#crop-dialog [data-crop-nudge]", f"outfit-microscope/{vp_name}/crop-nudge", expected_dirs)
+    dialog_lin = page.evaluate("""() => {
+        function getVisibleAccessibleText(root) {
+            let out = '';
+            for (const node of root.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    out += node.textContent || '';
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (node.getAttribute('aria-hidden') === 'true') continue;
+                    const cs = getComputedStyle(node);
+                    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                    out += ' ' + getVisibleAccessibleText(node) + ' ';
+                }
+            }
+            return out.replace(/\\s+/g, ' ').trim();
+        }
+        const issues = [];
+        for (const el of document.querySelectorAll('#crop-dialog button[aria-label], #crop-dialog a[aria-label]')) {
+            const vis = getVisibleAccessibleText(el);
+            if (!vis || !/[\\u4e00-\\u9fffA-Za-z0-9]/.test(vis)) continue;
+            const al = (el.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim();
+            if (!al.toLowerCase().includes(vis.toLowerCase())) {
+                issues.push({ vis, al });
+            }
+        }
+        return issues;
+    }""")
+    assert not dialog_lin, f"[outfit-microscope/{vp_name}] #crop-dialog Label-in-Name mismatches: {dialog_lin}"
+
+    if shots_dir:
+        page.screenshot(path=str(shots_dir / f"outfit-microscope-crop-dialog-{vp_name}.png"))
+
+    # 4. Keyboard operation inside #crop-dialog & Escape close without focus trap
+    crop_up = page.locator('#crop-dialog [data-crop-nudge="up"]')
+    crop_up.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    sr_text = page.locator("#sr-announcer").inner_text().strip()
+    assert "框选中心" in sr_text, f"[outfit-microscope/{vp_name}] keyboard Enter on crop nudge did not update #sr-announcer: '{sr_text}'"
+
+    # Tab through dialog controls and close with Escape -> focus returns cleanly to trigger
+    page.keyboard.press("Tab")
+    page.keyboard.press("Tab")
+    inside_dlg = page.evaluate("() => document.getElementById('crop-dialog').contains(document.activeElement)")
+    assert inside_dlg, f"[outfit-microscope/{vp_name}] focus unexpectedly left open #crop-dialog during Tab"
+
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    after_esc = page.evaluate("""() => ({
+        open: Boolean(document.getElementById('crop-dialog')?.open),
+        activeId: document.activeElement?.id || '',
+    })""")
+    assert after_esc["open"] is False, f"[outfit-microscope/{vp_name}] Escape did not close #crop-dialog: {after_esc}"
+    assert after_esc["activeId"] == "capsule-crop-btn", (
+        f"[outfit-microscope/{vp_name}] closing #crop-dialog did not restore focus to #capsule-crop-btn: {after_esc}"
+    )
+
+
 TESTS = {
     "fan": test_fan,
     "itabag": test_itabag,
@@ -691,6 +906,7 @@ TESTS = {
     "tongpin": test_tongpin,
     "pair": test_pair,
     "quiz": test_quiz,
+    "outfit-microscope": test_outfit_microscope,
 }
 
 

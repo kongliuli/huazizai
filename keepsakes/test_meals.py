@@ -4,7 +4,9 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 url=sys.argv[1] if len(sys.argv)>1 else (root/'apps/food/index.html').as_uri()
 with sync_playwright() as pw:
- b=pw.chromium.launch(channel='msedge')
+ # Keep this byte-for-byte PNG check on a single raster backend.
+ # Accelerated canvas readback can vary by one channel value on Windows.
+ b=pw.chromium.launch(channel='msedge',args=['--disable-accelerated-2d-canvas'])
  t=b.new_page(offline=url.startswith('file:'),viewport={'width':320,'height':820})
  t.set_default_timeout(5000)
  errors=[]

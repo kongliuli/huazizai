@@ -10,6 +10,13 @@ shots_dir = Path(os.environ['CORRUPT_SHOTS_DIR']) if os.environ.get('CORRUPT_SHO
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # Edge probes the host root even when the app lives under a Pages subpath.
+        # Serve the site icon locally without suppressing HTTP or console errors.
+        if self.path == '/favicon.ico' and not (root / 'favicon.ico').exists():
+            self.path = '/icon.svg'
+        super().do_GET()
+
     def log_message(self, format, *args):
         pass
 

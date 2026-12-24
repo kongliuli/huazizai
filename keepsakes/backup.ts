@@ -35,9 +35,11 @@ function mountBackup(){
   const validItems=(items:any)=>Array.isArray(items)&&items.every(x=>all.includes(x))&&new Set(items).size===items.length
   if(Y){
    const {year,years}=data
-   if(!Number.isInteger(year)||!years||Array.isArray(years)||!Object.hasOwn(years,year))throw Error()
+   const maxYear=Math.max(2026,new Date().getFullYear())+1
+   const validYearKey=(y:string)=>/^\d{4}$/.test(y)&&Number(y)>=2023&&Number(y)<=maxYear
+   if(!Number.isInteger(year)||!years||typeof years!=='object'||Array.isArray(years)||!Object.hasOwn(years,year))throw Error()
    for(const [y,answers] of Object.entries(years)){
-    if(!['2023','2024','2025','2026'].includes(y)||!Array.isArray(answers)||answers.length!==8||!answers.every(x=>string(x,60)))throw Error()
+    if(!validYearKey(y)||!Array.isArray(answers)||answers.length!==8||!answers.every(x=>string(x,60)))throw Error()
    }
    const letters=data.letters===undefined?{}:data.letters
    if(!letters||typeof letters!=='object'||Array.isArray(letters))throw Error()
@@ -124,9 +126,15 @@ function mountBackup(){
  }
  el('backup-save').onclick=()=>{
   flushSave()
-  const url=URL.createObjectURL(new Blob([pack()],{type:'application/json'}))
-  download(url,title+'-备份-'+new Date().toISOString().slice(0,10)+'.json')
-  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  let url=''
+  try{
+   url=URL.createObjectURL(new Blob([pack()],{type:'application/json'}))
+   download(url,title+'-备份-'+new Date().toISOString().slice(0,10)+'.json')
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }catch{
+   if(url)try{URL.revokeObjectURL(url)}catch{}
+   clear('导出备份失败，请重试或检查浏览器下载权限与可用内存。')
+  }
  }
  el('backup-load').onchange=async(e:any)=>{
   const f=e.target.files[0];e.target.value=''

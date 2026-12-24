@@ -7,10 +7,11 @@ el('brand').textContent=brand
 el('intro').textContent=desc
 
 
+const MIN_YEAR=2023,currentYear=()=>Math.max(2026,new Date().getFullYear())
 const storageKey=kind+'-v1'
 let storageBlocked=false,corruptRaw=''
 let photoRevision=0
-let state={storyPhotos:[] as {note:string,src:string,caption:string}[],pets:[] as {name:string,date:string,items:string[],custom:string[],milestones:{date:string,text:string}[]}[],activePet:0,milestones:[] as {date:string,text:string}[],date:'',years:{} as Record<string,string[]>,name:'',items:[] as string[],custom:[] as string[],answers:Array(8).fill(''),notes:[] as string[],year:2026}
+let state={storyPhotos:[] as {note:string,src:string,caption:string}[],pets:[] as {name:string,date:string,items:string[],custom:string[],milestones:{date:string,text:string}[]}[],activePet:0,milestones:[] as {date:string,text:string}[],date:'',years:{} as Record<string,string[]>,name:'',items:[] as string[],custom:[] as string[],answers:Array(8).fill(''),notes:[] as string[],year:currentYear()}
 {
  let rawSaved:string|null=null
  try{rawSaved=localStorage.getItem(storageKey)}catch{}
@@ -243,8 +244,29 @@ async function loadDownsampled(file:File):Promise<HTMLImageElement>{
  }finally{URL.revokeObjectURL(url)}
 }
 
+function yearOptions(){
+ const max=currentYear(),set=new Set<number>()
+ for(let y=max;y>=MIN_YEAR;y--)set.add(y)
+ const addYear=(v:unknown)=>{
+  const s=String(v)
+  if(/^\d{4}$/.test(s)){
+   const n=Number(s)
+   if(n>=MIN_YEAR)set.add(n)
+  }
+ }
+ addYear(state.year)
+ if(state.years&&typeof state.years==='object'&&!Array.isArray(state.years)){
+  for(const k of Object.keys(state.years))addYear(k)
+ }
+ return [...set].sort((a,b)=>b-a)
+}
+
 if(Y){
- add('extra','<label class="row">年份 <select id="yr" aria-label="选择年份">'+[2026,2025,2024,2023].map(y=>'<option>'+y+'</option>').join('')+'</select></label>')
+ const opts=yearOptions()
+ const cur=Number(state.year)
+ state.year=opts.includes(cur)?cur:opts[0]
+ if(state.years[state.year])state.answers=state.years[state.year]
+ add('extra','<label class="row">年份 <select id="yr" aria-label="选择年份">'+opts.map(y=>'<option>'+y+'</option>').join('')+'</select></label>')
  el('yr').value=String(state.year)
  el('yr').onchange=(e:any)=>{
   state.years[state.year]=state.answers

@@ -204,7 +204,7 @@ function show(state,view){
 }
 const letterKey='hzz.tongpin.postmark.1';
 let temporary=null,shown='',plannedTopic=null;
-let letterCorruptRaw=null,storageRestricted=false,quotaExceeded=false;
+let letterCorruptRaw=null,storageRestricted=false,quotaExceeded=false,pendingResetRaw=null,resetNotice='';
 function isQuotaError(err){
  if(!err)return false;
  const name=String(err.name||'');
@@ -230,7 +230,7 @@ function mountStorageGuard(){
   if(existing)existing.remove();
   return;
  }
- const guardSig=JSON.stringify([letterCorruptRaw,storageRestricted,quotaExceeded]);
+ const guardSig=JSON.stringify([letterCorruptRaw,storageRestricted,quotaExceeded,resetNotice]);
  if(existing&&existing.dataset.guardSig===guardSig)return;
  if(!document.body){
   document.addEventListener('DOMContentLoaded',mountStorageGuard,{once:true});
@@ -239,7 +239,7 @@ function mountStorageGuard(){
  if(!document.getElementById('tongpin-storage-guard-style')){
   const st=document.createElement('style');
   st.id='tongpin-storage-guard-style';
-  st.textContent='#tongpin-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:0 0 16px;padding:14px 16px;border-radius:10px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#tongpin-storage-guard *{box-sizing:border-box}#tongpin-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#tongpin-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#tongpin-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#tongpin-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#tongpin-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#tongpin-storage-guard button:hover{background:#fdebe4}#tongpin-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#tongpin-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#tongpin-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#tongpin-storage-guard .guard-confirm[hidden]{display:none}#tongpin-storage-guard details{margin-top:10px;border-top:0;padding:0}#tongpin-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:36px;padding:4px 0;display:inline-flex;align-items:center}#tongpin-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}';
+  st.textContent='#tongpin-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:0 0 16px;padding:14px 16px;border-radius:10px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#tongpin-storage-guard *{box-sizing:border-box}#tongpin-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#tongpin-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#tongpin-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#tongpin-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#tongpin-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#tongpin-storage-guard button:hover{background:#fdebe4}#tongpin-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#tongpin-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#tongpin-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#tongpin-storage-guard .guard-confirm[hidden]{display:none}#tongpin-storage-guard .guard-notice{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(180,60,36,.08);color:#8f2511;font-weight:600}#tongpin-storage-guard details{margin-top:10px;border-top:0;padding:0}#tongpin-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:36px;padding:4px 0;display:inline-flex;align-items:center}#tongpin-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}';
   document.head.append(st);
  }
  if(existing)existing.remove();
@@ -290,15 +290,26 @@ function mountStorageGuard(){
   confirmBtn.type='button';confirmBtn.id='tongpin-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置';
   const cancelBtn=document.createElement('button');
   cancelBtn.type='button';cancelBtn.id='tongpin-storage-reset-cancel-btn';cancelBtn.textContent='取消';
-  resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus()};
-  cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus()};
+  resetTrigger.onclick=()=>{pendingResetRaw=letterCorruptRaw;resetNotice='';confirmBox.hidden=false;confirmBtn.focus()};
+  cancelBtn.onclick=()=>{pendingResetRaw=null;confirmBox.hidden=true;resetTrigger.focus()};
   confirmBtn.onclick=()=>{
-   resetCorruptLetterKey();
-   if(phase==='home')home();
-   else{
-    shown=JSON.stringify(readLetter());
+   const res=resetCorruptLetterKey(pendingResetRaw);
+   pendingResetRaw=null;
+   if(res.ok){
+    if(phase==='home')home();
+    else{
+     shown=JSON.stringify(readLetter());
+     const msg=document.querySelector('.letter-msg');
+     if(msg)msg.textContent='已重置损坏的下次话题记录，现在可以正常保存。';
+    }
+   }else if(res.reason==='changed'){
+    if(phase==='home')home();
+    else shown=JSON.stringify(readLetter());
     const msg=document.querySelector('.letter-msg');
-    if(msg)msg.textContent='已重置损坏的下次话题记录，现在可以正常保存。';
+    if(msg)msg.textContent='确认前本机下次话题数据已发生变化，已取消删除并同步最新状态。';
+   }else{
+    const msg=document.querySelector('.letter-msg');
+    if(msg)msg.textContent='无法访问或清除本机存储，已取消重置并保持只读保护，原始数据与导出仍可用。';
    }
   };
   confirmActions.append(confirmBtn,cancelBtn);
@@ -311,7 +322,17 @@ function mountStorageGuard(){
   pre.id='tongpin-storage-raw-content';
   pre.textContent=letterCorruptRaw;
   details.append(summary,pre);
-  block.append(h,p,actions,confirmBox,details);
+  block.append(h,p,actions,confirmBox);
+  if(resetNotice){
+   const notice=document.createElement('p');
+   notice.id='tongpin-storage-reset-status';
+   notice.className='guard-notice';
+   notice.setAttribute('role','status');
+   notice.setAttribute('aria-live','polite');
+   notice.textContent=resetNotice;
+   block.append(notice);
+  }
+  block.append(details);
   banner.append(block);
  }
  if(quotaExceeded){
@@ -330,21 +351,53 @@ function mountStorageGuard(){
  if(pageEl&&app&&app.parentNode===pageEl)pageEl.insertBefore(banner,app);
  else document.body.prepend(banner);
 }
-function resetCorruptLetterKey(){
+function resetCorruptLetterKey(expectedRaw){
+ const targetRaw=expectedRaw!==undefined?expectedRaw:(pendingResetRaw!==null?pendingResetRaw:letterCorruptRaw);
+ pendingResetRaw=null;
+ if(targetRaw===null||targetRaw===undefined){
+  syncLetterFromStorage();
+  return {ok:false,reason:'no-expected'};
+ }
  const st=getStorage();
+ if(!st||st.__err){
+  if(st&&st.__err&&isQuotaError(st.__err))quotaExceeded=true;
+  else storageRestricted=true;
+  resetNotice='无法访问本机存储，已取消重置并保持只读保护，原始数据与导出仍可用。';
+  mountStorageGuard();
+  return {ok:false,reason:'unavailable'};
+ }
+ let currentRaw=null;
+ try{currentRaw=st.getItem(letterKey)}catch(err){
+  if(isQuotaError(err))quotaExceeded=true;
+  else storageRestricted=true;
+  resetNotice='重新校验本机存储时访问失败，已取消重置并保持只读保护，原始数据与导出仍可用。';
+  mountStorageGuard();
+  return {ok:false,reason:'read-failed'};
+ }
+ if(currentRaw!==targetRaw){
+  syncLetterFromStorage();
+  if(letterCorruptRaw!==null){
+   resetNotice='确认前本机下次话题数据已发生变化，已取消删除并更新为最新内容。';
+   mountStorageGuard();
+  }
+  return {ok:false,reason:'changed',currentRaw};
+ }
+ try{
+  st.removeItem(letterKey);
+ }catch(err){
+  if(isQuotaError(err))quotaExceeded=true;
+  else storageRestricted=true;
+  resetNotice='清除本机损坏记录失败，已保持只读保护，原始数据与导出仍可用。';
+  mountStorageGuard();
+  return {ok:false,reason:'remove-failed'};
+ }
  letterCorruptRaw=null;
  temporary=null;
  quotaExceeded=false;
  storageRestricted=false;
- if(st&&!st.__err){
-  try{st.removeItem(letterKey)}catch(err){
-   if(isQuotaError(err))quotaExceeded=true;
-   else storageRestricted=true;
-  }
- }else{
-  storageRestricted=true;
- }
+ resetNotice='';
  mountStorageGuard();
+ return {ok:true,reason:'deleted'};
 }
 function syncLetterFromStorage(){
  const prevCorrupt=letterCorruptRaw;
@@ -354,16 +407,23 @@ function syncLetterFromStorage(){
  try{raw=st.getItem(letterKey)}catch{return}
  if(raw===null||raw===''){
   letterCorruptRaw=null;
-  if(prevCorrupt!==null)mountStorageGuard();
+  pendingResetRaw=null;
+  resetNotice='';
+  if(prevCorrupt!==null){temporary=null;mountStorageGuard()}
   return;
  }
  try{
   const parsed=JSON.parse(raw);
   if(!isValidLetter(parsed))throw Error('invalid');
   letterCorruptRaw=null;
-  if(prevCorrupt!==null)mountStorageGuard();
+  pendingResetRaw=null;
+  resetNotice='';
+  if(prevCorrupt!==null){temporary=null;mountStorageGuard()}
  }catch{
-  letterCorruptRaw=String(raw);
+  const nextRaw=String(raw);
+  letterCorruptRaw=nextRaw;
+  if(pendingResetRaw!==null&&pendingResetRaw!==nextRaw)pendingResetRaw=null;
+  if(nextRaw!==prevCorrupt)resetNotice='';
   mountStorageGuard();
  }
 }
@@ -495,6 +555,7 @@ window.__tongpinStorageGuard={
  isSecurityError,
  isBlocked:()=>letterCorruptRaw!==null,
  getCorruptRaw:()=>letterCorruptRaw,
+ getResetNotice:()=>resetNotice,
  isRestricted:()=>storageRestricted,
  isQuotaExceeded:()=>quotaExceeded,
  setShown:v=>{shown=v}

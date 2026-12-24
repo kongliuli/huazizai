@@ -104,18 +104,38 @@
   confirmBtn.type='button';confirmBtn.id='pets-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置'
   const cancelBtn=document.createElement('button')
   cancelBtn.type='button';cancelBtn.id='pets-storage-reset-cancel-btn';cancelBtn.textContent='取消'
-  resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus()}
-  cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus()}
+  let pendingResetEntries=null
+  resetTrigger.onclick=()=>{pendingResetEntries=new Map(corruptKeys);confirmBox.hidden=false;confirmBtn.focus()}
+  cancelBtn.onclick=()=>{pendingResetEntries=null;confirmBox.hidden=true;resetTrigger.focus()}
   confirmBtn.onclick=()=>{
-   const keys=[...corruptKeys.keys()]
-   corruptKeys.clear()
-   for(const k of keys){try{localStorage.removeItem(k)}catch{}}
-   if(earned.size){
-    const ok1=writeStorage(storage,[...earned])
-    const ok2=writeStorage(selectionKey,manual)
-    if(ok1&&ok2)clearSaveWarning()
+   const snapshot=pendingResetEntries||new Map(corruptKeys)
+   pendingResetEntries=null
+   let anyChanged=false,anyFailed=false,lastErr=null
+   for(const [k,expectedRaw] of snapshot.entries()){
+    let currentRaw=null
+    try{currentRaw=localStorage.getItem(k)}catch(err){anyFailed=true;lastErr=err;continue}
+    if(currentRaw!==expectedRaw){
+     anyChanged=true
+     const res=readStorageJson(k,k===storage?Array.isArray:v=>v===null||Array.isArray(v))
+     if(res.ok)corruptKeys.delete(k)
+     continue
+    }
+    try{localStorage.removeItem(k);corruptKeys.delete(k)}catch(err){anyFailed=true;lastErr=err}
    }
-   banner.remove()
+   if(anyFailed){
+    mountSaveWarning(lastErr)
+    mountStorageGuard()
+   }else if(anyChanged){
+    if(corruptKeys.size)mountStorageGuard()
+    else banner.remove()
+   }else{
+    if(earned.size){
+     const ok1=writeStorage(storage,[...earned])
+     const ok2=writeStorage(selectionKey,manual)
+     if(ok1&&ok2)clearSaveWarning()
+    }
+    banner.remove()
+   }
    if(typeof render==='function')render()
   }
   confirmActions.append(confirmBtn,cancelBtn)

@@ -1855,5 +1855,530 @@ test('products/pets/a.js and products/pets/c.js: Chromium browserQuota triggers 
   assert.ok(cSecBanner.querySelector('h2').textContent.includes('本地存储受限'));
 });
 
+test('apps/kline/revisit.js & apps/tongpin/index.html: two-step reset confirmation guards against concurrent updates, storage errors, and delayed storage events', () => {
+  const klineSrc = fs.readFileSync(path.join(root, 'apps/kline/revisit.js'), 'utf8');
+  const tongpinHtml = fs.readFileSync(path.join(root, 'apps/tongpin/index.html'), 'utf8');
+  const tongpinScript = [...tongpinHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => m[1])
+    .find((s) => s.includes('window.__tongpinStorageGuard'));
+  assert.ok(tongpinScript);
 
+  const secErr = new DOMException('Access to storage is denied.', 'SecurityError');
+  const toPlain = (v) => JSON.parse(JSON.stringify(v));
 
+  function runKline(storage) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const rootEl = makeElement('div');
+    rootEl.id = 'root';
+    body.appendChild(rootEl);
+    const blobs = [];
+    const winListeners = new Map();
+    const document = {
+      readyState: 'complete',
+      currentScript: { src: 'http://127.0.0.1/apps/kline/revisit.js' },
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => findOne(body, sel),
+      querySelectorAll: (sel) => findAll(body, sel),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      localStorage: storage,
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-kline'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      addEventListener(type, fn) {
+        if (!winListeners.has(type)) winListeners.set(type, []);
+        winListeners.get(type).push(fn);
+      },
+      dispatchStorage(evt) {
+        for (const fn of winListeners.get('storage') || []) fn(evt);
+      },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+    };
+    windowObj.window = windowObj;
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      MutationObserver: class { observe() {} },
+      requestAnimationFrame: (fn) => { fn(); return 1; },
+      cancelAnimationFrame: () => {},
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      Map, Set, Array, Object, JSON, String, Number, Date, Error, console,
+    });
+    vm.runInContext(klineSrc, ctx);
+    return { guard: windowObj.__klineRevisitStorageGuard, body, blobs, windowObj };
+  }
+
+  function runTongpin(storage) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const page = makeElement('div');
+    page.className = 'page';
+    page.insertBefore = function (child, ref) {
+      child.parentNode = this;
+      const idx = this.children.indexOf(ref);
+      if (idx >= 0) this.children.splice(idx, 0, child);
+      else this.children.unshift(child);
+      return child;
+    };
+    const appEl = makeElement('div');
+    appEl.id = 'app';
+    page.appendChild(appEl);
+    body.appendChild(page);
+    const byId = new Map();
+    const makeCanvas = () => {
+      const el = makeElement('canvas');
+      el.width = 1080;
+      el.height = 1440;
+      el.getContext = () => ({
+        fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '',
+        fillRect() {}, strokeRect() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, stroke() {}, fillText() {},
+      });
+      el.toDataURL = () => 'data:image/png;base64,AA==';
+      return el;
+    };
+    const register = (id, tag = 'div') => {
+      const el = tag === 'canvas' ? makeCanvas() : makeElement(tag);
+      el.id = id;
+      el.value = '0';
+      el.checked = false;
+      el.showModal = () => { el.open = true; };
+      el.close = () => { el.open = false; };
+      byId.set(id, el);
+      return el;
+    };
+    ['home', 'how', 'plan-image', 'promise', 'help', 'leave', 'share', 'first-wish', 'second-wish', 'when', 'both-agree', 'keep', 'hold', 'plan-status', 'share-status', 'inspiration', 'suggest', 'use-prompt', 'again-topic'].forEach((id) => register(id));
+    register('pact', 'canvas');
+    byId.get('share').appendChild(makeCanvas());
+    byId.get('plan-image').appendChild(makeElement('img'));
+    const letterMsgEl = makeElement('div');
+    letterMsgEl.className = 'letter-msg';
+    body.appendChild(letterMsgEl);
+    const blobs = [];
+    const winListeners = new Map();
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => byId.get(id) || findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => {
+        if (sel === '#app') return appEl;
+        if (sel === '.page') return page;
+        if (sel === '#share canvas') return byId.get('share').children[0];
+        if (sel === '.reserve .letter-msg' || sel === '.invitation .letter-msg' || sel === '.letter-msg') return letterMsgEl;
+        return findOne(body, sel);
+      },
+      querySelectorAll: (sel) => (sel === 'dialog' ? [] : findAll(body, sel)),
+      addEventListener() {},
+    };
+    const topics = [
+      { name: '话题一', hue: '#14584f', mark: '壹', intro: 'i1', closing: 'c1', questions: Array.from({ length: 6 }, (_, i) => ['t' + i, 'q' + i, 'A', 'B', 'C', 'p', 'f1', 'f2']) },
+      { name: '话题二', hue: '#a33835', mark: '贰', intro: 'i2', closing: 'c2', questions: Array.from({ length: 6 }, (_, i) => ['t' + i, 'q' + i, 'A', 'B', 'C', 'p', 'f1', 'f2']) },
+    ];
+    const windowObj = {
+      document,
+      localStorage: storage,
+      postcardChapters: topics,
+      scrollTo() {},
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-tongpin'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      addEventListener(type, fn) {
+        if (!winListeners.has(type)) winListeners.set(type, []);
+        winListeners.get(type).push(fn);
+      },
+      dispatchStorage(evt) {
+        for (const fn of winListeners.get('storage') || []) fn(evt);
+      },
+      setTimeout: () => 0,
+    };
+    windowObj.window = windowObj;
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    });
+    vm.runInContext(tongpinScript, ctx);
+    return { guard: windowObj.__tongpinStorageGuard, body, blobs, letterMsgEl, windowObj };
+  }
+
+  // --- KLINE CONFIRMATION-TIMING CASES ---
+  const kKey = 'hz_year_pairs_v1:race';
+
+  // 1. Kline: value changed to valid record before final confirm -> abort, preserve valid record, re-sync UI & delayed storage event
+  {
+    const st = makeMockStorage({ [kKey]: '{corrupt-v1' });
+    const r = runKline(st);
+    const store = r.guard.getStore('race');
+    assert.deepEqual(toPlain(store.read()), []);
+    assert.equal(store.corrupt(), true);
+    const banner = findOne(r.body, '#kline-storage-guard');
+    findOne(banner, '#kline-storage-reset-trigger').click();
+    const validPayload = JSON.stringify([{ a: 2020, b: 2024 }]);
+    st.map.set(kKey, validPayload);
+    findOne(banner, '#kline-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(st.map.get(kKey), validPayload);
+    assert.equal(store.corrupt(), false);
+    assert.deepEqual(toPlain(store.read()), [{ a: 2020, b: 2024 }]);
+    assert.equal(findOne(r.body, '#kline-storage-guard'), null);
+    // Delayed storage event arriving after confirmation attempt stays consistent
+    r.windowObj.dispatchStorage({ key: kKey, newValue: validPayload });
+    assert.equal(st.map.get(kKey), validPayload);
+    assert.equal(store.corrupt(), false);
+    assert.deepEqual(toPlain(store.read()), [{ a: 2020, b: 2024 }]);
+  }
+
+  // 2. Kline: value changed to a different corrupt string before final confirm -> abort, preserve newer corrupt string, update UI
+  {
+    const st = makeMockStorage({ [kKey]: '{corrupt-v1' });
+    const r = runKline(st);
+    const store = r.guard.getStore('race');
+    store.read();
+    const banner = findOne(r.body, '#kline-storage-guard');
+    findOne(banner, '#kline-storage-reset-trigger').click();
+    st.map.set(kKey, '{corrupt-v2-newer');
+    findOne(banner, '#kline-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(st.map.get(kKey), '{corrupt-v2-newer');
+    assert.equal(store.corrupt(), true);
+    assert.equal(store.corruptRaw(), '{corrupt-v2-newer');
+    const updatedBanner = findOne(r.body, '#kline-storage-guard');
+    assert.ok(updatedBanner);
+    assert.equal(findOne(updatedBanner, '#kline-storage-raw-content').textContent, '{corrupt-v2-newer');
+    assert.ok(findOne(updatedBanner, '#kline-storage-reset-status').textContent.includes('已取消删除'));
+    // Delayed storage event after confirm keeps newer corrupt string locked
+    r.windowObj.dispatchStorage({ key: kKey, newValue: '{corrupt-v2-newer' });
+    assert.equal(store.corruptRaw(), '{corrupt-v2-newer');
+  }
+
+  // 3. Kline: value already cleared (null) before final confirm -> abort safely, re-sync state/UI
+  {
+    const st = makeMockStorage({ [kKey]: '{corrupt-v1' });
+    const r = runKline(st);
+    const store = r.guard.getStore('race');
+    store.read();
+    const banner = findOne(r.body, '#kline-storage-guard');
+    findOne(banner, '#kline-storage-reset-trigger').click();
+    st.map.delete(kKey);
+    findOne(banner, '#kline-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(store.corrupt(), false);
+    assert.equal(findOne(r.body, '#kline-storage-guard'), null);
+  }
+
+  // 4. Kline: unchanged value -> deletion succeeds, removes only target key, re-enables saving
+  {
+    const st = makeMockStorage({ [kKey]: '{corrupt-v1', 'other.key': 'keep' });
+    const r = runKline(st);
+    const store = r.guard.getStore('race');
+    store.read();
+    const res = store.resetCorruptKey('{corrupt-v1');
+    assert.equal(res.ok, true);
+    assert.equal(res.reason, 'deleted');
+    assert.deepEqual(st.removals, [kKey]);
+    assert.equal(st.map.has(kKey), false);
+    assert.equal(st.map.get('other.key'), 'keep');
+    assert.equal(store.corrupt(), false);
+    assert.equal(store.put([{ a: 2020, b: 2024 }]), '');
+  }
+
+  // 5a. Kline: SecurityError on re-read -> abort, keep lock active, raw view & export intact
+  {
+    const st = makeMockStorage({ [kKey]: '{corrupt-v1' });
+    const r = runKline(st);
+    const store = r.guard.getStore('race');
+    store.read();
+    const banner = findOne(r.body, '#kline-storage-guard');
+    findOne(banner, '#kline-storage-reset-trigger').click();
+    st.getItem = () => { throw secErr; };
+    findOne(banner, '#kline-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(store.corrupt(), true);
+    assert.equal(store.restricted(), true);
+    assert.equal(st.map.get(kKey), '{corrupt-v1');
+    assert.ok(store.put([{ a: 2020, b: 2024 }]).includes('已损坏'));
+    assert.equal(st.writes.length, 0);
+    const keptBanner = findOne(r.body, '#kline-storage-guard');
+    assert.ok(keptBanner);
+    assert.equal(findOne(keptBanner, '#kline-storage-raw-content').textContent, '{corrupt-v1');
+    assert.ok(findOne(keptBanner, '#kline-storage-reset-status').textContent.includes('访问失败'));
+    findOne(keptBanner, '#kline-storage-export-raw').click();
+    assert.equal(r.blobs.length, 1);
+    assert.equal(r.blobs[0].parts[0], '{corrupt-v1');
+  }
+
+  // 5b. Kline: SecurityError on removeItem -> do NOT report success or unlock, keep lock, raw view & export intact
+  {
+    const st = makeMockStorage({ [kKey]: '{corrupt-v1' });
+    const r = runKline(st);
+    const store = r.guard.getStore('race');
+    store.read();
+    const banner = findOne(r.body, '#kline-storage-guard');
+    findOne(banner, '#kline-storage-reset-trigger').click();
+    st.removeItem = () => { throw secErr; };
+    findOne(banner, '#kline-storage-reset-confirm-btn').click();
+    assert.equal(store.corrupt(), true);
+    assert.equal(store.restricted(), true);
+    assert.equal(st.map.get(kKey), '{corrupt-v1');
+    assert.ok(store.put([{ a: 2020, b: 2024 }]).includes('已损坏'));
+    assert.equal(st.writes.length, 0);
+    const keptBanner = findOne(r.body, '#kline-storage-guard');
+    assert.ok(keptBanner);
+    assert.equal(findOne(keptBanner, '#kline-storage-raw-content').textContent, '{corrupt-v1');
+    assert.ok(findOne(keptBanner, '#kline-storage-reset-status').textContent.includes('失败'));
+    findOne(keptBanner, '#kline-storage-export-raw').click();
+    assert.equal(r.blobs.length, 1);
+    assert.equal(r.blobs[0].parts[0], '{corrupt-v1');
+  }
+
+  // --- TONGPIN CONFIRMATION-TIMING CASES ---
+  const tKey = 'hzz.tongpin.postmark.1';
+  const validLetter = JSON.stringify({ group: 0, mode: 0, ids: [0, 1, 2] });
+
+  // 1. Tongpin: value changed to valid record before final confirm -> abort, preserve valid record, re-sync & delayed storage event
+  {
+    const st = makeMockStorage({ [tKey]: '{corrupt-tp-1' });
+    const r = runTongpin(st);
+    assert.equal(r.guard.isBlocked(), true);
+    const banner = findOne(r.body, '#tongpin-storage-guard');
+    findOne(banner, '#tongpin-storage-reset-trigger').click();
+    st.map.set(tKey, validLetter);
+    findOne(banner, '#tongpin-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(st.map.get(tKey), validLetter);
+    assert.equal(r.guard.isBlocked(), false);
+    assert.deepEqual(toPlain(r.guard.readLetter()), { group: 0, mode: 0, ids: [0, 1, 2] });
+    assert.equal(findOne(r.body, '#tongpin-storage-guard'), null);
+    assert.ok(r.letterMsgEl.textContent.includes('已取消删除'));
+    // Delayed storage event arriving after confirmation attempt stays consistent
+    r.windowObj.dispatchStorage({ key: tKey, newValue: validLetter });
+    assert.equal(st.map.get(tKey), validLetter);
+    assert.equal(r.guard.isBlocked(), false);
+  }
+
+  // 2. Tongpin: value changed to a different corrupt string before final confirm -> abort, preserve newer corrupt string, update UI
+  {
+    const st = makeMockStorage({ [tKey]: '{corrupt-tp-1' });
+    const r = runTongpin(st);
+    const banner = findOne(r.body, '#tongpin-storage-guard');
+    findOne(banner, '#tongpin-storage-reset-trigger').click();
+    st.map.set(tKey, '{corrupt-tp-2');
+    findOne(banner, '#tongpin-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(st.map.get(tKey), '{corrupt-tp-2');
+    assert.equal(r.guard.isBlocked(), true);
+    assert.equal(r.guard.getCorruptRaw(), '{corrupt-tp-2');
+    const updatedBanner = findOne(r.body, '#tongpin-storage-guard');
+    assert.ok(updatedBanner);
+    assert.equal(findOne(updatedBanner, '#tongpin-storage-raw-content').textContent, '{corrupt-tp-2');
+    assert.ok(findOne(updatedBanner, '#tongpin-storage-reset-status').textContent.includes('已取消删除'));
+    r.windowObj.dispatchStorage({ key: tKey, newValue: '{corrupt-tp-2' });
+    assert.equal(r.guard.getCorruptRaw(), '{corrupt-tp-2');
+  }
+
+  // 3. Tongpin: value already cleared (null) before final confirm -> abort safely, re-sync state/UI
+  {
+    const st = makeMockStorage({ [tKey]: '{corrupt-tp-1' });
+    const r = runTongpin(st);
+    const banner = findOne(r.body, '#tongpin-storage-guard');
+    findOne(banner, '#tongpin-storage-reset-trigger').click();
+    st.map.delete(tKey);
+    findOne(banner, '#tongpin-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(r.guard.isBlocked(), false);
+    assert.equal(r.guard.readLetter(), null);
+    assert.equal(findOne(r.body, '#tongpin-storage-guard'), null);
+  }
+
+  // 4. Tongpin: unchanged value -> deletion succeeds, removes only target key, re-enables saving
+  {
+    const st = makeMockStorage({ [tKey]: '{corrupt-tp-1', 'sibling.key': 'keep' });
+    const r = runTongpin(st);
+    const res = r.guard.resetCorruptLetterKey('{corrupt-tp-1');
+    assert.equal(res.ok, true);
+    assert.equal(res.reason, 'deleted');
+    assert.deepEqual(st.removals, [tKey]);
+    assert.equal(st.map.has(tKey), false);
+    assert.equal(st.map.get('sibling.key'), 'keep');
+    assert.equal(r.guard.isBlocked(), false);
+    r.guard.saveLetter(makeElement('button'));
+    assert.equal(JSON.parse(st.map.get(tKey)).ids.length, 3);
+  }
+
+  // 5a. Tongpin: SecurityError on re-read -> abort, keep lock active, raw view & export intact
+  {
+    const st = makeMockStorage({ [tKey]: '{corrupt-tp-1' });
+    const r = runTongpin(st);
+    const banner = findOne(r.body, '#tongpin-storage-guard');
+    findOne(banner, '#tongpin-storage-reset-trigger').click();
+    st.getItem = () => { throw secErr; };
+    findOne(banner, '#tongpin-storage-reset-confirm-btn').click();
+    assert.equal(st.removals.length, 0);
+    assert.equal(r.guard.isBlocked(), true);
+    assert.equal(r.guard.isRestricted(), true);
+    assert.equal(st.map.get(tKey), '{corrupt-tp-1');
+    r.guard.saveLetter(makeElement('button'));
+    assert.equal(st.writes.length, 0);
+    const keptBanner = findOne(r.body, '#tongpin-storage-guard');
+    assert.ok(keptBanner);
+    assert.equal(findOne(keptBanner, '#tongpin-storage-raw-content').textContent, '{corrupt-tp-1');
+    assert.ok(findOne(keptBanner, '#tongpin-storage-reset-status').textContent.includes('访问失败'));
+    findOne(keptBanner, '#tongpin-storage-export-raw').click();
+    assert.equal(r.blobs.length, 1);
+    assert.equal(r.blobs[0].parts[0], '{corrupt-tp-1');
+  }
+
+  // 5b. Tongpin: SecurityError on removeItem -> do NOT report success or unlock, keep lock, raw view & export intact
+  {
+    const st = makeMockStorage({ [tKey]: '{corrupt-tp-1' });
+    const r = runTongpin(st);
+    const banner = findOne(r.body, '#tongpin-storage-guard');
+    findOne(banner, '#tongpin-storage-reset-trigger').click();
+    st.removeItem = () => { throw secErr; };
+    findOne(banner, '#tongpin-storage-reset-confirm-btn').click();
+    assert.equal(r.guard.isBlocked(), true);
+    assert.equal(r.guard.isRestricted(), true);
+    assert.equal(st.map.get(tKey), '{corrupt-tp-1');
+    r.guard.saveLetter(makeElement('button'));
+    assert.equal(st.writes.length, 0);
+    const keptBanner = findOne(r.body, '#tongpin-storage-guard');
+    assert.ok(keptBanner);
+    assert.equal(findOne(keptBanner, '#tongpin-storage-raw-content').textContent, '{corrupt-tp-1');
+    assert.ok(findOne(keptBanner, '#tongpin-storage-reset-status').textContent.includes('失败'));
+    findOne(keptBanner, '#tongpin-storage-export-raw').click();
+    assert.equal(r.blobs.length, 1);
+    assert.equal(r.blobs[0].parts[0], '{corrupt-tp-1');
+  }
+});
+
+test('products/pets/a.js & products/pets/c.js: two-step reset confirmation preserves newer values and keeps lock on removeItem failure', () => {
+  const srcA = fs.readFileSync(path.join(root, 'products/pets/a.js'), 'utf8');
+  const srcC = fs.readFileSync(path.join(root, 'products/pets/c.js'), 'utf8');
+  const secErr = new DOMException('Access to storage is denied.', 'SecurityError');
+
+  function runA(storage) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    body.appendChild(main);
+    const document = {
+      readyState: 'complete', head, body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document, localStorage: storage, petCatalog: {}, petViews: {},
+      history: { state: null, replaceState() {} },
+      URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0, addEventListener() {},
+    };
+    windowObj.window = windowObj;
+    vm.runInContext(srcA, vm.createContext({
+      window: windowObj, document, localStorage: storage, history: windowObj.history,
+      render() {}, URL: windowObj.URL, Blob: windowObj.Blob, setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    }));
+    return { windowObj, body };
+  }
+
+  function runC(storage) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    body.appendChild(main);
+    const document = {
+      readyState: 'complete', head, body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document, petThemes: [], petCatalog: {}, petViews: {},
+      history: { replaceState() {} },
+      URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0, addEventListener() {},
+    };
+    windowObj.window = windowObj;
+    vm.runInContext(srcC, vm.createContext({
+      window: windowObj, document, localStorage: storage, petThemes: windowObj.petThemes,
+      history: windowObj.history, render() {}, URL: windowObj.URL, Blob: windowObj.Blob, setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    }));
+    return { windowObj, body };
+  }
+
+  // pets/a.js: changed to valid before confirm -> abort deletion, preserve newer valid medals
+  const stA1 = makeMockStorage({ 'pet.medals.v1': '{corrupt-medals' });
+  const rA1 = runA(stA1);
+  const bA1 = findOne(rA1.body, '#pets-storage-guard');
+  findOne(bA1, '#pets-storage-reset-trigger').click();
+  stA1.map.set('pet.medals.v1', '[0,1]');
+  findOne(bA1, '#pets-storage-reset-confirm-btn').click();
+  assert.equal(stA1.removals.length, 0);
+  assert.equal(stA1.map.get('pet.medals.v1'), '[0,1]');
+  assert.equal(findOne(rA1.body, '#pets-storage-guard'), null);
+
+  // pets/a.js: removeItem throws -> keep lock & banner intact
+  const stA2 = makeMockStorage({ 'pet.medals.v1': '{corrupt-medals' });
+  const rA2 = runA(stA2);
+  const bA2 = findOne(rA2.body, '#pets-storage-guard');
+  findOne(bA2, '#pets-storage-reset-trigger').click();
+  stA2.removeItem = () => { throw secErr; };
+  findOne(bA2, '#pets-storage-reset-confirm-btn').click();
+  assert.equal(stA2.map.get('pet.medals.v1'), '{corrupt-medals');
+  assert.ok(findOne(rA2.body, '#pets-storage-guard'));
+  rA2.windowObj.medalDesk.mark(0);
+  assert.equal(stA2.writes.some(([k]) => k === 'pet.medals.v1'), false);
+
+  // pets/c.js: changed to valid before confirm -> abort deletion, preserve newer orbit
+  const stC1 = makeMockStorage({ 'petOrbit.v1': '{corrupt-orbit' });
+  const rC1 = runC(stC1);
+  const bC1 = findOne(rC1.body, '#pets-c-storage-guard');
+  findOne(bC1, '#pets-c-storage-reset-trigger').click();
+  const validOrbit = JSON.stringify({ selected: [0, -1, -1], log: [0] });
+  stC1.map.set('petOrbit.v1', validOrbit);
+  findOne(bC1, '#pets-c-storage-reset-confirm-btn').click();
+  assert.equal(stC1.removals.length, 0);
+  assert.equal(stC1.map.get('petOrbit.v1'), validOrbit);
+  assert.equal(rC1.windowObj.__petsCStorageGuard.isBlocked('petOrbit.v1'), false);
+
+  // pets/c.js: removeItem throws -> keep lock & banner intact
+  const stC2 = makeMockStorage({ 'petOrbit.v1': '{corrupt-orbit' });
+  const rC2 = runC(stC2);
+  const bC2 = findOne(rC2.body, '#pets-c-storage-guard');
+  findOne(bC2, '#pets-c-storage-reset-trigger').click();
+  stC2.removeItem = () => { throw secErr; };
+  findOne(bC2, '#pets-c-storage-reset-confirm-btn').click();
+  assert.equal(rC2.windowObj.__petsCStorageGuard.isBlocked('petOrbit.v1'), true);
+  assert.equal(rC2.windowObj.__petsCStorageGuard.isRestricted(), true);
+  assert.ok(findOne(rC2.body, '#pets-c-storage-guard'));
+  rC2.windowObj.orbitGo(0, 0);
+  assert.equal(stC2.writes.some(([k]) => k === 'petOrbit.v1'), false);
+});

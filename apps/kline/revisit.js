@@ -31,7 +31,7 @@
    try{return window.localStorage;}catch(err){return {__err:err};}
  }
  function shelf(key,valid,max){
-   let fallback=null,corruptRaw=null,restricted=false,quotaExceeded=false;
+   let fallback=null,corruptRaw=null,restricted=false,quotaExceeded=false,pendingResetRaw=null,resetNotice='';
    function mountGuard(){
      if(typeof document==='undefined')return;
      const existing=document.getElementById('kline-storage-guard');
@@ -39,7 +39,7 @@
        if(existing&&existing.dataset.key===key)existing.remove();
        return;
      }
-     const guardSig=JSON.stringify([key,corruptRaw,restricted,quotaExceeded]);
+     const guardSig=JSON.stringify([key,corruptRaw,restricted,quotaExceeded,resetNotice]);
      if(existing&&existing.dataset.guardSig===guardSig)return;
      if(!document.body){
        document.addEventListener('DOMContentLoaded',mountGuard,{once:true});
@@ -48,7 +48,7 @@
      if(!document.getElementById('kline-storage-guard-style')){
        const st=document.createElement('style');
        st.id='kline-storage-guard-style';
-       st.textContent='#kline-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:12px 0 16px;padding:14px 16px;border-radius:10px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#kline-storage-guard *{box-sizing:border-box}#kline-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#kline-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#kline-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#kline-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#kline-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#kline-storage-guard button:hover{background:#fdebe4}#kline-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#kline-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#kline-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#kline-storage-guard .guard-confirm[hidden]{display:none}#kline-storage-guard details{margin-top:10px}#kline-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:36px;display:inline-flex;align-items:center}#kline-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}';
+       st.textContent='#kline-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:12px 0 16px;padding:14px 16px;border-radius:10px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#kline-storage-guard *{box-sizing:border-box}#kline-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#kline-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#kline-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#kline-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#kline-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#kline-storage-guard button:hover{background:#fdebe4}#kline-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#kline-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#kline-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#kline-storage-guard .guard-confirm[hidden]{display:none}#kline-storage-guard .guard-notice{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(180,60,36,.08);color:#8f2511;font-weight:600}#kline-storage-guard details{margin-top:10px}#kline-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:36px;display:inline-flex;align-items:center}#kline-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}';
        document.head.append(st);
      }
      if(existing)existing.remove();
@@ -100,11 +100,18 @@
        confirmBtn.type='button';confirmBtn.id='kline-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置';
        const cancelBtn=document.createElement('button');
        cancelBtn.type='button';cancelBtn.id='kline-storage-reset-cancel-btn';cancelBtn.textContent='取消';
-       resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus();};
-       cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus();};
+       resetTrigger.onclick=()=>{pendingResetRaw=corruptRaw;resetNotice='';confirmBox.hidden=false;confirmBtn.focus();};
+       cancelBtn.onclick=()=>{pendingResetRaw=null;confirmBox.hidden=true;resetTrigger.focus();};
        confirmBtn.onclick=()=>{
-         resetCorruptKey();
-         message='已重置损坏的回看夹记录，并恢复自动保存。';
+         const res=resetCorruptKey(pendingResetRaw);
+         pendingResetRaw=null;
+         if(res.ok){
+           message='已重置损坏的回看夹记录，并恢复自动保存。';
+         }else if(res.reason==='changed'){
+           message='确认前本机回看夹数据已发生变化，已取消删除并同步最新状态。';
+         }else{
+           message='无法访问或清除本机存储，已取消重置并保持只读保护，原始数据与导出仍可用。';
+         }
          render();
        };
        confirmActions.append(confirmBtn,cancelBtn);
@@ -117,7 +124,17 @@
        pre.id='kline-storage-raw-content';
        pre.textContent=corruptRaw;
        details.append(summary,pre);
-       block.append(h,p,actions,confirmBox,details);
+       block.append(h,p,actions,confirmBox);
+       if(resetNotice){
+         const notice=document.createElement('p');
+         notice.id='kline-storage-reset-status';
+         notice.className='guard-notice';
+         notice.setAttribute('role','status');
+         notice.setAttribute('aria-live','polite');
+         notice.textContent=resetNotice;
+         block.append(notice);
+       }
+       block.append(details);
        banner.append(block);
      }
      if(quotaExceeded){
@@ -187,6 +204,8 @@
      if(raw===null||raw===''){
        corruptRaw=null;
        fallback=null;
+       pendingResetRaw=null;
+       resetNotice='';
        if(prevCorrupt!==null)mountGuard();
        return;
      }
@@ -195,28 +214,65 @@
        if(!Array.isArray(parsed))throw Error('invalid');
        corruptRaw=null;
        fallback=null;
+       pendingResetRaw=null;
+       resetNotice='';
        if(prevCorrupt!==null)mountGuard();
      }catch{
-       corruptRaw=String(raw);
+       const nextRaw=String(raw);
+       corruptRaw=nextRaw;
+       if(pendingResetRaw!==null&&pendingResetRaw!==nextRaw)pendingResetRaw=null;
+       if(nextRaw!==prevCorrupt)resetNotice='';
        if(fallback===null)fallback=[];
        mountGuard();
      }
    }
-   function resetCorruptKey(){
+   function resetCorruptKey(expectedRaw){
+     const targetRaw=expectedRaw!==undefined?expectedRaw:(pendingResetRaw!==null?pendingResetRaw:corruptRaw);
+     pendingResetRaw=null;
+     if(targetRaw===null||targetRaw===undefined){
+       syncFromStorage();
+       return {ok:false,reason:'no-expected'};
+     }
      const st=getStorage();
+     if(!st||st.__err){
+       if(st&&st.__err&&isQuotaError(st.__err))quotaExceeded=true;
+       else restricted=true;
+       resetNotice='无法访问本机存储，已取消重置并保持只读保护，原始数据与导出仍可用。';
+       mountGuard();
+       return {ok:false,reason:'unavailable'};
+     }
+     let currentRaw=null;
+     try{currentRaw=st.getItem(key);}catch(err){
+       if(isQuotaError(err))quotaExceeded=true;
+       else restricted=true;
+       resetNotice='重新校验本机存储时访问失败，已取消重置并保持只读保护，原始数据与导出仍可用。';
+       mountGuard();
+       return {ok:false,reason:'read-failed'};
+     }
+     if(currentRaw!==targetRaw){
+       syncFromStorage();
+       if(corruptRaw!==null){
+         resetNotice='确认前本机回看夹数据已发生变化，已取消删除并更新为最新内容。';
+         mountGuard();
+       }
+       return {ok:false,reason:'changed',currentRaw};
+     }
+     try{
+       st.removeItem(key);
+     }catch(err){
+       if(isQuotaError(err))quotaExceeded=true;
+       else restricted=true;
+       resetNotice='清除本机损坏记录失败，已保持只读保护，原始数据与导出仍可用。';
+       mountGuard();
+       return {ok:false,reason:'remove-failed'};
+     }
      corruptRaw=null;
      fallback=null;
      quotaExceeded=false;
      restricted=false;
-     if(st&&!st.__err){
-       try{st.removeItem(key);}catch(err){
-         if(isQuotaError(err))quotaExceeded=true;
-         else restricted=true;
-       }
-     }else{
-       restricted=true;
-     }
+     resetNotice='';
      mountGuard();
+     return {ok:true,reason:'deleted'};
    }
    function put(items){
      if(!Array.isArray(items)||!items.every(valid))throw Error('无法识别这条记录');
@@ -264,6 +320,7 @@
      read,put,inspect,syncFromStorage,resetCorruptKey,mountGuard,key,
      corrupt:()=>corruptRaw!==null,
      corruptRaw:()=>corruptRaw,
+     resetNotice:()=>resetNotice,
      restricted:()=>restricted,
      quotaExceeded:()=>quotaExceeded,
      temporary:()=>fallback!==null,

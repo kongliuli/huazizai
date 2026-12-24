@@ -175,7 +175,7 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 .personaLink span{font-size:14px;color:#e4edff}
 .library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px}
 .volume{display:block}
-.volume small{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#7d756b}
+.volume small{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:var(--aa-ink-muted-parchment,#625b51)}
 .volume b{display:block;font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(17px,1.45vw,21px);margin:4px 0 2px}
 .volume p{margin:4px 0;color:#6a635a;font-size:13.5px;line-height:1.55}
 .volume canvas,.jacket{display:block;aspect-ratio:3/4;width:100%;border-radius:15px;padding:9px;background:var(--paper-card);border:1px solid rgba(212,202,184,.78);box-shadow:0 6px 20px -6px rgba(45,38,28,.08),0 2px 6px -2px rgba(45,38,28,.04);transition:transform .25s,box-shadow .25s}

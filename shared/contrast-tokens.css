@@ -5,7 +5,7 @@
  * --aa-ink-muted-parchment (#625b51):
  *   5.01:1 on #e7dfd0 / #e7decb (hover), 5.44:1 on #eee7d7 (muted),
  *   5.49:1 on --accent-soft over #fbf8f1, 5.94:1 on #f5f1e6 (canvas),
- *   6.32:1 on #fbf8f1 (surface)
+ *   6.15:1 on #f8f5ee (pets paper), 6.32:1 on #fbf8f1 (surface)
  * --aa-ink-muted-dark (#8ea1bd):
  *   4.76:1 on --accent-soft over #182334, 5.32:1 on --accent-soft over #121a26,
  *   5.35:1 on #1e2c41 (hover), 6.01:1 on #182334 (muted),
@@ -17,7 +17,14 @@
  * --aa-ink-muted-slate (#676b70):
  *   4.97:1 on #f8f6f1 (paper)
  * --aa-ink-muted-teal (#4e706d):
- *   4.70:1 on #e5f1ee (teal paper)
+ *   4.62:1 on #e5efe9 (tools star hover), 4.70:1 on #e5f1ee (teal paper),
+ *   5.44:1 on #ffffff (tools card)
+ * --aa-ink-crimson-paper (#b53324):
+ *   5.04:1 on #eceae5 (quiz editorial-card), 5.35:1 on #f6f0e5 (quiz intro),
+ *   5.78:1 on #fdf9f2 (quiz paper), 6.06:1 on #ffffff
+ * --aa-ink-terracotta-paper (#a84729):
+ *   5.01:1 on #f8ecdc (squishy intro), 5.34:1 on #faf4eb (squishy paper),
+ *   5.74:1 on #fffdf9 (squishy card), 5.84:1 on #ffffff
  */
 :root {
   --aa-ink-muted-parchment: #625b51;
@@ -26,4 +33,6 @@
   --aa-ink-bronze-white: #8a6337;
   --aa-ink-muted-slate: #676b70;
   --aa-ink-muted-teal: #4e706d;
+  --aa-ink-crimson-paper: #b53324;
+  --aa-ink-terracotta-paper: #a84729;
 }

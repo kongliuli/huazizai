@@ -144,6 +144,7 @@ mount();})();</script>`;
     }
     html=html.replace('href="../index.html" aria-label="化自在首页"','href="#" aria-label="工具箱首页"')
       .replace(/<aside class="offline">.*?<\/aside>/s,'')
+      .replace('<link rel="stylesheet" href="../shared/contrast-tokens.css">',()=>'<style>'+read(new URL('../shared/contrast-tokens.css',base))+'</style>')
       .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read(new URL('style.css',base))+'</style>');
   }else{
     // Keep the encoding declaration ahead of the inlined compatibility script.

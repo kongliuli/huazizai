@@ -20,6 +20,16 @@ import {
 } from './logic.mjs';
 import { MadnessAudio } from './audio.mjs';
 import { OrbEngine, renderShareCardCanvas } from './orb-engine.mjs';
+import {
+  createTimerState,
+  getHistoryCloseFocusTarget,
+  getRemainingMs,
+  pauseTimer,
+  resetTimer,
+  resumeTimer,
+  shouldResultPanelHandleKey,
+  startTimer,
+} from './round-timer.mjs';
 
 const canvas = document.getElementById('orb-canvas');
 const todayDateEl = document.getElementById('today-date');
@@ -92,8 +102,10 @@ function getStorageSafe() {
 // Runtime state
 let phase = 'ready'; // 'ready' | 'playing' | 'climax' | 'result'
 let roundState = createRoundState();
-let roundStartMs = 0;
+let timerState = createTimerState(ROUND_DURATION_MS);
 let timerRafId = null;
+let climaxTimeoutId = null;
+let historyModalActive = false;
 let lastCountdownSec = 4;
 let feedbackTimer = null;
 let lastSummary = null;
@@ -268,9 +280,15 @@ let keyChargeStartMs = 0;
 let keyChargeRaf = null;
 let dragDirectionToggle = 1;
 
+function isHistoryDialogOpen() {
+  return Boolean(historyDialog.open || historyDialog.hasAttribute('open'));
+}
+
 function shouldAnimateOrb() {
   return (
     (phase === 'playing' || phase === 'climax') &&
+    !isHistoryDialogOpen() &&
+    !timerState.paused &&
     !document.hidden &&
     !reducedMotionQuery.matches
   );
@@ -343,10 +361,17 @@ function setPhase(nextPhase) {
   syncOrbPlayback();
 }
 
+function renderTimerHud(remainingMs) {
+  const clamped = Math.max(0, remainingMs);
+  timerValueEl.textContent = `${(clamped / 1000).toFixed(1)}s`;
+  timerBarEl.style.width = `${(clamped / ROUND_DURATION_MS) * 100}%`;
+}
+
 function ensureRoundStarted() {
+  if (isHistoryDialogOpen() || timerState.paused) return false;
   audio.unlock();
   if (phase === 'ready') {
-    roundStartMs = performance.now();
+    timerState = startTimer(resetTimer(ROUND_DURATION_MS), performance.now());
     lastCountdownSec = 4;
     setPhase('playing');
     startTimerLoop();
@@ -358,12 +383,12 @@ function ensureRoundStarted() {
 function startTimerLoop() {
   if (timerRafId !== null) cancelAnimationFrame(timerRafId);
   const tick = (now) => {
-    if (phase !== 'playing') return;
-    const elapsed = now - roundStartMs;
-    const remaining = Math.max(0, ROUND_DURATION_MS - elapsed);
-    const secStr = (remaining / 1000).toFixed(1) + 's';
-    timerValueEl.textContent = secStr;
-    timerBarEl.style.width = `${(remaining / ROUND_DURATION_MS) * 100}%`;
+    if (phase !== 'playing' || timerState.paused || !timerState.running) {
+      timerRafId = null;
+      return;
+    }
+    const remaining = getRemainingMs(timerState, now);
+    renderTimerHud(remaining);
 
     const ceilSec = Math.ceil(remaining / 1000);
     if (ceilSec <= 3 && ceilSec >= 1 && ceilSec < lastCountdownSec) {
@@ -372,6 +397,7 @@ function startTimerLoop() {
     }
 
     if (remaining <= 0) {
+      timerRafId = null;
       finishRound();
       return;
     }
@@ -383,9 +409,13 @@ function startTimerLoop() {
 function finishRound() {
   if (phase !== 'playing') return;
   cancelActivePointerAndKeyGestures();
+  if (timerRafId !== null) {
+    cancelAnimationFrame(timerRafId);
+    timerRafId = null;
+  }
+  timerState = createTimerState(0);
   setPhase('climax');
-  timerValueEl.textContent = '0.0s';
-  timerBarEl.style.width = '0%';
+  renderTimerHud(0);
 
   audio.playClimaxBurst();
   orb.triggerClimaxBurst();
@@ -394,18 +424,24 @@ function finishRound() {
   }
   showFeedback('情绪球爆裂 · 揭示今日发疯类型！');
 
+  window.clearTimeout(climaxTimeoutId);
   const delayMs = reducedMotionQuery.matches ? 320 : 1020;
-  window.setTimeout(() => {
+  climaxTimeoutId = window.setTimeout(() => {
+    climaxTimeoutId = null;
     showResultPanel();
   }, delayMs);
 }
 
 function showResultPanel() {
+  if (phase !== 'climax') return;
   setPhase('result');
   lastSummary = buildRoundSummary(roundState, formatDateKey(new Date()));
   const saved = safeSaveHistory(getStorageSafe(), lastSummary, STORAGE_KEY, storageGuard);
   historyItems = saved.items;
   updateHistoryBadge();
+  if (isHistoryDialogOpen()) {
+    renderHistoryDialog();
+  }
   if (!saved.ok) {
     syncStorageGuardBanner(storageGuard);
   } else if (storageGuard.status === 'ok') {
@@ -442,7 +478,9 @@ function showResultPanel() {
     .join('');
 
   resultPanelEl.hidden = false;
-  btnDownloadPng.focus();
+  if (!isHistoryDialogOpen()) {
+    btnDownloadPng.focus();
+  }
 }
 
 function resetRound() {
@@ -451,13 +489,18 @@ function resetRound() {
     cancelAnimationFrame(timerRafId);
     timerRafId = null;
   }
+  if (climaxTimeoutId !== null) {
+    window.clearTimeout(climaxTimeoutId);
+    climaxTimeoutId = null;
+  }
   roundState = createRoundState();
+  timerState = resetTimer(ROUND_DURATION_MS);
+  lastCountdownSec = 4;
   lastSummary = null;
   orb.reset();
   applyThemePalette(getMadnessTier(0));
   resultPanelEl.hidden = true;
-  timerValueEl.textContent = '20.0s';
-  timerBarEl.style.width = '100%';
+  renderTimerHud(timerState.remainingMs);
   setPhase('ready');
   orb.render();
   syncHud();
@@ -579,9 +622,66 @@ function startChargeVisualLoop(startMs) {
   return requestAnimationFrame(step);
 }
 
+function openHistoryDialog() {
+  if (isHistoryDialogOpen()) return;
+  historyModalActive = true;
+  cancelActivePointerAndKeyGestures();
+  if (phase === 'playing') {
+    timerState = pauseTimer(timerState, performance.now());
+    if (timerRafId !== null) {
+      cancelAnimationFrame(timerRafId);
+      timerRafId = null;
+    }
+    renderTimerHud(timerState.remainingMs);
+    phaseTagEl.textContent = '已暂停';
+  }
+  renderHistoryDialog();
+  if (typeof historyDialog.showModal === 'function') {
+    historyDialog.showModal();
+  } else {
+    historyDialog.setAttribute('open', 'true');
+    btnCloseHistory.focus();
+  }
+  syncOrbPlayback();
+}
+
+function closeHistoryDialog() {
+  if (!isHistoryDialogOpen()) return;
+  if (typeof historyDialog.close === 'function' && historyDialog.open) {
+    historyDialog.close();
+  } else {
+    historyDialog.removeAttribute('open');
+    handleHistoryDialogClose();
+  }
+}
+
+function handleHistoryDialogClose() {
+  if (!historyModalActive) return;
+  historyModalActive = false;
+
+  if (phase === 'playing' && timerState.paused) {
+    timerState = resumeTimer(timerState, performance.now());
+    phaseTagEl.textContent = '释放中';
+    if (timerState.running) {
+      startTimerLoop();
+    } else if (timerState.remainingMs <= 0) {
+      finishRound();
+    }
+  }
+  syncOrbPlayback();
+
+  const focusTarget = getHistoryCloseFocusTarget({ resultHidden: resultPanelEl.hidden });
+  if (focusTarget === 'btn-download-png') {
+    btnDownloadPng.focus();
+  } else {
+    btnHistory.focus();
+  }
+}
+
 function bindEvents() {
   // Start button
   btnStart.addEventListener('click', () => {
+    if (isHistoryDialogOpen()) return;
     ensureRoundStarted();
     const c = orb.getOrbCenter();
     recordGesture('tap', 1, { x: c.x, y: c.y });
@@ -596,29 +696,29 @@ function bindEvents() {
 
   // History dialog
   btnHistory.addEventListener('click', () => {
-    renderHistoryDialog();
-    if (typeof historyDialog.showModal === 'function') {
-      historyDialog.showModal();
-    } else {
-      historyDialog.setAttribute('open', 'true');
-    }
+    openHistoryDialog();
   });
   btnCloseHistory.addEventListener('click', () => {
-    if (typeof historyDialog.close === 'function') historyDialog.close();
-    else historyDialog.removeAttribute('open');
+    closeHistoryDialog();
   });
   historyDialog.addEventListener('click', (e) => {
-    if (e.target === historyDialog && typeof historyDialog.close === 'function') {
-      historyDialog.close();
+    if (e.target === historyDialog) {
+      closeHistoryDialog();
     }
   });
   historyDialog.addEventListener('close', () => {
-    btnHistory.focus();
+    handleHistoryDialogClose();
   });
 
   // Escape & focus trap for result-panel dialog
   document.addEventListener('keydown', (e) => {
-    if (resultPanelEl.hidden) return;
+    const historyOpen = isHistoryDialogOpen();
+    if (e.key === 'Escape' && historyOpen && typeof historyDialog.showModal !== 'function') {
+      e.preventDefault();
+      closeHistoryDialog();
+      return;
+    }
+    if (!shouldResultPanelHandleKey({ historyOpen, resultHidden: resultPanelEl.hidden })) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       resetRound();
@@ -642,7 +742,7 @@ function bindEvents() {
 
   // Unified Pointer Events on Orb Canvas
   canvas.addEventListener('pointerdown', (e) => {
-    if (phase === 'climax' || phase === 'result') return;
+    if (isHistoryDialogOpen() || timerState.paused || phase === 'climax' || phase === 'result') return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault();
     ensureRoundStarted();
@@ -786,7 +886,7 @@ function bindEvents() {
   // Gesture dock buttons as accessible direct triggers
   for (const [type, chip] of chipNodes.entries()) {
     chip.addEventListener('click', () => {
-      if (phase === 'climax' || phase === 'result') return;
+      if (isHistoryDialogOpen() || timerState.paused || phase === 'climax' || phase === 'result') return;
       const c = orb.getOrbCenter();
       if (type === 'tap') {
         recordGesture('tap', 1, { x: c.x, y: c.y });
@@ -811,7 +911,7 @@ function bindEvents() {
 
   // Keyboard fallback for all 4 gestures
   window.addEventListener('keydown', (e) => {
-    if (historyDialog.open || phase === 'climax' || phase === 'result') return;
+    if (isHistoryDialogOpen() || timerState.paused || phase === 'climax' || phase === 'result') return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
     const c = orb.getOrbCenter();

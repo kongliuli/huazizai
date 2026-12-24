@@ -4,10 +4,14 @@
 Verifies computed relative-luminance contrast ratios across visible DOM text
 nodes and SVG <text> nodes (plus axe-core color-contrast when axe.min.js is
 available locally) on:
-  - /apps/kline/ (xuan-ink & ephemeris themes)
+  - /apps/kline/ (xuan-ink & ephemeris themes, plus skip-link text & focus)
   - /shared/studio.html
   - /apps/shijing/
   - /apps/wardrobe/ (default & celadon themes)
+  - /products/pets/ & /products/pets/personality/
+  - /products/quiz/
+  - /products/squishy/
+  - /tools/
 at desktop (1280x800) and mobile (390x844) viewports, with zero console, page,
 CSP, or HTTP >= 400 errors. Also verifies a negative sub-4.5:1 fixture fails.
 """
@@ -36,6 +40,8 @@ EXPECTED_SHARED_TOKENS = {
     "--aa-ink-bronze-white": "#8a6337",
     "--aa-ink-muted-slate": "#676b70",
     "--aa-ink-muted-teal": "#4e706d",
+    "--aa-ink-crimson-paper": "#b53324",
+    "--aa-ink-terracotta-paper": "#a84729",
 }
 
 CONTRAST_AUDIT_JS = r"""
@@ -50,6 +56,15 @@ CONTRAST_AUDIT_JS = r"""
         g: Number(m[2]),
         b: Number(m[3]),
         a: m[4] === undefined ? 1 : Number(m[4]),
+      };
+    }
+    const srgb = str.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/i);
+    if (srgb) {
+      return {
+        r: Number(srgb[1]) * 255,
+        g: Number(srgb[2]) * 255,
+        b: Number(srgb[3]) * 255,
+        a: srgb[4] === undefined ? 1 : Number(srgb[4]),
       };
     }
     return null;
@@ -374,6 +389,46 @@ def run():
                 page.goto(f"{base_url}/apps/kline/", wait_until="networkidle")
                 page.wait_for_selector("svg text", timeout=15000)
                 verify_tokens(page, EXPECTED_SHARED_TOKENS, f"kline/xuan-ink/{vp_name}")
+                skip_info = page.evaluate(
+                    """() => {
+                        const nav = document.querySelector('nav.skip-nav');
+                        const link = document.querySelector('a.skip-link');
+                        const main = document.querySelector('#main-content');
+                        if (!link) return null;
+                        link.focus();
+                        const rect = link.getBoundingClientRect();
+                        const active = document.activeElement === link;
+                        link.blur();
+                        return {
+                            navLabel: nav ? nav.getAttribute('aria-label') : null,
+                            text: (link.textContent || '').trim(),
+                            href: link.getAttribute('href'),
+                            hasMain: Boolean(main),
+                            active,
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                        };
+                    }"""
+                )
+                assert skip_info is not None, f"[kline/{vp_name}] missing a.skip-link"
+                assert skip_info["navLabel"] == "快捷跳转", (
+                    f"[kline/{vp_name}] skip-nav aria-label expected '快捷跳转', got {skip_info['navLabel']!r}"
+                )
+                assert skip_info["text"] == "跳转到主内容", (
+                    f"[kline/{vp_name}] skip-link text expected '跳转到主内容', got {skip_info['text']!r}"
+                )
+                assert skip_info["href"] == "#main-content" and skip_info["hasMain"], (
+                    f"[kline/{vp_name}] skip-link target #main-content missing: {skip_info}"
+                )
+                assert (
+                    skip_info["active"]
+                    and skip_info["left"] >= 0
+                    and skip_info["top"] >= 0
+                    and skip_info["width"] > 20
+                    and skip_info["height"] >= 44
+                ), f"[kline/{vp_name}] skip-link did not become visibly focused: {skip_info}"
                 audit_page(
                     page,
                     f"kline/xuan-ink/{vp_name}",
@@ -519,6 +574,176 @@ def run():
                 assert not page_errors, f"[wardrobe/{vp_name}] pageerrors: {page_errors}"
                 assert not console_errors, f"[wardrobe/{vp_name}] console errors: {console_errors}"
                 assert not bad_responses, f"[wardrobe/{vp_name}] HTTP errors: {bad_responses}"
+                ctx.close()
+
+                # 5. /products/pets/
+                ctx = browser.new_context(viewport=vp_size, reduced_motion="reduce")
+                page = ctx.new_page()
+                page_errors, console_errors, bad_responses = [], [], []
+                page.on("pageerror", lambda e: page_errors.append(str(e)))
+                page.on(
+                    "console",
+                    lambda m: console_errors.append(m.text) if m.type == "error" else None,
+                )
+                page.on(
+                    "response",
+                    lambda r: bad_responses.append(f"{r.status} {r.url}")
+                    if r.status >= 400
+                    else None,
+                )
+
+                page.goto(f"{base_url}/products/pets/", wait_until="networkidle")
+                page.wait_for_selector(".volume small", timeout=10000)
+                verify_tokens(
+                    page,
+                    {"--aa-ink-muted-parchment": "#625b51"},
+                    f"products/pets/{vp_name}",
+                )
+                # Exclude decorative aria-hidden breadcrumb slash and decorative SVG jacket artwork
+                # in relative-luminance audit; axe-core audits full document with 0 exclusions.
+                audit_page(
+                    page,
+                    f"products/pets/{vp_name}",
+                    axe_js=axe_js,
+                    min_nodes=20,
+                    exclude_selectors=[".crumb-sep[aria-hidden='true']", ".jacket svg text"],
+                )
+                if shots_dir:
+                    page.screenshot(path=str(shots_dir / f"products-pets-{vp_name}.png"))
+
+                assert not page_errors, f"[products/pets/{vp_name}] pageerrors: {page_errors}"
+                assert not console_errors, f"[products/pets/{vp_name}] console errors: {console_errors}"
+                assert not bad_responses, f"[products/pets/{vp_name}] HTTP errors: {bad_responses}"
+                ctx.close()
+
+                # 6. /products/pets/personality/
+                ctx = browser.new_context(viewport=vp_size, reduced_motion="reduce")
+                page = ctx.new_page()
+                page_errors, console_errors, bad_responses = [], [], []
+                page.on("pageerror", lambda e: page_errors.append(str(e)))
+                page.on(
+                    "console",
+                    lambda m: console_errors.append(m.text) if m.type == "error" else None,
+                )
+                page.on(
+                    "response",
+                    lambda r: bad_responses.append(f"{r.status} {r.url}")
+                    if r.status >= 400
+                    else None,
+                )
+
+                page.goto(f"{base_url}/products/pets/personality/", wait_until="networkidle")
+                page.wait_for_selector("main h1, main h2", timeout=10000)
+                verify_tokens(
+                    page,
+                    {"--aa-ink-muted-parchment": "#625b51"},
+                    f"products/pets-pers/{vp_name}",
+                )
+                audit_page(
+                    page,
+                    f"products/pets-pers/{vp_name}",
+                    axe_js=axe_js,
+                    min_nodes=10,
+                )
+                assert not page_errors, f"[products/pets-pers/{vp_name}] pageerrors: {page_errors}"
+                assert not console_errors, f"[products/pets-pers/{vp_name}] console errors: {console_errors}"
+                assert not bad_responses, f"[products/pets-pers/{vp_name}] HTTP errors: {bad_responses}"
+                ctx.close()
+
+                # 7. /products/quiz/
+                ctx = browser.new_context(viewport=vp_size, reduced_motion="reduce")
+                page = ctx.new_page()
+                page_errors, console_errors, bad_responses = [], [], []
+                page.on("pageerror", lambda e: page_errors.append(str(e)))
+                page.on(
+                    "console",
+                    lambda m: console_errors.append(m.text) if m.type == "error" else None,
+                )
+                page.on(
+                    "response",
+                    lambda r: bad_responses.append(f"{r.status} {r.url}")
+                    if r.status >= 400
+                    else None,
+                )
+
+                page.goto(f"{base_url}/products/quiz/", wait_until="networkidle")
+                page.wait_for_selector(".editorial-card__kicker", timeout=10000)
+                verify_tokens(
+                    page,
+                    {"--aa-ink-crimson-paper": "#b53324"},
+                    f"products/quiz/{vp_name}",
+                )
+                audit_page(page, f"products/quiz/{vp_name}", axe_js=axe_js, min_nodes=15)
+                if shots_dir:
+                    page.screenshot(path=str(shots_dir / f"products-quiz-{vp_name}.png"))
+
+                assert not page_errors, f"[products/quiz/{vp_name}] pageerrors: {page_errors}"
+                assert not console_errors, f"[products/quiz/{vp_name}] console errors: {console_errors}"
+                assert not bad_responses, f"[products/quiz/{vp_name}] HTTP errors: {bad_responses}"
+                ctx.close()
+
+                # 8. /products/squishy/
+                ctx = browser.new_context(viewport=vp_size, reduced_motion="reduce")
+                page = ctx.new_page()
+                page_errors, console_errors, bad_responses = [], [], []
+                page.on("pageerror", lambda e: page_errors.append(str(e)))
+                page.on(
+                    "console",
+                    lambda m: console_errors.append(m.text) if m.type == "error" else None,
+                )
+                page.on(
+                    "response",
+                    lambda r: bad_responses.append(f"{r.status} {r.url}")
+                    if r.status >= 400
+                    else None,
+                )
+
+                page.goto(f"{base_url}/products/squishy/", wait_until="networkidle")
+                page.wait_for_selector(".return-note a", timeout=10000)
+                verify_tokens(
+                    page,
+                    {"--aa-ink-terracotta-paper": "#a84729"},
+                    f"products/squishy/{vp_name}",
+                )
+                audit_page(page, f"products/squishy/{vp_name}", axe_js=axe_js, min_nodes=15)
+                if shots_dir:
+                    page.screenshot(path=str(shots_dir / f"products-squishy-{vp_name}.png"))
+
+                assert not page_errors, f"[products/squishy/{vp_name}] pageerrors: {page_errors}"
+                assert not console_errors, f"[products/squishy/{vp_name}] console errors: {console_errors}"
+                assert not bad_responses, f"[products/squishy/{vp_name}] HTTP errors: {bad_responses}"
+                ctx.close()
+
+                # 9. /tools/
+                ctx = browser.new_context(viewport=vp_size, reduced_motion="reduce")
+                page = ctx.new_page()
+                page_errors, console_errors, bad_responses = [], [], []
+                page.on("pageerror", lambda e: page_errors.append(str(e)))
+                page.on(
+                    "console",
+                    lambda m: console_errors.append(m.text) if m.type == "error" else None,
+                )
+                page.on(
+                    "response",
+                    lambda r: bad_responses.append(f"{r.status} {r.url}")
+                    if r.status >= 400
+                    else None,
+                )
+
+                page.goto(f"{base_url}/tools/", wait_until="networkidle")
+                page.wait_for_selector(".item .star", timeout=10000)
+                verify_tokens(
+                    page,
+                    {"--aa-ink-muted-teal": "#4e706d"},
+                    f"tools/{vp_name}",
+                )
+                audit_page(page, f"tools/{vp_name}", axe_js=axe_js, min_nodes=20)
+                if shots_dir:
+                    page.screenshot(path=str(shots_dir / f"tools-{vp_name}.png"))
+
+                assert not page_errors, f"[tools/{vp_name}] pageerrors: {page_errors}"
+                assert not console_errors, f"[tools/{vp_name}] console errors: {console_errors}"
+                assert not bad_responses, f"[tools/{vp_name}] HTTP errors: {bad_responses}"
                 ctx.close()
 
             browser.close()

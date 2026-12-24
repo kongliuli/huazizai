@@ -2,7 +2,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
 <title>毛孩子平行世界 · 单宠十六型</title>
-<style>:root{--serif:"Songti SC","STSong","Noto Serif SC","Noto Serif CJK SC",SimSun,serif;--paper:#f8f5ee;--paper-card:#fffdf9;--ink:#2b2825;--ink-muted:#6a635a;--hairline:#ddd4c3;--forest:#2a3931}
+<style>/*
+ * Shared WCAG 2.2 Level AA (SC 1.4.3, >= 4.5:1 normal text) semantic ink tokens.
+ *
+ * Verified surface pairings:
+ * --aa-ink-muted-parchment (#625b51):
+ *   5.01:1 on #e7dfd0 / #e7decb (hover), 5.44:1 on #eee7d7 (muted),
+ *   5.49:1 on --accent-soft over #fbf8f1, 5.94:1 on #f5f1e6 (canvas),
+ *   6.15:1 on #f8f5ee (pets paper), 6.32:1 on #fbf8f1 (surface)
+ * --aa-ink-muted-dark (#8ea1bd):
+ *   4.76:1 on --accent-soft over #182334, 5.32:1 on --accent-soft over #121a26,
+ *   5.35:1 on #1e2c41 (hover), 6.01:1 on #182334 (muted),
+ *   6.64:1 on #121a26 (surface), 7.25:1 on #0b1018 (canvas)
+ * --aa-ink-amber-paper (#875628):
+ *   5.43:1 on #f6efe6 (amber-soft), 5.83:1 on #faf8f3 (paper), 6.19:1 on #ffffff
+ * --aa-ink-bronze-white (#8a6337):
+ *   5.36:1 on #ffffff
+ * --aa-ink-muted-slate (#676b70):
+ *   4.97:1 on #f8f6f1 (paper)
+ * --aa-ink-muted-teal (#4e706d):
+ *   4.62:1 on #e5efe9 (tools star hover), 4.70:1 on #e5f1ee (teal paper),
+ *   5.44:1 on #ffffff (tools card)
+ * --aa-ink-crimson-paper (#b53324):
+ *   5.04:1 on #eceae5 (quiz editorial-card), 5.35:1 on #f6f0e5 (quiz intro),
+ *   5.78:1 on #fdf9f2 (quiz paper), 6.06:1 on #ffffff
+ * --aa-ink-terracotta-paper (#a84729):
+ *   5.01:1 on #f8ecdc (squishy intro), 5.34:1 on #faf4eb (squishy paper),
+ *   5.74:1 on #fffdf9 (squishy card), 5.84:1 on #ffffff
+ */
+:root {
+  --aa-ink-muted-parchment: #625b51;
+  --aa-ink-muted-dark: #8ea1bd;
+  --aa-ink-amber-paper: #875628;
+  --aa-ink-bronze-white: #8a6337;
+  --aa-ink-muted-slate: #676b70;
+  --aa-ink-muted-teal: #4e706d;
+  --aa-ink-crimson-paper: #b53324;
+  --aa-ink-terracotta-paper: #a84729;
+}
+
+:root{--serif:"Songti SC","STSong","Noto Serif SC","Noto Serif CJK SC",SimSun,serif;--paper:#f8f5ee;--paper-card:#fffdf9;--ink:#2b2825;--ink-muted:#6a635a;--hairline:#ddd4c3;--forest:#2a3931}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 main{width:min(90%,1300px);margin:auto}
@@ -179,7 +218,7 @@ canvas{display:block;width:100%;box-shadow:0 6px 24px #17151322}
 .personaLink span{font-size:14px;color:#e4edff}
 .library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px}
 .volume{display:block}
-.volume small{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#7d756b}
+.volume small{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:var(--aa-ink-muted-parchment,#625b51)}
 .volume b{display:block;font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(17px,1.45vw,21px);margin:4px 0 2px}
 .volume p{margin:4px 0;color:#6a635a;font-size:13.5px;line-height:1.55}
 .volume canvas,.jacket{display:block;aspect-ratio:3/4;width:100%;border-radius:15px;padding:9px;background:var(--paper-card);border:1px solid rgba(212,202,184,.78);box-shadow:0 6px 20px -6px rgba(45,38,28,.08),0 2px 6px -2px rgba(45,38,28,.04);transition:transform .25s,box-shadow .25s}

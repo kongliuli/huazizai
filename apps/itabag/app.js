@@ -1402,8 +1402,282 @@ $('export-plan').onclick=()=>{
  catch(e){const err='排布图导出失败，请再试一次';notifyPlan(err);toast(err);}
 };
 
+/* @itabag-storage-guard:start */
+function classifyStorageError(e){
+ const name=String(e&&e.name||'');
+ const msg=String(e&&e.message||'');
+ const code=e&&e.code;
+ // Check quota BEFORE restricted so Chromium DOMException quota errors are not misclassified.
+ if(name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||code===22||code===1014||/quota|exceeded|storage\s*full|空间不足/i.test(msg)){
+  return {kind:'quota',message:'存储空间不足，原记录已保留。请先下载工程或清理部分记录后再试。'};
+ }
+ if((typeof SyntaxError!=='undefined'&&e instanceof SyntaxError)||name==='SyntaxError'||code==='CORRUPT_STORAGE'||msg==='收藏记录异常，未覆盖已有内容。'){
+  return {kind:'corrupt',message:'本机记录已损坏，原数据已保留且已暂停写入。请先查看或导出原始数据，再决定是否清空此项。'};
+ }
+ if(name==='SecurityError'||name==='InvalidAccessError'||name==='NotAllowedError'||(typeof DOMException!=='undefined'&&e instanceof DOMException)||/存储配置不可用|存储未确认完成|存储返回格式不正确|storage.*(denied|disabled|unavailable|blocked)|access is denied/i.test(msg)){
+  return {kind:'restricted',message:'当前浏览器环境限制了本机存储，原记录未受影响。请先下载成品或工程文件。'};
+ }
+ return {kind:'other',message:msg||'操作失败，原记录已保留。'};
+}
+
+function createStorageGuard(driver,store,key){
+ let corruptSnapshot=null;
+ let lastState={status:'ready',rows:[]};
+
+ function makeUnavailable(err){
+  const cls=classifyStorageError(err);
+  const reason=cls.kind==='quota'?'quota':'restricted';
+  return {status:'unavailable',reason,message:cls.message,error:err};
+ }
+
+ function inspect(){
+  let raw=null;
+  try{
+   raw=driver.getItem(key);
+  }catch(err){
+   corruptSnapshot=null;
+   lastState=makeUnavailable(err);
+   return lastState;
+  }
+  try{
+   const rows=store.read();
+   corruptSnapshot=null;
+   lastState={status:'ready',rows,raw};
+   return lastState;
+  }catch(err){
+   const cls=classifyStorageError(err);
+   if(cls.kind==='corrupt'){
+    const rawStr=typeof raw==='string'?raw:'';
+    corruptSnapshot={raw:rawStr};
+    const reason=(typeof SyntaxError!=='undefined'&&err instanceof SyntaxError)||String(err&&err.name||'')==='SyntaxError'?'syntax':'schema';
+    lastState={status:'corrupt',raw:rawStr,reason,message:cls.message,error:err};
+    return lastState;
+   }
+   corruptSnapshot=null;
+   lastState=makeUnavailable(err);
+   return lastState;
+  }
+ }
+
+ function read(){
+  const st=inspect();
+  if(st.status==='ready')return st.rows;
+  const err=Error(st.message);
+  err.guardState=st;
+  throw err;
+ }
+
+ function save(data,old){
+  const st=inspect();
+  if(st.status!=='ready'){
+   return {ok:false,state:st,kind:st.status==='corrupt'?'corrupt':st.reason,message:st.message};
+  }
+  try{
+   const record=store.save(data,old);
+   return {ok:true,record,state:inspect()};
+  }catch(err){
+   const cls=classifyStorageError(err);
+   if(cls.kind==='quota'||cls.kind==='restricted'){
+    const failState={status:'unavailable',reason:cls.kind,message:cls.message,error:err};
+    return {ok:false,state:failState,kind:cls.kind,message:cls.message};
+   }
+   if(cls.kind==='corrupt'){
+    const next=inspect();
+    return {ok:false,state:next,kind:'corrupt',message:cls.message};
+   }
+   return {ok:false,state:inspect(),kind:'other',message:cls.message};
+  }
+ }
+
+ function remove(old){
+  const st=inspect();
+  if(st.status!=='ready'){
+   return {ok:false,state:st,kind:st.status==='corrupt'?'corrupt':st.reason,message:st.message};
+  }
+  try{
+   store.remove(old);
+   return {ok:true,state:inspect()};
+  }catch(err){
+   const cls=classifyStorageError(err);
+   if(cls.kind==='quota'||cls.kind==='restricted'){
+    const failState={status:'unavailable',reason:cls.kind,message:cls.message,error:err};
+    return {ok:false,state:failState,kind:cls.kind,message:cls.message};
+   }
+   if(cls.kind==='corrupt'){
+    const next=inspect();
+    return {ok:false,state:next,kind:'corrupt',message:cls.message};
+   }
+   return {ok:false,state:inspect(),kind:'other',message:cls.message};
+  }
+ }
+
+ function exportRaw(downloadFn,filename){
+  let liveRaw=null;
+  try{
+   liveRaw=driver.getItem(key);
+  }catch(err){
+   const st=makeUnavailable(err);
+   return {ok:false,state:st,message:st.message};
+  }
+  if(liveRaw===null){
+   corruptSnapshot=null;
+   const next=inspect();
+   return {ok:false,changed:true,state:next,message:'另一页面已清空该记录，当前状态已刷新。'};
+  }
+  try{
+   store.read();
+   corruptSnapshot=null;
+   const next=inspect();
+   return {ok:false,changed:true,state:next,message:'另一页面已恢复有效记录，当前状态已刷新。'};
+  }catch(err){
+   const cls=classifyStorageError(err);
+   if(cls.kind!=='corrupt'){
+    const st=makeUnavailable(err);
+    return {ok:false,state:st,message:st.message};
+   }
+  }
+  corruptSnapshot={raw:liveRaw};
+  try{
+   const blob=new Blob([liveRaw],{type:'text/plain;charset=utf-8'});
+   downloadFn(blob,filename);
+   return {ok:true,raw:liveRaw,filename,state:lastState,message:'已导出原始损坏数据，本机存储未被修改。'};
+  }catch(err){
+   return {ok:false,state:lastState,message:err&&err.message?err.message:'导出原始数据失败，原记录已保留。'};
+  }
+ }
+
+ function reset(expectedRaw){
+  let liveRaw=null;
+  try{
+   liveRaw=driver.getItem(key);
+  }catch(err){
+   const st=makeUnavailable(err);
+   return {ok:false,state:st,message:st.message};
+  }
+  const baseline=expectedRaw!==undefined?expectedRaw:(corruptSnapshot?corruptSnapshot.raw:undefined);
+  if(liveRaw===null){
+   corruptSnapshot=null;
+   const next=inspect();
+   return {ok:false,aborted:true,reason:'already_cleared',state:next,message:'另一页面已清空该记录，未重复操作，当前状态已刷新。'};
+  }
+  if(baseline!==undefined&&liveRaw!==baseline){
+   const next=inspect();
+   return {
+    ok:false,
+    aborted:true,
+    reason:'changed',
+    state:next,
+    message:next.status==='ready'
+     ?'另一页面已恢复有效记录，已取消清空并刷新列表。'
+     :'另一页面已修改该记录，已取消清空并刷新原始数据。'
+   };
+  }
+  try{
+   store.read();
+   const next=inspect();
+   return {ok:false,aborted:true,reason:'recovered',state:next,message:'该记录已恢复有效，已取消清空并刷新列表。'};
+  }catch(err){
+   const cls=classifyStorageError(err);
+   if(cls.kind!=='corrupt'){
+    const st=makeUnavailable(err);
+    return {ok:false,state:st,message:st.message};
+   }
+  }
+  try{
+   driver.removeItem(key);
+   corruptSnapshot=null;
+   const next=inspect();
+   return {ok:true,state:next,message:'已清空损坏的本机记录，现在可以重新保存。'};
+  }catch(err){
+   const st=makeUnavailable(err);
+   return {ok:false,state:st,message:st.message};
+  }
+ }
+
+ return Object.freeze({
+  key,
+  inspect,
+  read,
+  save,
+  remove,
+  exportRaw,
+  reset,
+  getState:()=>lastState
+ });
+}
+/* @itabag-storage-guard:end */
+
 /* Only runs on deliberate save, never during a visit or share. */
-const problem=e=>(e instanceof DOMException||e instanceof SyntaxError)?'存储不可用或空间不足，原记录已保留。请先下载成品。':e.message;
+const problem=e=>classifyStorageError(e).message;
+const RAW_PREVIEW_LIMIT=2000;
+function renderStorageGuard(container,opts,st){
+ if(!container)return;
+ if(!st||st.status!=='corrupt'){
+  container.hidden=true;
+  container.replaceChildren();
+  return;
+ }
+ const capturedRaw=typeof st.raw==='string'?st.raw:'';
+ container.hidden=false;
+ container.setAttribute('role','alert');
+ container.replaceChildren();
+
+ const title=element('strong',opts.title+'已损坏，已暂停写入','guard-title');
+ const desc=element('p','为避免覆盖原数据，本项保存与删除已锁定（不影响另一项记录和当前画布编辑）。键名：','guard-desc');
+ desc.append(element('code',opts.guard.key,'guard-key'));
+
+ const details=document.createElement('details');
+ details.className='guard-raw-details';
+ const summary=element('summary','查看原始数据（共 '+capturedRaw.length+' 字符）');
+ const pre=document.createElement('pre');
+ pre.className='guard-raw-content';
+ pre.textContent=capturedRaw.length>RAW_PREVIEW_LIMIT
+  ?capturedRaw.slice(0,RAW_PREVIEW_LIMIT)+'\n…（已截断显示，共 '+capturedRaw.length+' 字符，请点“导出原始数据”获取完整内容）'
+  :capturedRaw;
+ details.append(summary,pre);
+
+ const actions=element('div','','guard-actions');
+ const confirmBox=element('div','','guard-reset-confirm');
+ confirmBox.hidden=true;
+ const confirmText=element('p','确认仅清空键 '+opts.guard.key+' 的损坏数据？另一项记录与当前画布内容不会受影响。');
+ const confirmRow=element('div','','guard-confirm-row');
+
+ let resetTriggerBtn;
+ const exportBtn=control('导出原始数据',()=>{
+  const res=opts.guard.exportRaw(HZZ.download,opts.filename);
+  if(res.changed)opts.onRefresh();
+  opts.onStatus(res.message);
+ },'guard-export-btn');
+
+ const cancelBtn=control('取消',()=>{
+  confirmBox.hidden=true;
+  if(resetTriggerBtn)resetTriggerBtn.focus();
+ },'guard-reset-cancel-btn');
+
+ const confirmBtn=control('确认清空',()=>{
+  const res=opts.guard.reset(capturedRaw);
+  opts.onRefresh();
+  opts.onStatus(res.message);
+  if(res.ok){
+   const target=opts.focusAfterReset&&opts.focusAfterReset();
+   if(target&&!target.hidden&&!target.disabled)target.focus();
+  }else if(res.aborted&&res.state&&res.state.status==='corrupt'){
+   const nextTrigger=container.querySelector('.guard-reset-trigger');
+   if(nextTrigger)nextTrigger.focus();
+  }
+ },'guard-reset-confirm-btn dangerous');
+
+ confirmRow.append(cancelBtn,confirmBtn);
+ confirmBox.append(confirmText,confirmRow);
+
+ resetTriggerBtn=control('清空此项损坏数据',()=>{
+  confirmBox.hidden=false;
+  cancelBtn.focus();
+ },'guard-reset-trigger');
+
+ actions.append(exportBtn,resetTriggerBtn);
+ container.append(title,desc,details,actions,confirmBox);
+}
 const when=v=>new Date(v).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const element=(tag,label,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
 function control(text,fn,cls=''){
@@ -1442,6 +1716,7 @@ new MutationObserver(headerMode).observe(entry,{attributes:true,attributeFilter:
 const planStorage=HZZ.storage('itabag.plans');
 $('plan-scope').textContent=planStorage.mode==='memory'?'清单仅在本页保留，刷新后消失。':'清单保存到'+planStorage.label+'。';
 const shopping=HZZ.recordStore(planStorage,'huazizai:bag:shopping:v1',12,r=>typeof r.name==='string'&&r.name.length<=24&&Number.isInteger(r.bag)&&!!BAGS[r.bag]&&Number.isInteger(r.cloth)&&!!CLOTHS[r.cloth]&&Array.isArray(r.values)&&r.values.length===7&&r.values.every(v=>typeof v==='string'&&v.length<=16)&&typeof r.cap==='number'&&typeof r.limit==='string'&&typeof r.extra==='string');
+const shoppingGuard=createStorageGuard(planStorage,shopping,'huazizai:bag:shopping:v1');
 let linkedPlan=null;
 let inProgress=false;
 const notifyPlan=s=>$('plan-status').textContent=s;
@@ -1462,50 +1737,93 @@ function summaryAmount(p,extra){
  }
  return msg
 }
+function syncPlanButtons(validInput){
+ const st=shoppingGuard.getState();
+ const blocked=!validInput||st.status!=='ready';
+ $('save-plan').disabled=blocked;
+ $('update-plan').disabled=blocked;
+}
 function updateBudget(){
  try{
   const p=calculatePlan(),extra=extraCost();
   $('buy-delta').textContent=summaryAmount(p,extra);
-  $('save-plan').disabled=false;$('export-plan').disabled=false;
- }catch(e){$('buy-delta').textContent=e.message;$('save-plan').disabled=true;$('export-plan').disabled=true}
+  syncPlanButtons(true);$('export-plan').disabled=false;
+ }catch(e){$('buy-delta').textContent=e.message;syncPlanButtons(false);$('export-plan').disabled=true}
 }
 function planValues(){
  const p=calculatePlan(),extra=extraCost();
  return {name:$('plan-name').value.trim()||BAGS[state.bagIdx].name+' · '+p.d+' mm',bag:state.bagIdx,cloth:state.clothIdx,values:rawPlan(),limit:extra.limit,extra:extra.fee,cap:p.cap}
 }
+function renderPlanGuard(st){
+ renderStorageGuard($('plan-storage-guard'),{
+  guard:shoppingGuard,
+  title:'补购清单记录',
+  filename:'itabag-shopping-corrupt-raw.txt',
+  onRefresh:()=>{linkedPlan=null;$('update-plan').hidden=true;listPlans();updateBudget()},
+  onStatus:notifyPlan,
+  focusAfterReset:()=>$('save-plan')
+ },st);
+}
 function listPlans(){
  const list=$('saved-plans');list.replaceChildren();
- try{
-  const rows=shopping.read();
-  $('saved-count').textContent='我的清单 · '+rows.length;
-  if(!rows.length){list.append(element('p','还没有清单。把手里的数量、单价与用得上的尺寸存下来。'));return}
-  rows.forEach(row=>{
-   const c=element('article',''),d=element('div','','list-line'),s=element('div',''),a=element('div','','list-actions');
-   const quote=totalAmount(row.values,row.extra,row.cap),need=Math.max(0,row.cap-Number(row.values[5]));
-   s.append(element('b',row.name),element('small',row.values[0]+' × '+row.values[1]+' mm　·　'+row.cap+' 枚 / 缺 '+need+' 枚'),element('small',(quote===null?'未计单价':(quote/100).toFixed(2)+' 元含运费')+'　·　'+when(row.time),'saved-metrics'));d.append(s);
-   a.append(control('载入重算',()=>{
-    row.values.forEach((v,i)=>$(ids[i]).value=v);$('plan-name').value=row.name;$('shipping').value=row.extra;$('ceiling').value=row.limit;
-    linkedPlan=row;$('update-plan').hidden=false;
-    if(state.step===1||state.step===4){state.bagIdx=row.bag;state.clothIdx=row.cloth;workingId=-1;renderChoices();if(state.step===4)buildCard()}
-    paintPlan();updateBudget();notifyPlan('已载入「'+row.name+'」，请修改数量或单价后重算。');toast('已载入「'+row.name+'」');
-    planner.scrollTop=0;
-   },'load-plan'));
-   a.append(control('对比当前',()=>{
-    const p=paintPlan();if(!p)return;
-    try{
-     const now=totalAmount(rawPlan(),extraCost().fee,p.cap),diff=p.cap-row.cap;
-     const money=quote==null||now==null?'请补齐单价后比较。':now===quote?'补购金额相同。':'本次'+(now<quote?'省 ':'多付 ')+(Math.abs(now-quote)/100).toFixed(2)+' 元。';
-     notifyPlan('与「'+row.name+'」相比，'+(diff===0?'可放数量相同。':'当前'+(diff<0?'少放 ':'多放 ')+Math.abs(diff)+' 枚。')+money);
-    }catch(e){notifyPlan(e.message)}
-   },'compare-plan'));
-   deliberateDelete(a,()=>{try{shopping.remove(row);if(linkedPlan?.id===row.id){linkedPlan=null;$('update-plan').hidden=true}listPlans();notifyPlan('清单已删除。')}catch(e){notifyPlan(problem(e))}});
-   c.append(d,a);list.append(c)
+ const st=shoppingGuard.inspect();
+ renderPlanGuard(st);
+ if(st.status!=='ready'){
+  if(st.status==='corrupt'){
+   $('saved-count').textContent='我的清单 · 异常';
+   $('purchase-details').open=true;
+  }
+  syncPlanButtons(false);
+  notifyPlan(st.message);
+  return;
+ }
+ const rows=st.rows;
+ $('saved-count').textContent='我的清单 · '+rows.length;
+ if(!rows.length){list.append(element('p','还没有清单。把手里的数量、单价与用得上的尺寸存下来。'));return}
+ rows.forEach(row=>{
+  const c=element('article',''),d=element('div','','list-line'),s=element('div',''),a=element('div','','list-actions');
+  const quote=totalAmount(row.values,row.extra,row.cap),need=Math.max(0,row.cap-Number(row.values[5]));
+  s.append(element('b',row.name),element('small',row.values[0]+' × '+row.values[1]+' mm　·　'+row.cap+' 枚 / 缺 '+need+' 枚'),element('small',(quote===null?'未计单价':(quote/100).toFixed(2)+' 元含运费')+'　·　'+when(row.time),'saved-metrics'));d.append(s);
+  a.append(control('载入重算',()=>{
+   row.values.forEach((v,i)=>$(ids[i]).value=v);$('plan-name').value=row.name;$('shipping').value=row.extra;$('ceiling').value=row.limit;
+   linkedPlan=row;$('update-plan').hidden=false;
+   if(state.step===1||state.step===4){state.bagIdx=row.bag;state.clothIdx=row.cloth;workingId=-1;renderChoices();if(state.step===4)buildCard()}
+   paintPlan();updateBudget();notifyPlan('已载入「'+row.name+'」，请修改数量或单价后重算。');toast('已载入「'+row.name+'」');
+   planner.scrollTop=0;
+  },'load-plan'));
+  a.append(control('对比当前',()=>{
+   const p=paintPlan();if(!p)return;
+   try{
+    const now=totalAmount(rawPlan(),extraCost().fee,p.cap),diff=p.cap-row.cap;
+    const money=quote==null||now==null?'请补齐单价后比较。':now===quote?'补购金额相同。':'本次'+(now<quote?'省 ':'多付 ')+(Math.abs(now-quote)/100).toFixed(2)+' 元。';
+    notifyPlan('与「'+row.name+'」相比，'+(diff===0?'可放数量相同。':'当前'+(diff<0?'少放 ':'多放 ')+Math.abs(diff)+' 枚。')+money);
+   }catch(e){notifyPlan(e.message)}
+  },'compare-plan'));
+  deliberateDelete(a,()=>{
+   const res=shoppingGuard.remove(row);
+   if(res.ok){
+    if(linkedPlan?.id===row.id){linkedPlan=null;$('update-plan').hidden=true}
+    listPlans();updateBudget();notifyPlan('清单已删除。');
+   }else{
+    if(res.kind==='corrupt'){listPlans();updateBudget()}
+    notifyPlan(res.message);
+   }
   });
- }catch(e){notifyPlan(problem(e))}
+  c.append(d,a);list.append(c)
+ });
 }
 function writePlan(update){
- try{if(update&&!linkedPlan)return;const record=shopping.save(planValues(),update?linkedPlan:null);linkedPlan=record;$('update-plan').hidden=false;listPlans();notifyPlan('已存「'+record.name+'」。没有保存徽章照片。')}
- catch(e){notifyPlan(problem(e))}
+ if(update&&!linkedPlan)return;
+ let values;
+ try{values=planValues()}catch(e){notifyPlan(problem(e));return}
+ const res=shoppingGuard.save(values,update?linkedPlan:null);
+ if(res.ok){
+  linkedPlan=res.record;$('update-plan').hidden=false;listPlans();updateBudget();
+  notifyPlan('已存「'+res.record.name+'」。没有保存徽章照片。');
+ }else{
+  if(res.kind==='corrupt'){listPlans();updateBudget()}
+  notifyPlan(res.message);
+ }
 }
 $('save-plan').onclick=()=>writePlan(false);$('update-plan').onclick=()=>writePlan(true);
 planner.addEventListener('input',updateBudget);
@@ -1921,37 +2239,62 @@ const validBag=v=>v&&(v.charm===undefined||(Number.isInteger(v.charm)&&v.charm>=
 const codec=HZZ.projectFile('itabag',1,validBag,16*1024*1024);
 const bagStorage=HZZ.storage('itabag.designs');
 const library=HZZ.recordStore(bagStorage,'huazizai:bag:designs:v1',6,row=>typeof row.name==='string'&&row.name.length<=24&&validBag(row));
+const libraryGuard=createStorageGuard(bagStorage,library,'huazizai:bag:designs:v1');
 $('bag-scope').textContent=(bagStorage.mode==='memory'?'仅本页保留，刷新前请下载工程。':'保存到'+bagStorage.label+'。')+'最多 6 套，徽章为压缩副本。';
+function renderBagGuard(st){
+ renderStorageGuard($('bag-storage-guard'),{
+  guard:libraryGuard,
+  title:'痛包作品记录',
+  filename:'itabag-designs-corrupt-raw.txt',
+  onRefresh:()=>{clearReview();listBags()},
+  onStatus:s=>{message.textContent=s},
+  focusAfterReset:()=>!$('bag-new').hidden&&!$('bag-keep').disabled?$('bag-keep'):$('bag-dismiss')
+ },st);
+}
 function listBags(){
  const list=$('bag-records');
  list.replaceChildren();
- try{
-  const rows=library.read();
-  $('bag-count').textContent=rows.length+' / 6';
-  $('bag-keep').disabled=rows.length>=6;
-  for(const row of rows){
-   const entry=element('article',''),desc=element('div',''),img=new Image();
-   img.alt='';img.src=row.badges.at(-1).png;
-   desc.append(element('b',row.name),element('small',row.badges.length+' 枚 · '+when(row.time)));
-   desc.append(control('打开副本',()=>{
-    clearReview();message.scrollIntoView({block:'nearest'});
-    reviewBag(row,requestId);
-   }));
-   deliberateDelete(desc,()=>{
-    try{library.remove(row);clearReview();listBags();message.textContent='已删除这套收藏，当前编辑内容不变。'}
-    catch(e){message.textContent=problem(e)}
-   });
-   entry.append(img,desc);list.append(entry);
-  }
- }catch(e){$('bag-keep').disabled=true;message.textContent=problem(e)}
+ const st=libraryGuard.inspect();
+ renderBagGuard(st);
+ if(st.status!=='ready'){
+  $('bag-count').textContent=st.status==='corrupt'?'异常 / 6':'不可用';
+  $('bag-keep').disabled=true;
+  message.textContent=st.message;
+  return;
+ }
+ const rows=st.rows;
+ $('bag-count').textContent=rows.length+' / 6';
+ $('bag-keep').disabled=rows.length>=6;
+ for(const row of rows){
+  const entry=element('article',''),desc=element('div',''),img=new Image();
+  img.alt='';img.src=row.badges.at(-1).png;
+  desc.append(element('b',row.name),element('small',row.badges.length+' 枚 · '+when(row.time)));
+  desc.append(control('打开副本',()=>{
+   clearReview();message.scrollIntoView({block:'nearest'});
+   reviewBag(row,requestId);
+  }));
+  deliberateDelete(desc,()=>{
+   const res=libraryGuard.remove(row);
+   if(res.ok){
+    clearReview();listBags();message.textContent='已删除这套收藏，当前编辑内容不变。';
+   }else{
+    if(res.kind==='corrupt')listBags();
+    message.textContent=res.message;
+   }
+  });
+  entry.append(img,desc);list.append(entry);
+ }
 }
 $('bag-keep').onclick=()=>{
- try{
-  const {bow,charm,bagIdx,clothIdx,design,badges}=captureBag();
-  const name=$('bag-title').value.trim()||BAGS[bagIdx].name;
-  library.save({name,bow,charm,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
+ const {bow,charm,bagIdx,clothIdx,design,badges}=captureBag();
+ const name=$('bag-title').value.trim()||BAGS[bagIdx].name;
+ const res=libraryGuard.save({name,bow,charm,bagIdx,clothIdx,design,badges:badges.map(b=>badgeCopy(b,192))});
+ if(res.ok){
   listBags();message.textContent='已保存到'+bagStorage.label+'。';
- }catch(e){message.textContent=problem(e)}
+ }else{
+  if(res.kind==='corrupt')listBags();
+  message.textContent=res.message;
+ }
 };
 function badgeCopy({img,x,y,r,rot,tone},limit=640){
  const square=document.createElement('canvas');
@@ -2028,11 +2371,14 @@ if(!globalThis.HZZ_PROFILE&&!location.hash&&Number.isInteger(editionNumber)&&edi
 if(!globalThis.HZZ_PROFILE&&location.hash.startsWith('#work='))window.addEventListener('load',()=>{
  const id=new URLSearchParams(location.hash.slice(1)).get('work');
  goStep(1);openTransfer();
- try{
-  const row=library.read().find(item=>item.id===id);
+ const st=libraryGuard.inspect();
+ if(st.status==='ready'){
+  const row=st.rows.find(item=>item.id===id);
   if(row)reviewBag(row,requestId);
   else message.textContent='没有找到这套搭配，可能已经移除。';
- }catch(e){message.textContent=problem(e)}
+ }else{
+  message.textContent=st.message;
+ }
 },{once:true});
 
 })();

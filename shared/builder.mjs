@@ -63,7 +63,7 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
       html=html.replace('disabled:!l||!c,className:`at-primary`,onClick:m,children:`确认恢复并刷新`',
         'disabled:deliveryStore.mode==="memory"||!l||!c,className:`at-primary`,onClick:m,children:deliveryStore.mode==="memory"?"临时模式不支持重载恢复":"确认恢复并刷新"');
     }
-    html=html.replace(/<link [^>]*href="((?:\.\/)?[a-z]+\.css|\.\.\/\.\.\/shared\/contrast-tokens\.css)"[^>]*>/g,(_,css)=>'<style>'+read(new URL(css,base))+'</style>')
+    html=html.replace(/<link [^>]*href="((?:\.\/)?[a-z0-9-]+\.css|\.\.\/\.\.\/shared\/[a-z0-9-]+\.css)"[^>]*>/g,(_,css)=>'<style>'+read(new URL(css,base))+'</style>')
       .replace(/<script (?:defer )?src="((?:\.\/)?[a-z]+\.js)"(?: defer)?><\/script>/g,(tag,name)=>{
         if(!tag.includes('defer'))return tag;
         deferred.push(name);return '';
@@ -229,6 +229,16 @@ mount();})();</script>`;
       tip.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#253e39;color:white;border-radius:18px;border:0;padding:8px 16px;white-space:nowrap;font:13px system-ui';
       tip.onclick=()=>tip.remove();document.body.append(tip)
     }</script></body>`);
+  }
+  if(id==='shijing'||id==='wardrobe'){
+    const legacyLoader=/<script>\s*if\s*\(\s*!\s*\(\s*window\.CSS\s*&&\s*CSS\.supports\s*&&\s*CSS\.supports\(\s*(['"])selector\(:has\(\*\)\)\1\s*\)\s*\)\s*\)\s*\{\s*var\s+(\w+)\s*=\s*document\.createElement\(\s*(['"])link\3\s*\)\s*;\s*\2\.rel\s*=\s*(['"])stylesheet\4\s*;\s*\2\.href\s*=\s*(['"])(\.\/legacy-webview\.css)\5\s*;\s*document\.head\.appendChild\(\s*\2\s*\)\s*;?\s*\}\s*<\/script>/g;
+    let inlinedLegacy=false;
+    html=html.replace(legacyLoader,(_,q,v,q2,q3,q4,css)=>{
+      inlinedLegacy=true;
+      const body=escapeInlineJson(JSON.stringify(read(new URL(css,base))));
+      return `<script>if(!(window.CSS&&CSS.supports&&CSS.supports('selector(:has(*))'))){var s=document.createElement('style');s.textContent=${body};document.head.appendChild(s)}</script>`;
+    });
+    if(!inlinedLegacy||html.includes('./legacy-webview.css'))throw Error('旧版样式兼容脚本未内联 '+id);
   }
   const unbundled=html
     .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi,'<script$1></script>')

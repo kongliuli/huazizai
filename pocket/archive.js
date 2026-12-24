@@ -215,46 +215,83 @@
   }
   function appendFilm(rows){
     return new Promise((resolve,reject)=>{
-      const request=indexedDB.open('huazizai-film-shelf',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('negatives',{keyPath:'id'});
-      request.onerror=()=>reject(request.error||Error('胶卷底片存储打开失败。'));
+      if(typeof indexedDB==='undefined'||!indexedDB)return reject(Error('胶卷底片存储不可用。'));
+      let settled=false,request;
+      const fail=err=>{if(settled)return;settled=true;reject(err||Error('胶卷底片存储打开失败。'))};
+      const finish=()=>{if(settled)return;settled=true;resolve()};
+      try{request=indexedDB.open('huazizai-film-shelf',1)}catch(e){return fail(e)}
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames||!db.objectStoreNames.contains('negatives'))db.createObjectStore('negatives',{keyPath:'id'});
+      };
+      request.onblocked=()=>fail(Error('胶卷底片存储正被其他标签页占用。'));
+      request.onerror=()=>fail(request.error);
       request.onsuccess=()=>{
         const db=request.result;
+        if(settled){try{db.close()}catch{}return}
+        db.onversionchange=()=>{try{db.close()}catch{}};
+        let tx;
         try{
-          const tx=db.transaction('negatives','readwrite');
-          tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('胶卷底片写入已中止。'));
-          for(const row of rows)tx.objectStore('negatives').add(row);
-        }catch(e){reject(e)}finally{db.close()}
+          if(db.objectStoreNames&&!db.objectStoreNames.contains('negatives'))return fail(Error('胶卷底片存储不可用。'));
+          tx=db.transaction('negatives','readwrite');
+          tx.oncomplete=finish;
+          tx.onabort=tx.onerror=()=>fail(tx.error||Error('胶卷底片写入已中止。'));
+          const store=tx.objectStore('negatives');
+          for(const row of rows)store.add(row);
+        }catch(e){
+          fail(e);
+          if(tx)try{tx.abort()}catch{}
+        }finally{try{db.close()}catch{}}
       };
     });
   }
   function removeFilm(entries){
     if(!entries.length)return Promise.resolve(true);
     return new Promise((resolve,reject)=>{
-      const request=indexedDB.open('huazizai-film-shelf',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('negatives',{keyPath:'id'});
-      request.onerror=()=>reject(request.error||Error('胶卷底片存储打开失败。'));
+      if(typeof indexedDB==='undefined'||!indexedDB)return reject(Error('胶卷底片存储不可用。'));
+      let settled=false,request;
+      const fail=err=>{if(settled)return;settled=true;reject(err||Error('胶卷底片存储打开失败。'))};
+      const finish=val=>{if(settled)return;settled=true;resolve(val)};
+      try{request=indexedDB.open('huazizai-film-shelf',1)}catch(e){return fail(e)}
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames||!db.objectStoreNames.contains('negatives'))db.createObjectStore('negatives',{keyPath:'id'});
+      };
+      request.onblocked=()=>fail(Error('胶卷底片回滚被其他标签页占用。'));
+      request.onerror=()=>fail(request.error);
       request.onsuccess=()=>{
         const db=request.result;
-        let allMatched=true;
+        if(settled){try{db.close()}catch{}return}
+        db.onversionchange=()=>{try{db.close()}catch{}};
+        let allMatched=true,tx;
         try{
-          const tx=db.transaction('negatives','readwrite');
-          tx.oncomplete=()=>resolve(allMatched);
-          tx.onabort=()=>reject(tx.error||Error('胶卷底片回滚已中止。'));
+          if(db.objectStoreNames&&!db.objectStoreNames.contains('negatives'))return fail(Error('胶卷底片存储不可用。'));
+          tx=db.transaction('negatives','readwrite');
+          tx.oncomplete=()=>finish(allMatched);
+          tx.onabort=tx.onerror=()=>fail(tx.error||Error('胶卷底片回滚已中止。'));
           const store=tx.objectStore('negatives');
           for(const entry of entries){
             const getReq=store.get(entry.id);
             getReq.onsuccess=()=>{
-              const cur=getReq.result;
-              if(cur&&cur.id===entry.id&&cur.version===entry.version&&cur.time===entry.time&&cur.name===entry.name){
-                store.delete(entry.id);
-              }else{
-                allMatched=false;
+              if(settled)return;
+              try{
+                const cur=getReq.result;
+                if(cur&&cur.id===entry.id&&cur.version===entry.version&&cur.time===entry.time&&cur.name===entry.name){
+                  store.delete(entry.id);
+                }else{
+                  allMatched=false;
+                }
+              }catch(e){
+                fail(e);
+                try{tx.abort()}catch{}
               }
             };
             getReq.onerror=()=>{allMatched=false};
           }
-        }catch(e){reject(e)}finally{db.close()}
+        }catch(e){
+          fail(e);
+          if(tx)try{tx.abort()}catch{}
+        }finally{try{db.close()}catch{}}
       };
     });
   }

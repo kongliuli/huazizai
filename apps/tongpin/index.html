@@ -204,6 +204,229 @@ function show(state,view){
 }
 const letterKey='hzz.tongpin.postmark.1';
 let temporary=null,shown='',plannedTopic=null;
+let letterCorruptRaw=null,storageRestricted=false,quotaExceeded=false,pendingResetRaw=null,resetNotice='';
+function isQuotaError(err){
+ if(!err)return false;
+ const name=String(err.name||'');
+ const msg=String(err.message||'');
+ return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg);
+}
+function isSecurityError(err){
+ if(!err||isQuotaError(err))return false;
+ const name=String(err.name||'');
+ const msg=String(err.message||'');
+ return name==='SecurityError'||/security|storage|denied|disabled|access|insecure/i.test(msg);
+}
+function getStorage(){
+ try{return window.localStorage}catch(err){return {__err:err}}
+}
+function isValidLetter(d){
+ return !!d&&typeof d==='object'&&!Array.isArray(d)&&Number.isInteger(d.group)&&!!topics[d.group]&&Number.isInteger(d.mode)&&!!modes[d.mode]&&Array.isArray(d.ids)&&d.ids.length===3&&new Set(d.ids).size===3&&d.ids.every(i=>Number.isInteger(i)&&!!topics[d.group].questions[i]);
+}
+function mountStorageGuard(){
+ if(typeof document==='undefined')return;
+ const existing=document.getElementById('tongpin-storage-guard');
+ if(letterCorruptRaw===null&&!storageRestricted&&!quotaExceeded){
+  if(existing)existing.remove();
+  return;
+ }
+ const guardSig=JSON.stringify([letterCorruptRaw,storageRestricted,quotaExceeded,resetNotice]);
+ if(existing&&existing.dataset.guardSig===guardSig)return;
+ if(!document.body){
+  document.addEventListener('DOMContentLoaded',mountStorageGuard,{once:true});
+  return;
+ }
+ if(!document.getElementById('tongpin-storage-guard-style')){
+  const st=document.createElement('style');
+  st.id='tongpin-storage-guard-style';
+  st.textContent='#tongpin-storage-guard{box-sizing:border-box;width:100%;max-width:100%;margin:0 0 16px;padding:14px 16px;border-radius:10px;border:1.5px solid #b43c24;background:#fff6f2;color:#3d1810;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 6px 20px rgba(180,60,36,.08)}#tongpin-storage-guard *{box-sizing:border-box}#tongpin-storage-guard .guard-block+.guard-block{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(180,60,36,.28)}#tongpin-storage-guard h2{margin:0 0 6px;font:700 15.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#8f2511}#tongpin-storage-guard p{margin:0;font-size:13.5px;line-height:1.65;color:#4a2016;overflow-wrap:anywhere}#tongpin-storage-guard .guard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}#tongpin-storage-guard button{cursor:pointer;font:inherit;font-size:13px;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid rgba(180,60,36,.4);background:#fff;color:#6c1f10}#tongpin-storage-guard button:hover{background:#fdebe4}#tongpin-storage-guard .guard-danger{background:#b43c24;border-color:#b43c24;color:#fff}#tongpin-storage-guard .guard-danger:hover{background:#932e1a;border-color:#932e1a;color:#fff}#tongpin-storage-guard .guard-confirm{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(180,60,36,.35);background:#fff}#tongpin-storage-guard .guard-confirm[hidden]{display:none}#tongpin-storage-guard .guard-notice{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(180,60,36,.08);color:#8f2511;font-weight:600}#tongpin-storage-guard details{margin-top:10px;border-top:0;padding:0}#tongpin-storage-guard summary{cursor:pointer;font-size:13px;font-weight:600;color:#8f2511;min-height:36px;padding:4px 0;display:inline-flex;align-items:center}#tongpin-storage-guard pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(61,24,16,.06);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}';
+  document.head.append(st);
+ }
+ if(existing)existing.remove();
+ const banner=document.createElement('section');
+ banner.id='tongpin-storage-guard';
+ banner.dataset.guardSig=guardSig;
+ banner.setAttribute('role','alert');
+ banner.setAttribute('aria-live','assertive');
+ banner.setAttribute('aria-label','下次话题本机数据提醒');
+ if(storageRestricted){
+  const block=document.createElement('div');
+  block.className='guard-block';
+  block.setAttribute('role','status');
+  block.setAttribute('aria-live','polite');
+  const h=document.createElement('h2');
+  h.textContent='本地存储受限，仅本次会话有效';
+  const p=document.createElement('p');
+  p.textContent='当前浏览器禁用了本地存储（隐私模式或存储权限受限），留给下次的话题仅在本次页面生效，刷新后不会保留。';
+  block.append(h,p);
+  banner.append(block);
+ }
+ if(letterCorruptRaw!==null){
+  const block=document.createElement('div');
+  block.className='guard-block';
+  const h=document.createElement('h2');
+  h.textContent='本机保存的下次话题数据似乎已损坏，已暂停自动保存';
+  const p=document.createElement('p');
+  p.textContent='为避免覆盖原始记录（键名：'+letterKey+'），当前操作暂不会写入或覆盖本机存储。你可以先查看或导出原始数据，或在确认无需保留后重置该键以恢复保存。';
+  const actions=document.createElement('div');
+  actions.className='guard-actions';
+  const exportBtn=document.createElement('button');
+  exportBtn.type='button';exportBtn.id='tongpin-storage-export-raw';exportBtn.textContent='导出原始数据';
+  exportBtn.onclick=()=>{
+   const url=URL.createObjectURL(new Blob([letterCorruptRaw||''],{type:'text/plain;charset=utf-8'}));
+   const a=document.createElement('a');a.href=url;a.download='同频-下次话题损坏原始数据-'+new Date().toISOString().slice(0,10)+'.txt';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+  };
+  const resetTrigger=document.createElement('button');
+  resetTrigger.type='button';resetTrigger.id='tongpin-storage-reset-trigger';resetTrigger.textContent='重置并恢复自动保存';
+  actions.append(exportBtn,resetTrigger);
+  const confirmBox=document.createElement('div');
+  confirmBox.id='tongpin-storage-reset-confirm';confirmBox.className='guard-confirm';confirmBox.hidden=true;
+  const confirmText=document.createElement('p');
+  confirmText.textContent='确认仅清除损坏的本机记录（'+letterKey+'）并恢复自动保存吗？其他记录不受影响；此操作无法撤销，建议先导出原始数据。';
+  const confirmActions=document.createElement('div');
+  confirmActions.className='guard-actions';
+  const confirmBtn=document.createElement('button');
+  confirmBtn.type='button';confirmBtn.id='tongpin-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置';
+  const cancelBtn=document.createElement('button');
+  cancelBtn.type='button';cancelBtn.id='tongpin-storage-reset-cancel-btn';cancelBtn.textContent='取消';
+  resetTrigger.onclick=()=>{pendingResetRaw=letterCorruptRaw;resetNotice='';confirmBox.hidden=false;confirmBtn.focus()};
+  cancelBtn.onclick=()=>{pendingResetRaw=null;confirmBox.hidden=true;resetTrigger.focus()};
+  confirmBtn.onclick=()=>{
+   const res=resetCorruptLetterKey(pendingResetRaw);
+   pendingResetRaw=null;
+   if(res.ok){
+    if(phase==='home')home();
+    else{
+     shown=JSON.stringify(readLetter());
+     const msg=document.querySelector('.letter-msg');
+     if(msg)msg.textContent='已重置损坏的下次话题记录，现在可以正常保存。';
+    }
+   }else if(res.reason==='changed'){
+    if(phase==='home')home();
+    else shown=JSON.stringify(readLetter());
+    const msg=document.querySelector('.letter-msg');
+    if(msg)msg.textContent='确认前本机下次话题数据已发生变化，已取消删除并同步最新状态。';
+   }else{
+    const msg=document.querySelector('.letter-msg');
+    if(msg)msg.textContent='无法访问或清除本机存储，已取消重置并保持只读保护，原始数据与导出仍可用。';
+   }
+  };
+  confirmActions.append(confirmBtn,cancelBtn);
+  confirmBox.append(confirmText,confirmActions);
+  const details=document.createElement('details');
+  details.id='tongpin-storage-raw-details';
+  const summary=document.createElement('summary');
+  summary.textContent='查看原始数据';
+  const pre=document.createElement('pre');
+  pre.id='tongpin-storage-raw-content';
+  pre.textContent=letterCorruptRaw;
+  details.append(summary,pre);
+  block.append(h,p,actions,confirmBox);
+  if(resetNotice){
+   const notice=document.createElement('p');
+   notice.id='tongpin-storage-reset-status';
+   notice.className='guard-notice';
+   notice.setAttribute('role','status');
+   notice.setAttribute('aria-live','polite');
+   notice.textContent=resetNotice;
+   block.append(notice);
+  }
+  block.append(details);
+  banner.append(block);
+ }
+ if(quotaExceeded){
+  const block=document.createElement('div');
+  block.className='guard-block';
+  block.setAttribute('role','status');
+  block.setAttribute('aria-live','polite');
+  const h=document.createElement('h2');
+  h.textContent='本地存储空间已满';
+  const p=document.createElement('p');
+  p.textContent='浏览器本地存储空间已满，本次更改未能保存到本机（已有记录未受影响）。请清理空间后重试。';
+  block.append(h,p);
+  banner.append(block);
+ }
+ const pageEl=document.querySelector('.page');
+ if(pageEl&&app&&app.parentNode===pageEl)pageEl.insertBefore(banner,app);
+ else document.body.prepend(banner);
+}
+function resetCorruptLetterKey(expectedRaw){
+ const targetRaw=expectedRaw!==undefined?expectedRaw:(pendingResetRaw!==null?pendingResetRaw:letterCorruptRaw);
+ pendingResetRaw=null;
+ if(targetRaw===null||targetRaw===undefined){
+  syncLetterFromStorage();
+  return {ok:false,reason:'no-expected'};
+ }
+ const st=getStorage();
+ if(!st||st.__err){
+  if(st&&st.__err&&isQuotaError(st.__err))quotaExceeded=true;
+  else storageRestricted=true;
+  resetNotice='无法访问本机存储，已取消重置并保持只读保护，原始数据与导出仍可用。';
+  mountStorageGuard();
+  return {ok:false,reason:'unavailable'};
+ }
+ let currentRaw=null;
+ try{currentRaw=st.getItem(letterKey)}catch(err){
+  if(isQuotaError(err))quotaExceeded=true;
+  else storageRestricted=true;
+  resetNotice='重新校验本机存储时访问失败，已取消重置并保持只读保护，原始数据与导出仍可用。';
+  mountStorageGuard();
+  return {ok:false,reason:'read-failed'};
+ }
+ if(currentRaw!==targetRaw){
+  syncLetterFromStorage();
+  if(letterCorruptRaw!==null){
+   resetNotice='确认前本机下次话题数据已发生变化，已取消删除并更新为最新内容。';
+   mountStorageGuard();
+  }
+  return {ok:false,reason:'changed',currentRaw};
+ }
+ try{
+  st.removeItem(letterKey);
+ }catch(err){
+  if(isQuotaError(err))quotaExceeded=true;
+  else storageRestricted=true;
+  resetNotice='清除本机损坏记录失败，已保持只读保护，原始数据与导出仍可用。';
+  mountStorageGuard();
+  return {ok:false,reason:'remove-failed'};
+ }
+ letterCorruptRaw=null;
+ temporary=null;
+ quotaExceeded=false;
+ storageRestricted=false;
+ resetNotice='';
+ mountStorageGuard();
+ return {ok:true,reason:'deleted'};
+}
+function syncLetterFromStorage(){
+ const prevCorrupt=letterCorruptRaw;
+ const st=getStorage();
+ if(!st||st.__err)return;
+ let raw=null;
+ try{raw=st.getItem(letterKey)}catch{return}
+ if(raw===null||raw===''){
+  letterCorruptRaw=null;
+  pendingResetRaw=null;
+  resetNotice='';
+  if(prevCorrupt!==null){temporary=null;mountStorageGuard()}
+  return;
+ }
+ try{
+  const parsed=JSON.parse(raw);
+  if(!isValidLetter(parsed))throw Error('invalid');
+  letterCorruptRaw=null;
+  pendingResetRaw=null;
+  resetNotice='';
+  if(prevCorrupt!==null){temporary=null;mountStorageGuard()}
+ }catch{
+  const nextRaw=String(raw);
+  letterCorruptRaw=nextRaw;
+  if(pendingResetRaw!==null&&pendingResetRaw!==nextRaw)pendingResetRaw=null;
+  if(nextRaw!==prevCorrupt)resetNotice='';
+  mountStorageGuard();
+ }
+}
 const sameLetter=()=>JSON.stringify(readLetter())===shown;
 function compareNote(){
  if(sameLetter())return true;
@@ -211,12 +434,34 @@ function compareNote(){
  if(message)message.textContent='另一页修改了下次话题，请回首页重新查看。';
  return false
 }
-window.addEventListener('storage',e=>{if(e.key===letterKey&&phase==='home'&&!temporary)home()});
+window.addEventListener('storage',e=>{
+ if(!e||e.key===letterKey||e.key===null){
+  syncLetterFromStorage();
+  if(phase==='home'&&!temporary)home();
+ }
+});
 function readLetter(){
- let d;
- try{d=temporary||JSON.parse(localStorage.getItem(letterKey)||'null')}catch{d=temporary}
- if(!d||!Number.isInteger(d.group)||!topics[d.group]||!Number.isInteger(d.mode)||!modes[d.mode]||!Array.isArray(d.ids)||d.ids.length!==3||new Set(d.ids).size!==3||!d.ids.every(i=>Number.isInteger(i)&&topics[d.group].questions[i]))return null;
- return d;
+ if(temporary)return isValidLetter(temporary)?temporary:null;
+ if(letterCorruptRaw!==null){mountStorageGuard();return null}
+ const st=getStorage();
+ if(!st||st.__err){storageRestricted=true;mountStorageGuard();return null}
+ let raw=null;
+ try{raw=st.getItem(letterKey)}catch(err){
+  if(isQuotaError(err))quotaExceeded=true;
+  else storageRestricted=true;
+  mountStorageGuard();
+  return null;
+ }
+ if(raw===null||raw==='')return null;
+ try{
+  const parsed=JSON.parse(raw);
+  if(!isValidLetter(parsed))throw Error('invalid');
+  return parsed;
+ }catch{
+  letterCorruptRaw=String(raw);
+  mountStorageGuard();
+  return null;
+ }
 }
 function nextLetter(){
  const v=readLetter();shown=JSON.stringify(v);
@@ -235,22 +480,86 @@ function saveLetter(b){
  else{const offset=Math.floor(Math.random()*rest.length);rest.push(...rest.splice(0,offset))}
  const v={group:selected,mode,ids:rest.slice(0,3)};
  const result=document.querySelector('.reserve .letter-msg');
- try{
-  localStorage.setItem(letterKey,JSON.stringify(v));temporary=null;
-  result.textContent='已留好「'+topics[selected].name+'」。下次在首页拆开来信。';
- }catch{
-  temporary=v;result.textContent='浏览器不允许保存。可在这次返回首页时使用，刷新后不会保留。';
+ if(letterCorruptRaw!==null){
+  temporary=v;
+  if(result)result.textContent='本机下次话题数据已损坏，已暂停自动保存。可在这次返回首页时使用，刷新后不会保留。';
+  mountStorageGuard();
+  shown=JSON.stringify(v);if(b)b.textContent='替换话题';
+  return;
  }
- shown=JSON.stringify(v);b.textContent='替换话题';
+ const st=getStorage();
+ if(!st||st.__err){
+  temporary=v;storageRestricted=true;mountStorageGuard();
+  if(result)result.textContent='浏览器限制了本地存储。可在这次返回首页时使用，刷新后不会保留。';
+  shown=JSON.stringify(v);if(b)b.textContent='替换话题';
+  return;
+ }
+ try{
+  st.setItem(letterKey,JSON.stringify(v));temporary=null;storageRestricted=false;quotaExceeded=false;mountStorageGuard();
+  if(result)result.textContent='已留好「'+topics[selected].name+'」。下次在首页拆开来信。';
+ }catch(err){
+  temporary=v;
+  if(isQuotaError(err)){
+   quotaExceeded=true;mountStorageGuard();
+   if(result)result.textContent='本地存储空间已满，未能保存到本机（已有记录未受影响）。可在这次返回首页时使用，刷新后不会保留。';
+  }else{
+   storageRestricted=true;mountStorageGuard();
+   if(result)result.textContent='浏览器限制了本地存储。可在这次返回首页时使用，刷新后不会保留。';
+  }
+ }
+ shown=JSON.stringify(v);if(b)b.textContent='替换话题';
 }
 function eraseLetter(){
  if(!compareNote())return;
- try{localStorage.removeItem(letterKey);temporary=null;home()}
- catch{
+ if(letterCorruptRaw!==null){
   if(temporary){temporary=null;home()}
-  else document.querySelector('.invitation .letter-msg').textContent='暂无法删除，请检查浏览器存储权限。';
+  else{
+   const msg=document.querySelector('.invitation .letter-msg');
+   if(msg)msg.textContent='本机数据已损坏且已锁定，请通过上方提示确认重置。';
+   mountStorageGuard();
+  }
+  return;
+ }
+ const st=getStorage();
+ if(!st||st.__err){
+  if(temporary){temporary=null;home()}
+  else{
+   storageRestricted=true;mountStorageGuard();
+   const msg=document.querySelector('.invitation .letter-msg');
+   if(msg)msg.textContent='暂无法删除，请检查浏览器存储权限。';
+  }
+  return;
+ }
+ try{st.removeItem(letterKey);temporary=null;home()}
+ catch(err){
+  if(temporary){temporary=null;home()}
+  else{
+   if(isQuotaError(err))quotaExceeded=true;
+   else storageRestricted=true;
+   mountStorageGuard();
+   const msg=document.querySelector('.invitation .letter-msg');
+   if(msg)msg.textContent='暂无法删除，请检查浏览器存储权限。';
+  }
  }
 }
+window.__tongpinStorageGuard={
+ letterKey,
+ readLetter,
+ saveLetter,
+ eraseLetter,
+ syncLetterFromStorage,
+ resetCorruptLetterKey,
+ mountGuard:mountStorageGuard,
+ isValidLetter,
+ isQuotaError,
+ isSecurityError,
+ isBlocked:()=>letterCorruptRaw!==null,
+ getCorruptRaw:()=>letterCorruptRaw,
+ getResetNotice:()=>resetNotice,
+ isRestricted:()=>storageRestricted,
+ isQuotaExceeded:()=>quotaExceeded,
+ setShown:v=>{shown=v}
+};
 document.addEventListener('change',e=>{if(e.target.id==='again-topic')plannedTopic=Number(e.target.value)});
 function openDialog(d,opener){
  d._opener=opener||document.activeElement;

@@ -80,6 +80,7 @@ const el = {
   galleryGrid: document.getElementById('gallery-grid'),
   galleryClose: document.getElementById('gallery-close'),
   srStatus: document.getElementById('sr-status'),
+  srStageStatus: document.getElementById('sr-stage-status'),
 };
 
 let progress = loadProgress();
@@ -347,7 +348,7 @@ function renderCommuteMeta() {
   }
 }
 
-function renderStage() {
+function renderStage({ moveFocus = false, announce = moveFocus } = {}) {
   const stage = getCurrentStage(state);
   if (!stage) return;
 
@@ -404,6 +405,16 @@ function renderStage() {
     btn.addEventListener('click', () => handleChoice(choice.id));
     el.choicesList.appendChild(btn);
   });
+
+  if (el.srStageStatus) {
+    el.srStageStatus.textContent = announce
+      ? `第 ${stage.stepIndex + 1} / ${STAGES.length} 段：${stage.headline}，剩余电量 ${state.battery}%。`
+      : '';
+  }
+
+  if (moveFocus && !el.galleryDialog.open) {
+    el.sceneTitle?.focus();
+  }
 }
 
 function renderEnding() {
@@ -457,7 +468,13 @@ function renderEnding() {
   updateGalleryCount();
   syncStorageGuardBanner(saveRes.guard);
 
+  if (el.srStageStatus) {
+    el.srStageStatus.textContent = '';
+  }
   el.srStatus.textContent = `本局结束：${ending.title}，剩余电量 ${state.battery}%。`;
+  if (!el.galleryDialog.open) {
+    el.endingTitle?.focus();
+  }
 }
 
 function handleChoice(choiceId) {
@@ -506,7 +523,7 @@ function handleChoice(choiceId) {
       renderEnding();
     } else {
       const nextStage = getCurrentStage(state);
-      renderStage();
+      renderStage({ moveFocus: true });
       if (nextStage && nextStage.incomingToast) {
         setTimeout(() => {
           if (state.status === 'playing') {
@@ -532,7 +549,7 @@ function resetGame() {
   el.drainBurstLayer.innerHTML = '';
   renderBatteryHud(state.battery);
   renderCommuteMeta();
-  renderStage();
+  renderStage({ moveFocus: true, announce: false });
   el.srStatus.textContent = '已重置到 8% 电量，重新开始深夜通勤。';
 }
 
@@ -628,7 +645,9 @@ el.galleryDialog.addEventListener('click', (event) => {
 });
 
 el.galleryDialog.addEventListener('close', () => {
-  el.galleryBtn?.focus();
+  if (!el.galleryDialog.open) {
+    el.galleryBtn?.focus();
+  }
 });
 
 el.replayBtn.addEventListener('click', resetGame);

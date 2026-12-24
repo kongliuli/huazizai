@@ -117,7 +117,7 @@
               <span class="twist-pill" id="twist-pill">亮度陷阱 · 老板红点</span>
               <span class="stage-clock" id="stage-clock">23:18</span>
             </div>
-            <h2 class="scene-title" id="scene-title">刚出公司门，电量已经只剩 8%</h2>
+            <h2 class="scene-title" id="scene-title" tabindex="-1">刚出公司门，电量已经只剩 8%</h2>
             <p class="scene-desc" id="scene-desc"></p>
           </article>
 
@@ -131,7 +131,7 @@
         <section class="ending-view" id="ending-view" hidden aria-label="本局结局报告">
           <div class="ending-banner" id="ending-banner">
             <span class="ending-badge" id="ending-badge">极限 1% 奇迹</span>
-            <h2 class="ending-title" id="ending-title">还剩 1% 也能活</h2>
+            <h2 class="ending-title" id="ending-title" tabindex="-1">还剩 1% 也能活</h2>
             <p class="ending-tagline" id="ending-tagline"></p>
             <p class="ending-verdict" id="ending-verdict"></p>
           </div>
@@ -175,6 +175,7 @@
   </dialog>
 
   <p class="sr-only" id="sr-status" role="status" aria-live="assertive"></p>
+  <p class="sr-only" id="sr-stage-status" role="status" aria-live="polite" aria-atomic="true"></p>
 
   <script type="module" src="app.js"></script>
   <script src="../../return.js" defer></script>

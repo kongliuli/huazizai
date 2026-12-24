@@ -12,18 +12,24 @@
   }
   function film(full=false,measure=false){
     return new Promise((resolve,reject)=>{
-      const request=indexedDB.open('huazizai-film-shelf');
-      let empty=false,blocked=false;
-      request.onupgradeneeded=()=>{empty=true;request.transaction.abort()};
-      request.onerror=()=>empty?resolve([]):reject(request.error);
-      request.onblocked=()=>{blocked=true;reject(Error())};
+      if(typeof indexedDB==='undefined'||!indexedDB)return reject(Error('storage'));
+      let empty=false,settled=false,request;
+      const fail=err=>{if(settled)return;settled=true;reject(err||Error('storage'))};
+      const finish=val=>{if(settled)return;settled=true;resolve(val)};
+      try{request=indexedDB.open('huazizai-film-shelf')}catch(e){return fail(e)}
+      request.onupgradeneeded=()=>{empty=true;try{request.transaction.abort()}catch{}};
+      request.onerror=()=>empty?finish([]):fail(request.error);
+      request.onblocked=()=>fail(Error('blocked'));
       request.onsuccess=()=>{
         const db=request.result;
+        if(settled){try{db.close()}catch{}return}
+        db.onversionchange=()=>{try{db.close()}catch{}};
         try{
-          if(blocked)return;
+          if(db.objectStoreNames&&!db.objectStoreNames.contains('negatives'))return finish([]);
           const tx=db.transaction('negatives','readonly'),rows=[];
           const cursor=tx.objectStore('negatives').openCursor();
           cursor.onsuccess=()=>{
+            if(settled)return;
             const c=cursor.result;
             if(!c)return;
             const {id,name,time,preview}=c.value;
@@ -35,10 +41,11 @@
             }else rows.push(full?c.value:{id,name,time,preview});
             c.continue();
           };
-          tx.oncomplete=()=>resolve(rows);
-          tx.onabort=()=>reject(tx.error);
-        }catch(e){reject(e)}
-        finally{db.close()}
+          cursor.onerror=()=>fail(cursor.error||tx.error);
+          tx.oncomplete=()=>finish(rows);
+          tx.onabort=tx.onerror=()=>fail(tx.error);
+        }catch(e){fail(e)}
+        finally{try{db.close()}catch{}}
       };
     });
   }

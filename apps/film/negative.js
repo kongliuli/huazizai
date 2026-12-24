@@ -7,6 +7,7 @@
  const dbName='huazizai-film-shelf'+suffix,bin='negatives';
  let memory=null,opening;
  function temporary(){
+  if(memory)return;
   memory=new Map();
   const warning=document.createElement('p');
   warning.textContent='底片仅本页暂存，刷新或关闭前请导出图片。';
@@ -23,7 +24,7 @@
  if(saver)saver.onmessage=()=>{updateCount();if($('drawer').open&&!pending)fill()};
  const conflict='另一页刚更新或删除了这份底片。请从「我的底片」重新打开，或将当前画面另存为新底片。';
  async function commit(current,next){
-  const db=await openDB();
+  const t=await openTx('readwrite');
   if(memory){
    const prev=current&&memory.get(current.id);
    if(current&&(!prev||prev.version!==current.version))throw Error('conflict');
@@ -31,37 +32,78 @@
    return;
   }
   return new Promise((resolve,reject)=>{
-   const t=db.transaction(bin,'readwrite'),s=t.objectStore(bin);
-   t.oncomplete=()=>{saver?.postMessage('changed');resolve()};
-   t.onabort=t.onerror=()=>reject(t.error||Error('write'));
-   if(!current){s.add(next);return}
-   const q=s.get(current.id);
-   q.onsuccess=()=>{
-    const prev=q.result;
-    if(!prev||(prev.version||prev.time)!==(current.version||current.time)){reject(Error('conflict'));t.abort();return}
-    if(next)s.put(next);else s.delete(current.id);
-   }
+   let done=false;
+   const fail=err=>{if(done)return;done=true;reject(err||Error('write'))};
+   t.oncomplete=()=>{if(done)return;done=true;saver?.postMessage('changed');resolve()};
+   t.onabort=t.onerror=()=>fail(t.error);
+   try{
+    const s=t.objectStore(bin);
+    if(!current){s.add(next);return}
+    const q=s.get(current.id);
+    q.onsuccess=()=>{
+     if(done)return;
+     const prev=q.result;
+     if(!prev||(prev.version||prev.time)!==(current.version||current.time)){fail(Error('conflict'));try{t.abort()}catch{}return}
+     if(next)s.put(next);else s.delete(current.id);
+    };
+    q.onerror=()=>fail(q.error||t.error);
+   }catch(err){try{t.abort()}catch{};fail(err)}
   })
+ }
+ function canFallback(err){
+  return mode==='auto'&&(err?.name==='SecurityError'||err?.name==='InvalidStateError'||err?.name==='UnknownError'||err?.unavailable===true);
  }
  function openDB(){
   if(memory)return Promise.resolve(null);
   if(!opening)opening=connect().catch(err=>{
-   if(mode!=='auto'||err.name!=='SecurityError')throw err;
+   if(!canFallback(err))throw err;
    temporary();return null;
   }).finally(()=>{opening=null});
   return opening;
  }
  function connect(){
   if(connection)return Promise.resolve(connection);
+  if(typeof indexedDB==='undefined'||!indexedDB){
+   const err=new Error('无法打开存储');err.unavailable=true;
+   return Promise.reject(err);
+  }
   return new Promise((resolve,reject)=>{
-   const op=indexedDB.open(dbName,1);
-   op.onupgradeneeded=()=>op.result.createObjectStore(bin,{keyPath:'id'});
-   op.onblocked=()=>reject(Error('blocked'));op.onerror=()=>reject(op.error||new Error('无法打开存储'));
-   op.onsuccess=()=>{connection=op.result;connection.onversionchange=()=>{connection.close();connection=null};resolve(connection)};
+   let settled=false,op;
+   const fail=err=>{if(settled)return;settled=true;reject(err||new Error('无法打开存储'))};
+   try{op=indexedDB.open(dbName,1)}catch(err){return fail(err)}
+   op.onupgradeneeded=()=>{
+    const db=op.result;
+    if(!db.objectStoreNames||!db.objectStoreNames.contains(bin))db.createObjectStore(bin,{keyPath:'id'});
+   };
+   op.onblocked=()=>fail(Error('blocked'));
+   op.onerror=()=>fail(op.error);
+   op.onsuccess=()=>{
+    const db=op.result;
+    if(settled){try{db.close()}catch{}return}
+    settled=true;
+    connection=db;
+    const drop=()=>{if(connection===db)connection=null};
+    db.onversionchange=()=>{drop();try{db.close()}catch{}};
+    db.onclose=drop;
+    resolve(db);
+   };
   })
  }
- async function store(method,arg){
+ async function openTx(txMode,retry=true){
   const db=await openDB();
+  if(memory||!db)return null;
+  try{
+   if(db.objectStoreNames&&!db.objectStoreNames.contains(bin))throw Error('storage');
+   return db.transaction(bin,txMode);
+  }catch(err){
+   if(connection===db)connection=null;
+   try{db.close()}catch{}
+   if(retry&&err?.name==='InvalidStateError')return openTx(txMode,false);
+   throw err;
+  }
+ }
+ async function store(method,arg){
+  const t=await openTx(['get','getAll','count'].includes(method)?'readonly':'readwrite');
   if(memory){
    if(method==='count')return memory.size;
    if(method==='getAll')return [...memory.values()];
@@ -69,10 +111,12 @@
    throw Error('不支持的底片操作');
   }
   return new Promise((resolve,reject)=>{
-   const t=db.transaction(bin,['get','getAll','count'].includes(method)?'readonly':'readwrite');
-   const q=t.objectStore(bin)[method](arg);
-   t.oncomplete=()=>resolve(q.result);
-   t.onabort=t.onerror=()=>reject(t.error||Error('storage'));
+   let done=false,q;
+   const fail=err=>{if(done)return;done=true;reject(err||Error('storage'))};
+   t.oncomplete=()=>{if(done)return;done=true;resolve(q.result)};
+   t.onabort=t.onerror=()=>fail(t.error);
+   try{q=t.objectStore(bin)[method](arg)}
+   catch(err){try{t.abort()}catch{};fail(err)}
   });
  }
  const encode=(c,q)=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('无法编码')),q?'image/jpeg':'image/png',q));
@@ -143,16 +187,23 @@
  const query=$('reel-query'),format=$('reel-format'),order=$('reel-sort');
  const meta=({id,version,time,name,count,layout,preview})=>({id,version,time,name,count,layout,preview});
  async function loadCatalog(){
-  const db=await openDB();
+  const tx=await openTx('readonly');
   if(memory)return Array.from(memory.values(),meta);
   return new Promise((resolve,reject)=>{
-   const tx=db.transaction(bin,'readonly'),cursor=tx.objectStore(bin).openCursor(),rows=[];
-   cursor.onsuccess=()=>{
-    const next=cursor.result;
-    if(next){rows.push(meta(next.value));next.continue()}
-   };
-   tx.oncomplete=()=>resolve(rows);
-   tx.onabort=()=>reject(tx.error);
+   let done=false;
+   const rows=[];
+   const fail=err=>{if(done)return;done=true;reject(err||Error('storage'))};
+   tx.oncomplete=()=>{if(done)return;done=true;resolve(rows)};
+   tx.onabort=tx.onerror=()=>fail(tx.error);
+   try{
+    const cursor=tx.objectStore(bin).openCursor();
+    cursor.onsuccess=()=>{
+     if(done)return;
+     const next=cursor.result;
+     if(next){rows.push(meta(next.value));next.continue()}
+    };
+    cursor.onerror=()=>fail(cursor.error||tx.error);
+   }catch(err){try{tx.abort()}catch{};fail(err)}
   });
  }
  async function fill(){

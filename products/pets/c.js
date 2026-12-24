@@ -42,10 +42,10 @@
     return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg)
   }
   function isSecurityError(err){
-    if(!err)return false
+    if(!err||isQuotaError(err))return false
     const name=String(err.name||'')
     const msg=String(err.message||'')
-    return name==='SecurityError'||/security|storage|denied|disabled|access/i.test(msg)
+    return name==='SecurityError'||/security|storage|denied|disabled|access|insecure/i.test(msg)
   }
   function getStorage(){
     try{return localStorage}catch{storageRestricted=true;return null}
@@ -73,7 +73,10 @@
       st.setItem(key,JSON.stringify(value))
       return true
     }catch(err){
-      if(isSecurityError(err)){
+      if(isQuotaError(err)){
+        quotaExceeded=true
+        mountCStorageGuard()
+      }else if(isSecurityError(err)){
         storageRestricted=true
         mountCStorageGuard()
       }else{
@@ -154,13 +157,37 @@
       confirmBtn.type='button';confirmBtn.id='pets-c-storage-reset-confirm-btn';confirmBtn.className='guard-danger';confirmBtn.textContent='确认重置'
       const cancelBtn=document.createElement('button')
       cancelBtn.type='button';cancelBtn.id='pets-c-storage-reset-cancel-btn';cancelBtn.textContent='取消'
-      resetTrigger.onclick=()=>{confirmBox.hidden=false;confirmBtn.focus()}
-      cancelBtn.onclick=()=>{confirmBox.hidden=true;resetTrigger.focus()}
+      let pendingResetEntries=null
+      resetTrigger.onclick=()=>{pendingResetEntries=new Map(corruptKeys);confirmBox.hidden=false;confirmBtn.focus()}
+      cancelBtn.onclick=()=>{pendingResetEntries=null;confirmBox.hidden=true;resetTrigger.focus()}
       confirmBtn.onclick=()=>{
-        const keys=[...corruptKeys.keys()]
-        corruptKeys.clear()
+        const snapshot=pendingResetEntries||new Map(corruptKeys)
+        pendingResetEntries=null
         const st=getStorage()
-        if(st){for(const k of keys){try{st.removeItem(k)}catch{}}}
+        if(!st){storageRestricted=true;mountCStorageGuard();return}
+        for(const [k,expectedRaw] of snapshot.entries()){
+          let currentRaw=null
+          try{currentRaw=st.getItem(k)}catch(err){
+            if(isQuotaError(err))quotaExceeded=true
+            else storageRestricted=true
+            continue
+          }
+          if(currentRaw!==expectedRaw){
+            if(currentRaw===null||currentRaw===''){corruptKeys.delete(k);continue}
+            try{
+              const parsed=JSON.parse(currentRaw)
+              if(!isPlainObject(parsed))throw Error('invalid')
+              corruptKeys.delete(k)
+            }catch{
+              corruptKeys.set(k,String(currentRaw))
+            }
+            continue
+          }
+          try{st.removeItem(k);corruptKeys.delete(k)}catch(err){
+            if(isQuotaError(err))quotaExceeded=true
+            else storageRestricted=true
+          }
+        }
         mountCStorageGuard()
         if(typeof render==='function')render()
       }

@@ -507,14 +507,15 @@ function mountLetter(){
   function persist(remove=false){
    const letters={...record.letters}
    if(remove)delete letters[year];else letters[year]=draft()
-   try{
-    flushSave()
-    const key='year-v1',old=JSON.parse(localStorage.getItem(key)||'{}')
-    if(JSON.stringify(old.letters?.[year])!==JSON.stringify(record.letters?.[year]))throw Error()
-    const raw=JSON.stringify({...state,letters})
-    localStorage.setItem(key,raw)
-    if(localStorage.getItem(key)!==raw)throw Error()
-   }catch{status.textContent='未能保存，请检查其他页面及存储空间。可先下载信笺。';return}
+   const raw=JSON.stringify({...state,letters})
+   const result=commitStorage(raw,stored=>{
+    const old=JSON.parse(stored||'{}')
+    return JSON.stringify(old.letters?.[year])===JSON.stringify(record.letters?.[year])
+   })
+   if(result!=='ok'){
+    status.textContent=result==='blocked'?STORAGE_BLOCKED_MSG:'未能保存，请检查其他页面及存储空间。可先下载信笺。'
+    return
+   }
    record.letters=letters
    if(remove){body.value=sign.value='';theme.value='paper'}
    last=JSON.stringify(draft());paint()

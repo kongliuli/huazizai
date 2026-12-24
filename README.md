@@ -125,6 +125,20 @@
 
 首页使用相对地址，作品独立运行。浏览器会在本机处理照片、答卷和记录。不同平台版本的进度不互通。清除网页存储会丢失本地记录，请自行保存想留下的成品。自愿查询城市天气会访问 [Open-Meteo](https://open-meteo.com/)。同频的邀请链接包含参与所需的信息，仅适合私发。
 
+## 本地检查与发布
+
+GitHub 负责审阅、合并与 Pages 发布。仅保留从 `main` 根目录发布的 GitHub Pages。合入前在本机验证，合入后快进拉取 `main`，核对 Pages 部署的提交和线上页面。
+
+本地完整验证使用 Git、Node.js 22.13 以上、Python 3.12、Microsoft Edge、Playwright 和 Pillow。首次运行前，在仓库外的 Python 虚拟环境中执行 `python -m pip install playwright pillow` 和 `python -m playwright install chromium`，并确保本机已安装 Edge。然后在仓库根目录运行
+
+```powershell
+python -X utf8 scripts/verify_local.py
+```
+
+脚本复制 Git 已跟踪文件的当前内容，在隔离目录中运行语法检查、单元测试、离线清单核对、互动剧校验、纪念册和工具箱打包，以及无头浏览器回归。新增文件请先用 `git add` 纳入检查。失败时返回非零退出码。测试日志、截图和生成的 HTML 放在终端打印的目录中，源码不受构建覆盖。
+
+用 `--out` 指定仓库外的输出父目录，每次都会新建独立子目录。用 `--only node` 或 `--only browser` 可单独排查某组问题。提交前应跑完整检查。
+
 ## 图片说明
 
 [史镜的逐图署名和许可](apps/shijing/portraits/credits.json)与[经典塔罗图版的逐张出处](apps/stars/credits.json)随网页一起保存。星语塔罗也使用 Pamela Colman Smith 绘制的 1909 年经典牌画。针织衫封面根据[大都会艺术博物馆开放馆藏](https://commons.wikimedia.org/wiki/File:Sweater_MET_14.134.18_F.jpg)制作。不同作品的素材适用各自的许可条件。

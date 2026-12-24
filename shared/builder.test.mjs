@@ -36,8 +36,8 @@ test('全部 16 款产品均可生成独立单文件，具备 CSP、无外部脚
     assert.match(cspMatch[1], /form-action 'none'/);
 
     // Zero unbundled external script, stylesheet, or non-data/blob image tags outside inline script bodies
-    const stripped = html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/gi, '');
-    assert.doesNotMatch(stripped, /<script[^>]+src=/i, `${id} 存在未内联的外部脚本`);
+    const stripped = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1></script>');
+    assert.doesNotMatch(stripped, /<script\b[^>]*\bsrc\s*=/i, `${id} 存在未内联的外部脚本`);
     assert.doesNotMatch(stripped, /<link[^>]+stylesheet/i, `${id} 存在未内联的外部样式表`);
     assert.doesNotMatch(
       stripped,
@@ -137,8 +137,8 @@ test('工具箱网页按需加载分块，离线单文件与单工具 assemble()
     });
     assert.deepEqual([...files.keys()], ['index.html', 'tools.html']);
     const html = files.get('tools.html');
-    const stripped = html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/gi, '');
-    assert.doesNotMatch(stripped, /<script[^>]+src=/i, `单工具 ${toolId} 不应含外部脚本`);
+    const stripped = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1></script>');
+    assert.doesNotMatch(stripped, /<script\b[^>]*\bsrc\s*=/i, `单工具 ${toolId} 不应含外部脚本`);
     const singleBootAt = html.lastIndexOf('<script>boot()</script>');
     assert.ok(singleBootAt > 0, `单工具 ${toolId} 应保留 boot() 调用`);
     const entries = [...html.slice(0, singleBootAt).matchAll(/^  (?:register|tool|records)\((\d+),/gm)].map(m => Number(m[1]));
@@ -201,7 +201,7 @@ test('photocard 与 itabag 均内联 4 张 WebP 场景图（含 photocard 全尺
     assert.ok(cspMatch, `${id} 缺少 CSP`);
     assert.match(cspMatch[1], /img-src data: blob:/, `${id} 应保留 img-src data: blob:`);
 
-    const stripped = html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/gi, '');
+    const stripped = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1></script>');
     const artTags = [...stripped.matchAll(/<img\b[^>]*class="[^"]*\bart-source\b[^"]*"[^>]*>/gi)].map(m => m[0]);
     assert.equal(artTags.length, 4, `${id} 应包含 4 张 art-source 场景图`);
 
@@ -259,5 +259,23 @@ test('builder() 构建期守卫会拦截正文内未内联的相对图片路径�
     return content;
   });
   assert.doesNotThrow(() => withScriptLiteral.bundle('itabag', {}), '<script> 内的图片路径字符串不应触发误报');
+
+  const unbundledScriptCases = [
+    ["<script src='local-test.js'></script>", '首属性单引号 <script src>'],
+    ['<script src = "local-test.js"></script>', '等号两侧含空白的 <script src>'],
+    ['<script src=local-test.js></script>', '无引号值的 <script src>'],
+    ['<script defer src="local-test.js"></script>', '带 defer 的 <script src>'],
+    ['<script type="module" src="local-test.js"></script>', '带 type="module" 的 <script src>']
+  ];
+  for (const [tag, label] of unbundledScriptCases) {
+    const withUnbundledScript = builder(root, url => {
+      const content = baseRead(url);
+      if (url.pathname.endsWith('/apps/itabag/index.html')) {
+        return content.replace('</body>', `${tag}</body>`);
+      }
+      return content;
+    });
+    assert.throws(() => withUnbundledScript.bundle('itabag', {}), /单文件资源不完整/, `${label} 应在构建期报错`);
+  }
 });
 

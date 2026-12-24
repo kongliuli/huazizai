@@ -231,8 +231,8 @@ mount();})();</script>`;
     }</script></body>`);
   }
   const unbundled=html
-    .replace(/<script(?:\s+(?![^>]*\ssrc=)[^>]*)?>[\s\S]*?<\/script>/gi,'')
-    .match(/<script[^>]+src=|<link[^>]+stylesheet|<img\b[^>]*\ssrc\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\1|(?!["']|data:|blob:)[^\s>]+)|<[^>]*\sdata-full-src\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\2|(?!["']|data:|blob:)[^\s>]+)/i);
+    .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi,'<script$1></script>')
+    .match(/<script\b[^>]*\bsrc\s*=|<link[^>]+stylesheet|<img\b[^>]*\ssrc\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\1|(?!["']|data:|blob:)[^\s>]+)|<[^>]*\sdata-full-src\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\2|(?!["']|data:|blob:)[^\s>]+)/i);
   if(pending.size || unbundled)throw Error('单文件资源不完整 '+id+' '+[...pending].join(',')+' '+(unbundled?.[0]||''));
   return html;
 }

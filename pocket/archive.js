@@ -228,33 +228,47 @@
       };
     });
   }
-  function removeFilm(ids){
-    if(!ids.length)return Promise.resolve();
+  function removeFilm(entries){
+    if(!entries.length)return Promise.resolve(true);
     return new Promise((resolve,reject)=>{
       const request=indexedDB.open('huazizai-film-shelf',1);
       request.onupgradeneeded=()=>request.result.createObjectStore('negatives',{keyPath:'id'});
       request.onerror=()=>reject(request.error||Error('胶卷底片存储打开失败。'));
       request.onsuccess=()=>{
         const db=request.result;
+        let allMatched=true;
         try{
           const tx=db.transaction('negatives','readwrite');
-          tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('胶卷底片回滚已中止。'));
+          tx.oncomplete=()=>resolve(allMatched);
+          tx.onabort=()=>reject(tx.error||Error('胶卷底片回滚已中止。'));
           const store=tx.objectStore('negatives');
-          for(const rowId of ids)store.delete(rowId);
+          for(const entry of entries){
+            const getReq=store.get(entry.id);
+            getReq.onsuccess=()=>{
+              const cur=getReq.result;
+              if(cur&&cur.id===entry.id&&cur.version===entry.version&&cur.time===entry.time&&cur.name===entry.name){
+                store.delete(entry.id);
+              }else{
+                allMatched=false;
+              }
+            };
+            getReq.onerror=()=>{allMatched=false};
+          }
         }catch(e){reject(e)}finally{db.close()}
       };
     });
   }
-  async function rollbackWrites(committedLocal,addedFilmIds){
+  async function rollbackWrites(committedLocal,addedFilms){
     let ok=true;
-    for(const [k,prev] of committedLocal){
+    for(const [k,{before,written}] of committedLocal){
       try{
-        if(prev===null)localStorage.removeItem(k);
-        else localStorage.setItem(k,prev);
+        if(localStorage.getItem(k)!==written){ok=false;continue}
+        if(before===null)localStorage.removeItem(k);
+        else localStorage.setItem(k,before);
       }catch{ok=false}
     }
-    if(addedFilmIds.length){
-      try{await removeFilm(addedFilmIds)}catch{ok=false}
+    if(addedFilms.length){
+      try{if(!await removeFilm(addedFilms))ok=false}catch{ok=false}
     }
     return ok;
   }
@@ -363,7 +377,7 @@
     }
     const reports=[];
     const committedLocal=new Map();
-    const addedFilmIds=[];
+    const addedFilms=[];
     let rolledBackNote=null;
     for(const type of new Set(selected.map(w=>w.type))){
       let existing,rows;
@@ -383,14 +397,15 @@
         try{
           if(type==='film'){
             await appendFilm(rows);
-            addedFilmIds.push(...rows.map(r=>r.id));
+            addedFilms.push(...rows.map(r=>({id:r.id,version:r.version,time:r.time,name:r.name})));
           }else{
-            const key=keys[type],priorRaw=localStorage.getItem(key);
-            localStorage.setItem(key,JSON.stringify([...rows,...existing]));
-            if(!committedLocal.has(key))committedLocal.set(key,priorRaw);
+            const key=keys[type],before=localStorage.getItem(key),written=JSON.stringify([...rows,...existing]);
+            localStorage.setItem(key,written);
+            const prev=committedLocal.get(key);
+            committedLocal.set(key,{before:prev?prev.before:before,written});
           }
         }catch(e){
-          const ok=await rollbackWrites(committedLocal,addedFilmIds);
+          const ok=await rollbackWrites(committedLocal,addedFilms);
           rolledBackNote='写入失败（'+names[type]+'：'+errorText(e)+'），'+(ok?'已回滚本次写入。':'回滚未完全成功，请检查本机作品。');
           break;
         }

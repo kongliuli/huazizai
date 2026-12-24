@@ -144,7 +144,8 @@ function createHarness(options={}){
                 tx.onabort?.();
                 return;
               }
-              for(const op of pendingOps){
+              for(let i=0;i<pendingOps.length;i++){
+                const op=pendingOps[i];
                 if(op.kind==='add'){
                   if(filmMap.has(op.row.id)){
                     tx.error=Object.assign(new Error('ConstraintError'),{name:'ConstraintError'});
@@ -152,6 +153,9 @@ function createHarness(options={}){
                     return;
                   }
                   filmMap.set(op.row.id,op.row);
+                }else if(op.kind==='get'){
+                  op.req.result=filmMap.get(op.id);
+                  op.req.onsuccess?.();
                 }else if(op.kind==='delete'){
                   filmMap.delete(op.id);
                 }
@@ -165,6 +169,11 @@ function createHarness(options={}){
               objectStore(){
                 return {
                   add(row){pendingOps.push({kind:'add',row})},
+                  get(id){
+                    const req={result:undefined,onsuccess:null,onerror:null};
+                    pendingOps.push({kind:'get',id,req});
+                    return req;
+                  },
                   delete(id){pendingOps.push({kind:'delete',id})}
                 };
               }
@@ -499,4 +508,83 @@ test('detects concurrent localStorage changes without overwriting concurrent wri
   const rows=JSON.parse(origGet('huazizai:bag:designs:v1'));
   assert.equal(rows.length,1);
   assert.equal(rows[0].id,'init-1');
+});
+
+test('concurrent localStorage append from empty + QuotaExceededError preserves other-window record and reports incomplete rollback',async()=>{
+  const otherWindowCard={...makePhotocard({name:'另一标签页'}).work,id:'other-window'};
+  const h=createHarness({
+    onLocalSetItem(k,_v,localMap){
+      if(k==='huazizai:bag:designs:v1'){
+        const cur=JSON.parse(localMap.get('huazizai:photocard:sets:v1')||'[]');
+        localMap.set('huazizai:photocard:sets:v1',JSON.stringify([otherWindowCard,...cur]));
+        const err=new Error('QuotaExceededError');
+        err.name='QuotaExceededError';
+        throw err;
+      }
+    }
+  });
+
+  await h.importJson(makeArchive([makePhotocard(),makeItabag()]));
+  assert.match(h.els['archive-status'].textContent,/可新增 2 件/);
+  await h.applySelected();
+
+  assert.match(h.els['archive-status'].textContent,/写入失败（痛包：QuotaExceededError），回滚未完全成功，请检查本机作品。/);
+  assert.equal(h.localMap.has('huazizai:photocard:sets:v1'),true);
+  const cards=JSON.parse(h.localMap.get('huazizai:photocard:sets:v1'));
+  assert.ok(cards.some(c=>c.id==='other-window'),'must preserve concurrent other-window photocard');
+  assert.equal(h.localMap.has('huazizai:bag:designs:v1'),false);
+});
+
+test('concurrent localStorage modification with pre-existing data + QuotaExceededError preserves concurrent changes and reports incomplete rollback',async()=>{
+  const priorCard={...makePhotocard({name:'原有小卡'}).work,id:'prior-card-1'};
+  const concurrentCard={...makePhotocard({name:'并发小卡'}).work,id:'concurrent-card-2'};
+  const h=createHarness({
+    initialLocal:{'huazizai:photocard:sets:v1':JSON.stringify([priorCard])},
+    onLocalSetItem(k,_v,localMap){
+      if(k==='huazizai:bag:designs:v1'){
+        const cur=JSON.parse(localMap.get('huazizai:photocard:sets:v1')||'[]');
+        localMap.set('huazizai:photocard:sets:v1',JSON.stringify([concurrentCard,...cur]));
+        const err=new Error('QuotaExceededError');
+        err.name='QuotaExceededError';
+        throw err;
+      }
+    }
+  });
+
+  await h.importJson(makeArchive([makePhotocard({name:'导入小卡'}),makeItabag()]));
+  assert.match(h.els['archive-status'].textContent,/可新增 2 件/);
+  await h.applySelected();
+
+  assert.match(h.els['archive-status'].textContent,/写入失败（痛包：QuotaExceededError），回滚未完全成功，请检查本机作品。/);
+  const cards=JSON.parse(h.localMap.get('huazizai:photocard:sets:v1'));
+  assert.ok(cards.some(c=>c.id==='concurrent-card-2'),'must preserve concurrently added photocard');
+  assert.ok(cards.some(c=>c.id==='prior-card-1'),'must preserve pre-existing photocard');
+  assert.equal(h.localMap.has('huazizai:bag:designs:v1'),false);
+});
+
+test('concurrent modification of a film row with the same ID in IndexedDB is not deleted on rollback and reports incomplete rollback',async()=>{
+  const h=createHarness({
+    onLocalSetItem(k){
+      if(k==='huazizai:bag:designs:v1'){
+        // Simulate another tab updating the newly written film row with a new version/name.
+        for(const [id,row] of h.filmMap.entries()){
+          h.filmMap.set(id,{...row,version:'concurrent-version-2',name:'另一标签页修改后的底片'});
+        }
+        const err=new Error('QuotaExceededError');
+        err.name='QuotaExceededError';
+        throw err;
+      }
+    }
+  });
+
+  await h.importJson(makeArchive([makeFilm(),makeItabag()]));
+  assert.match(h.els['archive-status'].textContent,/可新增 2 件/);
+  await h.applySelected();
+
+  assert.match(h.els['archive-status'].textContent,/写入失败（痛包：QuotaExceededError），回滚未完全成功，请检查本机作品。/);
+  assert.equal(h.filmMap.size,1,'concurrently modified film row must not be deleted');
+  const [savedFilm]=[...h.filmMap.values()];
+  assert.equal(savedFilm.version,'concurrent-version-2');
+  assert.equal(savedFilm.name,'另一标签页修改后的底片');
+  assert.equal(h.localMap.has('huazizai:bag:designs:v1'),false);
 });

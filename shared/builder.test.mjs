@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {bundle, assemble} from './pack.mjs';
+import {builder} from './builder.mjs';
 
 const ALL_PRODUCTS = [
   'tools', 'photocard', 'itabag', 'film',
@@ -34,10 +35,20 @@ test('全部 16 款产品均可生成独立单文件，具备 CSP、无外部脚
     assert.match(cspMatch[1], /base-uri 'none'/);
     assert.match(cspMatch[1], /form-action 'none'/);
 
-    // Zero unbundled external script or stylesheet tags outside inline script bodies
+    // Zero unbundled external script, stylesheet, or non-data/blob image tags outside inline script bodies
     const stripped = html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/gi, '');
     assert.doesNotMatch(stripped, /<script[^>]+src=/i, `${id} 存在未内联的外部脚本`);
     assert.doesNotMatch(stripped, /<link[^>]+stylesheet/i, `${id} 存在未内联的外部样式表`);
+    assert.doesNotMatch(
+      stripped,
+      /<img\b[^>]*\ssrc\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\1|(?!["']|data:|blob:)[^\s>]+)/i,
+      `${id} 存在未内联的 <img> src 资源`
+    );
+    assert.doesNotMatch(
+      stripped,
+      /<[^>]*\sdata-full-src\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\1|(?!["']|data:|blob:)[^\s>]+)/i,
+      `${id} 存在未内联的 data-full-src 资源`
+    );
 
     // Valid inline script syntax
     const scripts = extractScripts(html);
@@ -173,5 +184,80 @@ test('film 与 profile 注入产品均会转义内联 JSON 中的 </script> 标�
       }
     }
   }
+});
+
+test('photocard 与 itabag 均内联 4 张 WebP 场景图（含 photocard 全尺寸 data-full-src）且保留 CSP', () => {
+  const root = new URL('../', import.meta.url);
+  const expectedThumbs = new Set([0, 1, 2, 3].map(i =>
+    'data:image/webp;base64,' + readFileSync(new URL(`images/scene-${i}-400.webp`, root)).toString('base64')
+  ));
+  const expectedFulls = new Set([0, 1, 2, 3].map(i =>
+    'data:image/webp;base64,' + readFileSync(new URL(`images/scene-${i}.webp`, root)).toString('base64')
+  ));
+
+  for (const id of ['photocard', 'itabag']) {
+    const html = bundle(id, {});
+    const cspMatch = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+    assert.ok(cspMatch, `${id} 缺少 CSP`);
+    assert.match(cspMatch[1], /img-src data: blob:/, `${id} 应保留 img-src data: blob:`);
+
+    const stripped = html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/gi, '');
+    const artTags = [...stripped.matchAll(/<img\b[^>]*class="[^"]*\bart-source\b[^"]*"[^>]*>/gi)].map(m => m[0]);
+    assert.equal(artTags.length, 4, `${id} 应包含 4 张 art-source 场景图`);
+
+    const foundThumbs = new Set();
+    const foundFulls = new Set();
+    for (const tag of artTags) {
+      const srcMatch = tag.match(/\ssrc="(data:image\/webp;base64,[^"]+)"/);
+      assert.ok(srcMatch, `${id} 的 art-source 应内联 data:image/webp;base64 src`);
+      foundThumbs.add(srcMatch[1]);
+
+      if (id === 'photocard') {
+        const fullMatch = tag.match(/\sdata-full-src="(data:image\/webp;base64,[^"]+)"/);
+        assert.ok(fullMatch, 'photocard 的 art-source 应内联 data:image/webp;base64 data-full-src');
+        assert.notEqual(fullMatch[1], srcMatch[1], 'photocard 的 data-full-src 应为全尺寸原图而非 400px 缩略图');
+        foundFulls.add(fullMatch[1]);
+      }
+    }
+
+    assert.deepEqual(foundThumbs, expectedThumbs, `${id} 内联的 4 张缩略图应与 images/scene-*-400.webp 一致`);
+    if (id === 'photocard') {
+      assert.deepEqual(foundFulls, expectedFulls, 'photocard 内联的 4 张全尺寸图应与 images/scene-*.webp 一致');
+    }
+  }
+});
+
+test('builder() 构建期守卫会拦截正文内未内联的相对图片路径，且不误报 <script> 内字符串', () => {
+  const root = new URL('../', import.meta.url);
+  const baseRead = url => /\.(webp|jpg|png)$/.test(url.pathname)
+    ? readFileSync(url).toString('base64')
+    : readFileSync(url, 'utf8').replaceAll('\r\n', '\n');
+
+  const withUnbundledSrc = builder(root, url => {
+    const content = baseRead(url);
+    if (url.pathname.endsWith('/apps/itabag/index.html')) {
+      return content.replace('</body>', '<img src="../../images/extra.webp" alt=""></body>');
+    }
+    return content;
+  });
+  assert.throws(() => withUnbundledSrc.bundle('itabag', {}), /单文件资源不完整/, '未内联的 <img src> 应在构建期报错');
+
+  const withUnbundledFullSrc = builder(root, url => {
+    const content = baseRead(url);
+    if (url.pathname.endsWith('/apps/photocard/index.html')) {
+      return content.replace('</body>', '<img src="data:image/webp;base64,AA==" data-full-src="../../images/extra.webp" alt=""></body>');
+    }
+    return content;
+  });
+  assert.throws(() => withUnbundledFullSrc.bundle('photocard', {}), /单文件资源不完整/, '未内联的 data-full-src 应在构建期报错');
+
+  const withScriptLiteral = builder(root, url => {
+    const content = baseRead(url);
+    if (url.pathname.endsWith('/apps/itabag/index.html')) {
+      return content.replace('</body>', '<script>const sample = \'<img src="../../images/extra.webp" data-full-src="../../images/extra-full.webp">\';</script></body>');
+    }
+    return content;
+  });
+  assert.doesNotThrow(() => withScriptLiteral.bundle('itabag', {}), '<script> 内的图片路径字符串不应触发误报');
 });
 

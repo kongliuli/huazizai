@@ -168,8 +168,13 @@ mount();})();</script>`;
     }
     return body?'<script>'+config+body.replaceAll('</script','<\\/script')+'</script>':'';
   });
-  const unbundled=html.replace(/<script(?: type="module")?>.*?<\/script>/gis,'').match(/<script[^>]+src=|<link[^>]+stylesheet/i);
-  if(pending.size || unbundled)throw Error('单文件资源不完整 '+id+' '+[...pending].join(',')+' '+(unbundled?.[0]||''));
+  if(id==='photocard'||id==='itabag'){
+    const pictures=new Map();
+    html=html.replace(/\b(src|data-full-src)=(["'])(\.\.\/\.\.\/images\/scene-[a-z0-9-]+\.webp)\2/g,(_,attr,quote,path)=>{
+      if(!pictures.has(path))pictures.set(path,'data:image/webp;base64,'+read(new URL(path,base)));
+      return attr+'='+quote+pictures.get(path)+quote;
+    });
+  }
   if(id==='tongpin'||id==='quiz'){
     const img=id==='quiz'?'./cups.jpg':'./media/4ff41fa4be7e5e09.jpg';
     html=html.replaceAll(img,'data:image/jpeg;base64,'+read(new URL(img,base)));
@@ -225,6 +230,10 @@ mount();})();</script>`;
       tip.onclick=()=>tip.remove();document.body.append(tip)
     }</script></body>`);
   }
+  const unbundled=html
+    .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi,'<script$1></script>')
+    .match(/<script\b[^>]*\bsrc\s*=|<link[^>]+stylesheet|<img\b[^>]*\ssrc\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\1|(?!["']|data:|blob:)[^\s>]+)|<[^>]*\sdata-full-src\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\2|(?!["']|data:|blob:)[^\s>]+)/i);
+  if(pending.size || unbundled)throw Error('单文件资源不完整 '+id+' '+[...pending].join(',')+' '+(unbundled?.[0]||''));
   return html;
 }
 

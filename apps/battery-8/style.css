@@ -87,6 +87,19 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+.scene-title:focus-visible,
+.ending-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+  scroll-margin-top: 16px;
+}
+
+.scene-title:focus:not(:focus-visible),
+.ending-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .skip-link {
   position: fixed;
   left: 12px;

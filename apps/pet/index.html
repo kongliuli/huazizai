@@ -633,8 +633,25 @@ function scheduleSave(){
  saveTimer=window.setTimeout(writeState,SAVE_DELAY)
 }
 function flushSave(){
- if(!saveDirty||storageBlocked)return !saveFailed
+ if(storageBlocked)return false
+ if(!saveDirty)return !saveFailed
  return writeState()
+}
+                                                          
+const STORAGE_BLOCKED_MSG='本机数据异常，已暂停保存，请先处理顶部提醒或导出备份。'
+function commitStorage(raw       ,checkCurrent                               )                    {
+ if(storageBlocked)return 'blocked'
+ if(!flushSave())return 'error'
+ try{
+  if(checkCurrent&&!checkCurrent(localStorage.getItem(storageKey)))return 'conflict'
+  localStorage.setItem(storageKey,raw)
+  if(localStorage.getItem(storageKey)!==raw)throw Error()
+  saveDirty=false;saveFailed=false
+  if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
+  return 'ok'
+ }catch{
+  return 'error'
+ }
 }
 function mountStorageGuard(){
  if(!storageBlocked||el('storage-guard'))return
@@ -1151,24 +1168,19 @@ if(B){
   const entry=(place?'['+place+'] ':'')+speaker+'说：'+txt
   if(state.notes.includes(entry)){notify('已收录相同故事，可在原故事中编辑时间。');return}
   const nextWhen=el('story-when').value
-  if(!storageBlocked){
-   const nextNotes=[...state.notes,entry],nextDates=[...dates,nextWhen]
-   try{
-    const raw=JSON.stringify({...state,notes:nextNotes,storyDates:nextDates})
-    localStorage.setItem(storageKey,raw)
-    if(localStorage.getItem(storageKey)!==raw)throw Error()
-    saveDirty=false;saveFailed=false
-    if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null}
-   }catch{
-    const meta=$('.meta-note')
-    if(meta)meta.textContent='当前浏览器无法保存进度'
-    notify('当前本地存储不可用或已满，请先释放空间后重试。')
-    return
-   }
+  const nextNotes=[...state.notes,entry],nextDates=[...dates,nextWhen]
+  const raw=JSON.stringify({...state,notes:nextNotes,storyDates:nextDates})
+  const result=commitStorage(raw)
+  if(result==='error'){
+   const meta=$('.meta-note')
+   if(meta)meta.textContent='当前浏览器无法保存进度'
+   notify('当前本地存储不可用或已满，请先释放空间后重试。')
+   return
   }
   dates.push(nextWhen);state.notes.push(entry)
   el('story-when').value=''
-  el('note').value='';el('place').value='';renderNotes(false);notify('已记入家庭故事。')
+  el('note').value='';el('place').value='';renderNotes(false)
+  notify(result==='blocked'?STORAGE_BLOCKED_MSG:'已记入家庭故事。')
  }
  el('send').onclick=()=>{
   file('家庭接力.json',JSON.stringify({format:'family1',name:state.name,items:state.items,notes:state.notes,...(dates.some(Boolean)?{storyDates:dates}:{})}))

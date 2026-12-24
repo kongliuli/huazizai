@@ -230,14 +230,18 @@
         const db=request.result;
         if(settled){try{db.close()}catch{}return}
         db.onversionchange=()=>{try{db.close()}catch{}};
+        let tx;
         try{
           if(db.objectStoreNames&&!db.objectStoreNames.contains('negatives'))return fail(Error('胶卷底片存储不可用。'));
-          const tx=db.transaction('negatives','readwrite');
+          tx=db.transaction('negatives','readwrite');
           tx.oncomplete=finish;
           tx.onabort=tx.onerror=()=>fail(tx.error||Error('胶卷底片写入已中止。'));
           const store=tx.objectStore('negatives');
           for(const row of rows)store.add(row);
-        }catch(e){fail(e)}finally{try{db.close()}catch{}}
+        }catch(e){
+          fail(e);
+          if(tx)try{tx.abort()}catch{}
+        }finally{try{db.close()}catch{}}
       };
     });
   }
@@ -259,26 +263,35 @@
         const db=request.result;
         if(settled){try{db.close()}catch{}return}
         db.onversionchange=()=>{try{db.close()}catch{}};
-        let allMatched=true;
+        let allMatched=true,tx;
         try{
           if(db.objectStoreNames&&!db.objectStoreNames.contains('negatives'))return fail(Error('胶卷底片存储不可用。'));
-          const tx=db.transaction('negatives','readwrite');
+          tx=db.transaction('negatives','readwrite');
           tx.oncomplete=()=>finish(allMatched);
           tx.onabort=tx.onerror=()=>fail(tx.error||Error('胶卷底片回滚已中止。'));
           const store=tx.objectStore('negatives');
           for(const entry of entries){
             const getReq=store.get(entry.id);
             getReq.onsuccess=()=>{
-              const cur=getReq.result;
-              if(cur&&cur.id===entry.id&&cur.version===entry.version&&cur.time===entry.time&&cur.name===entry.name){
-                store.delete(entry.id);
-              }else{
-                allMatched=false;
+              if(settled)return;
+              try{
+                const cur=getReq.result;
+                if(cur&&cur.id===entry.id&&cur.version===entry.version&&cur.time===entry.time&&cur.name===entry.name){
+                  store.delete(entry.id);
+                }else{
+                  allMatched=false;
+                }
+              }catch(e){
+                fail(e);
+                try{tx.abort()}catch{}
               }
             };
             getReq.onerror=()=>{allMatched=false};
           }
-        }catch(e){fail(e)}finally{try{db.close()}catch{}}
+        }catch(e){
+          fail(e);
+          if(tx)try{tx.abort()}catch{}
+        }finally{try{db.close()}catch{}}
       };
     });
   }

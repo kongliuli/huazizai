@@ -863,3 +863,237 @@ test('pocket/archive.js: appendFilm & removeFilm handle onblocked + late onsucce
   await hUnavail.importAndApply();
   assert.match(hUnavail.els['archive-status'].textContent, /胶卷底片存储不可用/);
 });
+
+test('pocket/archive.js: appendFilm aborts readwrite transaction on sync DataCloneError so partial writes are never committed', async () => {
+  const tile = { data: VALID_JPEG_DATA_URL, x: 0, y: 0, scale: 1 };
+  const secondFilmItem = {
+    type: 'film',
+    work: {
+      name: '测试底片二',
+      time: 1700000002500,
+      layout: 0,
+      count: 4,
+      tone: 1,
+      values: ['2026', 'x', 'y', 'z', 'd', 'e', 'f'],
+      preview: VALID_JPEG_DATA_URL,
+      tiles: [{ ...tile }, { ...tile }, { ...tile }, { ...tile }],
+    },
+  };
+
+  for (const abortMode of ['async', 'sync', 'throw']) {
+    const untouched = { id: 'untouched', version: 'v0', time: 1700000000000, name: '原有底片' };
+    const committed = new Map([[untouched.id, untouched]]);
+    let abortCalls = 0;
+
+    const transactionalIdb = {
+      open() {
+        const req = {};
+        queueMicrotask(() => {
+          req.result = {
+            objectStoreNames: makeDOMStringList(['negatives']),
+            close() {},
+            transaction(_storeName, _mode) {
+              const staged = new Map(committed);
+              let aborted = false;
+              let addCount = 0;
+              const tx = {
+                error: null,
+                oncomplete: null,
+                onabort: null,
+                onerror: null,
+                abort() {
+                  abortCalls++;
+                  aborted = true;
+                  staged.clear();
+                  if (abortMode === 'throw') {
+                    throw new Error('abort failed');
+                  }
+                  if (abortMode === 'sync') {
+                    tx.onabort?.();
+                  } else {
+                    queueMicrotask(() => tx.onabort?.());
+                  }
+                },
+                objectStore() {
+                  return {
+                    add(row) {
+                      addCount++;
+                      if (addCount === 2) {
+                        const err = new Error('DataCloneError: could not be cloned');
+                        err.name = 'DataCloneError';
+                        throw err;
+                      }
+                      staged.set(row.id, row);
+                    },
+                  };
+                },
+              };
+              queueMicrotask(() => {
+                if (aborted) return;
+                committed.clear();
+                for (const [k, v] of staged) committed.set(k, v);
+                tx.oncomplete?.();
+              });
+              return tx;
+            },
+          };
+          req.onsuccess?.();
+        });
+        return req;
+      },
+    };
+
+    const h = makeArchiveHarness(transactionalIdb);
+    await h.importAndApply([secondFilmItem]);
+    await flush();
+
+    assert.equal(abortCalls, 1, `abortMode=${abortMode}: tx.abort() must be called once`);
+    assert.match(
+      h.els['archive-status'].textContent,
+      /DataCloneError: could not be cloned/,
+      `abortMode=${abortMode}: must reject with triggering DataCloneError, not generic abort error`,
+    );
+    assert.deepEqual(
+      [...committed.keys()],
+      ['untouched'],
+      `abortMode=${abortMode}: only untouched record may remain after aborted appendFilm`,
+    );
+  }
+});
+
+test('pocket/archive.js: removeFilm aborts readwrite transaction on sync exceptions in get loop or getReq.onsuccess delete without partial deletion', async () => {
+  const tile = { data: VALID_JPEG_DATA_URL, x: 0, y: 0, scale: 1 };
+  const secondFilmItem = {
+    type: 'film',
+    work: {
+      name: '测试底片二',
+      time: 1700000002500,
+      layout: 0,
+      count: 4,
+      tone: 1,
+      values: ['2026', 'x', 'y', 'z', 'd', 'e', 'f'],
+      preview: VALID_JPEG_DATA_URL,
+      tiles: [{ ...tile }, { ...tile }, { ...tile }, { ...tile }],
+    },
+  };
+  const itabagItem = {
+    type: 'itabag',
+    work: {
+      name: '测试痛包',
+      time: 1700000003000,
+      bagIdx: 0,
+      clothIdx: 0,
+      design: 0,
+      badges: [{ x: 200, y: 300, r: 80, rot: 0, png: VALID_PNG_DATA_URL }],
+    },
+  };
+
+  for (const throwAt of ['second-get', 'second-delete']) {
+    const untouched = { id: 'untouched', version: 'v0', time: 1700000000000, name: '原有底片' };
+    const committed = new Map([[untouched.id, untouched]]);
+    let txNumber = 0;
+    let removeAbortCalls = 0;
+
+    const transactionalIdb = {
+      open() {
+        const req = {};
+        queueMicrotask(() => {
+          req.result = {
+            objectStoreNames: makeDOMStringList(['negatives']),
+            close() {},
+            transaction() {
+              txNumber++;
+              const isRemoveTx = txNumber === 2;
+              const staged = new Map(committed);
+              const pendingGets = [];
+              let aborted = false;
+              let getCount = 0;
+              let deleteCount = 0;
+
+              const tx = {
+                error: null,
+                oncomplete: null,
+                onabort: null,
+                onerror: null,
+                abort() {
+                  if (isRemoveTx) removeAbortCalls++;
+                  aborted = true;
+                  staged.clear();
+                  queueMicrotask(() => tx.onabort?.());
+                },
+                objectStore() {
+                  return {
+                    add(row) {
+                      staged.set(row.id, row);
+                    },
+                    get(id) {
+                      getCount++;
+                      if (isRemoveTx && throwAt === 'second-get' && getCount === 2) {
+                        const err = new Error('DataError: invalid key');
+                        err.name = 'DataError';
+                        throw err;
+                      }
+                      const getReq = { result: undefined, onsuccess: null, onerror: null };
+                      pendingGets.push({ id, getReq });
+                      return getReq;
+                    },
+                    delete(id) {
+                      deleteCount++;
+                      if (isRemoveTx && throwAt === 'second-delete' && deleteCount === 2) {
+                        const err = new Error('InvalidStateError: delete failed');
+                        err.name = 'InvalidStateError';
+                        throw err;
+                      }
+                      staged.delete(id);
+                    },
+                  };
+                },
+              };
+
+              queueMicrotask(() => {
+                if (aborted) return;
+                for (const { id, getReq } of pendingGets) {
+                  if (aborted) return;
+                  getReq.result = staged.get(id);
+                  getReq.onsuccess?.();
+                }
+                if (aborted) return;
+                committed.clear();
+                for (const [k, v] of staged) committed.set(k, v);
+                tx.oncomplete?.();
+              });
+              return tx;
+            },
+          };
+          req.onsuccess?.();
+        });
+        return req;
+      },
+    };
+
+    const h = makeArchiveHarness(transactionalIdb, {
+      onLocalSetItem(k) {
+        if (k === 'huazizai:bag:designs:v1') {
+          const err = new Error('QuotaExceededError');
+          err.name = 'QuotaExceededError';
+          throw err;
+        }
+      },
+    });
+    await h.importAndApply([secondFilmItem, itabagItem]);
+    await flush();
+
+    assert.equal(removeAbortCalls, 1, `throwAt=${throwAt}: removeFilm must call tx.abort()`);
+    assert.match(
+      h.els['archive-status'].textContent,
+      /回滚未完全成功/,
+      `throwAt=${throwAt}: failed removeFilm rollback must report incomplete rollback`,
+    );
+    assert.equal(
+      committed.size,
+      3,
+      `throwAt=${throwAt}: no partial deletion may be committed (untouched + 2 added films remain)`,
+    );
+    assert.deepEqual(committed.get('untouched'), untouched, `throwAt=${throwAt}: untouched record must remain intact`);
+  }
+});

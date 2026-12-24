@@ -17,7 +17,7 @@ const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
 <title>毛孩子平行世界 · 单宠十六型</title>
-<style>${read('studio.css')}\n${read('personality.css')}
+<style>${read('../../shared/contrast-tokens.css')}\n${read('studio.css')}\n${read('personality.css')}
 .persona>a{display:none}body.gallery header{color:#23443a}
 header{flex-wrap:nowrap;padding:10px 0}
 header>a,footer>a,header nav a{display:inline-flex;align-items:center;min-height:44px}

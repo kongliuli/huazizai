@@ -529,6 +529,18 @@ def test_pair(page, base_url: str, vp_name: str, shots_dir: Path | None):
     page.wait_for_selector("main#main-content", timeout=5000)
     check_common_a11y(page, "pair", vp_name)
 
+    # Verify single <main> landmark, unique #main-content, and skip-link wrapped inside nav.skip-nav
+    landmark_info = page.evaluate("""() => ({
+        mainCount: document.querySelectorAll('main').length,
+        mainContentCount: document.querySelectorAll('#main-content').length,
+        skipInNav: !!document.querySelector('nav.skip-nav[aria-label="快捷跳转"] > a.skip-link[href="#main-content"]'),
+    })""")
+    assert landmark_info == {
+        "mainCount": 1,
+        "mainContentCount": 1,
+        "skipInNav": True,
+    }, f"[pair/{vp_name}] invalid landmark/skip-nav structure: {landmark_info}"
+
     # Verify birth drawer toggle expands #pair-birth-drawer-body with visible height > 0
     toggle = page.locator('button[aria-controls="pair-birth-drawer-body"]')
     assert toggle.count() == 1, f"[pair/{vp_name}] expected 1 birth drawer toggle button, got {toggle.count()}"
@@ -566,6 +578,102 @@ def test_pair(page, base_url: str, vp_name: str, shots_dir: Path | None):
 
     if shots_dir:
         page.screenshot(path=str(shots_dir / f"pair-home-{vp_name}.png"))
+
+    # Verify mode tablist (一个人, 两人默契, 手账) has valid aria-controls across all mode switches
+    page.locator("button.four-week-trigger").click()
+    page.wait_for_selector("dialog.pocket-sheet[open] .pocket-tabs[role='tablist']", state="visible", timeout=3000)
+    tabs = page.locator("dialog.pocket-sheet[open] .pocket-tabs[role='tablist'] [role='tab']")
+    assert tabs.count() == 3, f"[pair/{vp_name}] expected 3 mode tabs, got {tabs.count()}"
+    for idx in range(3):
+        tabs.nth(idx).click()
+        page.wait_for_timeout(80)
+        tab_state = page.evaluate("""(activeIdx) => {
+            const dlg = document.querySelector('dialog.pocket-sheet[open]');
+            const tabEls = [...dlg.querySelectorAll('.pocket-tabs[role="tablist"] [role="tab"]')];
+            const activeTab = tabEls[activeIdx];
+            const results = tabEls.map((t, i) => {
+                const ctrl = t.getAttribute('aria-controls');
+                const targets = ctrl ? [...document.querySelectorAll('#' + CSS.escape(ctrl))] : [];
+                const panel = targets[0] || null;
+                const r = panel ? panel.getBoundingClientRect() : null;
+                return {
+                    text: (t.textContent || '').trim(),
+                    id: t.id,
+                    selected: t.getAttribute('aria-selected'),
+                    expectedSelected: String(i === activeIdx),
+                    ariaControls: ctrl,
+                    targetCount: targets.length,
+                    panelRole: panel ? panel.getAttribute('role') : null,
+                    panelLabelledBy: panel ? panel.getAttribute('aria-labelledby') : null,
+                    panelHeight: r ? r.height : 0,
+                };
+            });
+            return {
+                activeId: activeTab ? activeTab.id : null,
+                tabs: results,
+                mainCount: document.querySelectorAll('main').length,
+                mainContentCount: document.querySelectorAll('#main-content').length,
+            };
+        }""", idx)
+        assert tab_state["mainCount"] == 1 and tab_state["mainContentCount"] == 1, (
+            f"[pair/{vp_name}] duplicate main in tab {idx}: {tab_state}"
+        )
+        for t in tab_state["tabs"]:
+            assert t["selected"] == t["expectedSelected"], f"[pair/{vp_name}] wrong aria-selected on tab {idx}: {t}"
+            assert t["ariaControls"] and t["targetCount"] == 1, (
+                f"[pair/{vp_name}] tab {t['text']} aria-controls must point to 1 mounted panel: {t}"
+            )
+            assert t["panelRole"] == "tabpanel" and t["panelHeight"] > 0, (
+                f"[pair/{vp_name}] tabpanel invalid for tab {t['text']}: {t}"
+            )
+            assert t["panelLabelledBy"] == tab_state["activeId"], (
+                f"[pair/{vp_name}] tabpanel aria-labelledby mismatch for tab {idx}: {t}"
+            )
+    if shots_dir:
+        page.screenshot(path=str(shots_dir / f"pair-tabs-{vp_name}.png"))
+    page.locator('dialog.pocket-sheet[open] button[aria-label="关闭四周情境卡"]').click()
+    page.wait_for_timeout(120)
+
+    # Verify <dialog class="letters"> modals open/close cleanly with .letters-body layout and single <main>
+    for trigger_sel, dialog_label, close_label, shot_name in [
+        ("button.letters-entry.quick-start", "一起揭晓", "关闭一起揭晓", "pair-quick-dialog"),
+        ("button.localbackup", "本机备份", "关闭备份", None),
+    ]:
+        page.locator(trigger_sel).click()
+        page.wait_for_selector(f'dialog.letters[aria-label="{dialog_label}"][open]', state="visible", timeout=3000)
+        dlg_info = page.evaluate("""(label) => {
+            const dlg = document.querySelector(`dialog.letters[aria-label="${label}"][open]`);
+            const body = dlg ? dlg.querySelector('.letters-body') : null;
+            const cs = body ? getComputedStyle(body) : null;
+            const r = body ? body.getBoundingClientRect() : null;
+            return {
+                open: !!(dlg && dlg.open),
+                hasBody: !!body,
+                paddingLeft: cs ? parseFloat(cs.paddingLeft) : 0,
+                paddingTop: cs ? parseFloat(cs.paddingTop) : 0,
+                height: r ? r.height : 0,
+                overflowX: dlg ? dlg.scrollWidth - dlg.clientWidth : 999,
+                mainCount: document.querySelectorAll('main').length,
+                mainContentCount: document.querySelectorAll('#main-content').length,
+            };
+        }""", dialog_label)
+        assert dlg_info["open"] and dlg_info["hasBody"], f"[pair/{vp_name}] {dialog_label} missing .letters-body: {dlg_info}"
+        assert dlg_info["paddingLeft"] > 0 and dlg_info["paddingTop"] > 0 and dlg_info["height"] > 0, (
+            f"[pair/{vp_name}] {dialog_label} .letters-body layout broken: {dlg_info}"
+        )
+        assert dlg_info["overflowX"] <= 1, f"[pair/{vp_name}] {dialog_label} horizontal overflow: {dlg_info}"
+        assert dlg_info["mainCount"] == 1 and dlg_info["mainContentCount"] == 1, (
+            f"[pair/{vp_name}] {dialog_label} broke single-main invariant: {dlg_info}"
+        )
+        if shots_dir and shot_name:
+            page.screenshot(path=str(shots_dir / f"{shot_name}-{vp_name}.png"))
+        page.locator(f'dialog.letters[aria-label="{dialog_label}"][open] button[aria-label="{close_label}"]').click()
+        page.wait_for_timeout(120)
+        still_open = page.evaluate("""(label) => {
+            const dlg = document.querySelector(`dialog.letters[aria-label="${label}"]`);
+            return !!(dlg && dlg.open);
+        }""", dialog_label)
+        assert not still_open, f"[pair/{vp_name}] {dialog_label} did not close cleanly"
 
 
 def test_quiz(page, base_url: str, vp_name: str, shots_dir: Path | None):

@@ -42,10 +42,10 @@
     return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg)
   }
   function isSecurityError(err){
-    if(!err)return false
+    if(!err||isQuotaError(err))return false
     const name=String(err.name||'')
     const msg=String(err.message||'')
-    return name==='SecurityError'||/security|storage|denied|disabled|access/i.test(msg)
+    return name==='SecurityError'||/security|storage|denied|disabled|access|insecure/i.test(msg)
   }
   function getStorage(){
     try{return localStorage}catch{storageRestricted=true;return null}
@@ -73,7 +73,10 @@
       st.setItem(key,JSON.stringify(value))
       return true
     }catch(err){
-      if(isSecurityError(err)){
+      if(isQuotaError(err)){
+        quotaExceeded=true
+        mountCStorageGuard()
+      }else if(isSecurityError(err)){
         storageRestricted=true
         mountCStorageGuard()
       }else{

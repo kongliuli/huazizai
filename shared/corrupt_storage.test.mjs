@@ -1311,4 +1311,549 @@ test('apps/madness-quota/logic.mjs: tracks corrupt lock, separates SecurityError
   assert.equal(quotaStore.map.get(mod.STORAGE_KEY), '[]');
 });
 
+test('apps/kline/revisit.js: locks corrupt JSON/non-array, separates SecurityError/browserQuota, syncs cross-tab, and supports two-step single-key reset', () => {
+  const src = fs.readFileSync(path.join(root, 'apps/kline/revisit.js'), 'utf8');
+
+  function runKlineRevisit(storage, { throwOnGetter = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const rootEl = makeElement('div');
+    rootEl.id = 'root';
+    body.appendChild(rootEl);
+    const blobs = [];
+    const winListeners = new Map();
+
+    const document = {
+      readyState: 'complete',
+      currentScript: { src: 'http://127.0.0.1/apps/kline/revisit.js' },
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => findOne(body, sel),
+      querySelectorAll: (sel) => findAll(body, sel),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-kline'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      addEventListener(type, fn) {
+        if (!winListeners.has(type)) winListeners.set(type, []);
+        winListeners.get(type).push(fn);
+      },
+      dispatchStorage(evt) {
+        for (const fn of winListeners.get('storage') || []) fn(evt);
+      },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(windowObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      windowObj.localStorage = storage;
+    }
+    windowObj.window = windowObj;
+
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      MutationObserver: class { observe() {} },
+      requestAnimationFrame: (fn) => { fn(); return 1; },
+      cancelAnimationFrame: () => {},
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      Map, Set, Array, Object, JSON, String, Number, Date, Error, console,
+    });
+    vm.runInContext(src, ctx);
+    return { guard: windowObj.__klineRevisitStorageGuard, body, blobs, windowObj };
+  }
+
+  const toPlain = (v) => JSON.parse(JSON.stringify(v));
+
+  // 1. SecurityError (getter throw & getItem throw) -> restricted, NOT corrupt, no reset button
+  const rSecGetter = runKlineRevisit(null, { throwOnGetter: true });
+  const secStore1 = rSecGetter.guard.getStore('scope-sec');
+  assert.deepEqual(toPlain(secStore1.read()), []);
+  assert.equal(secStore1.restricted(), true);
+  assert.equal(secStore1.corrupt(), false);
+  assert.equal(secStore1.quotaExceeded(), false);
+  const secBanner = findOne(rSecGetter.body, '#kline-storage-guard');
+  assert.ok(secBanner);
+  assert.equal(secBanner.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner, '#kline-storage-reset-trigger'), null);
+
+  const rSecGet = runKlineRevisit(makeMockStorage({}, { throwOnGet: true }));
+  const secStore2 = rSecGet.guard.getStore('scope-sec2');
+  assert.deepEqual(toPlain(secStore2.read()), []);
+  assert.equal(secStore2.restricted(), true);
+  assert.equal(secStore2.corrupt(), false);
+
+  // 2. Corrupt JSON locks hz_year_pairs_v1:scopeA, preserves raw text & sibling healthy scopeB, supports export & two-step single-key reset
+  const corruptStore = makeMockStorage({
+    'hz_year_pairs_v1:scopeA': '{corrupt-kline-pairs',
+    'hz_year_pairs_v1:scopeB': JSON.stringify([{ a: 2020, b: 2024 }]),
+    'unrelated.kline.key': 'keep-me',
+  });
+  const rCorrupt = runKlineRevisit(corruptStore);
+  const storeA = rCorrupt.guard.getStore('scopeA');
+  const storeB = rCorrupt.guard.getStore('scopeB');
+
+  assert.deepEqual(toPlain(storeA.read()), []);
+  assert.equal(storeA.corrupt(), true);
+  assert.equal(storeA.corruptRaw(), '{corrupt-kline-pairs');
+  assert.deepEqual(toPlain(storeB.read()), [{ a: 2020, b: 2024 }]);
+  assert.equal(storeB.corrupt(), false);
+
+  // Attempting to put() on locked scopeA must NOT overwrite raw corrupt data
+  const lockedMsg = storeA.put([{ a: 2021, b: 2025 }]);
+  assert.ok(lockedMsg.includes('已损坏'));
+  assert.equal(corruptStore.map.get('hz_year_pairs_v1:scopeA'), '{corrupt-kline-pairs');
+  assert.equal(corruptStore.writes.some(([k]) => k === 'hz_year_pairs_v1:scopeA'), false);
+
+  // Healthy sibling scopeB remains writable
+  assert.equal(storeB.put([{ a: 2019, b: 2024 }]), '');
+  assert.deepEqual(JSON.parse(corruptStore.map.get('hz_year_pairs_v1:scopeB')), [{ a: 2019, b: 2024 }]);
+
+  // Recovery banner mounted with raw view & export
+  const banner = findOne(rCorrupt.body, '#kline-storage-guard');
+  assert.ok(banner);
+  assert.equal(banner.getAttribute('role'), 'alert');
+  assert.equal(findOne(banner, '#kline-storage-raw-content').textContent, '{corrupt-kline-pairs');
+  findOne(banner, '#kline-storage-export-raw').click();
+  assert.equal(rCorrupt.blobs.length, 1);
+  assert.equal(rCorrupt.blobs[0].parts[0], '{corrupt-kline-pairs');
+
+  // Two-step reset: cancel preserves raw corrupt data
+  const trigger = findOne(banner, '#kline-storage-reset-trigger');
+  const confirmBox = findOne(banner, '#kline-storage-reset-confirm');
+  const cancelBtn = findOne(banner, '#kline-storage-reset-cancel-btn');
+  const confirmBtn = findOne(banner, '#kline-storage-reset-confirm-btn');
+  assert.equal(confirmBox.hidden, true);
+  trigger.click();
+  assert.equal(confirmBox.hidden, false);
+  cancelBtn.click();
+  assert.equal(confirmBox.hidden, true);
+  assert.equal(corruptStore.map.get('hz_year_pairs_v1:scopeA'), '{corrupt-kline-pairs');
+
+  // Confirm reset removes ONLY hz_year_pairs_v1:scopeA and re-enables saving
+  trigger.click();
+  confirmBtn.click();
+  assert.equal(storeA.corrupt(), false);
+  assert.equal(corruptStore.map.has('hz_year_pairs_v1:scopeA'), false);
+  assert.equal(corruptStore.map.get('unrelated.kline.key'), 'keep-me');
+  assert.deepEqual(JSON.parse(corruptStore.map.get('hz_year_pairs_v1:scopeB')), [{ a: 2019, b: 2024 }]);
+  assert.equal(findOne(rCorrupt.body, '#kline-storage-guard'), null);
+
+  assert.equal(storeA.put([{ a: 2022, b: 2025 }]), '');
+  assert.deepEqual(JSON.parse(corruptStore.map.get('hz_year_pairs_v1:scopeA')), [{ a: 2022, b: 2025 }]);
+
+  // 3. Valid non-array JSON (object and null) also locks writes and preserves raw text
+  for (const rawNonArray of ['{"not":"array"}', 'null', '123']) {
+    const nonArrStore = makeMockStorage({ 'hz_year_pairs_v1:scopeObj': rawNonArray });
+    const rNonArr = runKlineRevisit(nonArrStore);
+    const sObj = rNonArr.guard.getStore('scopeObj');
+    assert.deepEqual(toPlain(sObj.read()), []);
+    assert.equal(sObj.corrupt(), true);
+    sObj.put([{ a: 2020, b: 2023 }]);
+    assert.equal(nonArrStore.map.get('hz_year_pairs_v1:scopeObj'), rawNonArray);
+    assert.equal(nonArrStore.writes.length, 0);
+  }
+
+  // 4. Cross-tab newer value via storage event preserves and reflects newer data
+  const crossTabStore = makeMockStorage({ 'hz_year_pairs_v1:scopeTab': '{corrupt-initial' });
+  const rTab = runKlineRevisit(crossTabStore);
+  const sTab = rTab.guard.getStore('scopeTab');
+  assert.deepEqual(toPlain(sTab.read()), []);
+  assert.equal(sTab.corrupt(), true);
+  crossTabStore.map.set('hz_year_pairs_v1:scopeTab', JSON.stringify([{ a: 2018, b: 2026 }]));
+  rTab.windowObj.dispatchStorage({ key: 'hz_year_pairs_v1:scopeTab' });
+  assert.equal(sTab.corrupt(), false);
+  assert.deepEqual(toPlain(sTab.read()), [{ a: 2018, b: 2026 }]);
+
+  // 5. Chromium browserQuota sets quotaExceeded (NOT restricted) and preserves existing data
+  const existingPairs = JSON.stringify([{ a: 2020, b: 2024 }]);
+  const quotaStore = makeMockStorage({ 'hz_year_pairs_v1:scopeQ': existingPairs }, { throwOnSet: browserQuota });
+  const rQuota = runKlineRevisit(quotaStore);
+  const sQ = rQuota.guard.getStore('scopeQ');
+  assert.deepEqual(toPlain(sQ.read()), [{ a: 2020, b: 2024 }]);
+  const qMsg = sQ.put([{ a: 2020, b: 2024 }, { a: 2021, b: 2025 }]);
+  assert.ok(qMsg.includes('已满'));
+  assert.equal(sQ.quotaExceeded(), true);
+  assert.equal(sQ.restricted(), false);
+  assert.equal(quotaStore.map.get('hz_year_pairs_v1:scopeQ'), existingPairs);
+  const qBanner = findOne(rQuota.body, '#kline-storage-guard');
+  assert.ok(qBanner);
+  assert.equal(findOne(qBanner, '#kline-storage-reset-trigger'), null);
+});
+
+test('apps/tongpin/index.html: locks corrupt JSON/schema, separates SecurityError/browserQuota, preserves cross-tab values, and supports two-step single-key reset', () => {
+  const html = fs.readFileSync(path.join(root, 'apps/tongpin/index.html'), 'utf8');
+  const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const mainScript = scriptMatches.map((m) => m[1]).find((s) => s.includes('window.__tongpinStorageGuard'));
+  assert.ok(mainScript, 'apps/tongpin/index.html should contain inline script with __tongpinStorageGuard');
+
+  function makeMockCanvas() {
+    const el = makeElement('canvas');
+    el.width = 1080;
+    el.height = 1440;
+    el.getContext = () => ({
+      fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '',
+      fillRect() {}, strokeRect() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, stroke() {}, fillText() {},
+    });
+    el.toDataURL = () => 'data:image/png;base64,AA==';
+    return el;
+  }
+
+  function runTongpin(storage, { throwOnGetter = false } = {}) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const page = makeElement('div');
+    page.className = 'page';
+    page.insertBefore = function (child, ref) {
+      child.parentNode = this;
+      const idx = this.children.indexOf(ref);
+      if (idx >= 0) this.children.splice(idx, 0, child);
+      else this.children.unshift(child);
+      return child;
+    };
+    const appEl = makeElement('div');
+    appEl.id = 'app';
+    page.appendChild(appEl);
+    body.appendChild(page);
+
+    const byId = new Map();
+    const register = (id, tag = 'div') => {
+      const el = tag === 'canvas' ? makeMockCanvas() : makeElement(tag);
+      el.id = id;
+      el.value = '0';
+      el.checked = false;
+      el.showModal = () => { el.open = true; };
+      el.close = () => { el.open = false; };
+      byId.set(id, el);
+      return el;
+    };
+    ['home', 'how', 'plan-image', 'promise', 'help', 'leave', 'share', 'first-wish', 'second-wish', 'when', 'both-agree', 'keep', 'hold', 'plan-status', 'share-status', 'inspiration', 'suggest', 'use-prompt', 'again-topic'].forEach((id) => register(id));
+    register('pact', 'canvas');
+    byId.get('share').appendChild(makeMockCanvas());
+    byId.get('plan-image').appendChild(makeElement('img'));
+    const letterMsgEl = makeElement('div');
+    letterMsgEl.className = 'letter-msg';
+    body.appendChild(letterMsgEl);
+
+    const blobs = [];
+    const winListeners = new Map();
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => byId.get(id) || findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => {
+        if (sel === '#app') return appEl;
+        if (sel === '.page') return page;
+        if (sel === '#share canvas') return byId.get('share').children[0];
+        if (sel === '.reserve .letter-msg' || sel === '.invitation .letter-msg' || sel === '.letter-msg') return letterMsgEl;
+        return findOne(body, sel);
+      },
+      querySelectorAll: (sel) => (sel === 'dialog' ? [] : findAll(body, sel)),
+      addEventListener() {},
+    };
+
+    const topics = [
+      { name: '话题一', hue: '#14584f', mark: '壹', intro: 'i1', closing: 'c1', questions: Array.from({ length: 6 }, (_, i) => ['t' + i, 'q' + i, 'A', 'B', 'C', 'p', 'f1', 'f2']) },
+      { name: '话题二', hue: '#a33835', mark: '贰', intro: 'i2', closing: 'c2', questions: Array.from({ length: 6 }, (_, i) => ['t' + i, 'q' + i, 'A', 'B', 'C', 'p', 'f1', 'f2']) },
+    ];
+    const windowObj = {
+      document,
+      postcardChapters: topics,
+      scrollTo() {},
+      URL: {
+        createObjectURL: (b) => { blobs.push(b); return 'blob:mock-tongpin'; },
+        revokeObjectURL: () => {},
+      },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      addEventListener(type, fn) {
+        if (!winListeners.has(type)) winListeners.set(type, []);
+        winListeners.get(type).push(fn);
+      },
+      dispatchStorage(evt) {
+        for (const fn of winListeners.get('storage') || []) fn(evt);
+      },
+      setTimeout: () => 0,
+    };
+    if (throwOnGetter) {
+      Object.defineProperty(windowObj, 'localStorage', {
+        get() {
+          const err = new Error('The operation is insecure.');
+          err.name = 'SecurityError';
+          throw err;
+        },
+      });
+    } else {
+      windowObj.localStorage = storage;
+    }
+    windowObj.window = windowObj;
+
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    });
+    vm.runInContext(mainScript, ctx);
+    return { guard: windowObj.__tongpinStorageGuard, body, blobs, letterMsgEl, windowObj };
+  }
+
+  // 1. SecurityError (getter throw & getItem throw) -> restricted, NOT corrupt, no reset button
+  const rSecGetter = runTongpin(null, { throwOnGetter: true });
+  assert.equal(rSecGetter.guard.isRestricted(), true);
+  assert.equal(rSecGetter.guard.isBlocked(), false);
+  const secBanner = findOne(rSecGetter.body, '#tongpin-storage-guard');
+  assert.ok(secBanner);
+  assert.equal(secBanner.getAttribute('role'), 'alert');
+  assert.equal(findOne(secBanner, '#tongpin-storage-reset-trigger'), null);
+
+  const rSecGet = runTongpin(makeMockStorage({}, { throwOnGet: true }));
+  assert.equal(rSecGet.guard.isRestricted(), true);
+  assert.equal(rSecGet.guard.isBlocked(), false);
+
+  // 2. Corrupt JSON locks hzz.tongpin.postmark.1, preserves raw text & sibling key, supports export & two-step single-key reset
+  const corruptStore = makeMockStorage({
+    'hzz.tongpin.postmark.1': '{corrupt-tongpin',
+    'unrelated.tongpin.key': 'keep-me',
+  });
+  const rCorrupt = runTongpin(corruptStore);
+  assert.equal(rCorrupt.guard.isBlocked(), true);
+  assert.equal(rCorrupt.guard.getCorruptRaw(), '{corrupt-tongpin');
+
+  // saveLetter & eraseLetter must NOT overwrite or delete corrupt key
+  const fakeBtn = makeElement('button');
+  rCorrupt.guard.saveLetter(fakeBtn);
+  assert.equal(corruptStore.map.get('hzz.tongpin.postmark.1'), '{corrupt-tongpin');
+  assert.equal(corruptStore.writes.length, 0);
+  rCorrupt.guard.eraseLetter();
+  assert.equal(corruptStore.map.get('hzz.tongpin.postmark.1'), '{corrupt-tongpin');
+  assert.equal(corruptStore.removals.length, 0);
+
+  // Recovery banner mounted with raw view & export
+  const banner = findOne(rCorrupt.body, '#tongpin-storage-guard');
+  assert.ok(banner);
+  assert.equal(banner.getAttribute('role'), 'alert');
+  assert.equal(findOne(banner, '#tongpin-storage-raw-content').textContent, '{corrupt-tongpin');
+  findOne(banner, '#tongpin-storage-export-raw').click();
+  assert.equal(rCorrupt.blobs.length, 1);
+  assert.equal(rCorrupt.blobs[0].parts[0], '{corrupt-tongpin');
+
+  // Two-step reset: cancel preserves raw corrupt data
+  const trigger = findOne(banner, '#tongpin-storage-reset-trigger');
+  const confirmBox = findOne(banner, '#tongpin-storage-reset-confirm');
+  const cancelBtn = findOne(banner, '#tongpin-storage-reset-cancel-btn');
+  const confirmBtn = findOne(banner, '#tongpin-storage-reset-confirm-btn');
+  assert.equal(confirmBox.hidden, true);
+  trigger.click();
+  assert.equal(confirmBox.hidden, false);
+  cancelBtn.click();
+  assert.equal(confirmBox.hidden, true);
+  assert.equal(corruptStore.map.get('hzz.tongpin.postmark.1'), '{corrupt-tongpin');
+
+  // Confirm reset removes ONLY hzz.tongpin.postmark.1 and re-enables saving
+  trigger.click();
+  confirmBtn.click();
+  assert.equal(rCorrupt.guard.isBlocked(), false);
+  assert.equal(corruptStore.map.has('hzz.tongpin.postmark.1'), false);
+  assert.equal(corruptStore.map.get('unrelated.tongpin.key'), 'keep-me');
+  assert.equal(findOne(rCorrupt.body, '#tongpin-storage-guard'), null);
+
+  rCorrupt.guard.saveLetter(fakeBtn);
+  const savedAfter = JSON.parse(corruptStore.map.get('hzz.tongpin.postmark.1'));
+  assert.equal(savedAfter.group, 0);
+  assert.equal(savedAfter.ids.length, 3);
+
+  // 3. Invalid schema (array, out-of-range group, duplicate ids) also locks writes and preserves raw text
+  for (const rawBad of ['[1,2,3]', '{"group":99,"mode":0,"ids":[0,1,2]}', '{"group":0,"mode":0,"ids":[0,0,1]}']) {
+    const badStore = makeMockStorage({ 'hzz.tongpin.postmark.1': rawBad });
+    const rBad = runTongpin(badStore);
+    assert.equal(rBad.guard.isBlocked(), true);
+    rBad.guard.saveLetter(makeElement('button'));
+    assert.equal(badStore.map.get('hzz.tongpin.postmark.1'), rawBad);
+    assert.equal(badStore.writes.length, 0);
+  }
+
+  // 4. Cross-tab newer value is preserved when compareNote detects external change
+  const initialLetter = JSON.stringify({ group: 0, mode: 0, ids: [0, 1, 2] });
+  const newerLetter = JSON.stringify({ group: 1, mode: 2, ids: [3, 4, 5] });
+  const crossStore = makeMockStorage({ 'hzz.tongpin.postmark.1': initialLetter });
+  const rCross = runTongpin(crossStore);
+  crossStore.map.set('hzz.tongpin.postmark.1', newerLetter);
+  rCross.guard.saveLetter(makeElement('button'));
+  assert.equal(crossStore.map.get('hzz.tongpin.postmark.1'), newerLetter);
+  assert.ok(rCross.letterMsgEl.textContent.includes('另一页修改'));
+
+  // 5. Chromium browserQuota sets quotaExceeded (NOT restricted) and preserves existing postmark
+  const quotaStore = makeMockStorage({ 'hzz.tongpin.postmark.1': initialLetter }, { throwOnSet: browserQuota });
+  const rQuota = runTongpin(quotaStore);
+  rQuota.guard.saveLetter(makeElement('button'));
+  assert.equal(rQuota.guard.isQuotaExceeded(), true);
+  assert.equal(rQuota.guard.isRestricted(), false);
+  assert.equal(quotaStore.map.get('hzz.tongpin.postmark.1'), initialLetter);
+  const qBanner = findOne(rQuota.body, '#tongpin-storage-guard');
+  assert.ok(qBanner);
+  assert.equal(findOne(qBanner, '#tongpin-storage-reset-trigger'), null);
+});
+
+test('products/pets/a.js and products/pets/c.js: Chromium browserQuota triggers quota-full notice while SecurityError triggers restricted-storage notice', () => {
+  const srcA = fs.readFileSync(path.join(root, 'products/pets/a.js'), 'utf8');
+  const srcC = fs.readFileSync(path.join(root, 'products/pets/c.js'), 'utf8');
+  const secErr = new DOMException('Access to storage is denied.', 'SecurityError');
+
+  function runPetsA(storage) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    body.appendChild(main);
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      localStorage: storage,
+      petCatalog: {},
+      petViews: {},
+      history: { state: null, replaceState() {} },
+      URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0,
+      addEventListener() {},
+    };
+    windowObj.window = windowObj;
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      localStorage: storage,
+      history: windowObj.history,
+      render() {},
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    });
+    vm.runInContext(srcA, ctx);
+    return { windowObj, body };
+  }
+
+  function runPetsCWithErr(storage) {
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const main = makeElement('main');
+    const header = makeElement('header');
+    main.appendChild(header);
+    body.appendChild(main);
+    const document = {
+      readyState: 'complete',
+      head,
+      body,
+      createElement: (tag) => makeElement(tag),
+      getElementById: (id) => findOne(head, '#' + id) || findOne(body, '#' + id),
+      querySelector: (sel) => (sel === 'main > header' ? header : findOne(body, sel)),
+      addEventListener() {},
+    };
+    const windowObj = {
+      document,
+      petThemes: [],
+      petCatalog: {},
+      petViews: {},
+      history: { replaceState() {} },
+      URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+      Blob: class MockBlob { constructor(parts) { this.parts = parts; } },
+      setTimeout: () => 0,
+      addEventListener() {},
+    };
+    windowObj.window = windowObj;
+    const ctx = vm.createContext({
+      window: windowObj,
+      document,
+      localStorage: storage,
+      petThemes: windowObj.petThemes,
+      history: windowObj.history,
+      render() {},
+      URL: windowObj.URL,
+      Blob: windowObj.Blob,
+      setTimeout: () => 0,
+      Map, Set, Array, Object, JSON, String, Number, Date, Math, Error, console,
+    });
+    vm.runInContext(srcC, ctx);
+    return { windowObj, body };
+  }
+
+  // pets/a.js: Chromium browserQuota -> quota-full notice, existing medals preserved
+  const aQuotaStore = makeMockStorage(
+    { 'pet.medals.v1': '[0]', 'pet.medals.card.v1': 'null' },
+    { throwOnSet: browserQuota },
+  );
+  const rAQuota = runPetsA(aQuotaStore);
+  rAQuota.windowObj.medalDesk.mark(1);
+  const aQuotaBox = findOne(rAQuota.body, '#pets-a-storage-warning');
+  assert.ok(aQuotaBox);
+  assert.ok(aQuotaBox.querySelector('p').textContent.includes('本地存储空间已满'));
+  assert.equal(aQuotaBox.querySelector('p').textContent.includes('本地存储受限'), false);
+  assert.equal(aQuotaStore.map.get('pet.medals.v1'), '[0]');
+
+  // pets/a.js: SecurityError -> restricted-storage notice
+  const aSecStore = makeMockStorage(
+    { 'pet.medals.v1': '[0]', 'pet.medals.card.v1': 'null' },
+    { throwOnSet: secErr },
+  );
+  const rASec = runPetsA(aSecStore);
+  rASec.windowObj.medalDesk.mark(1);
+  const aSecBox = findOne(rASec.body, '#pets-a-storage-warning');
+  assert.ok(aSecBox);
+  assert.ok(aSecBox.querySelector('p').textContent.includes('本地存储受限'));
+  assert.equal(aSecBox.querySelector('p').textContent.includes('本地存储空间已满'), false);
+
+  // pets/c.js: Chromium browserQuota -> quotaExceeded true, isRestricted false, existing orbit preserved
+  const existingOrbit = JSON.stringify({ selected: [0, -1, -1], log: [0] });
+  const cQuotaStore = makeMockStorage({ 'petOrbit.v1': existingOrbit }, { throwOnSet: browserQuota });
+  const rCQuota = runPetsCWithErr(cQuotaStore);
+  rCQuota.windowObj.orbitGo(1, 0);
+  assert.equal(rCQuota.windowObj.__petsCStorageGuard.isQuotaExceeded(), true);
+  assert.equal(rCQuota.windowObj.__petsCStorageGuard.isRestricted(), false);
+  assert.equal(cQuotaStore.map.get('petOrbit.v1'), existingOrbit);
+  const cQuotaBanner = findOne(rCQuota.body, '#pets-c-storage-guard');
+  assert.ok(cQuotaBanner);
+  assert.ok(cQuotaBanner.querySelector('h2').textContent.includes('本地存储空间已满'));
+
+  // pets/c.js: SecurityError on setItem -> isRestricted true, isQuotaExceeded false
+  const cSecStore = makeMockStorage({ 'petOrbit.v1': existingOrbit }, { throwOnSet: secErr });
+  const rCSec = runPetsCWithErr(cSecStore);
+  rCSec.windowObj.orbitGo(1, 0);
+  assert.equal(rCSec.windowObj.__petsCStorageGuard.isRestricted(), true);
+  assert.equal(rCSec.windowObj.__petsCStorageGuard.isQuotaExceeded(), false);
+  const cSecBanner = findOne(rCSec.body, '#pets-c-storage-guard');
+  assert.ok(cSecBanner);
+  assert.ok(cSecBanner.querySelector('h2').textContent.includes('本地存储受限'));
+});
+
+
 

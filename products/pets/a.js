@@ -133,6 +133,18 @@
   if(header)header.after(banner)
   else document.body.prepend(banner)
  }
+ function isQuotaError(err){
+  if(!err)return false
+  const name=String(err.name||'')
+  const msg=String(err.message||'')
+  return name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014||/quota/i.test(msg)
+ }
+ function isSecurityError(err){
+  if(!err||isQuotaError(err))return false
+  const name=String(err.name||'')
+  const msg=String(err.message||'')
+  return name==='SecurityError'||/security|storage|denied|disabled|access|insecure/i.test(msg)
+ }
  function mountSaveWarning(err){
   if(!document.body){document.addEventListener('DOMContentLoaded',()=>mountSaveWarning(err),{once:true});return}
   if(!document.getElementById('pets-save-warning-style')){
@@ -141,7 +153,8 @@
    st.textContent='.pets-save-warning{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;max-width:100%;margin:10px 0 14px;padding:12px 16px;border-radius:12px;border:1.5px solid #b45309;background:#fffbeb;color:#451a03;font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 4px 14px rgba(180,83,9,.08)}.pets-save-warning p{margin:0;flex:1 1 240px;font-size:13.5px;overflow-wrap:anywhere}.pets-save-warning button{cursor:pointer;font:inherit;font-size:13px;min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid rgba(180,83,9,.45);background:#fff;color:#78350f}.pets-save-warning button:hover{background:#fef3c7}'
    document.head.append(st)
   }
-  const restricted=err&&(String(err.name||'')==='SecurityError'||/security|storage|denied|disabled|access/i.test(String(err.message||'')))
+  const quota=isQuotaError(err)
+  const restricted=!quota&&isSecurityError(err)
   let box=document.getElementById('pets-a-storage-warning')
   if(!box){
    box=document.createElement('div')

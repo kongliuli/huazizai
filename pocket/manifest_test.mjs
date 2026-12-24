@@ -45,7 +45,22 @@ for (const slug of appSlugs) {
   const appIndex = fs.readFileSync(new URL(`../apps/${slug}/index.html`, import.meta.url), 'utf8');
   assert.match(appIndex, /support\.js|\['support'/, `apps/${slug}/index.html must load support.js`);
   assert.match(appIndex, /return\.js|'return'/, `apps/${slug}/index.html must load return.js`);
+
+  const strippedIndex = appIndex.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  for (const match of strippedIndex.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
+    if (!/\brel\s*=\s*(?:["'])?stylesheet\b/i.test(tag)) continue;
+    const hrefMatch = tag.match(/\bhref\s*=\s*(?:["']([^"']+)["']|([^\s>]+))/i);
+    if (!hrefMatch) continue;
+    const href = hrefMatch[1] || hrefMatch[2];
+    if (/^(?:data:|https?:|\/\/)/i.test(href)) continue;
+    const resolved = new URL(href, `https://local.invalid/apps/${slug}/index.html`).pathname.slice(1);
+    assert.ok(pack.files.includes(resolved), `apps/${slug}: pack "${packId}" must include static stylesheet ${resolved}`);
+  }
 }
+
+assert.ok(packs.find(pack => pack.id === 'shijing')?.files.includes('shared/contrast-tokens.css'), 'shijing pack must include shared/contrast-tokens.css');
+assert.ok(packs.find(pack => pack.id === 'wardrobe')?.files.includes('shared/contrast-tokens.css'), 'wardrobe pack must include shared/contrast-tokens.css');
 
 // The shelf and its offline shell use pack.thumb. A valid exhibit fallback
 // can hide a lost compact thumbnail mapping after a manifest merge.

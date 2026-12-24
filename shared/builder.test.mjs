@@ -279,3 +279,96 @@ test('builder() 构建期守卫会拦截正文内未内联的相对图片路径�
   }
 });
 
+test('shijing 与 wardrobe 单文件按需内联 legacy-webview.css，保留 CSP 且全部 16 款无外部 legacy-webview.css 链接', () => {
+  const root = new URL('../', import.meta.url);
+
+  for (const id of ALL_PRODUCTS) {
+    const html = bundle(id, {});
+    assert.doesNotMatch(html, /legacy-webview\.css/i, `${id} 单文件不应残留未内联的 ./legacy-webview.css 引用`);
+  }
+
+  for (const id of ['shijing', 'wardrobe']) {
+    const html = bundle(id, {});
+    const expectedCss = readFileSync(new URL(`apps/${id}/legacy-webview.css`, root), 'utf8').replaceAll('\r\n', '\n');
+
+    const cspMatch = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+    assert.ok(cspMatch, `${id} 缺少 CSP`);
+    assert.match(cspMatch[1], /default-src 'none'/);
+    assert.match(cspMatch[1], /style-src 'unsafe-inline'/);
+
+    assert.ok(html.includes('--aa-ink-amber-paper'), `${id} 单文件应内联 shared/contrast-tokens.css`);
+
+    const scripts = extractScripts(html);
+    const legacyScript = scripts.find(({code}) => code.includes("CSS.supports('selector(:has(*))')"));
+    assert.ok(legacyScript, `${id} 应保留条件 legacy-webview.css 注入脚本`);
+    assert.doesNotMatch(legacyScript.code, /createElement\(\s*['"]link['"]\s*\)/, `${id} 不应动态创建 <link>`);
+    assert.match(legacyScript.code, /createElement\(\s*['"]style['"]\s*\)/, `${id} 应动态创建 <style>`);
+
+    const runWithSupports = (cssApi) => {
+      const appended = [];
+      const doc = {
+        createElement(tag) {
+          return {tagName: tag.toLowerCase(), textContent: ''};
+        },
+        head: {
+          appendChild(node) {
+            appended.push(node);
+            return node;
+          }
+        }
+      };
+      const win = cssApi === undefined ? {} : {CSS: cssApi};
+      const sandbox = {window: win, document: doc};
+      if (cssApi !== undefined) sandbox.CSS = cssApi;
+      vm.runInNewContext(legacyScript.code, sandbox, {filename: `${id}-legacy-loader.js`});
+      return appended;
+    };
+
+    // Modern browser: CSS.supports('selector(:has(*))') === true -> must NOT inject legacy CSS
+    const modernNodes = runWithSupports({supports: (q) => q === 'selector(:has(*))'});
+    assert.equal(modernNodes.length, 0, `${id} 在支持 :has(*) 的现代浏览器中不应注入 legacy-webview.css`);
+
+    // Legacy browser: CSS.supports('selector(:has(*))') === false -> must inject <style> with exact CSS
+    const legacyNodes = runWithSupports({supports: () => false});
+    assert.equal(legacyNodes.length, 1, `${id} 在不支持 :has(*) 的旧版 WebView 中应注入一个 <style>`);
+    assert.equal(legacyNodes[0].tagName, 'style', `${id} 注入节点应为 <style>`);
+    assert.equal(legacyNodes[0].textContent, expectedCss, `${id} 注入的 <style> 内容应与 legacy-webview.css 一致`);
+
+    // Very old browser without window.CSS -> must also inject <style>
+    const noCssApiNodes = runWithSupports(undefined);
+    assert.equal(noCssApiNodes.length, 1, `${id} 在缺少 window.CSS 的环境中也应注入 <style>`);
+    assert.equal(noCssApiNodes[0].tagName, 'style');
+    assert.equal(noCssApiNodes[0].textContent, expectedCss);
+  }
+});
+
+test('builder() 支持连字符样式表 <link> 内联并在旧版样式脚本结构变更时报错', () => {
+  const root = new URL('../', import.meta.url);
+  const baseRead = url => /\.(webp|jpg|png)$/.test(url.pathname)
+    ? readFileSync(url).toString('base64')
+    : readFileSync(url, 'utf8').replaceAll('\r\n', '\n');
+
+  const withHyphenCss = builder(root, url => {
+    if (url.pathname.endsWith('/apps/shijing/extra-theme-2.css')) {
+      return '.extra-hyphen-marker{color:#123456}';
+    }
+    const content = baseRead(url);
+    if (url.pathname.endsWith('/apps/shijing/index.html')) {
+      return content.replace('</head>', '<link rel="stylesheet" href="./extra-theme-2.css"></head>');
+    }
+    return content;
+  });
+  const bundled = withHyphenCss.bundle('shijing', {});
+  assert.ok(bundled.includes('<style>.extra-hyphen-marker{color:#123456}</style>'), '连字符样式表链接应被正确内联');
+
+  const withBrokenLegacyLoader = builder(root, url => {
+    const content = baseRead(url);
+    if (url.pathname.endsWith('/apps/wardrobe/index.html')) {
+      return content.replace("l.href='./legacy-webview.css'", "l.href = './legacy-webview.css'; /* changed */");
+    }
+    return content;
+  });
+  assert.throws(() => withBrokenLegacyLoader.bundle('wardrobe', {}), /旧版样式兼容脚本未内联/, '未匹配的 legacy-webview.css 加载脚本应在构建期报错');
+});
+
+

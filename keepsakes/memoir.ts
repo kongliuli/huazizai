@@ -108,14 +108,20 @@ function mountMemoir(){
   if(!dirtyCaptions.size)return true
   const pendingEntries=Array.from(dirtyCaptions.entries())
   dirtyCaptions.clear()
-  const ok=savePictures(state.storyPhotos)
-  if(ok){
+  const result=savePictures(state.storyPhotos)
+  if(result==='ok'){
    for(const [note,{status}] of pendingEntries){
     const photo=state.storyPhotos.find(p=>p.note===note)
     if(photo)persistedCaptions.set(note,photo.caption)
     status.textContent='已保存到本机'
    }
    return true
+  }
+  if(result==='blocked'){
+   for(const [,{status}] of pendingEntries){
+    status.textContent=STORAGE_BLOCKED_MSG
+   }
+   return false
   }
   state.storyPhotos=state.storyPhotos.map(photo=>{
    if(!pendingEntries.some(([note])=>note===photo.note))return photo
@@ -129,21 +135,19 @@ function mountMemoir(){
   return false
  }
  window.addEventListener('pagehide',flushCaptions)
- function savePictures(next:typeof state.storyPhotos){
-  try{
-   const projects=projectData.projects?.map(p=>{
-    if(p.cover<0)return p
-    const note=state.notes[p.cover]
-    const src=state.storyPhotos.find(item=>item.note===note)?.src
-    return src&&next.some(item=>item.note===note&&item.src===src)?p:{...p,cover:-1}
-   })
-   flushSave()
-   const raw=JSON.stringify({...state,storyPhotos:next,projects})
-   localStorage.setItem(kind+'-v1',raw)
-   state.storyPhotos=next
-   if(projects){projectData.projects=projects;renderProjects()}
-   return true
-  }catch{return false}
+ function savePictures(next:typeof state.storyPhotos):StorageCommitStatus{
+  const projects=projectData.projects?.map(p=>{
+   if(p.cover<0)return p
+   const note=state.notes[p.cover]
+   const src=state.storyPhotos.find(item=>item.note===note)?.src
+   return src&&next.some(item=>item.note===note&&item.src===src)?p:{...p,cover:-1}
+  })
+  const raw=JSON.stringify({...state,storyPhotos:next,projects})
+  const result=commitStorage(raw)
+  if(result!=='ok')return result
+  state.storyPhotos=next
+  if(projects){projectData.projects=projects;renderProjects()}
+  return 'ok'
  }
  let sequence=0,lastWallKey=''
  function updateLauncher(){
@@ -200,15 +204,11 @@ function mountMemoir(){
  function updateManage(){manage.style.display=data.profiles?.length?'':'none'}
  updateManage()
  function saveProfiles(profiles:FamilyProfile[],info:HTMLElement){
-  try{
-   if(!flushSave())throw Error()
-   const key=kind+'-v1'
-   if(localStorage.getItem(key)!==JSON.stringify(state)){info.textContent='记录已变化，请先复制输入内容，刷新后再试。';return false}
-   const raw=JSON.stringify({...state,profiles})
-   localStorage.setItem(key,raw)
-   if(localStorage.getItem(key)!==raw)throw Error()
-   data.profiles=profiles;updateManage();return true
-  }catch{info.textContent='无法保存，请检查可用空间。本次输入仍保留。';return false}
+  const raw=JSON.stringify({...state,profiles})
+  const result=commitStorage(raw,stored=>stored===JSON.stringify(state))
+  if(result==='ok'){data.profiles=profiles;updateManage();return true}
+  info.textContent=result==='blocked'?STORAGE_BLOCKED_MSG:result==='conflict'?'记录已变化，请先复制输入内容，刷新后再试。':'无法保存，请检查可用空间。本次输入仍保留。'
+  return false
  }
  const saved=()=>data.profiles?.find(p=>p.name===who())
  function statusProfile(){
@@ -247,17 +247,15 @@ function mountMemoir(){
  const projectData=state as typeof state & {projects?:BookProject[]}
  const projectMsg=el('project-status'),projectName=el('project-name')
  function persistProjects(next:BookProject[]){
-  try{
-   if(!flushSave())throw Error()
-   const key=kind+'-v1'
-   if(localStorage.getItem(key)!==JSON.stringify(state)){projectMsg.textContent='本机记录有变化，请刷新后重试。';return}
-   const raw=JSON.stringify({...state,projects:next})
-   localStorage.setItem(key,raw)
-   if(localStorage.getItem(key)!==raw)throw Error()
+  const raw=JSON.stringify({...state,projects:next})
+  const result=commitStorage(raw,stored=>stored===JSON.stringify(state))
+  if(result==='ok'){
    projectData.projects=next
    renderProjects()
    projectMsg.textContent=(localStorage as any).mode==='memory'?'仅本页保存，请及时完整备份。':'工程列表已保存。'
-  }catch{projectMsg.textContent='保存失败，请检查可用空间。原工程保留。'}
+   return
+  }
+  projectMsg.textContent=result==='blocked'?STORAGE_BLOCKED_MSG:result==='conflict'?'本机记录有变化，请刷新后重试。':'保存失败，请检查可用空间。原工程保留。'
  }
  function storeProject(old?:BookProject){
   flushCaptions()
@@ -418,9 +416,9 @@ function mountMemoir(){
    const get=()=>state.storyPhotos.find(photo=>photo.note===note)
    const others=()=>state.storyPhotos.filter(photo=>photo.note!==note)
    function persist(next:typeof state.storyPhotos){
-    const ok=savePictures(next)
-    status.textContent=ok?'已保存到本机':'未保存，原记录已保留。请检查浏览器存储空间。'
-    return ok
+    const result=savePictures(next)
+    status.textContent=result==='ok'?'已保存到本机':result==='blocked'?STORAGE_BLOCKED_MSG:'未保存，原记录已保留。请检查浏览器存储空间。'
+    return result==='ok'
    }
    const remove=btn('移除配图',()=>{
     flushCaptions()
@@ -1271,20 +1269,16 @@ function editFamilyStory(index:number,refresh:()=>void){
   if(save.disabled)return
   const notes=state.notes.slice();notes[index]=next
   const storyPhotos=state.storyPhotos.map(p=>p.note===original?{...p,note:next}:p)
-  try{
-   if(storageBlocked){
-    info.textContent='本机数据异常，已暂停保存，请先处理顶部提醒或导出备份。';return
-   }
-   if(!flushSave())throw Error()
-   const key=kind+'-v1',stored=JSON.parse(localStorage.getItem(key)||'null')
-   if(!stored||JSON.stringify(stored)!==JSON.stringify(state)){
-    info.textContent='记录已变更，请复制当前文字并刷新后重试。';return
-   }
-   const changed=dates.slice();changed[index]=when.value
-   const raw=JSON.stringify({...state,notes,storyPhotos,storyDates:changed})
-   localStorage.setItem(key,raw)
-   if(localStorage.getItem(key)!==raw)throw Error()
-  }catch{info.textContent='未能保存：当前本地存储不可用或已满，请先释放空间后重试。原故事和本次输入已保留。';return}
+  const changed=dates.slice();changed[index]=when.value
+  const raw=JSON.stringify({...state,notes,storyPhotos,storyDates:changed})
+  const result=commitStorage(raw,stored=>{
+   const parsed=JSON.parse(stored||'null')
+   return !!parsed&&JSON.stringify(parsed)===JSON.stringify(state)
+  })
+  if(result!=='ok'){
+   info.textContent=result==='blocked'?STORAGE_BLOCKED_MSG:result==='conflict'?'记录已变更，请复制当前文字并刷新后重试。':'未能保存：当前本地存储不可用或已满，请先释放空间后重试。原故事和本次输入已保留。'
+   return
+  }
   dates[index]=when.value;state.notes=notes;state.storyPhotos=storyPhotos
   box.close();refresh();notify('已更新这段家庭故事。')
  }

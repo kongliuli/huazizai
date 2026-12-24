@@ -141,12 +141,12 @@ function mountMeals(){
   }catch{if(ticket===token){add.disabled=false;msg.textContent='无法处理这张照片，原内容已保留。请换一张 16 MB 以内的图片。'}}
  }
  function commit(next:MealEntry[]){
-  try{
-   flushSave()
-   const key=kind+'-v1',data=JSON.stringify({...state,meals:next})
-   localStorage.setItem(key,data)
-   if(localStorage.getItem(key)!==data)throw Error()
-  }catch{msg.textContent='保存失败，原记录已保留。请检查可用空间或移除照片。';return false}
+  const data=JSON.stringify({...state,meals:next})
+  const result=commitStorage(data)
+  if(result!=='ok'){
+   msg.textContent=result==='blocked'?STORAGE_BLOCKED_MSG:'保存失败，原记录已保留。请检查可用空间或移除照片。'
+   return false
+  }
   meals.splice(0,meals.length,...next);mealState.meals=meals
   render();return true
  }

@@ -1,8 +1,8 @@
-// 薄消费方适配层：复用 02_Foundry/shared-web-packages/packages/artifact-exporter
+// 薄消费方适配层：复用 shared/chat/artifact-exporter
 import {
   renderChatEndingCard,
   wrapLines,
-} from '../../../shared-web-packages/packages/artifact-exporter/index.mjs';
+} from '../../../../shared/chat/artifact-exporter/index.mjs';
 
 export class PosterExporter {
   static wrapText(ctx, text, width, maxLines = Infinity) {

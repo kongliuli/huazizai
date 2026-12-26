@@ -37,6 +37,8 @@ test('全部 16 款产品均可生成独立单文件，具备 CSP、无外部脚
 
     // Zero unbundled external script, stylesheet, or non-data/blob image tags outside inline script bodies
     const stripped = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, '<script$1></script>');
+    assert.match(stripped, /<link\b[^>]*\brel=["']?icon\b[^>]*\bhref=["']?data:/i,
+      `${id} 独立版应内嵌图标，避免依赖站点路径`);
     assert.doesNotMatch(stripped, /<script\b[^>]*\bsrc\s*=/i, `${id} 存在未内联的外部脚本`);
     assert.doesNotMatch(stripped, /<link[^>]+stylesheet/i, `${id} 存在未内联的外部样式表`);
     assert.doesNotMatch(

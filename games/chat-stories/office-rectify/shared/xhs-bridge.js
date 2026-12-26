@@ -1,5 +1,5 @@
-// 薄消费方适配层：复用 02_Foundry/shared-web-packages/packages/host-bridge
-import { XhsBridge as BaseXhsBridge, createHostBridge } from '../../../shared-web-packages/packages/host-bridge/index.mjs';
+// 薄消费方适配层：复用 shared/chat/host-bridge
+import { XhsBridge as BaseXhsBridge, createHostBridge } from '../../../../shared/chat/host-bridge/index.mjs';
 
 export { createHostBridge };
 

@@ -1,6 +1,6 @@
-// 薄消费方适配层：复用 02_Foundry/shared-web-packages/packages/interactive-engine
+// 薄消费方适配层：复用 shared/chat/interactive-engine
 export {
   MiniAvgEngine,
   createStoryRunner,
   validateStory,
-} from '../../shared-web-packages/packages/interactive-engine/index.mjs';
+} from '../../../shared/chat/interactive-engine/index.mjs';

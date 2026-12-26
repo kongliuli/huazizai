@@ -17,6 +17,11 @@ with sync_playwright() as p:
   assert t.locator('.theme-shelf a:visible').count()==3,w
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
   if w in [375,1366]:
+   # Wait for the page's IntersectionObserver to assign every real image URL before decoding.
+   t.wait_for_function("""() => {
+    const images = [...document.querySelectorAll('#showroom img')];
+    return images.length > 0 && images.every(i => i.getAttribute('src') && !i.hasAttribute('data-src'));
+   }""")
    t.evaluate("Promise.all([...document.querySelectorAll('#showroom img')].map(i=>{i.loading='eager';return i.decode()}))")
    t.screenshot(path=str(Path(sys.argv[2] if len(sys.argv)>2 else '..')/f'showroom-{w}.png'))
  for i,(k,title,preview) in enumerate([('film','渡口以南','#selected-title'),('photocard','晚风航线','#print-title'),('itabag','行星剧场','#club-name')]):

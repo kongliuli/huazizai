@@ -10,20 +10,24 @@ shots_dir = Path(os.environ['CORRUPT_SHOTS_DIR']) if os.environ.get('CORRUPT_SHO
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
-    def do_GET(self):
-        # Edge probes the host root even when the app lives under a Pages subpath.
-        # Serve the site icon locally without suppressing HTTP or console errors.
-        if self.path == '/favicon.ico' and not (root / 'favicon.ico').exists():
-            self.path = '/icon.svg'
-        super().do_GET()
-
     def log_message(self, format, *args):
         pass
 
 
+class CheckedServer(ThreadingHTTPServer):
+    # Join request threads before checking their outcome. Otherwise a failed
+    # response can print a traceback while the test process still exits 0.
+    daemon_threads = False
+    request_failed = False
+
+    def handle_error(self, request, client_address):
+        self.request_failed = True
+        super().handle_error(request, client_address)
+
+
 def start_server(directory: Path):
     handler = partial(QuietHandler, directory=str(directory))
-    server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    server = CheckedServer(('127.0.0.1', 0), handler)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, f'http://127.0.0.1:{server.server_port}'
@@ -39,6 +43,7 @@ def launch_browser(pw):
 def attach_monitors(page, console_errors, page_errors, bad_responses):
     page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: page_errors.append(str(e)))
+    page.on('requestfailed', lambda r: bad_responses.append(f'{r.failure} {r.url}'))
     page.on('response', lambda r: bad_responses.append(f'{r.status} {r.url}') if r.status >= 400 else None)
 
 
@@ -58,6 +63,8 @@ try:
         browser = launch_browser(pw)
 
         # =====================================================================
+        # Stars and Shijing fetch card art and portraits after load. Let those requests
+        # settle before replacing the document or closing the context.
         # 1. /apps/stars/ — corrupt preservation, banner, inspect/export, reset
         # =====================================================================
         for label, vp in [('desktop', {'width': 1280, 'height': 800}), ('mobile', {'width': 375, 'height': 812})]:
@@ -66,7 +73,7 @@ try:
             p.set_default_timeout(8000)
             attach_monitors(p, console_errors, page_errors, bad_responses)
 
-            p.goto(f'{base_url}/apps/stars/')
+            p.goto(f'{base_url}/apps/stars/', wait_until='networkidle')
             p.evaluate("""() => {
                 localStorage.clear();
                 localStorage.setItem('astral_tarot_codex_bookmarks_v1', '{corrupt-bm');
@@ -74,7 +81,7 @@ try:
                 localStorage.setItem('astral_tarot_field_notes_v1', '123');
                 localStorage.setItem('hz_tarot_folio_v1', '{corrupt-folio');
             }""")
-            p.reload()
+            p.reload(wait_until='networkidle')
 
             guard = p.locator('#stars-storage-guard')
             expect(guard).to_be_visible()
@@ -139,7 +146,7 @@ try:
         p = ctx.new_page()
         p.set_default_timeout(8000)
         attach_monitors(p, console_errors, page_errors, bad_responses)
-        p.goto(f'{base_url}/apps/stars/')
+        p.goto(f'{base_url}/apps/stars/', wait_until='networkidle')
         p.evaluate("""() => {
             localStorage.clear();
             localStorage.setItem('astral_tarot_codex_bookmarks_v1', JSON.stringify(['major-0']));
@@ -157,7 +164,7 @@ try:
                 }
             }));
         }""")
-        p.reload()
+        p.reload(wait_until='networkidle')
         expect(p.locator('#stars-storage-guard')).to_have_count(0)
         assert json.loads(p.evaluate("localStorage.getItem('astral_tarot_codex_bookmarks_v1')")) == ['major-0']
         assert json.loads(p.evaluate("localStorage.getItem('hz_tarot_folio_v1')"))['2026-04-01/day']['spread'] == 'day'
@@ -173,12 +180,12 @@ try:
             p.set_default_timeout(8000)
             attach_monitors(p, console_errors, page_errors, bad_responses)
 
-            p.goto(f'{base_url}/apps/shijing/')
+            p.goto(f'{base_url}/apps/shijing/', wait_until='networkidle')
             p.evaluate("""() => {
                 localStorage.clear();
                 localStorage.setItem('history_mirror_reading_v1', '{corrupt-shijing');
             }""")
-            p.reload()
+            p.reload(wait_until='networkidle')
 
             guard = p.locator('#shijing-storage-guard')
             expect(guard).to_be_visible()
@@ -231,10 +238,10 @@ try:
         p = ctx.new_page()
         p.set_default_timeout(8000)
         attach_monitors(p, console_errors, page_errors, bad_responses)
-        p.goto(f'{base_url}/apps/shijing/')
+        p.goto(f'{base_url}/apps/shijing/', wait_until='networkidle')
         valid_shijing = json.dumps([{'title': '关雎', 'line': '关关雎鸠', 'at': 1700000000000}], ensure_ascii=False)
         p.evaluate('(s) => { localStorage.clear(); localStorage.setItem("history_mirror_reading_v1", s); }', valid_shijing)
-        p.reload()
+        p.reload(wait_until='networkidle')
         expect(p.locator('#shijing-storage-guard')).to_have_count(0)
         assert json.loads(p.evaluate("localStorage.getItem('history_mirror_reading_v1')"))[0]['title'] == '关雎'
         ctx.close()
@@ -326,6 +333,9 @@ try:
         browser.close()
 finally:
     server.shutdown()
+    server.server_close()
+
+assert not server.request_failed, "The local server failed to finish a response"
 
 assert not console_errors, f'Console errors: {console_errors}'
 assert not page_errors, f'Page errors: {page_errors}'
@@ -580,6 +590,9 @@ def run_pair_and_pets_c_tests():
             browser.close()
     finally:
         extra_server.shutdown()
+        extra_server.server_close()
+
+    assert not extra_server.request_failed, "The local server failed to finish a response"
 
     assert not extra_console_errors, f'Pair/Pets-c Console errors: {extra_console_errors}'
     assert not extra_page_errors, f'Pair/Pets-c Page errors: {extra_page_errors}'

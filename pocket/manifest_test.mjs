@@ -47,6 +47,17 @@ for (const slug of appSlugs) {
   assert.match(appIndex, /return\.js|'return'/, `apps/${slug}/index.html must load return.js`);
 
   const strippedIndex = appIndex.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  // Without an icon declaration browsers request /favicon.ico outside the Pages project.
+  const icon = [...strippedIndex.matchAll(/<link\b[^>]*>/gi)]
+    .map(m => m[0]).find(tag => /\brel\s*=\s*["']?icon\b/i.test(tag));
+  const iconHref = icon?.match(/\bhref\s*=\s*["']?([^"'\s>]+)/i)?.[1];
+  assert.ok(iconHref, `apps/${slug}: declare a page icon`);
+  if (!iconHref.startsWith('data:')) {
+    const base = new URL('https://local.invalid/huazizai/');
+    const page = new URL(`apps/${slug}/index.html`, base);
+    assert.equal(new URL(iconHref, page).href, new URL('icon.svg', base).href,
+      `apps/${slug}: resolve the shared icon under the Pages subpath`);
+  }
   for (const match of strippedIndex.matchAll(/<link\b[^>]*>/gi)) {
     const tag = match[0];
     if (!/\brel\s*=\s*(?:["'])?stylesheet\b/i.test(tag)) continue;

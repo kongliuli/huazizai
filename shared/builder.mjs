@@ -46,7 +46,9 @@ function bundle(id,storage={},namespace,toolIds,companions=[]){
   const base=new URL(id==='tools'?'tools/':'apps/'+id+'/',root);
   const pending=new Set(allowed[id]);
   if(!pending.size)throw Error('未注册的产品');
-  let html=read(new URL('index.html',base));
+  let html=read(new URL('index.html',base))
+    .replace(/<link rel="icon" href="(?:\.\.\/)+icon\.svg">/,()=>
+      '<link rel="icon" href="data:image/svg+xml,'+encodeURIComponent(read(new URL('icon.svg',root)))+'">');
   const selected=id==='tools'?selectedTools(toolIds):null;
   const extra=Object.hasOwn(extras,id);
   if(extra){
@@ -120,7 +122,6 @@ function mount(){
 }
 mount();})();</script>`;
     html=(html.slice(0,scriptAt)+wrapped+html.slice(scriptEnd+'</script>'.length))
-      .replace('<link rel="icon" href="../../icon.svg">','')
       .replace('<script src="../../support.js" defer></script>','<script src="../../support.js"></script><script src="../../shared/runtime.js"></script>')
       .replace('<script src="../../return.js" defer></script>','')
       .replace('<a class="home-link" href="../../">化自在</a>','<span class="home-link">化自在</span>')

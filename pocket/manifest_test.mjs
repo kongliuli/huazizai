@@ -70,6 +70,32 @@ for (const slug of appSlugs) {
   }
 }
 
+const productsDirUrl = new URL('../products/', import.meta.url);
+const productSlugs = fs.readdirSync(productsDirUrl, {withFileTypes: true})
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+  .sort();
+const packIds = new Set(packs.map(pack => pack.id));
+
+for (const slug of productSlugs) {
+  const productIndexUrl = new URL(`../products/${slug}/index.html`, import.meta.url);
+  if (!fs.existsSync(productIndexUrl)) continue;
+  const productIndex = fs.readFileSync(productIndexUrl, 'utf8')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const pocketHrefs = [...productIndex.matchAll(/<a\b[^>]*>/gi)]
+    .map(match => match[0].match(/\bhref\s*=\s*(?:["']([^"']+)["']|([^\s>]+))/i))
+    .map(hrefMatch => hrefMatch?.[1] || hrefMatch?.[2])
+    .filter(href => href && /(?:^|\/)pocket\//.test(href));
+  if (pocketHrefs.length === 0) continue;
+  const expectedPackId = bundledIn[slug] || slug;
+  assert.ok(packIds.has(expectedPackId),
+    `products/${slug}/index.html: Pocket pack "${expectedPackId}" must exist in pocket/collection.js`);
+  for (const href of pocketHrefs) {
+    assert.equal(href, `../../pocket/?choose=${expectedPackId}`,
+      `products/${slug}/index.html: Pocket link must preselect ?choose=${expectedPackId}`);
+  }
+}
+
 assert.ok(packs.find(pack => pack.id === 'shijing')?.files.includes('shared/contrast-tokens.css'), 'shijing pack must include shared/contrast-tokens.css');
 assert.ok(packs.find(pack => pack.id === 'wardrobe')?.files.includes('shared/contrast-tokens.css'), 'wardrobe pack must include shared/contrast-tokens.css');
 

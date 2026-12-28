@@ -25,6 +25,17 @@
  * --aa-ink-terracotta-paper (#a84729):
  *   5.01:1 on #f8ecdc (squishy intro), 5.34:1 on #faf4eb (squishy paper),
  *   5.74:1 on #fffdf9 (squishy card), 5.84:1 on #ffffff
+ *
+ * Shared WCAG 2.2 Level AA (SC 1.4.11, >= 3.0:1 non-text UI component boundaries)
+ * semantic form control border tokens:
+ * --aa-border-control-parchment (#786d5c):
+ *   4.13:1 on #efe7d8, 4.43:1 on #f5efe4, 4.47:1 on #f5f0e6, 4.49:1 on #f5f1e6,
+ *   4.78:1 on #fbf8f1 / #faf8f3, 4.99:1 on #fffdf9, 5.07:1 on #ffffff
+ * --aa-border-control-dark-gold (#8e7346):
+ *   3.88:1 on rgba(15, 30, 46, 0.85) over #080a0f, 3.97:1 on #121824,
+ *   4.28:1 on #0b0f17, 4.42:1 on #080a0f
+ * --aa-border-control-dark-slate (#6d809c):
+ *   3.93:1 on #182334, 4.34:1 on #121a26, 4.74:1 on #0b1018
  */
 :root {
   --aa-ink-muted-parchment: #625b51;
@@ -35,4 +46,7 @@
   --aa-ink-muted-teal: #4e706d;
   --aa-ink-crimson-paper: #b53324;
   --aa-ink-terracotta-paper: #a84729;
+  --aa-border-control-parchment: #786d5c;
+  --aa-border-control-dark-gold: #8e7346;
+  --aa-border-control-dark-slate: #6d809c;
 }

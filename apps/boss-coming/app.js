@@ -16,7 +16,9 @@ import { createAudioEngine } from './audio.mjs';
 import { renderResultCard } from './card-renderer.mjs';
 
 const shell = document.getElementById('game-shell');
+const mainContent = document.getElementById('main-content');
 const officeStage = document.getElementById('office-stage');
+const deskSurface = document.getElementById('desk-surface');
 const timerReadout = document.getElementById('timer-readout');
 const alertPill = document.getElementById('alert-pill');
 const corridorFill = document.getElementById('corridor-fill');
@@ -202,7 +204,10 @@ function syncHudAndCorridor() {
   shell.dataset.ending = state.endingId || '';
 
   timerReadout.textContent = `${(state.remainingMs / 1000).toFixed(1)}s`;
-  alertPill.textContent = DANGER_LABELS[state.dangerLevel] || DANGER_LABELS[0];
+  const nextAlertLabel = DANGER_LABELS[state.dangerLevel] || DANGER_LABELS[0];
+  if (alertPill.textContent !== nextAlertLabel) {
+    alertPill.textContent = nextAlertLabel;
+  }
   bossBubble.textContent = BOSS_BUBBLES[state.dangerLevel] || BOSS_BUBBLES[0];
 
   const pct = Math.round(state.bossProgress * 1000) / 10;
@@ -279,6 +284,8 @@ function beginRound() {
   resetPropVisuals();
   startRound(state);
   startOverlay.hidden = true;
+  if (deskSurface) deskSurface.inert = false;
+  if (mainContent) mainContent.focus({ preventScroll: true });
   syncHudAndCorridor();
   audio.playKeyClick();
   announce('回合开始！请在 12 秒内完成 4 项工位伪装。');
@@ -723,5 +730,6 @@ window.addEventListener('resize', resizeFxCanvas);
 // Initial setup
 resetGame(state);
 resetPropVisuals();
+if (deskSurface) deskSurface.inert = !startOverlay.hidden;
 syncHudAndCorridor();
 resizeFxCanvas();

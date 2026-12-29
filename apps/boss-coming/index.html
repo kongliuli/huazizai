@@ -20,8 +20,8 @@
         <h1 class="brand-title">老板来了</h1>
       </div>
 
-      <div class="hud-timer-wrap" aria-live="polite">
-        <span class="timer-label" id="alert-pill">走廊安静</span>
+      <div class="hud-timer-wrap">
+        <span class="timer-label" id="alert-pill" role="status" aria-live="polite" aria-atomic="true">走廊安静</span>
         <div class="timer-readout" id="timer-readout">12.0s</div>
       </div>
 
@@ -93,7 +93,7 @@
         </section>
 
         <!-- Desk Surface -->
-        <section class="desk-surface" id="desk-surface" aria-label="办公桌面互动区">
+        <section class="desk-surface" id="desk-surface" aria-label="办公桌面互动区" inert>
           <!-- Left / Main Area: Desktop Monitor -->
           <div class="monitor-rig">
             <div class="monitor-bezel" id="monitor-bezel">

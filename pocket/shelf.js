@@ -104,13 +104,49 @@
  }
  const legacy=new Set();
  const digestHeader='X-Pouch-SHA256';
- function notifyWorker(id){
+ async function notifyWorker(id){
   try{
+   const sw=navigator.serviceWorker;
+   if(!sw)return;
    const msg={type:'pouch-invalidate',id};
-   navigator.serviceWorker?.controller?.postMessage(msg);
-   navigator.serviceWorker?.ready?.then(reg=>{
-    if(reg.active&&reg.active!==navigator.serviceWorker.controller)reg.active.postMessage(msg);
-   }).catch(()=>{});
+   const send=target=>{
+    if(!target)return Promise.resolve();
+    if(typeof MessageChannel!=='function'){
+     target.postMessage(msg);
+     return Promise.resolve();
+    }
+    return new Promise(resolve=>{
+     let done=false,timer=null;
+     const ch=new MessageChannel();
+     const finish=()=>{
+      if(done)return;
+      done=true;
+      if(timer!=null&&typeof clearTimeout==='function')clearTimeout(timer);
+      try{ch.port1.onmessage=null;ch.port1.close?.()}catch{}
+      resolve();
+     };
+     ch.port1.onmessage=finish;
+     timer=setTimeout(finish,300);
+     try{target.postMessage(msg,[ch.port2])}catch{finish()}
+    });
+   };
+   const tasks=[];
+   const ctrl=sw.controller;
+   if(ctrl)tasks.push(send(ctrl));
+   if(sw.ready){
+    tasks.push(new Promise(resolve=>{
+     let done=false,timer=null;
+     const finish=()=>{
+      if(done)return;
+      done=true;
+      if(timer!=null&&typeof clearTimeout==='function')clearTimeout(timer);
+      resolve();
+     };
+     timer=setTimeout(finish,300);
+     Promise.resolve(sw.ready).then(reg=>reg?.active&&reg.active!==ctrl?send(reg.active):null).catch(()=>{}).finally(finish);
+    }));
+   }
+   if(tasks.length)await Promise.all(tasks);
   }catch{}
  }
  const SHA256_K=new Uint32Array([
@@ -218,7 +254,7 @@
      const headers=new Headers(record.headers);
      headers.set('X-Pouch-Bad',String(bad));
      await meta.put(key(it.id),new Response(name,{headers}));
-     notifyWorker(it.id);
+     await notifyWorker(it.id);
      incomplete.set(it.id,bad+' 个文件异常');
      message=it.name+' 有 '+bad+' 个文件与下载时不一致，请联网修复。';
     }else{
@@ -278,7 +314,7 @@
    if((await cache.keys()).length!==it.files.length)throw Error('partial');
    const headers=hashes?{[digestHeader]:it.files.map(f=>hashes.get(f)).join(',')}:{};
    await meta.put(key(it.id),new Response(bucket,{headers}));
-   notifyWorker(it.id);
+   await notifyWorker(it.id);
    committed=true;
    if(already&&already!==bucket)await caches.delete(already).catch(()=>{});
    speak(it.name+' 已保存。关掉网络也可以从这里打开。')
@@ -305,7 +341,7 @@
    if(current&&current===ready.get(it.id)){
     await caches.delete(current);
     const check=await meta.match(key(it.id));if(check&&await check.text()===current)await meta.delete(key(it.id));
-    notifyWorker(it.id);
+    await notifyWorker(it.id);
     speak('已移除 '+it.name+' 的离线包。个人记录仍在原处。')
    }else speak('另一页面刚更新了离线包，请核对后重试。');
   }catch{speak('没有移除。请检查浏览器的存储设置。')}

@@ -442,6 +442,104 @@ test('worker.js skips cache-first when X-Pouch-Bad header is present and preserv
   assert.equal(await reloadNav.response.text(), 'network-fresh:' + scope + 'apps/fan/app.js');
 });
 
+test('worker.js offline fallback skips quarantined (X-Pouch-Bad) packs for navigation, subresources, and shared/ while serving healthy packs', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+
+  await worker.seedPack('photocard', 'hzz-pouch-photocard-1-v1', {
+    'apps/photocard/index.html': 'TAMPERED_HTML',
+    'apps/photocard/app.js': 'TAMPERED_JS',
+    'shared/runtime.js': 'TAMPERED_SHARED_JS',
+  }, { 'X-Pouch-Bad': '1' });
+
+  // Offline navigation to quarantined pack must return the offline recovery page, never tampered HTML
+  const navRes = await worker.dispatchFetch(scope + 'apps/photocard/', { mode: 'navigate' });
+  assert.equal(navRes.intercepted, true);
+  assert.equal(navRes.response.status, 200);
+  const navBody = await navRes.response.text();
+  assert.ok(navBody.includes('暂时没有网络'), 'offline navigation to quarantined pack must return offline recovery page');
+  assert.ok(!navBody.includes('TAMPERED_HTML'), 'offline navigation must not serve tampered pack HTML');
+
+  // Offline subresource from quarantined pack must return Response.error()
+  const subRes = await worker.dispatchFetch(scope + 'apps/photocard/app.js');
+  assert.equal(subRes.intercepted, true);
+  assert.equal(subRes.response.type, 'error', 'offline subresource for quarantined pack must return Response.error()');
+  assert.equal(subRes.response.ok, false);
+
+  // Offline shared/ requested by quarantined caller (via clientId and referrer) must return Response.error()
+  worker.clientsMap.set('bad-client', { url: scope + 'apps/photocard/index.html' });
+  const sharedByClient = await worker.dispatchFetch(scope + 'shared/runtime.js', { clientId: 'bad-client' });
+  assert.equal(sharedByClient.response.type, 'error', 'offline shared/ for quarantined client must return Response.error()');
+
+  const sharedByRef = await worker.dispatchFetch(scope + 'shared/runtime.js', { referrer: scope + 'apps/photocard/' });
+  assert.equal(sharedByRef.response.type, 'error', 'offline shared/ for quarantined referrer must return Response.error()');
+
+  // Offline shared/ with no caller must skip quarantined pack
+  const sharedNoCallerOnlyBad = await worker.dispatchFetch(scope + 'shared/runtime.js', { clientId: '', referrer: '' });
+  assert.equal(sharedNoCallerOnlyBad.response.type, 'error', 'offline callerless shared/ must not serve quarantined pack');
+
+  // When a healthy pack also provides shared/runtime.js, callerless offline lookup skips quarantined pack and serves healthy pack
+  await worker.seedPack('film', 'hzz-pouch-film-1-v1', {
+    'apps/film/index.html': 'HEALTHY_FILM_HTML',
+    'shared/runtime.js': 'HEALTHY_SHARED_JS',
+  });
+  const sharedFromHealthy = await worker.dispatchFetch(scope + 'shared/runtime.js', { clientId: '', referrer: '' });
+  assert.equal(sharedFromHealthy.response.status, 200);
+  assert.equal(await sharedFromHealthy.response.text(), 'HEALTHY_SHARED_JS');
+
+  // Healthy pack navigation still works offline
+  const healthyNav = await worker.dispatchFetch(scope + 'apps/film/', { mode: 'navigate' });
+  assert.equal(await healthyNav.response.text(), 'HEALTHY_FILM_HTML');
+});
+
+test('worker.js HTTP 503 fallback skips quarantined (X-Pouch-Bad) packs while preserving upstream 5xx for subresources', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({
+    scope,
+    fetchImpl: async () => new Response('upstream unavailable', { status: 503 }),
+  });
+
+  await worker.seedPack('photocard', 'hzz-pouch-photocard-1-v1', {
+    'apps/photocard/index.html': 'TAMPERED_HTML',
+    'apps/photocard/app.js': 'TAMPERED_JS',
+    'shared/runtime.js': 'TAMPERED_SHARED_JS',
+  }, { 'X-Pouch-Bad': '1' });
+
+  // HTTP 503 navigation to quarantined pack returns offline recovery page instead of tampered HTML
+  const navRes = await worker.dispatchFetch(scope + 'apps/photocard/', { mode: 'navigate' });
+  assert.equal(navRes.intercepted, true);
+  assert.equal(navRes.response.status, 200);
+  const navBody = await navRes.response.text();
+  assert.ok(navBody.includes('暂时没有网络'), '503 navigation to quarantined pack must return offline recovery page');
+  assert.ok(!navBody.includes('TAMPERED_HTML'), '503 navigation must not serve tampered pack HTML');
+
+  // HTTP 503 subresource for quarantined pack returns Response.error() from fallback(), preserving upstream 503
+  const subRes = await worker.dispatchFetch(scope + 'apps/photocard/app.js');
+  assert.equal(subRes.intercepted, true);
+  assert.equal(subRes.response.status, 503, '503 subresource for quarantined pack must preserve upstream 503');
+  assert.equal(await subRes.response.text(), 'upstream unavailable');
+
+  // HTTP 503 shared/ from quarantined caller preserves upstream 503
+  const sharedBadRef = await worker.dispatchFetch(scope + 'shared/runtime.js', { referrer: scope + 'apps/photocard/' });
+  assert.equal(sharedBadRef.response.status, 503, '503 shared/ for quarantined caller must preserve upstream 503');
+  assert.equal(await sharedBadRef.response.text(), 'upstream unavailable');
+
+  // HTTP 503 callerless shared/ preserves upstream 503 when only quarantined pack exists
+  const sharedNoCallerBad = await worker.dispatchFetch(scope + 'shared/runtime.js', { clientId: '', referrer: '' });
+  assert.equal(sharedNoCallerBad.response.status, 503, '503 callerless shared/ must not serve quarantined pack');
+
+  // Adding a healthy pack allows callerless shared/ fallback on 503 (e.g. via reload or fallback path) to serve the healthy pack
+  await worker.seedPack('film', 'hzz-pouch-film-1-v1', {
+    'shared/runtime.js': 'HEALTHY_SHARED_JS',
+  });
+  const sharedNoCallerHealthy = await worker.dispatchFetch(scope + 'shared/runtime.js', { clientId: '', referrer: '' });
+  assert.equal(sharedNoCallerHealthy.response.status, 200);
+  assert.equal(await sharedNoCallerHealthy.response.text(), 'HEALTHY_SHARED_JS');
+});
+
 test('worker.js self-heals on missing asset / deleted bucket and honors postMessage invalidation', async () => {
   const scope = 'https://example.test/';
   const worker = loadWorker({
@@ -765,6 +863,255 @@ test('pocket/shelf.js verify() uses 4-worker bounded concurrency and save() skip
   const coreFetches = fetchLog.filter(f => !f.url.includes('/apps/demo/'));
   assert.equal(coreFetches.length, 0, `same-version repair should issue 0 core fetches, got ${coreFetches.length}`);
   assert.equal(fetchLog.length, packFiles.length, 'repair should fetch only the pack files');
+});
+
+test('pocket/shelf.js notifyWorker() awaits MessageChannel ack and falls back safely when MessageChannel is absent or unacknowledged', async () => {
+  function mountShelf({ mode }) {
+    const { caches } = createMockCacheStorage();
+    const base = 'https://example.test/pocket/';
+    const root = 'https://example.test/';
+    const packFiles = ['apps/demo/index.html', 'apps/demo/app.js'];
+    const packs = [{ id: 'demo', name: 'Demo', line: 'line', total: 200, version: 'v1', files: packFiles }];
+
+    const events = [];
+    const timers = new Set();
+    const trackedSetTimeout = (fn, ms) => {
+      const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
+      timers.add(t);
+      return t;
+    };
+    const trackedClearTimeout = (t) => {
+      timers.delete(t);
+      clearTimeout(t);
+    };
+
+    class MockMessageChannel {
+      constructor() {
+        this.port1 = {
+          onmessage: null,
+          closed: false,
+          close() { this.closed = true; },
+        };
+        this.port2 = {
+          postMessage: (msg) => {
+            if (typeof this.port1.onmessage === 'function') {
+              this.port1.onmessage({ data: msg });
+            }
+          },
+        };
+      }
+    }
+
+    const controller = {
+      postMessage(msg, transfer) {
+        events.push({ kind: 'post', msg, hasPort: Boolean(transfer && transfer[0]) });
+        if (mode === 'ack' && transfer && transfer[0]) {
+          setTimeout(() => {
+            events.push({ kind: 'ack', id: msg.id });
+            transfer[0].postMessage({ ok: true });
+          }, 25);
+        }
+        // mode === 'unacked' intentionally omits replying on transfer[0]
+      },
+    };
+
+    function makeEl(tag = 'div') {
+      const el = {
+        tag,
+        id: '',
+        className: '',
+        _textContent: '',
+        disabled: false,
+        style: {},
+        dataset: {},
+        children: [],
+        attrs: new Map(),
+        get textContent() { return this._textContent; },
+        set textContent(v) { this._textContent = String(v); },
+        set innerHTML(v) { this._innerHTML = v; },
+        get innerHTML() { return this._innerHTML || ''; },
+        append(...kids) {
+          for (const k of kids) {
+            k.parent = this;
+            this.children.push(k);
+          }
+        },
+        replaceChildren() { this.children = []; },
+        querySelector(sel) {
+          if (sel === '.actions') {
+            if (!this._actions) { this._actions = makeEl('div'); this._actions.className = 'actions'; this.append(this._actions); }
+            return this._actions;
+          }
+          if (sel === 'small') {
+            if (!this._small) { this._small = makeEl('small'); this.append(this._small); }
+            return this._small;
+          }
+          if (sel === 'a') return { remove() {} };
+          return null;
+        },
+        querySelectorAll() { return []; },
+        closest() { return this.parent?.parent || this.parent || this; },
+        hasAttribute(k) { return this.attrs.has(k) || (k === 'data-confirm' && 'confirm' in this.dataset); },
+        removeAttribute(k) { this.attrs.delete(k); if (k === 'data-confirm') delete this.dataset.confirm; },
+        addEventListener() {},
+        scrollIntoView() {},
+        focus() {},
+        showModal() {},
+        close() {},
+      };
+      return el;
+    }
+
+    const elements = {
+      count: makeEl('p'),
+      all: makeEl('div'),
+      updates: makeEl('div'),
+      availability: makeEl('p'),
+      install: makeEl('button'),
+      guide: makeEl('dialog'),
+    };
+    const findById = (node, id) => {
+      if (node.id === id) return node;
+      for (const c of node.children || []) {
+        const hit = findById(c, id);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const findButtons = (node, out = []) => {
+      if (node.tag === 'button') out.push(node);
+      for (const c of node.children || []) findButtons(c, out);
+      return out;
+    };
+
+    const sandbox = {
+      window: {
+        HZZ_PACKS: packs,
+        addEventListener: () => {},
+      },
+      document: {
+        getElementById: (id) => elements[id] || findById(elements.all, id),
+        createElement: (tag) => makeEl(tag),
+        querySelectorAll: () => [],
+        querySelector: () => null,
+      },
+      location: { href: base, search: '' },
+      navigator: {
+        onLine: true,
+        serviceWorker: {
+          controller,
+          async register() { return { active: controller }; },
+          ready: Promise.resolve({ active: controller }),
+        },
+      },
+      isSecureContext: true,
+      caches,
+      crypto: { subtle: webcrypto.subtle },
+      fetch: async (url) => new Response('body:' + url, {
+        status: 200,
+        headers: { 'content-type': url.endsWith('.html') ? 'text/html' : 'application/javascript' },
+      }),
+      URL,
+      URLSearchParams,
+      Response,
+      Headers,
+      btoa,
+      setTimeout: trackedSetTimeout,
+      clearTimeout: trackedClearTimeout,
+      queueMicrotask,
+      console,
+    };
+    if (mode !== 'no-channel') {
+      sandbox.MessageChannel = MockMessageChannel;
+    }
+    sandbox.window.caches = caches;
+
+    const shelfCode = fs.readFileSync(path.join(repoRoot, 'pocket/shelf.js'), 'utf8');
+    vm.runInNewContext(shelfCode, sandbox, { filename: 'pocket/shelf.js' });
+
+    return {
+      caches,
+      root,
+      events,
+      findButtons: () => findButtons(elements.all),
+      cleanup() {
+        for (const t of timers) clearTimeout(t);
+        timers.clear();
+      },
+    };
+  }
+
+  // 1. With MessageChannel ack: save(), verify() quarantine, and remove() each await the ack before resolving
+  {
+    const env = mountShelf({ mode: 'ack' });
+    await new Promise(r => setTimeout(r, 20));
+
+    const takeBtn = env.findButtons().find(b => b.className === 'take');
+    await takeBtn.onclick();
+    assert.deepEqual(
+      env.events.map(e => e.kind),
+      ['post', 'ack'],
+      'save() must await MessageChannel ack before resolving'
+    );
+    assert.equal(env.events[0].hasPort, true);
+
+    // Tamper one file and verify() -> must await ack before resolving
+    const meta = await env.caches.open('hzz-pouch-shell-1');
+    const bucketName = await (await meta.match(env.root + 'pocket/ready-demo')).text();
+    const packCache = await env.caches.open(bucketName);
+    await packCache.put(env.root + 'apps/demo/app.js', new Response('tampered'));
+
+    env.events.length = 0;
+    const verifyBtn = env.findButtons().find(b => b.className === 'verify');
+    await verifyBtn.onclick();
+    assert.deepEqual(
+      env.events.map(e => e.kind),
+      ['post', 'ack'],
+      'verify() quarantine must await MessageChannel ack before resolving'
+    );
+
+    // remove() requires two clicks (confirm then execute) and must await ack before resolving
+    env.events.length = 0;
+    const removeBtn = env.findButtons().find(b => b.className === 'remove');
+    await removeBtn.onclick();
+    await removeBtn.onclick();
+    assert.deepEqual(
+      env.events.map(e => e.kind),
+      ['post', 'ack'],
+      'remove() must await MessageChannel ack before resolving'
+    );
+    env.cleanup();
+  }
+
+  // 2. When MessageChannel is present but worker omits a reply: resolves via bounded timeout without hanging
+  {
+    const env = mountShelf({ mode: 'unacked' });
+    await new Promise(r => setTimeout(r, 20));
+
+    const start = Date.now();
+    const takeBtn = env.findButtons().find(b => b.className === 'take');
+    await takeBtn.onclick();
+    const elapsed = Date.now() - start;
+    assert.equal(env.events.length, 1);
+    assert.equal(env.events[0].hasPort, true);
+    assert.ok(elapsed >= 250 && elapsed < 2000, `unacknowledged MessageChannel should resolve via bounded timeout, took ${elapsed}ms`);
+    env.cleanup();
+  }
+
+  // 3. When MessageChannel is unavailable: posts message directly and resolves promptly without hanging
+  {
+    const env = mountShelf({ mode: 'no-channel' });
+    await new Promise(r => setTimeout(r, 20));
+
+    const start = Date.now();
+    const takeBtn = env.findButtons().find(b => b.className === 'take');
+    await takeBtn.onclick();
+    const elapsed = Date.now() - start;
+    assert.equal(env.events.length, 1);
+    assert.equal(env.events[0].hasPort, false);
+    assert.ok(elapsed < 250, `absent MessageChannel should resolve immediately without waiting for timeout, took ${elapsed}ms`);
+    env.cleanup();
+  }
 });
 
 test('pocket/archive.js caches existing film work signatures between preview and commit', async () => {

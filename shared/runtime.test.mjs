@@ -333,3 +333,116 @@ test('projectFile 在有/无 crypto.subtle 环境间可互相编解码并拦截�
     fallbackCodec.decode(new Blob([JSON.stringify({...parsed,payload:{...payload,name:'被修改'}})]))
   );
 });
+
+test('storage.keys() 支持 local、命名空间隔离、memory 与 host（含旧版三方法宿主）',()=>{
+  function webStorage(){
+    const data=new Map();
+    return {
+      get length(){return data.size;},
+      key(i){return Array.from(data.keys())[i]??null;},
+      getItem:k=>data.get(k)??null,
+      setItem:(k,v)=>data.set(k,String(v)),
+      removeItem:k=>{data.delete(k);}
+    };
+  }
+
+  // 1. local mode (standard length + key(i))
+  const local=webStorage();
+  local.setItem('chronobazi_legacy','1');
+  const localStore=load({},{localStorage:local}).storage('kline.records');
+  assert.equal(Object.isFrozen(localStore),true);
+  assert.equal(typeof localStore.keys,'function');
+  localStore.setItem('chronobazi_main','2');
+  const localKeys=localStore.keys();
+  assert.deepEqual([...localKeys].sort(),['chronobazi_legacy','chronobazi_main']);
+  localKeys.push('mutated');
+  assert.equal(localStore.keys().includes('mutated'),false);
+  localStore.removeItem('chronobazi_legacy');
+  assert.deepEqual([...localStore.keys()],['chronobazi_main']);
+
+  // 2. local mode fallback when minimal mock omits key()
+  const minimalLocal={
+    existing_key:'yes',
+    getItem(k){return Object.hasOwn(this,k)?this[k]:null;},
+    setItem(k,v){this[k]=String(v);},
+    removeItem(k){delete this[k];}
+  };
+  const minimalStore=load({},{localStorage:minimalLocal}).storage('stars.records');
+  minimalStore.setItem('astral_tarot_1','ok');
+  assert.ok(minimalStore.keys().includes('existing_key'));
+  assert.ok(minimalStore.keys().includes('astral_tarot_1'));
+
+  // 3. namespaced local mode enforces hzz-delivery:<space>: isolation and strips prefix
+  const sharedLocal=webStorage();
+  sharedLocal.setItem('chronobazi_site','site');
+  const alpha=load({},{localStorage:sharedLocal,HZZ_PROFILE:{namespace:'alpha'}}).storage('kline.records');
+  const beta=load({},{localStorage:sharedLocal,HZZ_PROFILE:{namespace:'beta'}}).storage('kline.records');
+  alpha.setItem('chronobazi_a1','A1');
+  alpha.setItem('chronobazi_a2','A2');
+  beta.setItem('chronobazi_b1','B1');
+  assert.deepEqual([...alpha.keys()].sort(),['chronobazi_a1','chronobazi_a2']);
+  assert.deepEqual([...beta.keys()],['chronobazi_b1']);
+  alpha.removeItem('chronobazi_a1');
+  assert.deepEqual([...alpha.keys()],['chronobazi_a2']);
+  const unnamespaced=load({},{localStorage:sharedLocal}).storage('kline.records');
+  assert.ok(unnamespaced.keys().includes('chronobazi_site'));
+  assert.ok(unnamespaced.keys().includes('hzz-delivery:alpha:chronobazi_a2'));
+
+  // 4. memory mode (unnamespaced and namespaced)
+  const memStore=load({'kline.records':'memory'},{}).storage('kline.records');
+  assert.equal(memStore.mode,'memory');
+  assert.deepEqual([...memStore.keys()],[]);
+  memStore.setItem('chronobazi_m1','M1');
+  memStore.setItem('chronobazi_m2','M2');
+  assert.deepEqual([...memStore.keys()].sort(),['chronobazi_m1','chronobazi_m2']);
+  memStore.removeItem('chronobazi_m1');
+  assert.deepEqual([...memStore.keys()],['chronobazi_m2']);
+
+  const memNs=load({'kline.records':'memory'},{HZZ_PROFILE:{namespace:'brand-x'}}).storage('kline.records');
+  memNs.setItem('chronobazi_x','X');
+  assert.deepEqual([...memNs.keys()],['chronobazi_x']);
+
+  // 5. host mode: driver.keys() valid array of strings + namespace filtering
+  const hostData=new Map([
+    ['raw_other','0'],
+    ['hzz-delivery:partner:history_mirror_1','1'],
+    ['hzz-delivery:other:history_mirror_2','2']
+  ]);
+  const hostWithKeys={
+    getItem:k=>hostData.get(k)??null,
+    setItem:(k,v)=>hostData.set(k,v),
+    removeItem:k=>hostData.delete(k),
+    keys:()=>Array.from(hostData.keys())
+  };
+  const hostNsStore=load({'shijing.records':'host'},{
+    HZZ_PROFILE:{namespace:'partner'},
+    HZZ_HOST:{storage:()=>hostWithKeys}
+  }).storage('shijing.records');
+  assert.deepEqual([...hostNsStore.keys()],['history_mirror_1']);
+  hostNsStore.setItem('history_mirror_3','3');
+  assert.deepEqual([...hostNsStore.keys()].sort(),['history_mirror_1','history_mirror_3']);
+
+  // 6. host mode: driver.keys() rejects async / false / non-string-array returns
+  for(const badReturn of [false, Promise.resolve(['a']), 'not-array', ['ok', 123], null]){
+    const badHost={...store(),keys:()=>badReturn};
+    const badStore=load({'a':'host'},{HZZ_HOST:{storage:()=>badHost}}).storage('a');
+    assert.throws(()=>badStore.keys());
+  }
+
+  // 7. host mode: driver.length + driver.key(i) fallback
+  const hostIndexed=webStorage();
+  hostIndexed.setItem('hzz-delivery:host-idx:k1','v1');
+  hostIndexed.setItem('unrelated','v2');
+  const hostIdxStore=load({'a':'host'},{
+    HZZ_PROFILE:{namespace:'host-idx'},
+    HZZ_HOST:{storage:()=>hostIndexed}
+  }).storage('a');
+  assert.deepEqual([...hostIdxStore.keys()],['k1']);
+
+  // 8. host mode: legacy 3-method host driver returns [] safely
+  const legacyHost=store();
+  legacyHost.setItem('k','v');
+  const legacyHostStore=load({'a':'host'},{HZZ_HOST:{storage:()=>legacyHost}}).storage('a');
+  assert.deepEqual([...legacyHostStore.keys()],[]);
+});
+

@@ -373,4 +373,90 @@ test('builder() 支持连字符样式表 <link> 内联并在旧版样式脚本�
   assert.throws(() => withBrokenLegacyLoader.bundle('wardrobe', {}), /旧版样式兼容脚本未内联/, '未匹配的 legacy-webview.css 加载脚本应在构建期报错');
 });
 
+test('kline、shijing、stars 独立包将 Object.keys(localStorage) 改写为 deliveryStore.keys() 且支持备份键枚举', () => {
+  function webStorage() {
+    const data = new Map();
+    return {
+      get length() { return data.size; },
+      key(i) { return Array.from(data.keys())[i] ?? null; },
+      getItem: k => data.get(k) ?? null,
+      setItem: (k, v) => data.set(k, String(v)),
+      removeItem: k => { data.delete(k); }
+    };
+  }
+
+  const targets = [
+    {id: 'kline', ownedKey: 'chronobazi_records_v1', prefix: 'chronobazi_'},
+    {id: 'shijing', ownedKey: 'history_mirror_records_v1', prefix: 'history_mirror_'},
+    {id: 'stars', ownedKey: 'astral_tarot_records_v1', prefix: 'astral_tarot_'}
+  ];
+
+  for (const {id, ownedKey, prefix} of targets) {
+    const cases = [
+      {label: 'local', storage: {}, namespace: undefined},
+      {label: 'namespaced-local', storage: {}, namespace: `ns-${id}`},
+      {label: 'memory', storage: {[`${id}.records`]: 'memory'}, namespace: undefined}
+    ];
+
+    for (const {label, storage, namespace} of cases) {
+      const html = bundle(id, storage, namespace);
+
+      // 1. Rewritten to deliveryStore.keys() and zero Object.keys(deliveryStore)
+      assert.ok(html.includes('deliveryStore.keys()'), `${id} (${label}) 应包含 deliveryStore.keys()`);
+      assert.doesNotMatch(
+        html,
+        /\bObject\.keys\(\s*(?:window\.)?deliveryStore\s*\)/,
+        `${id} (${label}) 不应包含 Object.keys(deliveryStore)`
+      );
+      assert.ok(
+        html.includes("deliveryStore.mode==='memory'"),
+        `${id} (${label}) 应保留 memory 模式恢复保护`
+      );
+
+      // 2. Extract runtime script and the rewritten sishi-backup reader snippet and execute in vm
+      const scripts = extractScripts(html);
+      const runtimeScript = scripts.find(({code}) => code.includes('globalThis.HZZ = Object.freeze'));
+      assert.ok(runtimeScript, `${id} (${label}) 应包含内联 runtime.js`);
+
+      const backupScript = scripts.find(({code}) => code.includes('deliveryStore.keys().filter(e.owns)'));
+      assert.ok(backupScript, `${id} (${label}) 应包含改写后的 deliveryStore.keys().filter(e.owns)`);
+      const fnMatch = backupScript.code.match(/function ([A-Za-z_$][\w$]*)\(e\)\{let t=deliveryStore\.keys\(\)\.filter\(e\.owns\)\.sort\(\);return Object\.fromEntries\(t\.map\(e=>\[e,deliveryStore\.getItem\(e\)\]\)\)\}/);
+      assert.ok(fnMatch, `${id} (${label}) 应能匹配完整的备份键读取函数`);
+
+      const rawLocal = webStorage();
+      rawLocal.setItem(`${prefix}other_site_key`, '"from-other-origin"');
+      rawLocal.setItem(`hzz-delivery:other-brand:${ownedKey}`, '"from-other-brand"');
+
+      const sandbox = label === 'memory' ? {} : {localStorage: rawLocal};
+      vm.runInNewContext(runtimeScript.code, sandbox, {filename: `${id}-${label}-runtime.js`});
+      vm.runInNewContext(
+        `${fnMatch[0]}; globalThis.__readBackup = ${fnMatch[1]}; globalThis.__store = deliveryStore;`,
+        sandbox,
+        {filename: `${id}-${label}-backup.js`}
+      );
+
+      sandbox.__store.setItem(ownedKey, '{"saved":true}');
+      sandbox.__store.setItem('unrelated_key', 'ignored');
+
+      const snapshot = JSON.parse(JSON.stringify(
+        sandbox.__readBackup({owns: k => k.startsWith(prefix)})
+      ));
+
+      if (label === 'namespaced-local') {
+        assert.deepEqual(snapshot, {[ownedKey]: '{"saved":true}'}, `${id} (${label}) 仅应枚举本命名空间内归属键`);
+      } else if (label === 'local') {
+        assert.deepEqual(
+          snapshot,
+          {[ownedKey]: '{"saved":true}', [`${prefix}other_site_key`]: '"from-other-origin"'},
+          `${id} (${label}) 应枚举本机归属键并兼容旧键`
+        );
+      } else {
+        assert.equal(sandbox.__store.mode, 'memory');
+        assert.deepEqual(snapshot, {[ownedKey]: '{"saved":true}'}, `${id} (${label}) 应在 memory 模式下枚举已写入归属键`);
+      }
+    }
+  }
+});
+
+
 

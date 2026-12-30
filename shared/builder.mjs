@@ -5,7 +5,7 @@ const extras={
  stars:['./plates.js','./eyes.js','./folio.js','./workbench.js'],
  wardrobe:['./workbench.js','./revisit.js','./collection.js'],
  shijing:['./workbench.js','./revisit.js','./collection.js'],
- tongpin:['chapters.js'],quiz:['./questions.js','./game.js'],pair:[],
+ tongpin:['chapters.js'],quiz:['./questions.js','./game.js'],pair:['./backup-crypto.js'],
  kline:['../../shared/archive.js','./workbench.js','./revisit.js','./collection.js'],
  starwhisper:['./topics.js','./inquiry.js','./app.js','./letters.js']
 };

@@ -1500,10 +1500,11 @@ function mountAnnual(){
  <p style="font-size:14px">勾选要公开的回答与照片。只收录本次选中的内容，至少选一段回答。</p>
  <div id="annual-list" style="max-height:23vh;overflow:auto"></div>
  <div class="row" style="margin:10px 0"><button class="primary" id="annual-save">保存离线年刊</button><button id="annual-postcard">制作回忆卡</button><button id="annual-print">打印 / 存为 PDF</button></div>
+ <small id="annual-status" role="status" aria-live="polite" style="display:block;margin:0 0 8px;color:var(--a)"></small>
  <iframe sandbox="allow-same-origin allow-modals" title="年刊预览" style="width:100%;height:43vh;border:1px solid #c8bfaa"></iframe>`
  document.body.append(panel)
  const frame=panel.querySelector('iframe')
- const list=el('annual-list')
+ const list=el('annual-list'),annualStatus=el('annual-status')
  let html='',revision=0
  function openAnnual(){
   if(!state.answers.some(x=>x.trim()))return notify('先写一段回答，就能编排年刊。')
@@ -1541,6 +1542,7 @@ function mountAnnual(){
   return cv.toDataURL('image/jpeg',.9)
  }
  function render(){
+  annualStatus.textContent=''
   const chosen=(name       )=>Array.from(list.querySelectorAll('input[name="'+name+'"]:checked'),(node    )=>Number(node.value))
   const ids=chosen('answer'),pictures=chosen('picture')
   const rev=++revision
@@ -1602,7 +1604,7 @@ function mountAnnual(){
   card.innerHTML=`<div class="dlg-body">
   <style>
   #chapter-card{width:min(95vw,490px);overflow:auto;max-height:95dvh}
-  #chapter-card canvas{width:min(100%,41dvh);align-self:center;box-shadow:0 6px 15px #31221830}
+  #chapter-card img{width:min(100%,41dvh);height:auto;align-self:center;box-shadow:0 6px 15px #31221830}
   #chapter-card select{width:100%;min-width:0;padding:9px;background:#fffdf6;color:#302c25;border:1px solid #c4b59f;border-radius:9px;font-size:15px}
   #chapter-card .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   </style>
@@ -1610,10 +1612,11 @@ function mountAnnual(){
   <select id="chapter-id" aria-label="选择已勾选章节"></select>
   <div class="pair"><select id="chapter-pic" aria-label="选择已勾选照片"><option value="">不放照片</option></select>
   <select id="chapter-theme" aria-label="卡片风格"><option value="paper">暖白手记</option><option value="night">午夜画报</option></select></div>
-  <canvas width="1080" height="1440" aria-label="单章回忆卡预览"></canvas>
+  <canvas width="1080" height="1440" hidden></canvas>
+  <img id="chapter-preview" alt="单章回忆卡预览">
   <small>每章可单独选图，整套使用同一风格。配图仅保留到返回年刊。</small>
   <div class="row"><button class="primary" id="chapter-save">保存本张</button><button id="chapter-back">返回年刊</button></div>
-  <button id="chapter-pack">打包所选章节</button><small id="pack-info" role="status"></small></div>`
+  <button id="chapter-pack">打包所选章节</button><small id="pack-info" role="status" aria-live="polite"></small></div>`
   document.body.append(card)
   const chapter=el('chapter-id'),pic=el('chapter-pic'),theme=el('chapter-theme')
   ids.forEach(id=>chapter.add(new Option(qs[id],String(id))))
@@ -1621,8 +1624,10 @@ function mountAnnual(){
   pic.disabled=!pictures.length
   theme.value=el('annual-style').value
   const canvas=card.querySelector('canvas') ,g=canvas.getContext('2d',{willReadFrequently:true})
+  const preview=el('chapter-preview')
   const images=new Map               ()
   const pack=el('chapter-pack'),info=el('pack-info')
+  let cardUrl=''
   if(ids.length<2)pack.style.display='none'
   function updateCard(){
    const id=Number(chapter.value)
@@ -1630,6 +1635,8 @@ function mountAnnual(){
    pack.textContent='打包 '+ids.length+' 张回忆卡 · ZIP'
    info.textContent=ids.length>1?'所选章节 '+ids.map(i=>i+1).join('、')+' · 已配图 '+images.size+' 张':''
    paint(id,g)
+   cardUrl=canvas.toDataURL('image/png')
+   preview.src=cardUrl
   }
   function paint(id       ,g                         ){
    const night=theme.value==='night'
@@ -1702,7 +1709,12 @@ function mountAnnual(){
     card.removeEventListener('cancel',prevent)
    }
   }
-  el('chapter-save').onclick=()=>download(canvas.toDataURL(),state.year+'-年度手记-'+(Number(chapter.value)+1)+'.png')
+  el('chapter-save').onclick=()=>{
+   const url=cardUrl||canvas.toDataURL('image/png')
+   download(url,state.year+'-年度手记-'+(Number(chapter.value)+1)+'.png')
+   info.textContent='已请求保存本张 PNG；若未自动下载，请长按上方预览图保存。'
+   info.scrollIntoView({block:'nearest'})
+  }
   el('chapter-back').onclick=()=>card.close()
   card.onclose=()=>card.remove()
   card.showModal();updateCard()
@@ -1714,9 +1726,10 @@ function mountAnnual(){
   const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
   download(url,state.year+'-我的年刊.html')
   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  annualStatus.textContent='已请求保存离线年刊 HTML；若浏览器未自动下载，可使用「打印 / 存为 PDF」保存。'
  }
  el('annual-close').onclick=()=>panel.close()
- panel.onclose=()=>{revision++;html='';list.replaceChildren();frame.srcdoc=''}
+ panel.onclose=()=>{revision++;html='';annualStatus.textContent='';list.replaceChildren();frame.srcdoc=''}
 }
 mountAnnual()
 
@@ -1839,20 +1852,23 @@ function compareYears(years                    ){
  #pair-text article{border-radius:10px;padding:12px;color:#4e2d1e;background:#ffe8c5;overflow-wrap:anywhere}
  #pair-text article+article{background:#202e47;color:#fff4db}
  #pair-text p{margin:8px 0 0;white-space:pre-wrap;font:16px/1.6 var(--serif)}
- #year-pair canvas{width:min(100%,33dvh);align-self:center}
+ #year-pair img{width:min(100%,33dvh);height:auto;align-self:center}
  #year-pair [hidden]{display:none}
  @media(max-width:520px){#pair-text{grid-template-columns:1fr}}
  </style>
  <div class="row"><strong>同一题，两年的我</strong><button id="pair-close">返回</button></div>
  <div class="year-fields"><select id="pair-a" aria-label="第一个年份"></select><select id="pair-b" aria-label="第二个年份"></select></div>
  <select id="pair-question" aria-label="对照问题"></select>
- <small id="pair-info" role="status"></small><div id="pair-text"></div>
- <canvas width="1080" height="1440" aria-label="跨年对照卡预览" hidden></canvas>
+ <small id="pair-info" role="status" aria-live="polite"></small><div id="pair-text"></div>
+ <canvas width="1080" height="1440" hidden></canvas>
+ <img id="pair-preview" alt="跨年对照卡预览" hidden>
  <button class="primary" id="pair-save">预览对照卡</button></div>`
  document.body.append(modal)
  const a=el('pair-a'),b=el('pair-b'),question=el('pair-question'),save=el('pair-save')
  const canvas=modal.querySelector('canvas') ,g=canvas.getContext('2d')
+ const preview=el('pair-preview'),pairInfo=el('pair-info')
  const answers=new Map(years)
+ let pairUrl='',pairSummary=''
  for(const [year] of years)for(const input of [a,b])input.add(new Option(year+' 年',year))
  a.value=years[1][0];b.value=years[0][0]
  function pick(){
@@ -1866,7 +1882,8 @@ function compareYears(years                    ){
    question.add(new Option((both?'✓ ':'')+q,String(i)))
   })
   question.selectedIndex=previous>=0&&question.options[previous].text.startsWith('✓')?previous:Math.max(0,first)
-  el('pair-info').textContent=count?'两年都写过 '+count+' 题 · 只导出当前题的两段回答。':'还没有共同回答的题目，可逐题回看。'
+  pairSummary=count?'两年都写过 '+count+' 题 · 只导出当前题的两段回答。':'还没有共同回答的题目，可逐题回看。'
+  pairInfo.textContent=pairSummary
   display()
  }
  function display(){
@@ -1878,12 +1895,15 @@ function compareYears(years                    ){
    label.textContent=item.year+' 年';text.textContent=item.text||'这一年还没写'
    block.append(label,text);list.append(block)
   }
-  canvas.hidden=true;g.clearRect(0,0,1080,1440)
+  pairInfo.textContent=pairSummary
+  preview.hidden=true;preview.removeAttribute('src');pairUrl=''
+  g.clearRect(0,0,1080,1440)
   save.disabled=pair.some(item=>!item.text)
   save.textContent=save.disabled?'两年都有回答后可出图':'预览对照卡'
   save.onclick=()=>{
-   if(!canvas.hidden){
-    download(canvas.toDataURL(),pair[0].year+'-'+pair[1].year+'-'+chapterNames[i]+'.png')
+   if(!preview.hidden){
+    download(pairUrl||canvas.toDataURL('image/png'),pair[0].year+'-'+pair[1].year+'-'+chapterNames[i]+'.png')
+    pairInfo.textContent='已请求保存对照卡 PNG；若未自动下载，请长按预览图保存。'
     return
    }
    for(const [j,item] of pair.entries()){
@@ -1907,7 +1927,8 @@ function compareYears(years                    ){
     }
     g.restore()
    }
-   canvas.hidden=false;save.textContent='保存对照卡 PNG'
+   pairUrl=canvas.toDataURL('image/png')
+   preview.src=pairUrl;preview.hidden=false;save.textContent='保存对照卡 PNG'
    save.scrollIntoView({block:'nearest'})
   }
  }
@@ -1932,11 +1953,11 @@ function mountLetter(){
   modal.innerHTML=`<style>
   #letter-editor{width:min(94vw,890px);max-height:94dvh;overflow:auto;padding:16px}
   #letter-editor .layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
-  #letter-editor canvas{width:100%;max-height:70vh;object-fit:contain}
+  #letter-editor canvas,#letter-editor img{width:100%;max-height:70vh;object-fit:contain}
   #letter-editor textarea,#letter-editor input,#letter-editor select{display:block;font:16px/1.6 system-ui;width:100%;padding:8px;border:1px solid #b3ae9e;border-radius:9px;margin:5px 0 10px;box-sizing:border-box}
   #letter-editor label,#letter-editor small{display:block;margin:8px 0;font-size:14px;line-height:1.6}
   #letter-editor .row{flex-wrap:wrap;margin:8px 0}
-  @media(max-width:630px){#letter-editor .layout{grid-template-columns:minmax(0,1fr)}#letter-editor canvas{max-height:48vh}}
+  @media(max-width:630px){#letter-editor .layout{grid-template-columns:minmax(0,1fr)}#letter-editor canvas,#letter-editor img{max-height:48vh}}
   </style>
   <div class="row"><strong>给 ${next} 年的自己</strong><button id="letter-close">返回</button></div>
   <div class="layout"><div>
@@ -1946,16 +1967,26 @@ function mountLetter(){
   <label>落款（可选）<input id="letter-sign" maxlength="16" placeholder="此刻的我"></label>
   <label>信纸<select id="letter-style"><option value="paper">晨光信笺</option><option value="night">星夜来信</option></select></label>
   <div class="row"><button id="letter-store" class="primary">保存这封信</button><button id="letter-delete">删除此信</button></div>
-  <small id="letter-status" role="status"></small></div>
+  <small id="letter-status" role="status" aria-live="polite"></small></div>
   <div><canvas width="1080" height="1440" aria-label="信笺预览"></canvas>
+  <img id="letter-preview" alt="信笺预览" hidden>
   <button class="primary" style="width:100%" id="letter-png">下载信笺 PNG</button></div></div>`
   document.body.append(modal)
   const body=el('letter-body'),sign=el('letter-sign'),theme=el('letter-style'),status=el('letter-status')
   const canvas=modal.querySelector('canvas') ,g=canvas.getContext('2d')
+  const preview=el('letter-preview')
   body.value=saved?.text||'';sign.value=saved?.name||'';theme.value=saved?.style||'paper'
   const draft=()=>({text:body.value,name:sign.value,style:theme.value})
   let last=JSON.stringify(draft())
-  function paint(){
+  function clearPreview(){
+   preview.hidden=true;preview.removeAttribute('src');canvas.hidden=false
+  }
+  function syncPreview(){
+   const url=canvas.toDataURL('image/png')
+   preview.src=url;preview.hidden=false;canvas.hidden=true
+   return url
+  }
+  function paint(sync=false){
    status.textContent=last===JSON.stringify(draft())?'':'尚未保存'
    el('letter-count').textContent=body.value.length+' / 180'
    el('letter-store').disabled=el('letter-png').disabled=!body.value.trim()
@@ -1993,6 +2024,7 @@ function mountLetter(){
    g.textAlign='right';g.font='bold 43px STSong,SimSun,serif'
    g.fillText(sign.value.trim()||'此刻的我',975,1286,810)
    g.fillStyle=trim;g.font='30px STSong,SimSun,serif';g.fillText(year+' 年 · 岁末手记',975,1347)
+   if(sync)syncPreview();else clearPreview()
   }
   function persist(remove=false){
    const letters={...record.letters}
@@ -2008,19 +2040,24 @@ function mountLetter(){
    }
    record.letters=letters
    if(remove){body.value=sign.value='';theme.value='paper'}
-   last=JSON.stringify(draft());paint()
+   last=JSON.stringify(draft());paint(true)
    status.textContent=remove?'已删除此信。':'已保存到 '+year+' 年。'+(el('letter-png').disabled?'请减少换行后再下载。':'建议另存备份。')
   }
-  body.oninput=sign.oninput=theme.onchange=paint
+  body.oninput=sign.oninput=()=>paint(false)
+  body.onchange=sign.onchange=theme.onchange=()=>paint(true)
   el('letter-store').onclick=()=>persist()
   el('letter-delete').onclick=()=>{if(confirm('删除这一年的信件和当前修改？'))persist(true)}
-  el('letter-use').onclick=()=>{body.value=state.answers[7];paint()}
-  el('letter-png').onclick=()=>download(canvas.toDataURL(),'给'+next+'年的自己.png')
+  el('letter-use').onclick=()=>{body.value=state.answers[7];paint(true)}
+  el('letter-png').onclick=()=>{
+   const url=syncPreview()
+   download(url,'给'+next+'年的自己.png')
+   status.textContent='已请求保存信笺 PNG；若未自动下载，请长按预览图保存。'
+  }
   const leave=()=>JSON.stringify(draft())===last||confirm('放弃还未保存的修改？')
   el('letter-close').onclick=()=>{if(leave())modal.close()}
   modal.oncancel=e=>{if(!leave())e.preventDefault()}
-  modal.onclose=()=>modal.remove()
-  modal.showModal();paint()
+  modal.onclose=()=>{clearPreview();modal.remove()}
+  modal.showModal();paint(true)
  }
 }
 mountLetter()
@@ -2032,30 +2069,43 @@ function mountCoverStudio(){
  panel.style.cssText='width:min(94vw,620px);padding:16px;overflow:auto'
  panel.innerHTML=`<div class="row"><strong>年刊封面</strong><button id="cover-close">返回编辑</button></div>
  <canvas width="1080" height="1440" id="cover-art" style="display:block;width:100%;max-width:38vh;height:auto;margin:12px auto"></canvas>
+ <img id="cover-preview" alt="年刊封面预览" hidden style="display:block;width:100%;max-width:38vh;height:auto;margin:12px auto">
  <div class="row"><select id="cover-mode" aria-label="封面版式"><option value="paper">暖白手记</option><option value="night">午夜画报</option></select>
  <select id="cover-photo" aria-label="封面照片"></select></div>
  <label style="display:block;margin-top:12px">照片位置 <input type="range" id="cover-focus" min="0" max="100" style="width:100%"></label>
  <input id="cover-title" aria-label="封面标题" maxlength="16" placeholder="自拟标题，最多 16 字" style="width:100%">
  <p style="font-size:13px">只导出当前画面，不附带问答正文或其他照片。</p>
- <button id="cover-export" class="primary">保存封面 PNG</button>`
+ <button id="cover-export" class="primary">保存封面 PNG</button>
+ <small id="cover-status" role="status" aria-live="polite" style="display:block;margin-top:8px;color:var(--a)"></small>`
  document.body.append(panel)
  const canvas=el('cover-art'),g=canvas.getContext('2d')
+ const preview=el('cover-preview'),coverStatus=el('cover-status')
  const source=el('cover-photo'),focus=el('cover-focus'),headline=el('cover-title')
+ function clearPreview(){
+  preview.hidden=true;preview.removeAttribute('src');canvas.hidden=false
+ }
+ function syncPreview(){
+  const url=canvas.toDataURL('image/png')
+  preview.src=url;preview.hidden=false;canvas.hidden=true
+  return url
+ }
  const launch=btn('设计年刊封面',()=>{
   source.replaceChildren(new Option('默认封面','-1'))
   photos.forEach((_,i)=>source.add(new Option('照片 '+(i+1),String(i))))
   headline.value='';focus.value='50'
+  coverStatus.textContent=''
   panel.showModal();panel.scrollTop=0
-  paint()
+  paint(true)
  })
  launch.id='cover-launch'
  launch.style.margin='8px 0 0 6px'
  el('feature').append(launch)
- function paint(){
+ function paint(sync=false){
+  coverStatus.textContent=''
   const night=el('cover-mode').value==='night'
   const image=photos[Number(source.value)]||coverImg
   el('cover-export').disabled=!image
-  if(!image)return
+  if(!image){clearPreview();return}
   const pos=Number(focus.value)/100
   const paper='#fff7e6',ink='#16253d',rust='#a13d27'
   const x=night?0:64,y=night?0:310,w=night?1080:952,h=night?1440:805
@@ -2087,12 +2137,20 @@ function mountCoverStudio(){
    g.fillStyle=rust;g.fillRect(65,1326,72,7)
    text('一 年 一 册     /     化 自 在',165,1341,28,rust,800)
   }
+  if(sync)syncPreview();else clearPreview()
  }
- panel.oninput=paint
- preCover.addEventListener('load',()=>{if(panel.open)paint()})
+ panel.oninput=()=>paint(false)
+ panel.onchange=()=>paint(true)
+ preCover.addEventListener('load',()=>{if(panel.open)paint(true)})
  el('cover-close').onclick=()=>panel.close()
- el('cover-export').onclick=()=>download(canvas.toDataURL(),state.year+'-年刊封面.png')
- panel.onclose=()=>{g.clearRect(0,0,1080,1440);headline.value='';source.replaceChildren()}
+ el('cover-export').onclick=()=>{
+  if(el('cover-export').disabled)return
+  const url=syncPreview()
+  download(url,state.year+'-年刊封面.png')
+  coverStatus.textContent='已请求保存封面 PNG；若未自动下载，请长按上方预览图保存。'
+  coverStatus.scrollIntoView({block:'nearest'})
+ }
+ panel.onclose=()=>{clearPreview();coverStatus.textContent='';g.clearRect(0,0,1080,1440);headline.value='';source.replaceChildren()}
 }
 mountCoverStudio()
 

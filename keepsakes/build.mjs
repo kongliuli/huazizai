@@ -41,14 +41,19 @@ for(const config of configs){
  // Local file URLs cannot safely share image pixels with an exportable canvas.
  const cover='data:image/jpeg;base64,'+readFileSync('../exhibit/'+config[1]+'-small.jpg').toString('base64')
  const template=standalone?base
-  .replace('<link rel="icon" href="../../icon.svg">','')
-  .replace('<script src="../../support.js" defer></script>','')
-  .replace('<script src="../../return.js" defer></script>','')
-  .replace('<a class="home-link" href="../../">化自在</a>','<span class="home-link">化自在</span>'):base
+  .replace('<link rel="icon" href="../icon.svg">','')
+  .replace('<script src="../support.js" defer></script>','')
+  .replace('<script src="../return.js" defer></script>','')
+  .replace('<a class="home-link" href="../">化自在</a>','<span class="home-link">化自在</span>')
+  :base
+  .replace('<link rel="icon" href="../icon.svg">','<link rel="icon" href="../../icon.svg">')
+  .replace('<script src="../support.js" defer></script>','<script src="../../support.js" defer></script>')
+  .replace('<script src="../return.js" defer></script>','<script src="../../return.js" defer></script>')
+  .replace('<a class="home-link" href="../">化自在</a>','<a class="home-link" href="../../">化自在</a>')
  const archive=['year','book'].includes(config[1])?readFileSync('../shared/archive.js','utf8').replaceAll('\r\n','\n')+'\n':''
  const direct=config[1]==='pet'?'':'\n'+stripTypeScriptTypes(readFileSync('direct.ts','utf8'))
  const themeCss=readFileSync('themes/'+config[1]+'.css','utf8').trim()
  const html=template.replace('/* THEME_CSS */',()=>themeCss).replaceAll('NAME',config[0]).replace('CODE',()=>archive+code.replace('CONFIG',JSON.stringify(config)).replace('COVER_DATA',JSON.stringify(cover))+extension+'\n'+backup+direct)
- if(standalone&&html.includes('../../'))throw Error('单文件版包含外部路径')
+ if(standalone&&(html.includes('../')||html.includes('../../')))throw Error('单文件版包含外部路径')
  writeFileSync(join(path,standalone?config[0]+'.html':'index.html'),html)
 }

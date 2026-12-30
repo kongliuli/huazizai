@@ -222,7 +222,9 @@ mount();})();</script>`;
   if(extra&&id!=='quiz'){
     html=html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g,(tag,attrs,js)=>{
       if(js.includes('globalThis.HZZ = Object.freeze'))return tag;
-      return '<script'+attrs+'>'+js.replace(/\b(?:window\.)?localStorage\b/g,'deliveryStore')+'</script>';
+      return '<script'+attrs+'>'+js
+        .replace(/\bObject\.keys\(\s*(?:window\.)?localStorage\s*\)/g,'deliveryStore.keys()')
+        .replace(/\b(?:window\.)?localStorage\b/g,'deliveryStore')+'</script>';
     });
     if(id==='pair')html=html.replace("connect-src 'none'","connect-src data:");
     html=html.replace('</body>',()=>`<script>if(deliveryStore.mode==='memory'){

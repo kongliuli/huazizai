@@ -24,7 +24,8 @@
       driver = {
         getItem:key=>entries.get(key) ?? null,
         setItem:(key,value)=>entries.set(key,value),
-        removeItem:key=>entries.delete(key)
+        removeItem:key=>entries.delete(key),
+        keys:()=>Array.from(entries.keys())
       };
     }
     if (mode === 'host') driver = globalThis.HZZ_HOST?.storage?.(feature);
@@ -36,6 +37,29 @@
       if (result === false || typeof result?.then === 'function') throw Error('存储未确认完成');
       return result;
     }
+    function enumKeys() {
+      const out = [];
+      for (let i = 0; i < driver.length; i++) {
+        const key = driver.key(i);
+        if (typeof key === 'string') out.push(key);
+      }
+      return out;
+    }
+    function readKeys() {
+      if (mode === 'memory') return driver.keys();
+      if (mode === 'host') {
+        if (typeof driver.keys === 'function') {
+          const result = driver.keys();
+          if (result === false || typeof result?.then === 'function') throw Error('存储未确认完成');
+          if (!Array.isArray(result) || !result.every(k=>typeof k==='string')) throw Error('存储返回格式不正确');
+          return result;
+        }
+        if (typeof driver.key === 'function' && typeof driver.length === 'number') return enumKeys();
+        return [];
+      }
+      if (typeof driver.key === 'function' && typeof driver.length === 'number') return enumKeys();
+      return Object.keys(driver);
+    }
     const api = Object.freeze({
       mode, label:labels[mode],
       getItem(key) {
@@ -44,7 +68,13 @@
         return value;
       },
       setItem(key,value) {call('setItem',key,String(value))},
-      removeItem(key) {call('removeItem',key)}
+      removeItem(key) {call('removeItem',key)},
+      keys() {
+        const raw = readKeys();
+        if (!space) return raw.slice();
+        const prefix = 'hzz-delivery:'+space+':';
+        return raw.filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length));
+      }
     });
     instances.set(feature,api);
     return api;

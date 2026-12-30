@@ -302,7 +302,7 @@ async function decode(f){
 function lock(b){
   busy=b;
   for(const el of document.querySelectorAll('#layouts button,#filters button'))el.disabled=b;
-  for(const id of ['pick','save','replace','done','prev','next','cancel','reset-crop','zoom','crop-undo','crop-redo'])$(id).disabled=b;
+  for(const id of ['pick','save','replace','done','prev','next','cancel','reset-crop','zoom','crop-undo','crop-redo','pan-up','pan-down','pan-left','pan-right'])$(id).disabled=b;
   for(const el of document.querySelectorAll('#counts button,#targets button,#contact-sheet button'))el.disabled=b;
   if($('edit').open&&!b)preview();
 }
@@ -365,15 +365,55 @@ $('grid-toggle').onclick=()=>{
   const on=cut.parentElement.classList.toggle('thirds');
   $('grid-toggle').setAttribute('aria-pressed',String(on));
 };
+const panButtons=[
+  ['pan-up',0,1,'pan-down'],
+  ['pan-down',0,-1,'pan-up'],
+  ['pan-left',1,0,'pan-right'],
+  ['pan-right',-1,0,'pan-left']
+];
+function panOverflow(cur){
+  const scale=Math.max(cut.width/cur.image.width,cut.height/cur.image.height)*cur.scale;
+  return {
+    x:cur.image.width*scale>cut.width+.01,
+    y:cur.image.height*scale>cut.height+.01
+  };
+}
+function nudgeCrop(dx,dy,step){
+  const cur=draft[selected];
+  if(!cur||busy||drag)return;
+  const over=panOverflow(cur),before=frameState();
+  if(dx&&over.x)cur.x=Math.min(1,Math.max(0,cur.x+dx*step));
+  if(dy&&over.y)cur.y=Math.min(1,Math.max(0,cur.y+dy*step));
+  if(cur.x<1e-6)cur.x=0;else if(cur.x>1-1e-6)cur.x=1;
+  if(cur.y<1e-6)cur.y=0;else if(cur.y>1-1e-6)cur.y=1;
+  noteChange(before);preview();
+}
+function syncPanButtons(cur){
+  const active=document.activeElement;
+  const over=panOverflow(cur);
+  let activeOpp=null;
+  for(const [id,dx,dy,oppId] of panButtons){
+    const btn=$(id);
+    const atEdge=(dx>0&&cur.x>=1-1e-6)||(dx<0&&cur.x<=1e-6)||(dy>0&&cur.y>=1-1e-6)||(dy<0&&cur.y<=1e-6);
+    const noAxis=(dx!==0&&!over.x)||(dy!==0&&!over.y);
+    btn.disabled=busy||noAxis||atEdge;
+    if(btn===active)activeOpp=oppId;
+  }
+  if(activeOpp&&active.disabled&&!busy){
+    const opp=$(activeOpp);
+    if(!opp.disabled)opp.focus();
+    else if(!$('reset-crop').disabled)$('reset-crop').focus();
+    else if(!$('done').disabled)$('done').focus();
+  }
+}
+for(const [id,dx,dy] of panButtons){
+  $(id).onclick=e=>nudgeCrop(dx,dy,e.shiftKey ? .1 : .05);
+}
 cut.onkeydown=e=>{
   const direction={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
   if(!direction||busy||drag)return;
   e.preventDefault();
-  const before=frameState(),cur=draft[selected],step=e.shiftKey ? .1 : .01;
-  const scale=Math.max(cut.width/cur.image.width,cut.height/cur.image.height)*cur.scale;
-  if(cur.image.width*scale>cut.width+.01)cur.x=Math.min(1,Math.max(0,cur.x+direction[0]*step));
-  if(cur.image.height*scale>cut.height+.01)cur.y=Math.min(1,Math.max(0,cur.y+direction[1]*step));
-  noteChange(before);preview();
+  nudgeCrop(direction[0],direction[1],e.shiftKey ? .1 : .01);
 };
 let previewRafId=0;
 function cancelPreview(){
@@ -400,6 +440,7 @@ function preview(){
   cut.parentElement.style.setProperty('--aspect',cut.width/cut.height);
   updateSteps();
   $('reset-crop').disabled=busy||(cur.scale===1&&cur.x===.5&&cur.y===.5);
+  syncPanButtons(cur);
   $('frameTitle').textContent='第 '+(selected+1)+' 张 · 拖动裁切';
   $('prev').disabled=selected===0;$('next').disabled=selected===count-1;
 }

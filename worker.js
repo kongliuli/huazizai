@@ -139,17 +139,17 @@ async function cacheFirst(path,req,clientId){
 async function fallback(path,req,clientId){
  const slug=appSlugFromPath(path);
  if(slug){
-  const exact=await matchPackAsset(slug,addr(path.endsWith('/')?path+'index.html':path));
+  const exact=await matchPackAsset(slug,addr(path.endsWith('/')?path+'index.html':path),{onlyHealthy:true});
   if(exact)return exact;
  }
  // The Pocket shell caches compact thumbnails, while apps keep full exhibit images in their packs.
  if(path.startsWith('shared/')||path.startsWith('images/')||path.startsWith('games/')||path.startsWith('exhibit/')){
   const {slug:callerSlug,hasCaller}=await resolveSharedCaller(req,clientId);
   if(callerSlug){
-   const asset=await matchPackAsset(callerSlug,addr(path));
+   const asset=await matchPackAsset(callerSlug,addr(path),{onlyHealthy:true});
    if(asset)return asset;
   }else if(!hasCaller){
-   const asset=await matchSharedFromReadyPacks(addr(path));
+   const asset=await matchSharedFromReadyPacks(addr(path),{onlyHealthy:true});
    if(asset)return asset;
   }
  }

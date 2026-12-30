@@ -357,7 +357,7 @@ body {
   width: 100%;
   min-height: 38px;
   padding: 7px 12px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--aa-border-control-parchment, #786d5c);
   border-radius: var(--radius-sm);
   background: #fffdf9;
   color: var(--ink);
@@ -1062,11 +1062,20 @@ body {
   min-height: 36px;
   padding: 7px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--aa-border-control-parchment, #786d5c);
   background: #fffdf9;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
+}
+
+.field-row input[type="text"]:focus-visible,
+.field-row select:focus-visible,
+.field-row textarea:focus-visible,
+.manifesto-input:focus-visible,
+.swatch-name-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .field-row textarea {
@@ -1336,7 +1345,7 @@ body {
   max-width: 100%;
   min-height: 28px;
   padding: 2px 7px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--aa-border-control-parchment, #786d5c);
   border-radius: 6px;
   background: var(--paper);
   font-family: var(--font-serif);

@@ -148,12 +148,19 @@
     }
     await mapPool(images,4,([u,fmt,maxDim,square])=>image(u,fmt,maxDim,square));
   }
+  const isBinary=v=>v!=null&&typeof v==='object'&&(typeof v.byteLength==='number'||typeof v.size==='number');
   async function portable(type,row,includePreview=true){
+    if(!row||typeof row!=='object')throw Error('invalid');
     const {id,version,...work}=row;
     if(type==='film'){
+      if(includePreview&&!isBinary(row.preview))throw Error('invalid');
+      if(!Array.isArray(row.tiles))throw Error('invalid');
       const [preview,tiles]=await Promise.all([
         includePreview?dataURL(row.preview):Promise.resolve(undefined),
-        Promise.all(row.tiles.map(async tile=>({...tile,data:await dataURL(tile.data)})))
+        Promise.all(row.tiles.map(async tile=>{
+          if(!tile||typeof tile!=='object'||!isBinary(tile.data))throw Error('invalid');
+          return {...tile,data:await dataURL(tile.data)};
+        }))
       ]);
       if(includePreview)work.preview=preview;
       work.tiles=tiles;
@@ -174,10 +181,13 @@
     return out;
   }
   function pickContent(type,work){
+    if(!work||typeof work!=='object')throw Error('invalid');
     if(type==='photocard'){
+      if(!Array.isArray(work.frames))throw Error('invalid');
       return {name:work.name,paper:work.paper,frames:work.frames.map(pickFrame)};
     }
     if(type==='itabag'){
+      if(!Array.isArray(work.badges))throw Error('invalid');
       const out={name:work.name};
       if(work.bow!==undefined)out.bow=work.bow;
       if(work.charm!==undefined)out.charm=work.charm;
@@ -185,6 +195,7 @@
       out.badges=work.badges.map(pickBadge);
       return out;
     }
+    if(!Array.isArray(work.values)||!Array.isArray(work.tiles))throw Error('invalid');
     const out={name:work.name,layout:work.layout,count:work.count,tone:work.tone};
     if(typeof work.inDemo==='boolean')out.inDemo=work.inDemo;
     if(Number.isInteger(work.story))out.story=work.story;
@@ -315,7 +326,8 @@
   }
   const sigCache=new Map();
   async function existingSignature(type,row){
-    const canCache=row&&row.id!=null&&row.version!=null;
+    if(!row||typeof row!=='object')throw Error('invalid');
+    const canCache=row.id!=null&&row.version!=null;
     const cacheKey=canCache?type+':'+row.id+':'+row.version:null;
     if(cacheKey&&sigCache.has(cacheKey))return sigCache.get(cacheKey);
     const sig=await signature(await portable(type,row,false));
@@ -323,16 +335,33 @@
     return sig;
   }
   async function unique(type,items,existing){
+    let skipped=0;
     const [existingSigs,itemSigs]=await Promise.all([
-      mapPool(existing,4,row=>existingSignature(type,row)),
+      mapPool(existing,4,async row=>{
+        try{return await existingSignature(type,row)}
+        catch{skipped++;return null}
+      }),
       mapPool(items,4,item=>signature(item))
     ]);
-    const seen=new Set(existingSigs),added=[];
+    const seen=new Set(existingSigs.filter(sig=>sig!==null)),added=[];
     for(let i=0;i<items.length;i++){
       const key=itemSigs[i];
       if(!seen.has(key)){seen.add(key);added.push(items[i])}
     }
-    return added;
+    return {added,skipped};
+  }
+  function isExportableRow(type,row){
+    if(!row||typeof row!=='object'||!text(row.name,128)||!Number.isSafeInteger(row.time)||!number(row.time,0,8640000000000000))return false;
+    if(type==='photocard'){
+      return typeof row.cover==='string'&&Array.isArray(row.frames)&&row.frames.length===4&&row.frames.every(q=>q&&typeof q==='object');
+    }
+    if(type==='itabag'){
+      return Array.isArray(row.badges)&&row.badges.length>=1&&row.badges.every(b=>b&&typeof b==='object');
+    }
+    if(type==='film'){
+      return Array.isArray(row.values)&&row.values.length===7&&Array.isArray(row.tiles)&&row.tiles.length===row.count&&isBinary(row.preview)&&row.tiles.every(t=>t&&typeof t==='object'&&isBinary(t.data));
+    }
+    return false;
   }
   let busy=false,choices=[],importing=false;
   function reset(){
@@ -365,7 +394,14 @@
     reset();const items=[],warnings=[];
     for(const type of Object.keys(names)){
       try{
-        for(const row of await current(type))items.push({type,work:row});
+        let skipped=0;
+        for(const row of await current(type)){
+          try{
+            if(!isExportableRow(type,row)){skipped++;continue}
+            items.push({type,work:row});
+          }catch{skipped++}
+        }
+        if(skipped)warnings.push(names[type]+'跳过 '+skipped+' 条异常记录');
       }catch{warnings.push(names[type]+'读取失败')}
     }
     show(items,false,['可选择 '+items.length+' 件。',...warnings].join(' '));
@@ -386,9 +422,10 @@
     for(const type of new Set(body.items.map(w=>w.type))){
       const candidates=body.items.filter(w=>w.type===type);
       try{
-        const fresh=await unique(type,candidates,await current(type));
-        duplicates+=candidates.length-fresh.length;
-        items.push(...fresh);
+        const {added,skipped}=await unique(type,candidates,await current(type));
+        duplicates+=candidates.length-added.length;
+        items.push(...added);
+        if(skipped)unavailable.push(names[type]+'有 '+skipped+' 条异常记录未参与去重，已原样保留');
       }catch{unavailable.push(names[type]+'原记录无法读取，已跳过')}
     }
     show(items,true,'可新增 '+items.length+' 件，重复 '+duplicates+' 件。按产品分别写入，原作品保留。'+unavailable.join('。'));
@@ -398,30 +435,42 @@
     if(!selected.length)throw Error('请至少选择一件作品。');
     if(!importing){
       const body={format:'huazizai-works-v1',items:[]};
+      const skippedByType=new Map();
       let size=0;
       for(const {type,work} of selected){
-        const item=await portable(type,work);
-        await validate(item);size+=bytes(item).length;
+        let item;
+        try{
+          item=await portable(type,work);
+          await validate(item);
+        }catch{
+          skippedByType.set(type,(skippedByType.get(type)||0)+1);
+          continue;
+        }
+        size+=bytes(item).length;
         if(size>limit)throw Error('请分批备份。');
         body.items.push(item);
       }
+      if(!body.items.length)throw Error('所选作品均无法导出。');
       const blob=new Blob([bytes({body,sha256:await hash(body)})],{type:'application/json'});
       if(blob.size>limit)throw Error('请分批备份。');
       const link=document.createElement('a');
       link.download='化自在作品-'+Date.now()+'.json';link.href=URL.createObjectURL(blob);link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-      status.textContent='已请求下载 '+selected.length+' 件作品，请检查文件。';reset();return;
+      const skippedNotes=[...skippedByType.entries()].map(([type,n])=>names[type]+'跳过 '+n+' 条异常记录');
+      status.textContent='已请求下载 '+body.items.length+' 件作品，请检查文件。'+(skippedNotes.length?' '+skippedNotes.join('；')+'。':'');reset();return;
     }
     const reports=[];
     const committedLocal=new Map();
     const addedFilms=[];
     let rolledBackNote=null;
     for(const type of new Set(selected.map(w=>w.type))){
-      let existing,rows;
+      let existing,rows,skipped=0;
       try{
         existing=await current(type);
         const used=new Set(existing.map(r=>r&&r.id).filter(x=>x!=null));
-        rows=(await unique(type,selected.filter(w=>w.type===type),existing)).map(item=>restore(item,used));
+        const res=await unique(type,selected.filter(w=>w.type===type),existing);
+        skipped=res.skipped;
+        rows=res.added.map(item=>restore(item,used));
         if(rows.length&&type!=='film'){
           if(existing.length+rows.length>6)throw Error('超过 6 件容量，未写入');
           if(JSON.stringify(library(keys[type]))!==JSON.stringify(existing))throw Error('作品已变化，请重试');
@@ -447,7 +496,7 @@
           break;
         }
       }
-      reports.push(names[type]+'新增 '+rows.length+' 件');
+      reports.push(names[type]+'新增 '+rows.length+' 件'+(skipped?'（已跳过 '+skipped+' 条异常原记录并原样保留）':''));
     }
     reset();status.textContent=rolledBackNote??reports.join('；');await load();
   });

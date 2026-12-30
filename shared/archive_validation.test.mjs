@@ -5,6 +5,8 @@ import {runInNewContext} from 'node:vm';
 import {createHash, randomUUID} from 'node:crypto';
 
 const archiveSource=readFileSync(new URL('../pocket/archive.js',import.meta.url),'utf8');
+const worksSourceCode=readFileSync(new URL('../pocket/works.js',import.meta.url),'utf8');
+const storageSourceCode=readFileSync(new URL('../pocket/storage.js',import.meta.url),'utf8');
 
 const VALID_PNG='data:image/png;base64,iVBORw0KGgo=';
 const VALID_JPEG='data:image/jpeg;base64,/9j/4AAQSkZJRg==';
@@ -261,6 +263,7 @@ function createHarness(options={}){
   const cryptoObj={
     randomUUID:options.randomUUID||(()=>randomUUID())
   };
+  const downloads=[];
 
   const context={
     window:{worksSource},
@@ -270,7 +273,7 @@ function createHarness(options={}){
     Image:MockImage,
     FileReader:MockFileReader,
     Blob:MockBlob,
-    URL:{createObjectURL:()=>'blob:mock',revokeObjectURL(){}},
+    URL:{createObjectURL:blob=>{downloads.push(blob);return 'blob:mock'},revokeObjectURL(){}},
     TextEncoder,
     Uint8Array,
     Uint32Array,
@@ -278,7 +281,7 @@ function createHarness(options={}){
     DataView,
     atob:s=>Buffer.from(s,'base64').toString('binary'),
     crypto:cryptoObj,
-    setTimeout,
+    setTimeout:(fn,ms)=>{const t=setTimeout(fn,ms);t.unref?.();return t},
     clearTimeout
   };
   context.globalThis=context;
@@ -291,14 +294,19 @@ function createHarness(options={}){
   async function applySelected(){
     await els['apply-archive'].onclick();
   }
+  async function pickWorks(){
+    await els['pick-works'].onclick();
+  }
 
   return {
     els,
     localMap,
     filmMap,
+    downloads,
     get loadCalls(){return loadCalls},
     importJson,
-    applySelected
+    applySelected,
+    pickWorks
   };
 }
 
@@ -587,4 +595,311 @@ test('concurrent modification of a film row with the same ID in IndexedDB is not
   assert.equal(savedFilm.version,'concurrent-version-2');
   assert.equal(savedFilm.name,'另一标签页修改后的底片');
   assert.equal(h.localMap.has('huazizai:bag:designs:v1'),false);
+});
+
+function makeStoredFilm(overrides={}){
+  const jpegBytes=Uint8Array.from(Buffer.from(VALID_JPEG.split(',')[1],'base64')).buffer;
+  return {
+    id:'film-valid-1',
+    version:'v1',
+    name:'夜市底片',
+    time:1700000002000,
+    layout:0,
+    count:4,
+    tone:1,
+    inDemo:false,
+    story:0,
+    heading:'夜市',
+    ending:1,
+    values:['2025','a','b','c','d','e','f'],
+    preview:jpegBytes,
+    tiles:[0,1,2,3].map(()=>({data:jpegBytes,x:0,y:0,scale:1})),
+    ...overrides
+  };
+}
+
+function createStorageHarness(filmRecords){
+  const records=[...filmRecords];
+  const localMap=new Map();
+  const localStorage={
+    getItem:k=>localMap.has(k)?localMap.get(k):null,
+    setItem:(k,v)=>localMap.set(k,String(v)),
+    removeItem:k=>localMap.delete(k)
+  };
+  const indexedDB={
+    open(){
+      const req={};
+      queueMicrotask(()=>{
+        req.result={
+          objectStoreNames:{contains:name=>name==='negatives'},
+          close(){},
+          transaction(){
+            const tx={error:null,oncomplete:null,onabort:null,onerror:null};
+            const store={
+              openCursor(){
+                const cursorReq={result:null,onsuccess:null,onerror:null};
+                let idx=0;
+                const step=()=>{
+                  queueMicrotask(()=>{
+                    if(idx>=records.length){
+                      cursorReq.result=null;
+                      cursorReq.onsuccess?.();
+                      tx.oncomplete?.();
+                      return;
+                    }
+                    const value=records[idx++];
+                    cursorReq.result={value,continue:step};
+                    try{
+                      cursorReq.onsuccess?.();
+                    }catch(err){
+                      tx.error=err;
+                      tx.onabort?.();
+                    }
+                  });
+                };
+                step();
+                return cursorReq;
+              }
+            };
+            return {
+              set oncomplete(fn){tx.oncomplete=fn},
+              set onabort(fn){tx.onabort=fn},
+              set onerror(fn){tx.onerror=fn},
+              get error(){return tx.error},
+              objectStore(){return store}
+            };
+          }
+        };
+        req.onsuccess?.();
+      });
+      return req;
+    }
+  };
+  const worksPanel=makeElement('details');
+  worksPanel._controls=[makeElement('input'),makeElement('select'),makeElement('select'),makeElement('button')];
+  worksPanel.querySelectorAll=()=>worksPanel._controls;
+  const els={
+    works:worksPanel,
+    'work-list':makeElement('div'),
+    'work-count':makeElement('p'),
+    volumes:makeElement('details'),
+    'volume-list':makeElement('div'),
+    'volume-message':makeElement('p'),
+    usage:makeElement('details'),
+    'usage-rows':makeElement('div'),
+    'site-meter':makeElement('meter'),
+    'site-usage':makeElement('p'),
+    'usage-refresh':makeElement('button'),
+    'usage-clean':makeElement('button')
+  };
+  const document={
+    getElementById:id=>els[id],
+    createElement:tag=>makeElement(tag)
+  };
+  const windowObj={HZZ_PACKS:[]};
+  const context={
+    window:windowObj,
+    document,
+    localStorage,
+    indexedDB,
+    caches:{keys:async()=>[],open:async()=>{throw Error('none')}},
+    navigator:{storage:{estimate:async()=>({usage:1024,quota:1048576})}},
+    location:{href:'http://127.0.0.1/pocket/'},
+    URL,
+    Blob,
+    TextEncoder,
+    addEventListener(){},
+    setTimeout,
+    clearTimeout
+  };
+  context.globalThis=context;
+  runInNewContext(worksSourceCode,context);
+  runInNewContext(storageSourceCode,context);
+  return {els,records,worksSource:windowObj.worksSource};
+}
+
+test('restores valid photocard backup when one local photocard record is malformed while preserving deduplication and malformed row',async()=>{
+  const validExisting={...makePhotocard({name:'已有小卡'}).work,id:'card-ok-1'};
+  const malformedExisting={id:'card-bad-1',name:'坏掉小卡',time:1700000000500,paper:'warm',cover:VALID_JPEG,frames:null};
+  const h=createHarness({
+    initialLocal:{'huazizai:photocard:sets:v1':JSON.stringify([validExisting,malformedExisting])}
+  });
+
+  await h.importJson(makeArchive([makePhotocard({name:'已有小卡'}),makePhotocard({name:'新小卡'})]));
+  assert.match(h.els['archive-status'].textContent,/可新增 1 件，重复 1 件/);
+  assert.match(h.els['archive-status'].textContent,/小卡有 1 条异常记录/);
+  assert.equal(h.els['archive-plan'].hidden,false);
+
+  await h.applySelected();
+  assert.match(h.els['archive-status'].textContent,/小卡新增 1 件/);
+  assert.match(h.els['archive-status'].textContent,/已跳过 1 条异常原记录并原样保留/);
+  const stored=JSON.parse(h.localMap.get('huazizai:photocard:sets:v1'));
+  assert.equal(stored.length,3);
+  assert.deepEqual(stored[2],malformedExisting);
+  assert.equal(stored[1].id,'card-ok-1');
+  assert.equal(stored[0].name,'新小卡');
+});
+
+test('restores valid itabag backup when malformed local itabag records exist while preserving deduplication and malformed rows',async()=>{
+  const validExisting={...makeItabag({name:'已有痛包'}).work,id:'bag-ok-1'};
+  const malformedExisting={id:'bag-bad-1',name:'坏掉痛包',time:1700000000500,bagIdx:0,clothIdx:0,design:0,badges:null};
+  const h=createHarness({
+    initialLocal:{'huazizai:bag:designs:v1':JSON.stringify([validExisting,malformedExisting,null])}
+  });
+
+  await h.importJson(makeArchive([makeItabag({name:'已有痛包'}),makeItabag({name:'新痛包'})]));
+  assert.match(h.els['archive-status'].textContent,/可新增 1 件，重复 1 件/);
+  assert.match(h.els['archive-status'].textContent,/痛包有 2 条异常记录/);
+
+  await h.applySelected();
+  assert.match(h.els['archive-status'].textContent,/痛包新增 1 件/);
+  assert.match(h.els['archive-status'].textContent,/已跳过 2 条异常原记录并原样保留/);
+  const stored=JSON.parse(h.localMap.get('huazizai:bag:designs:v1'));
+  assert.equal(stored.length,4);
+  assert.deepEqual(stored[2],malformedExisting);
+  assert.equal(stored[3],null);
+});
+
+test('restores valid film backup when malformed local film records exist while preserving deduplication and malformed rows',async()=>{
+  const validExisting=makeStoredFilm({id:'film-ok-1',name:'夜市底片'});
+  const missingTiles={id:'film-bad-1',version:'v-bad',name:'缺失分格',time:1700000002500,layout:0,count:4,tone:1,values:['2025','a','b','c','d','e','f']};
+  const badTileData=makeStoredFilm({id:'film-bad-2',version:'v-bad-2',name:'坏图底片',tiles:[{data:null,x:0,y:0,scale:1}]});
+  const h=createHarness({
+    initialFilm:[validExisting,missingTiles,badTileData]
+  });
+
+  await h.importJson(makeArchive([makeFilm({name:'夜市底片'}),makeFilm({name:'新底片'})]));
+  assert.match(h.els['archive-status'].textContent,/可新增 1 件，重复 1 件/);
+  assert.match(h.els['archive-status'].textContent,/胶卷底片有 2 条异常记录/);
+
+  await h.applySelected();
+  assert.match(h.els['archive-status'].textContent,/胶卷底片新增 1 件/);
+  assert.match(h.els['archive-status'].textContent,/已跳过 2 条异常原记录并原样保留/);
+  assert.equal(h.filmMap.size,4);
+  assert.deepEqual(h.filmMap.get('film-bad-1'),missingTiles);
+  assert.deepEqual(h.filmMap.get('film-bad-2'),badTileData);
+});
+
+test('6-item localStorage capacity check counts malformed existing rows and preserves them untouched',async()=>{
+  const existingValid=Array.from({length:5},(_,i)=>({...makePhotocard({name:'已有'+i}).work,id:'old-'+i}));
+  const malformed={id:'bad-card',name:'坏小卡',time:1700000000100,frames:'not-an-array'};
+  const initialRaw=JSON.stringify([...existingValid,malformed]);
+  const h=createHarness({
+    initialLocal:{'huazizai:photocard:sets:v1':initialRaw}
+  });
+
+  await h.importJson(makeArchive([makePhotocard({name:'超限小卡'}),makeItabag({name:'正常痛包'})]));
+  assert.match(h.els['archive-status'].textContent,/可新增 2 件/);
+  assert.match(h.els['archive-status'].textContent,/小卡有 1 条异常记录/);
+
+  await h.applySelected();
+  assert.match(h.els['archive-status'].textContent,/小卡失败：超过 6 件容量，未写入/);
+  assert.match(h.els['archive-status'].textContent,/痛包新增 1 件/);
+  assert.equal(h.localMap.get('huazizai:photocard:sets:v1'),initialRaw);
+  assert.equal(JSON.parse(h.localMap.get('huazizai:bag:designs:v1')).length,1);
+});
+
+test('rollback preserves malformed existing localStorage records untouched after write failure',async()=>{
+  const malformed={id:'bad-card',name:'坏小卡',time:1700000000100,frames:null};
+  const initialRaw=JSON.stringify([malformed]);
+  const h=createHarness({
+    initialLocal:{'huazizai:photocard:sets:v1':initialRaw},
+    onLocalSetItem(k){
+      if(k==='huazizai:bag:designs:v1'){
+        const err=new Error('QuotaExceededError');
+        err.name='QuotaExceededError';
+        throw err;
+      }
+    }
+  });
+
+  await h.importJson(makeArchive([makePhotocard({name:'新小卡'}),makeItabag({name:'新痛包'})]));
+  await h.applySelected();
+  assert.match(h.els['archive-status'].textContent,/写入失败（痛包：QuotaExceededError），已回滚本次写入。/);
+  assert.equal(h.localMap.get('huazizai:photocard:sets:v1'),initialRaw);
+  assert.equal(h.localMap.has('huazizai:bag:designs:v1'),false);
+});
+
+test('pick-works and export isolate malformed local rows with non-blocking warnings while exporting valid works',async()=>{
+  const validCard={...makePhotocard({name:'正常小卡'}).work,id:'card-1'};
+  const badCard={id:'card-bad',name:'坏小卡',time:1700000001000,frames:null};
+  const validBag={...makeItabag({name:'正常痛包'}).work,id:'bag-1'};
+  const badStructBag=null;
+  const badValidateBag={...makeItabag({name:'参数超限痛包',bow:99}).work,id:'bag-bad-val'};
+  const validFilm=makeStoredFilm({id:'film-1',name:'正常底片'});
+  const badFilm={id:'film-bad',version:'v-bad',name:'坏底片',time:1700000002000,count:4,values:['2025','a','b','c','d','e','f']};
+
+  const initialCards=JSON.stringify([validCard,badCard]);
+  const initialBags=JSON.stringify([validBag,badStructBag,badValidateBag]);
+  const h=createHarness({
+    initialLocal:{
+      'huazizai:photocard:sets:v1':initialCards,
+      'huazizai:bag:designs:v1':initialBags
+    },
+    initialFilm:[validFilm,badFilm]
+  });
+
+  await h.pickWorks();
+  // badCard, badStructBag, badFilm are filtered out in pick-works; badValidateBag passes fast structural check and is caught on export.
+  assert.equal(h.els['archive-rows'].children.length,4);
+  assert.match(h.els['archive-status'].textContent,/可选择 4 件。/);
+  assert.match(h.els['archive-status'].textContent,/小卡跳过 1 条异常记录/);
+  assert.match(h.els['archive-status'].textContent,/痛包跳过 1 条异常记录/);
+  assert.match(h.els['archive-status'].textContent,/胶卷底片跳过 1 条异常记录/);
+
+  await h.applySelected();
+  assert.equal(h.downloads.length,1);
+  assert.match(h.els['archive-status'].textContent,/已请求下载 3 件作品，请检查文件。/);
+  assert.match(h.els['archive-status'].textContent,/痛包跳过 1 条异常记录/);
+
+  const exported=JSON.parse(Buffer.from(h.downloads[0]._parts[0]).toString('utf8'));
+  assert.equal(exported.body.format,'huazizai-works-v1');
+  assert.equal(exported.sha256,sha256(exported.body));
+  assert.deepEqual(exported.body.items.map(i=>i.work.name),['正常小卡','正常痛包','正常底片']);
+
+  // Malformed rows must remain untouched in storage.
+  assert.equal(h.localMap.get('huazizai:photocard:sets:v1'),initialCards);
+  assert.equal(h.localMap.get('huazizai:bag:designs:v1'),initialBags);
+  assert.deepEqual(h.filmMap.get('film-bad'),badFilm);
+});
+
+test('film(false, true) and pocket/storage.js measure isolate malformed IndexedDB records and show partial warning instead of 无法读取',async()=>{
+  const validFilm=makeStoredFilm({id:'film-ok',name:'正常底片'});
+  const missingTiles={id:'film-no-tiles',name:'缺分格',time:1700000003000,preview:new Uint8Array([1,2,3,4]).buffer};
+  const badTileEntry={id:'film-bad-tile',name:'坏分格',time:1700000004000,tiles:[{data:new Uint8Array([1,2,3]).buffer},{data:null},null]};
+  const nullRecord=null;
+
+  const h=createStorageHarness([validFilm,missingTiles,badTileEntry,nullRecord]);
+  const measured=await h.worksSource.film(false,true);
+  assert.equal(measured.length,4);
+  assert.equal(measured[0].malformed,false);
+  assert.ok(measured[0].bytes>0);
+  assert.equal(measured[1].malformed,true);
+  assert.ok(Number.isFinite(measured[1].bytes)&&measured[1].bytes>0);
+  assert.equal(measured[2].malformed,true);
+  assert.ok(Number.isFinite(measured[2].bytes)&&measured[2].bytes>=3);
+  assert.equal(measured[3].bytes,0);
+  assert.equal(measured[3].malformed,true);
+
+  await h.els['usage-refresh'].onclick();
+  const rows=h.els['usage-rows'].children.map(div=>div.children.map(c=>c.textContent));
+  const filmRow=rows.find(([label])=>label.startsWith('胶卷底片'));
+  assert.ok(filmRow,'expected film storage row');
+  assert.equal(filmRow[0],'胶卷底片 · 4 份（含 3 份异常记录）');
+  assert.notEqual(filmRow[1],'无法读取');
+  assert.match(filmRow[1],/(?:B|KiB|MiB)$/);
+  // All original IndexedDB records remain untouched.
+  assert.equal(h.records.length,4);
+  assert.equal(h.records[1],missingTiles);
+  assert.equal(h.records[3],null);
+});
+
+test('pocket/storage.js renders clean film storage label without warning when all film records are valid',async()=>{
+  const h=createStorageHarness([makeStoredFilm({id:'film-ok',name:'正常底片'})]);
+  await h.els['usage-refresh'].onclick();
+  const rows=h.els['usage-rows'].children.map(div=>div.children.map(c=>c.textContent));
+  const filmRow=rows.find(([label])=>label.startsWith('胶卷底片'));
+  assert.ok(filmRow,'expected film storage row');
+  assert.equal(filmRow[0],'胶卷底片 · 1 份');
+  assert.notEqual(filmRow[1],'无法读取');
 });

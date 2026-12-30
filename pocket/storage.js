@@ -171,7 +171,10 @@
     }
     try{
       const rows=await window.worksSource.film(false,true);
-      line('胶卷底片 · '+rows.length+' 份',size(rows.reduce((sum,row)=>sum+row.bytes,0)));
+      const totalBytes=rows.reduce((sum,row)=>sum+(Number.isFinite(row?.bytes)?row.bytes:0),0);
+      const malformedCount=rows.filter(row=>row?.malformed).length;
+      const label='胶卷底片 · '+rows.length+' 份'+(malformedCount?'（含 '+malformedCount+' 份异常记录）':'');
+      line(label,size(totalBytes));
     }catch{line('胶卷底片','无法读取')}
     try{
       const allNames=await caches.keys();

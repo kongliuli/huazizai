@@ -1772,8 +1772,34 @@ test('pocket/storage.js detects residual hzz-pouch-* caches, renders cleanup but
   assert.equal(residualRow.children[1].textContent, '3.5 KiB');
   assert.equal(elements['usage-clean'].hidden, false, 'cleanup button must be visible when residuals exist');
 
+
+  // If a ready or pending entry becomes unreadable, cleanup must stop before deleting anything.
+  const openBeforeFault = caches.open.bind(caches);
+  for (const field of ['ready-fan', 'pending-' + leasedBucket]) {
+    caches.open = async name => {
+      const handle = await openBeforeFault(name);
+      if (name === 'hzz-pouch-shell-1') {
+        const read = handle.match.bind(handle);
+        handle.match = async key => {
+          if ((key.url || key) === base + field) throw Error('temporary read error');
+          return read(key);
+        };
+      }
+      return handle;
+    };
+    await elements['usage-clean'].onclick();
+    for (const bucket of [activeBucket, leasedBucket, orphanA, orphanB, racedBucket]) {
+      assert.equal(await caches.has(bucket), true, 'failed to read ' + field);
+    }
+    assert.equal(elements['usage-clean'].disabled, false);
+    caches.open = openBeforeFault;
+  }
+  await caches.open('hzz-pouch-shell-2');
+  await elements['usage-refresh'].onclick();
+
   // Click cleanup -> deletes orphanA and orphanB, spares racedBucket (leased mid-loop), activeBucket, leasedBucket, and shell
   await elements['usage-clean'].onclick();
+  assert.equal(await caches.has('hzz-pouch-shell-2'), true, 'unknown shell cache must be preserved');
   assert.equal(await caches.has(orphanA), false, 'orphanA must be deleted');
   assert.equal(await caches.has(orphanB), false, 'orphanB must be deleted');
   assert.equal(await caches.has(racedBucket), true, 'racedBucket leased before delete must be spared');
@@ -1786,5 +1812,31 @@ test('pocket/storage.js detects residual hzz-pouch-* caches, renders cleanup but
   assert.equal(rows.some(r => r.children[0]?.textContent?.startsWith('残留离线缓存')), false, 'residual row must hide when clean');
 });
 
-
-
+test('worker keeps installed packs and leases when Cache API metadata reads fail', async () => {
+  const scope = 'https://example.test/huazizai/';
+  const ts = (Date.now() - 20 * 60 * 1000).toString(36);
+  for (const kind of ['ready', 'pending']) {
+    const worker = loadWorker({ scope });
+    const bucket = 'hzz-pouch-fan-' + ts + '-v1';
+    const field = kind === 'ready' ? 'ready-fan' : 'pending-' + bucket;
+    await worker.caches.open(bucket);
+    const shell = 'hzz-pouch-shell-1';
+    const meta = await worker.caches.open(shell);
+    await meta.put(scope + 'pocket/' + field, new Response(kind === 'ready' ? bucket : String(Date.now() + 60000)));
+    const open = worker.caches.open.bind(worker.caches);
+    worker.caches.open = async name => {
+      const handle = await open(name);
+      if (name === shell) {
+        const read = handle.match.bind(handle);
+        handle.match = async key => {
+          if ((key.url || key) === scope + 'pocket/' + field) throw Error('temporary read error');
+          return read(key);
+        };
+      }
+      return handle;
+    };
+    await worker.dispatchActivate();
+    assert.equal(worker.claimCalled, true);
+    assert.equal(await worker.caches.has(bucket), true, kind + ' lookup failed; bucket must be retained');
+  }
+});

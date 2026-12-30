@@ -65,7 +65,7 @@
     }
   }
   const SHELL='hzz-pouch-shell-1';
-  const PREFIX='hzz-pouch-';
+  const BUCKET_RE=/^hzz-pouch-[a-z0-9-]+-[0-9a-z]+-[0-9a-z]+$/;
   const readyPrefix=()=>new URL('ready-',location.href).href;
   const pendingPrefix=()=>new URL('pending-',location.href).href;
   async function readPouchMeta(meta,{pruneExpired=false}={}){
@@ -76,19 +76,16 @@
     for(const reqKey of metaKeys){
       const u=reqKey.url;
       if(u.startsWith(rPrefix)){
-        try{
-          const resp=await meta.match(reqKey);
-          const target=resp?(await resp.text()).trim():'';
-          if(target)referenced.add(target);
-        }catch{}
+        const resp=await meta.match(reqKey);
+        const target=resp?(await resp.text()).trim():'';
+        if(!target)throw Error('missing pack reference');
+        referenced.add(target);
       }else if(u.startsWith(pPrefix)){
         const leased=u.slice(pPrefix.length);
-        try{
-          const resp=await meta.match(reqKey);
-          const exp=resp?Number((await resp.text()).trim()):NaN;
-          if(Number.isFinite(exp)&&exp>now)activeLeases.add(leased);
-          else if(pruneExpired)await meta.delete(reqKey).catch(()=>{});
-        }catch{}
+        const resp=await meta.match(reqKey);
+        const exp=resp?Number((await resp.text()).trim()):NaN;
+        if(!Number.isFinite(exp)||exp<=0||exp>now)activeLeases.add(leased);
+        else if(pruneExpired)await meta.delete(reqKey).catch(()=>{});
       }
     }
     return {referenced,activeLeases};
@@ -190,7 +187,7 @@
       line('离线应用 · '+packs.length+' 款（按当前版本估算）',size(packs.reduce((sum,p)=>sum+p.total,0)));
       const {referenced,activeLeases}=await readPouchMeta(meta);
       if(seq!==token)return;
-      const residuals=allNames.filter(n=>n!==SHELL&&n.startsWith(PREFIX)&&!referenced.has(n)&&!activeLeases.has(n));
+      const residuals=allNames.filter(n=>n!==SHELL&&BUCKET_RE.test(n)&&!referenced.has(n)&&!activeLeases.has(n));
       if(residuals.length){
         const residualBytes=await measureBuckets(residuals);
         if(seq!==token)return;
@@ -220,7 +217,7 @@
       const hasShell=allNames.includes(SHELL);
       const meta=hasShell?await caches.open(SHELL):null;
       const {referenced,activeLeases}=await readPouchMeta(meta,{pruneExpired:true});
-      const candidates=allNames.filter(n=>n!==SHELL&&n.startsWith(PREFIX)&&!referenced.has(n)&&!activeLeases.has(n));
+      const candidates=allNames.filter(n=>n!==SHELL&&BUCKET_RE.test(n)&&!referenced.has(n)&&!activeLeases.has(n));
       for(const name of candidates){
         if(meta){
           const latest=await readPouchMeta(meta);

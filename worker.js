@@ -48,19 +48,16 @@ async function sweepOrphans(){
   for(const reqKey of metaKeys){
    const u=reqKey.url;
    if(u.startsWith(readyPrefix)){
-    try{
-     const resp=await meta.match(reqKey);
-     const target=resp?(await resp.text()).trim():'';
-     if(target)referenced.add(target);
-    }catch{}
+    const resp=await meta.match(reqKey);
+    const target=resp?(await resp.text()).trim():'';
+    if(!target)throw Error('missing pack reference');
+    referenced.add(target);
    }else if(u.startsWith(pendingPrefix)){
     const leased=u.slice(pendingPrefix.length);
-    try{
-     const resp=await meta.match(reqKey);
-     const exp=resp?Number((await resp.text()).trim()):NaN;
-     if(Number.isFinite(exp)&&exp>now)activeLeases.add(leased);
-     else await meta.delete(reqKey).catch(()=>{});
-    }catch{}
+    const resp=await meta.match(reqKey);
+    const exp=resp?Number((await resp.text()).trim()):NaN;
+    if(!Number.isFinite(exp)||exp<=0||exp>now)activeLeases.add(leased);
+    else await meta.delete(reqKey).catch(()=>{});
    }
   }
  }
@@ -69,21 +66,14 @@ async function sweepOrphans(){
   if(!parsed||referenced.has(name)||activeLeases.has(name))continue;
   if(now-parsed.ts<GRACE_MS)continue;
   if(meta){
-   let protectedBucket=false;
-   try{
-    const ref=await meta.match(addr('pocket/ready-'+parsed.id));
-    if(ref&&(await ref.text()).trim()===name)protectedBucket=true;
-   }catch{}
-   if(!protectedBucket){
-    try{
-     const lease=await meta.match(addr('pocket/pending-'+name));
-     if(lease){
-      const exp=Number((await lease.text()).trim());
-      if(Number.isFinite(exp)&&exp>Date.now())protectedBucket=true;
-     }
-    }catch{}
+   // save() publishes ready before dropping its lease. Read in the opposite order.
+   const lease=await meta.match(addr('pocket/pending-'+name));
+   if(lease){
+    const exp=Number((await lease.text()).trim());
+    if(!Number.isFinite(exp)||exp<=0||exp>Date.now())continue;
    }
-   if(protectedBucket)continue;
+   const ref=await meta.match(addr('pocket/ready-'+parsed.id));
+   if(ref&&(await ref.text()).trim()===name)continue;
   }
   await caches.delete(name).catch(()=>{});
  }

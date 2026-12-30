@@ -33,6 +33,26 @@ def snapshot(site):
         shutil.copyfile(src, dest)
 
 
+def is_cjs_test(path):
+    name = path.name
+    return (
+        path.is_file()
+        and name.endswith(".cjs")
+        and (
+            name.startswith("test-")
+            or name.endswith((".test.cjs", "_test.cjs"))
+        )
+    )
+
+
+def discover_cjs_tests(site):
+    return sorted(
+        p.relative_to(site).as_posix()
+        for p in site.rglob("*.cjs")
+        if is_cjs_test(p)
+    )
+
+
 def verify_node(site, out, run):
     node = shutil.which("node")
     if not node:
@@ -52,7 +72,11 @@ def verify_node(site, out, run):
     run(node, "--test", "--test-concurrency=2", *tests)
     run(node, "pocket/manifest_test.mjs")
     run(node, "games/chat-stories/validation/validate_scripts.mjs")
-    run(node, "products/pets/test-personality.cjs")
+    cjs_tests = discover_cjs_tests(site)
+    if not cjs_tests:
+        raise RuntimeError("No CommonJS tests found")
+    for test in cjs_tests:
+        run(node, test)
 
     album = out / "keepsakes-standalone"
     run(node, "keepsakes/build.mjs", "--standalone", album)

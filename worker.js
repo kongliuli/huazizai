@@ -24,6 +24,70 @@ function invalidatePack(id){
   commonPromise=null;
  }
 }
+const BUCKET_RE=/^hzz-pouch-([a-z0-9-]+)-([0-9a-z]+)-([0-9a-z]+)$/;
+const GRACE_MS=15*60*1000;
+function parseBucket(name){
+ if(typeof name!=='string'||name===common)return null;
+ const m=BUCKET_RE.exec(name);
+ if(!m)return null;
+ const ts=parseInt(m[2],36);
+ if(!Number.isFinite(ts)||ts<0)return null;
+ return {id:m[1],ts,version:m[3]};
+}
+async function sweepOrphans(){
+ const names=await caches.keys();
+ const readyPrefix=addr('pocket/ready-');
+ const pendingPrefix=addr('pocket/pending-');
+ const referenced=new Set();
+ const activeLeases=new Set();
+ const now=Date.now();
+ let meta=null;
+ if(names.includes(common)){
+  meta=await openCommon();
+  const metaKeys=await meta.keys();
+  for(const reqKey of metaKeys){
+   const u=reqKey.url;
+   if(u.startsWith(readyPrefix)){
+    try{
+     const resp=await meta.match(reqKey);
+     const target=resp?(await resp.text()).trim():'';
+     if(target)referenced.add(target);
+    }catch{}
+   }else if(u.startsWith(pendingPrefix)){
+    const leased=u.slice(pendingPrefix.length);
+    try{
+     const resp=await meta.match(reqKey);
+     const exp=resp?Number((await resp.text()).trim()):NaN;
+     if(Number.isFinite(exp)&&exp>now)activeLeases.add(leased);
+     else await meta.delete(reqKey).catch(()=>{});
+    }catch{}
+   }
+  }
+ }
+ for(const name of names){
+  const parsed=parseBucket(name);
+  if(!parsed||referenced.has(name)||activeLeases.has(name))continue;
+  if(now-parsed.ts<GRACE_MS)continue;
+  if(meta){
+   let protectedBucket=false;
+   try{
+    const ref=await meta.match(addr('pocket/ready-'+parsed.id));
+    if(ref&&(await ref.text()).trim()===name)protectedBucket=true;
+   }catch{}
+   if(!protectedBucket){
+    try{
+     const lease=await meta.match(addr('pocket/pending-'+name));
+     if(lease){
+      const exp=Number((await lease.text()).trim());
+      if(Number.isFinite(exp)&&exp>Date.now())protectedBucket=true;
+     }
+    }catch{}
+   }
+   if(protectedBucket)continue;
+  }
+  await caches.delete(name).catch(()=>{});
+ }
+}
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{
  try{
   const meta=await openCommon();
@@ -38,7 +102,10 @@ self.addEventListener('install',ev=>ev.waitUntil((async()=>{
  }catch{}
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',ev=>ev.waitUntil(self.clients.claim()));
+self.addEventListener('activate',ev=>ev.waitUntil((async()=>{
+ try{await sweepOrphans()}catch{}
+ await self.clients.claim();
+})()));
 self.addEventListener('message',event=>{
  const data=event.data;
  if(data&&data.type==='pouch-invalidate'){

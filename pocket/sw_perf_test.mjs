@@ -149,6 +149,14 @@ function loadWorker({ scope = 'https://example.test/', fetchImpl, clientsMap = n
     await Promise.all(promises);
   }
 
+  async function dispatchActivate() {
+    const promises = [];
+    for (const fn of listeners.get('activate') || []) {
+      fn({ waitUntil(p) { promises.push(p); } });
+    }
+    await Promise.all(promises);
+  }
+
   async function dispatchMessage(data) {
     let reply = null;
     const port = { postMessage(msg) { reply = msg; } };
@@ -203,6 +211,7 @@ function loadWorker({ scope = 'https://example.test/', fetchImpl, clientsMap = n
     fetchCalls,
     clientsMap,
     dispatchInstall,
+    dispatchActivate,
     dispatchMessage,
     dispatchFetch,
     seedPack,
@@ -1423,5 +1432,359 @@ test('worker.js intercepts all HZZ_PACKS thumbs and files offline and keeps prod
   assert.equal(fallbackWorker.fetchCalls.length, 1);
   assert.equal(fallbackWorker.stats.putCalls, 0, '5xx fallback must not write to cache');
 });
+
+test('worker.js activate sweeps stale unreferenced buckets, parses hyphenated IDs, respects leases and grace window, and never blocks clients.claim()', async () => {
+  const scope = 'https://example.test/';
+  const worker = loadWorker({ scope });
+  const now = Date.now();
+  const staleTs = (now - 20 * 60 * 1000).toString(36);
+  const freshTs = (now - 2 * 60 * 1000).toString(36);
+
+  const activeHyphen = `hzz-pouch-outfit-microscope-${staleTs}-7abeaaf0610c`;
+  const staleHyphenOrphan = `hzz-pouch-chat-stories-${staleTs}-e3abf6b823ed`;
+  const staleShijingOrphan = `hzz-pouch-shijing-${staleTs}-d06a29245058`;
+  const freshOrphan = `hzz-pouch-fan-${freshTs}-c86a5680470f`;
+  const leasedStale = `hzz-pouch-stars-${staleTs}-2498fa21e991`;
+  const expiredLeaseStale = `hzz-pouch-starwhisper-${staleTs}-1ab3619dc325`;
+  const unrelatedCache = 'other-app-cache-v1';
+
+  await worker.seedPack('outfit-microscope', activeHyphen, { 'apps/outfit-microscope/index.html': 'ok' });
+  for (const name of [staleHyphenOrphan, staleShijingOrphan, freshOrphan, leasedStale, expiredLeaseStale, unrelatedCache]) {
+    const c = await worker.caches.open(name);
+    await c.put(scope + 'dummy', new Response('data'));
+  }
+
+  const meta = await worker.caches.open('hzz-pouch-shell-1');
+  await meta.put(scope + 'pocket/pending-' + leasedStale, new Response(String(now + 60_000)));
+  await meta.put(scope + 'pocket/pending-' + expiredLeaseStale, new Response(String(now - 5_000)));
+
+  // Simulate one failing caches.delete() to verify loop resilience
+  const origDelete = worker.caches.delete.bind(worker.caches);
+  let failedOnce = false;
+  worker.caches.delete = async (name) => {
+    if (name === staleShijingOrphan && !failedOnce) {
+      failedOnce = true;
+      throw new Error('simulated delete error');
+    }
+    return origDelete(name);
+  };
+
+  await worker.dispatchActivate();
+
+  assert.equal(worker.claimCalled, true, 'clients.claim() must be called');
+  assert.equal(await worker.caches.has('hzz-pouch-shell-1'), true, 'shell cache must never be deleted');
+  assert.equal(await worker.caches.has(activeHyphen), true, 'active ready-* hyphenated pack must be preserved');
+  assert.equal(await worker.caches.has(freshOrphan), true, 'bucket within 15-minute grace window must be preserved');
+  assert.equal(await worker.caches.has(leasedStale), true, 'bucket with active lease must be preserved');
+  assert.equal(await worker.caches.has(unrelatedCache), true, 'non-hzz-pouch cache must be preserved');
+  assert.equal(await worker.caches.has(staleHyphenOrphan), false, 'stale unreferenced chat-stories bucket must be swept');
+  assert.equal(await worker.caches.has(expiredLeaseStale), false, 'stale bucket with expired lease must be swept');
+  assert.equal(failedOnce, true, 'failing delete was attempted and swallowed');
+  assert.equal(await meta.match(scope + 'pocket/pending-' + expiredLeaseStale), undefined, 'expired lease record must be deleted');
+  assert.ok(await meta.match(scope + 'pocket/pending-' + leasedStale), 'active lease record must be preserved');
+
+  // Verify activate never blocks clients.claim() if caches.keys() throws
+  const brokenWorker = loadWorker({ scope });
+  brokenWorker.caches.keys = async () => { throw new Error('Cache Storage unavailable'); };
+  await brokenWorker.dispatchActivate();
+  assert.equal(brokenWorker.claimCalled, true, 'clients.claim() must still run when Cache Storage throws');
+});
+
+test('pocket/shelf.js save() manages lease lifecycle (write before open, renew during collect, delete in finally) and remove() sweeps all unreferenced buckets for pack ID', async () => {
+  const { caches } = createMockCacheStorage();
+  const base = 'https://example.test/pocket/';
+  const root = 'https://example.test/';
+  const packs = [
+    {
+      id: 'outfit-microscope',
+      name: '穿搭显微镜',
+      line: 'line',
+      total: 400,
+      version: '7abeaaf0610c',
+      files: ['apps/outfit-microscope/index.html', 'apps/outfit-microscope/a.js', 'apps/outfit-microscope/b.js'],
+    },
+    {
+      id: 'chat-stories',
+      name: '聊天剧',
+      line: 'line',
+      total: 200,
+      version: 'e3abf6b823ed',
+      files: ['apps/chat-stories/index.html'],
+    },
+  ];
+
+  let fakeNow = 1_800_000_000_000;
+  const FakeDate = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [fakeNow])); }
+    static now() { return fakeNow; }
+  };
+
+  const timeline = [];
+  const origOpen = caches.open.bind(caches);
+  caches.open = async (name) => {
+    if (name.startsWith('hzz-pouch-outfit-microscope-')) {
+      const meta = await origOpen('hzz-pouch-shell-1');
+      const lease = await meta.match(root + 'pocket/pending-' + name);
+      timeline.push({ event: 'open-bucket', name, hasLeaseBeforeOpen: Boolean(lease), leaseVal: lease ? await lease.text() : null });
+    }
+    return origOpen(name);
+  };
+
+  let failPackFetch = false;
+  let fetchCount = 0;
+
+  function makeEl(tag = 'div') {
+    return {
+      tag, id: '', className: '', _textContent: '', disabled: false, style: {}, dataset: {}, children: [], attrs: new Map(),
+      get textContent() { return this._textContent; },
+      set textContent(v) { this._textContent = String(v); },
+      set innerHTML(v) { this._innerHTML = v; },
+      get innerHTML() { return this._innerHTML || ''; },
+      append(...kids) { for (const k of kids) { k.parent = this; this.children.push(k); } },
+      replaceChildren() { this.children = []; },
+      querySelector(sel) {
+        if (sel === '.actions') {
+          if (!this._actions) { this._actions = makeEl('div'); this._actions.className = 'actions'; this.append(this._actions); }
+          return this._actions;
+        }
+        if (sel === 'small') {
+          if (!this._small) { this._small = makeEl('small'); this.append(this._small); }
+          return this._small;
+        }
+        if (sel === 'a') return { remove() {} };
+        return null;
+      },
+      querySelectorAll() { return []; },
+      closest() { return this.parent?.parent || this.parent || this; },
+      hasAttribute(k) { return this.attrs.has(k) || (k === 'data-confirm' && 'confirm' in this.dataset); },
+      removeAttribute(k) { this.attrs.delete(k); if (k === 'data-confirm') delete this.dataset.confirm; },
+      addEventListener() {}, scrollIntoView() {}, focus() {}, showModal() {}, close() {},
+    };
+  }
+  const elements = {
+    count: makeEl('p'), all: makeEl('div'), updates: makeEl('div'),
+    availability: makeEl('p'), install: makeEl('button'), guide: makeEl('dialog'),
+  };
+  const findById = (node, id) => {
+    if (node.id === id) return node;
+    for (const c of node.children || []) { const hit = findById(c, id); if (hit) return hit; }
+    return null;
+  };
+  const findButtons = (node, out = []) => {
+    if (node.tag === 'button') out.push(node);
+    for (const c of node.children || []) findButtons(c, out);
+    return out;
+  };
+
+  // Seed a stale orphan before shelf mounts to verify initial refresh() sweeps it
+  const staleChatOrphan = `hzz-pouch-chat-stories-${(fakeNow - 20 * 60 * 1000).toString(36)}-e3abf6b823ed`;
+  const freshChatOrphan = `hzz-pouch-chat-stories-${(fakeNow - 60 * 1000).toString(36)}-e3abf6b823ed`;
+  await origOpen(staleChatOrphan);
+  await origOpen(freshChatOrphan);
+
+  const controller = { postMessage() {} };
+  const sandbox = {
+    window: { HZZ_PACKS: packs, addEventListener: () => {} },
+    document: {
+      getElementById: (id) => elements[id] || findById(elements.all, id),
+      createElement: (tag) => makeEl(tag),
+      querySelectorAll: () => [],
+      querySelector: () => null,
+    },
+    location: { href: base, search: '' },
+    navigator: {
+      onLine: true,
+      serviceWorker: {
+        controller,
+        async register() { return { active: controller }; },
+        ready: Promise.resolve({ active: controller }),
+      },
+    },
+    isSecureContext: true,
+    caches,
+    crypto: { subtle: webcrypto.subtle },
+    Date: FakeDate,
+    fetch: async (url) => {
+      if (url.includes('/apps/outfit-microscope/')) {
+        if (failPackFetch) throw new Error('network failed');
+        fetchCount++;
+        if (fetchCount === 2) {
+          // Advance clock by 35s mid-collect to trigger lease renewal
+          fakeNow += 35_000;
+        }
+      }
+      return new Response('body:' + url, {
+        status: 200,
+        headers: { 'content-type': url.endsWith('.html') ? 'text/html' : 'application/javascript' },
+      });
+    },
+    URL, URLSearchParams, Response, Headers, btoa, setTimeout, clearTimeout, queueMicrotask, console,
+  };
+  sandbox.window.caches = caches;
+
+  const shelfCode = fs.readFileSync(path.join(repoRoot, 'pocket/shelf.js'), 'utf8');
+  vm.runInNewContext(shelfCode, sandbox, { filename: 'pocket/shelf.js' });
+  await new Promise(r => setTimeout(r, 30));
+
+  // Initial refresh() must sweep stale orphan (>15m) and keep fresh orphan (<15m)
+  assert.equal(await caches.has(staleChatOrphan), false, 'initial refresh() must sweep stale orphan');
+  assert.equal(await caches.has(freshChatOrphan), true, 'initial refresh() must respect 15-minute grace window');
+
+  // Monitor lease renewal by spying on meta.put for pending- entries
+  const meta = await origOpen('hzz-pouch-shell-1');
+  const leaseWrites = [];
+  const origMetaPut = meta.put.bind(meta);
+  const origCachesOpen2 = caches.open.bind(caches);
+  caches.open = async (name) => {
+    const h = await origCachesOpen2(name);
+    if (name !== 'hzz-pouch-shell-1') return h;
+    const basePut = h.put.bind(h);
+    return {
+      ...h,
+      async put(req, resp) {
+        const u = typeof req === 'string' ? req : req.url;
+        if (u.includes('pocket/pending-')) {
+          leaseWrites.push({ url: u, exp: Number(await resp.clone().text()) });
+        }
+        return basePut(req, resp);
+      },
+    };
+  };
+
+  // Trigger save() for outfit-microscope
+  const outfitArticle = findById(elements.all, 'app-outfit-microscope');
+  const takeBtn = findButtons(outfitArticle).find(b => b.className === 'take');
+  assert.ok(takeBtn, 'expected download button for outfit-microscope');
+  await takeBtn.onclick();
+
+  assert.ok(timeline.length >= 1, 'expected bucket open event during save()');
+  assert.equal(timeline[0].hasLeaseBeforeOpen, true, 'lease must be written before caches.open(bucket)');
+  assert.ok(leaseWrites.length >= 2, `lease must be renewed during collect(), got ${leaseWrites.length} writes`);
+  assert.ok(leaseWrites[leaseWrites.length - 1].exp > leaseWrites[0].exp, 'renewed lease must advance expiration timestamp');
+
+  // Lease must be deleted in finally after successful save()
+  const remainingLeases = (await meta.keys()).filter(k => k.url.includes('pocket/pending-'));
+  assert.equal(remainingLeases.length, 0, 'save() finally must delete pending-* lease');
+
+  // Seed extra unreferenced buckets for outfit-microscope (one recent orphan, one actively leased)
+  const extraOrphan1 = `hzz-pouch-outfit-microscope-${(fakeNow - 10_000).toString(36)}-oldver1`;
+  const extraOrphan2 = `hzz-pouch-outfit-microscope-${(fakeNow - 20_000).toString(36)}-oldver2`;
+  const leasedSamePack = `hzz-pouch-outfit-microscope-${(fakeNow - 5_000).toString(36)}-concurrent`;
+  await origOpen(extraOrphan1);
+  await origOpen(extraOrphan2);
+  await origOpen(leasedSamePack);
+  await origMetaPut(root + 'pocket/pending-' + leasedSamePack, new Response(String(fakeNow + 120_000)));
+
+  // Trigger remove() (2 clicks: confirm then execute)
+  const outfitArticle2 = findById(elements.all, 'app-outfit-microscope');
+  const removeBtn = findButtons(outfitArticle2).find(b => b.className === 'remove');
+  assert.ok(removeBtn, 'expected remove button after save');
+  await removeBtn.onclick();
+  await removeBtn.onclick();
+
+  assert.equal(await caches.has(timeline[0].name), false, 'active bucket must be deleted on remove()');
+  assert.equal(await caches.has(extraOrphan1), false, 'unreferenced same-pack bucket 1 must be swept on remove()');
+  assert.equal(await caches.has(extraOrphan2), false, 'unreferenced same-pack bucket 2 must be swept on remove()');
+  assert.equal(await caches.has(leasedSamePack), true, 'actively leased same-pack bucket must be preserved on remove()');
+  assert.equal(await caches.has(freshChatOrphan), true, 'other pack bucket within grace window must be preserved on remove()');
+
+  // Verify lease cleanup in finally when save() fails mid-download
+  failPackFetch = true;
+  await meta.delete(root + 'pocket/pending-' + leasedSamePack);
+  const outfitArticle3 = findById(elements.all, 'app-outfit-microscope');
+  const takeBtnFail = findButtons(outfitArticle3).find(b => b.className === 'take');
+  await takeBtnFail.onclick();
+  const leasesAfterFail = (await meta.keys()).filter(k => k.url.includes('pocket/pending-'));
+  assert.equal(leasesAfterFail.length, 0, 'save() finally must delete pending-* lease on failure');
+});
+
+test('pocket/storage.js detects residual hzz-pouch-* caches, renders cleanup button, performs race-safe cleanup, and hides when clean', async () => {
+  const { caches } = createMockCacheStorage();
+  const base = 'https://example.test/pocket/';
+  const meta = await caches.open('hzz-pouch-shell-1');
+
+  const packs = [{ id: 'fan', total: 1024 }];
+  const activeBucket = 'hzz-pouch-fan-1-v1';
+  const orphanA = 'hzz-pouch-shijing-1-v1';
+  const orphanB = 'hzz-pouch-chat-stories-2-v1';
+  const leasedBucket = 'hzz-pouch-stars-3-v1';
+  const racedBucket = 'hzz-pouch-film-4-v1';
+
+  await meta.put(base + 'ready-fan', new Response(activeBucket));
+  await meta.put(base + 'pending-' + leasedBucket, new Response(String(Date.now() + 120_000)));
+  await (await caches.open(activeBucket)).put('https://example.test/apps/fan/index.html', new Response('fan'));
+  await (await caches.open(orphanA)).put('https://example.test/apps/shijing/a.jpg', new Response('x'.repeat(2048)));
+  await (await caches.open(orphanB)).put('https://example.test/apps/chat-stories/a.json', new Response('y'.repeat(1024)));
+  await (await caches.open(leasedBucket)).put('https://example.test/apps/stars/a.js', new Response('z'.repeat(4096)));
+  await (await caches.open(racedBucket)).put('https://example.test/apps/film/a.js', new Response('w'.repeat(512)));
+
+  const posted = [];
+  const rows = [];
+  const elements = {
+    usage: { open: true, ontoggle: null },
+    'usage-refresh': { onclick: null, disabled: false },
+    'usage-clean': { onclick: null, hidden: true, disabled: false },
+    volumes: { open: false, ontoggle: null },
+    'usage-rows': {
+      replaceChildren() { rows.length = 0; },
+      append(el) { rows.push(el); },
+    },
+    'site-meter': { hidden: true, value: 0 },
+    'site-usage': { textContent: '' },
+  };
+  const document = {
+    getElementById: (id) => elements[id],
+    createElement: (tag) => ({ tag, textContent: '', children: [], append(...kids) { this.children.push(...kids); } }),
+  };
+
+  // Simulate TOCTOU race: right before racedBucket is deleted, another tab leases it
+  const origDelete = caches.delete.bind(caches);
+  let raceInjected = false;
+  caches.delete = async (name) => {
+    if (!raceInjected && name === orphanA) {
+      raceInjected = true;
+      await meta.put(base + 'pending-' + racedBucket, new Response(String(Date.now() + 120_000)));
+    }
+    return origDelete(name);
+  };
+
+  const storageCode = fs.readFileSync(path.join(repoRoot, 'pocket/storage.js'), 'utf8');
+  const sandbox = {
+    document,
+    window: { HZZ_PACKS: packs, worksSource: { film: async () => [] } },
+    localStorage: { getItem: () => null },
+    caches,
+    navigator: {
+      storage: { estimate: async () => ({ usage: 8192, quota: 100000 }) },
+      serviceWorker: { controller: { postMessage(msg) { posted.push(msg); } } },
+    },
+    location: { href: base },
+    URL, TextEncoder, Response, setTimeout, clearTimeout,
+    addEventListener: () => {},
+  };
+  vm.runInNewContext(storageCode, sandbox, { filename: 'pocket/storage.js' });
+
+  // Measure detects 3 residual buckets (orphanA, orphanB, racedBucket) and skips activeBucket & leasedBucket
+  await elements['usage-refresh'].onclick();
+  const residualRow = rows.find(r => r.children[0]?.textContent?.startsWith('残留离线缓存'));
+  assert.ok(residualRow, 'expected residual cache row');
+  assert.equal(residualRow.children[0].textContent, '残留离线缓存 · 3 个');
+  assert.equal(residualRow.children[1].textContent, '3.5 KiB');
+  assert.equal(elements['usage-clean'].hidden, false, 'cleanup button must be visible when residuals exist');
+
+  // Click cleanup -> deletes orphanA and orphanB, spares racedBucket (leased mid-loop), activeBucket, leasedBucket, and shell
+  await elements['usage-clean'].onclick();
+  assert.equal(await caches.has(orphanA), false, 'orphanA must be deleted');
+  assert.equal(await caches.has(orphanB), false, 'orphanB must be deleted');
+  assert.equal(await caches.has(racedBucket), true, 'racedBucket leased before delete must be spared');
+  assert.equal(await caches.has(activeBucket), true, 'active ready-* bucket must be preserved');
+  assert.equal(await caches.has(leasedBucket), true, 'leased bucket must be preserved');
+  assert.equal(await caches.has('hzz-pouch-shell-1'), true, 'shell cache must be preserved');
+  assert.ok(posted.some(m => m.type === 'pouch-invalidate' && m.all === true), 'cleanup must notify SW');
+  assert.ok(elements['site-usage'].textContent.includes('已清理 2 个残留离线缓存'), 'status must report cleanup count');
+  assert.equal(elements['usage-clean'].hidden, true, 'cleanup button must hide once no residuals remain');
+  assert.equal(rows.some(r => r.children[0]?.textContent?.startsWith('残留离线缓存')), false, 'residual row must hide when clean');
+});
+
 
 

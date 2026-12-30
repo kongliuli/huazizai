@@ -66,7 +66,9 @@ dialog::backdrop{background:#0a2b26ad}dialog p{margin-top:14px}
 #volume-list article b{display:block;font-size:18px}
 #volume-list nav,#usage-rows div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 #volume-list nav{margin-top:12px;font-size:14px}
-#volume-list nav a:first-child,#usage-refresh{background:#194a3e;color:white;padding:6px 11px;border-radius:9px}
+#volume-list nav a:first-child,#usage-refresh,#usage-clean{background:#194a3e;color:white;padding:6px 11px;border-radius:9px}
+#usage-clean{background:#943e2c}
+.usage-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #volume-list button:disabled{cursor:default}
 #usage-rows div{border-bottom:1px solid var(--line);padding:6px 0}
 #usage-rows b{font-variant-numeric:tabular-nums}

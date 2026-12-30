@@ -74,6 +74,75 @@
   }
  }
  const key=id=>url('pocket/ready-'+id);
+ const pendingKey=bucket=>url('pocket/pending-'+bucket);
+ const BUCKET_RE=/^hzz-pouch-([a-z0-9-]+)-([0-9a-z]+)-([0-9a-z]+)$/;
+ const GRACE_MS=15*60*1000;
+ const LEASE_TTL_MS=2*60*1000;
+ const LEASE_RENEW_MS=30*1000;
+ function parseBucket(name){
+  if(typeof name!=='string'||name===shell)return null;
+  const m=BUCKET_RE.exec(name);
+  if(!m)return null;
+  const ts=parseInt(m[2],36);
+  if(!Number.isFinite(ts)||ts<0)return null;
+  return {id:m[1],ts,version:m[3]};
+ }
+ async function sweepOrphans({packId=null,ignoreGrace=false}={}){
+  const names=await caches.keys();
+  const readyPrefix=url('pocket/ready-');
+  const pendingPrefix=url('pocket/pending-');
+  const referenced=new Set();
+  const activeLeases=new Set();
+  const now=Date.now();
+  let meta=null;
+  if(names.includes(shell)){
+   meta=await caches.open(shell);
+   const metaKeys=await meta.keys();
+   for(const reqKey of metaKeys){
+    const u=reqKey.url;
+    if(u.startsWith(readyPrefix)){
+     try{
+      const resp=await meta.match(reqKey);
+      const target=resp?(await resp.text()).trim():'';
+      if(target)referenced.add(target);
+     }catch{}
+    }else if(u.startsWith(pendingPrefix)){
+     const leased=u.slice(pendingPrefix.length);
+     try{
+      const resp=await meta.match(reqKey);
+      const exp=resp?Number((await resp.text()).trim()):NaN;
+      if(Number.isFinite(exp)&&exp>now)activeLeases.add(leased);
+      else await meta.delete(reqKey).catch(()=>{});
+     }catch{}
+    }
+   }
+  }
+  for(const name of names){
+   const parsed=parseBucket(name);
+   if(!parsed)continue;
+   if(packId&&parsed.id!==packId)continue;
+   if(referenced.has(name)||activeLeases.has(name))continue;
+   if(!ignoreGrace&&now-parsed.ts<GRACE_MS)continue;
+   if(meta){
+    let protectedBucket=false;
+    try{
+     const ref=await meta.match(key(parsed.id));
+     if(ref&&(await ref.text()).trim()===name)protectedBucket=true;
+    }catch{}
+    if(!protectedBucket){
+     try{
+      const lease=await meta.match(pendingKey(name));
+      if(lease){
+       const exp=Number((await lease.text()).trim());
+       if(Number.isFinite(exp)&&exp>Date.now())protectedBucket=true;
+      }
+     }catch{}
+    }
+    if(protectedBucket)continue;
+   }
+   await caches.delete(name).catch(()=>{});
+  }
+ }
  async function copied(meta,it){
   const resp=await meta.match(key(it.id));
   const name=resp?await resp.text():'';
@@ -101,6 +170,7 @@
   incomplete=broken;
   ready=new Map(packs.map((p,i)=>[p.id,values[i]]).filter(x=>x[1]));
   status();index();
+  if(!inFlight)await sweepOrphans().catch(()=>{});
  }
  const legacy=new Set();
  const digestHeader='X-Pouch-SHA256';
@@ -291,14 +361,14 @@
   const bucket='hzz-pouch-'+it.id+'-'+Date.now().toString(36)+'-'+it.version;
   const original=button.textContent;
   const row=button.closest('article'),note=row.querySelector('small');
-  let committed=false;
+  let committed=false,meta=null,leaseKey=null,leaseClosed=false,leasePending=Promise.resolve();
   document.querySelectorAll('article button').forEach(b=>b.disabled=true);
   try{
    button.textContent='准备中…';note.textContent='正在准备离线入口';
    const registration=await navigator.serviceWorker.register('../worker.js',{scope:'../',updateViaCache:'none'});
    await navigator.serviceWorker.ready;
    if(!registration.active)throw Error('worker');
-   const meta=await caches.open(shell);
+   meta=await caches.open(shell);
    const already=await copied(meta,it);
    const present=await Promise.all(core.map(f=>meta.match(url(f))));
    const missingCore=core.filter((_,i)=>!present[i]);
@@ -308,9 +378,20 @@
    let coreDone=0;
    if(missingCore.length)await collect(missingCore,meta,()=>{note.textContent='准备入口 '+(++coreDone)+' / '+coreTotal},null,'reload');
    if(toRevalidate.length)await collect(toRevalidate,meta,()=>{note.textContent='准备入口 '+(++coreDone)+' / '+coreTotal},null,'no-cache');
+   leaseKey=pendingKey(bucket);
+   let lastLease=Date.now();
+   await meta.put(leaseKey,new Response(String(lastLease+LEASE_TTL_MS)));
+   const renewLease=()=>{
+    if(leaseClosed)return;
+    const now=Date.now();
+    if(now-lastLease<LEASE_RENEW_MS)return;
+    lastLease=now;
+    const exp=now+LEASE_TTL_MS;
+    leasePending=leasePending.then(()=>leaseClosed?null:meta.put(leaseKey,new Response(String(exp)))).catch(()=>{});
+   };
    const cache=await caches.open(bucket);
    const hashes=new Map();
-   await collect(it.files,cache,(n,max)=>{button.textContent=Math.floor(n*100/max)+'%';note.textContent='保存中 '+n+' / '+max},hashes);
+   await collect(it.files,cache,(n,max)=>{renewLease();button.textContent=Math.floor(n*100/max)+'%';note.textContent='保存中 '+n+' / '+max},hashes);
    if((await cache.keys()).length!==it.files.length)throw Error('partial');
    const headers=hashes?{[digestHeader]:it.files.map(f=>hashes.get(f)).join(',')}:{};
    await meta.put(key(it.id),new Response(bucket,{headers}));
@@ -323,6 +404,9 @@
    speak('下载未完成，请检查连接和可用空间。原有作品记录不受影响。');
    note.textContent=incomplete.has(it.id)?'修复未完成 · 原离线包已保留':'未完成，可重试';button.textContent=original;
   }finally{
+   leaseClosed=true;
+   await leasePending;
+   if(meta&&leaseKey)await meta.delete(leaseKey).catch(()=>{});
    inFlight=false;
    if(committed){await refresh();$('app-'+it.id).scrollIntoView({block:'nearest'})}
    else if(!navigator.onLine)index();
@@ -341,6 +425,7 @@
    if(current&&current===ready.get(it.id)){
     await caches.delete(current);
     const check=await meta.match(key(it.id));if(check&&await check.text()===current)await meta.delete(key(it.id));
+    await sweepOrphans({packId:it.id,ignoreGrace:true}).catch(()=>{});
     await notifyWorker(it.id);
     speak('已移除 '+it.name+' 的离线包。个人记录仍在原处。')
    }else speak('另一页面刚更新了离线包，请核对后重试。');

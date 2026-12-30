@@ -43,6 +43,11 @@ dialog .line{margin-bottom:14px}dialog .line button{padding:6px 10px;color:var(-
 #reset-crop{font-size:13px;font-weight:600;color:#6e2615;background:#fcf6e8;border:1px solid #8f372255;border-radius:6px;padding:0 11px;min-height:44px;white-space:nowrap}
 #reset-crop:hover:not(:disabled){background:#f7e8d2;border-color:var(--teal)}
 #reset-crop:disabled{background:transparent;border-color:transparent;color:var(--muted);opacity:.48}
+.pan-nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 0;background:#ede1cc;border:1px solid #cbb69275;border-radius:8px;padding:4px}
+.pan-nudge button{min-width:0;padding:6px 4px;min-height:44px;font-size:13px;gap:3px;white-space:nowrap;color:#3f3326;background:#faf3e4;border:1px solid #d5c3a470;border-radius:6px}
+.pan-nudge button:hover:not(:disabled){background:#fffaf0;border-color:#9b7a4f}
+.pan-nudge button:focus-visible{outline:3px solid #dd8c21;outline-offset:2px}
+.pan-nudge button:disabled{background:transparent;border-color:transparent;color:var(--muted);opacity:.45}
 .move{gap:6px;background:#ede1cc;border:1px solid #cbb69275;border-radius:8px;padding:4px}
 .move button{flex:1;padding:6px 4px;min-height:44px;font-size:14px;color:#3f3326;background:#faf3e4;border:1px solid #d5c3a470;border-radius:6px}
 .move button:hover:not(:disabled){background:#fffaf0;border-color:#9b7a4f}

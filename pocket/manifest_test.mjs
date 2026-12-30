@@ -143,7 +143,276 @@ for (const slug of appSlugs) {
   assert.ok(randomReachable.has(slug), `apps/${slug}: must be reachable from homepage #random selectors`);
 }
 
+const FORBIDDEN_PACK_PREFIXES = ['pocket/', 'products/'];
+const SHELL_OPTIONAL_ASSETS = new Set(['icon.svg']);
+
+// Runtime-constructed asset paths that cannot be resolved statically from HTML/CSS/JS literals.
+// Keep these patterns tightly scoped so unreferenced files cannot slip into pack.files.
+const DYNAMIC_ASSET_ALLOWLIST = {
+  shijing: [
+    // Loaded dynamically via apps/shijing/data/figures/index.json (culture + eraGroup)
+    /^apps\/shijing\/data\/figures\/shards\/[a-z0-9-]+\.json$/,
+    // Loaded dynamically per figure id / apps/shijing/portraits/credits.json
+    /^apps\/shijing\/portraits\/[a-z0-9-]+\.jpg$/,
+  ],
+  starwhisper: [
+    // Constructed at runtime via `./assets/cards/${e}.webp` in apps/starwhisper/app.js
+    /^apps\/starwhisper\/assets\/cards\/[a-z0-9-]+\.webp$/,
+  ],
+  stars: [
+    // Card and backdrop media files in apps/stars/media/
+    /^apps\/stars\/media\/[a-f0-9]+\.(?:webp|jpg)$/,
+    // Media attribution metadata bundled alongside apps/stars/media/
+    /^apps\/stars\/credits\.json$/,
+  ],
+  'chat-stories': [
+    // Constructed at runtime via STORY_CATALOG in apps/chat-stories/app.js
+    /^games\/chat-stories\/(?:office-rectify\/)?stories\/[a-z0-9-]+\.json$/,
+  ],
+};
+
+const ASSET_LITERAL_RE = /['"`]([^'"`\s<>]+\.(?:css|json|webp|jpg|jpeg|png|svg|mp3|wav|ogg))['"`]/gi;
+const ESM_SPECIFIER_RE = /(?:^|[;\s{}()])(?:import|export)\s+(?:[^'"`;]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
+const DYNAMIC_IMPORT_RE = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+const resolveLocalAsset = (rawRef, fromPath) => {
+  if (!rawRef) return null;
+  const trimmed = rawRef.trim();
+  if (!trimmed || /^(?:data:|blob:|https?:|\/\/|mailto:|tel:|#|javascript:)/i.test(trimmed)) return null;
+  if (trimmed.includes('${') || trimmed.includes('`')) return null;
+  const clean = trimmed.split(/[?#]/)[0];
+  if (!clean || clean.endsWith('/')) return null;
+  try {
+    const resolved = new URL(clean, `https://local.invalid/${fromPath}`);
+    if (resolved.origin !== 'https://local.invalid') return null;
+    return decodeURIComponent(resolved.pathname.slice(1));
+  } catch {
+    return null;
+  }
+};
+
+const existsOnDisk = relativePath => fs.existsSync(new URL(relativePath, root));
+
+const stripJsComments = source => source
+  .replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g,
+    match => (match.startsWith('/*') ? ' ' : match))
+  .replace(/^[ \t]*\/\/[^\n]*/gm, '');
+
+const extractCssReferences = (cssText, cssPath) => {
+  const refs = [];
+  const noComments = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const match of noComments.matchAll(/@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s);]+))\s*\)?/gi)) {
+    const resolved = resolveLocalAsset(match[1] || match[2] || match[3], cssPath);
+    if (resolved) refs.push(resolved);
+  }
+  for (const match of noComments.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s]+))\s*\)/gi)) {
+    const resolved = resolveLocalAsset(match[1] || match[2] || match[3], cssPath);
+    if (resolved) refs.push(resolved);
+  }
+  return refs;
+};
+
+const extractHtmlReferences = (htmlText, htmlPath) => {
+  const scripts = [];
+  const styles = [];
+  const assets = [];
+  const icons = [];
+
+  const noComments = htmlText.replace(/<!--[\s\S]*?-->/g, '');
+  const withoutScripts = noComments.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (_, attrs, body) => {
+    const srcMatch = attrs.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    if (srcMatch) {
+      const resolved = resolveLocalAsset(srcMatch[1] || srcMatch[2] || srcMatch[3], htmlPath);
+      if (resolved) scripts.push(resolved);
+    } else if (body) {
+      if (/\['support','selection','return'\]/.test(body)) {
+        scripts.push('support.js', 'selection.js', 'return.js');
+      }
+      for (const match of body.matchAll(ASSET_LITERAL_RE)) {
+        const resolved = resolveLocalAsset(match[1], htmlPath);
+        if (resolved && existsOnDisk(resolved)) {
+          if (resolved.endsWith('.css')) styles.push(resolved);
+          else assets.push(resolved);
+        }
+      }
+    }
+    return '';
+  });
+
+  const withoutStyles = withoutScripts.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_, cssBody) => {
+    for (const ref of extractCssReferences(cssBody, htmlPath)) {
+      if (ref.endsWith('.css')) styles.push(ref);
+      else assets.push(ref);
+    }
+    return '';
+  });
+
+  for (const match of withoutStyles.matchAll(/<link\b([^>]*)>/gi)) {
+    const attrs = match[1];
+    const relMatch = attrs.match(/\brel\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    if (!hrefMatch) continue;
+    const rel = (relMatch?.[1] || relMatch?.[2] || relMatch?.[3] || '').toLowerCase();
+    const resolved = resolveLocalAsset(hrefMatch[1] || hrefMatch[2] || hrefMatch[3], htmlPath);
+    if (!resolved) continue;
+    if (rel.split(/\s+/).includes('stylesheet')) styles.push(resolved);
+    else if (rel.split(/\s+/).includes('icon')) icons.push(resolved);
+  }
+
+  for (const match of withoutStyles.matchAll(/<(?:img|source|audio|video)\b([^>]*)>/gi)) {
+    const attrs = match[1];
+    for (const attr of ['src', 'data-full-src']) {
+      const attrMatch = attrs.match(new RegExp(`\\b${attr}\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))`, 'i'));
+      if (!attrMatch) continue;
+      const resolved = resolveLocalAsset(attrMatch[1] || attrMatch[2] || attrMatch[3], htmlPath);
+      if (resolved) assets.push(resolved);
+    }
+    const srcsetMatch = attrs.match(/\bsrcset\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    if (srcsetMatch) {
+      for (const candidate of (srcsetMatch[1] || srcsetMatch[2]).split(',')) {
+        const urlPart = candidate.trim().split(/\s+/)[0];
+        const resolved = resolveLocalAsset(urlPart, htmlPath);
+        if (resolved) assets.push(resolved);
+      }
+    }
+  }
+
+  return {scripts, styles, assets, icons};
+};
+
+const extractJsReferences = (jsText, jsPath, appHtmlPath) => {
+  const imports = [];
+  const assets = [];
+  const cleaned = stripJsComments(jsText);
+
+  for (const match of cleaned.matchAll(ESM_SPECIFIER_RE)) {
+    const resolved = resolveLocalAsset(match[1], jsPath);
+    if (resolved && /\.(?:js|mjs)$/i.test(resolved)) imports.push(resolved);
+  }
+  for (const match of cleaned.matchAll(DYNAMIC_IMPORT_RE)) {
+    const resolved = resolveLocalAsset(match[1], jsPath);
+    if (resolved && /\.(?:js|mjs)$/i.test(resolved)) imports.push(resolved);
+  }
+  for (const match of cleaned.matchAll(ASSET_LITERAL_RE)) {
+    const candidate = resolveLocalAsset(match[1], jsPath);
+    if (candidate && existsOnDisk(candidate)) {
+      assets.push(candidate);
+      continue;
+    }
+    if (appHtmlPath) {
+      const fromDoc = resolveLocalAsset(match[1], appHtmlPath);
+      if (fromDoc && existsOnDisk(fromDoc)) assets.push(fromDoc);
+    }
+  }
+
+  return {imports, assets};
+};
+
+const slugsByPack = new Map();
+for (const slug of appSlugs) {
+  const packId = bundledIn[slug] || slug;
+  if (!slugsByPack.has(packId)) slugsByPack.set(packId, []);
+  slugsByPack.get(packId).push(slug);
+}
+
 for (const pack of packs) {
+  // 1. Assert unique paths (shelf.js throws Error('partial') if deduplicated cache keys != pack.files.length)
+  const seenFiles = new Set();
+  const duplicates = [];
+  for (const relativePath of pack.files) {
+    if (seenFiles.has(relativePath)) duplicates.push(relativePath);
+    seenFiles.add(relativePath);
+  }
+  assert.equal(duplicates.length, 0,
+    `${pack.id}: duplicate entries in pack.files would fail offline install: ${duplicates.join(', ')}`);
+
+  // 2. Enforce worker.js pack-cache routing rules (pocket/* and products/* are served only from hzz-pouch-shell-1)
+  for (const relativePath of pack.files) {
+    assert.ok(!FORBIDDEN_PACK_PREFIXES.some(prefix => relativePath.startsWith(prefix)),
+      `${pack.id}: disallowed shell-only path "${relativePath}" in pack.files (worker.js serves pocket/* and products/* from hzz-pouch-shell-1)`);
+  }
+
+  // 3. Traverse static HTML, CSS, script, ES module, and local asset graphs
+  const packSlugs = slugsByPack.get(pack.id) || [];
+  assert.ok(packSlugs.length > 0, `${pack.id}: no apps/<slug> entrypoint mapped to pack`);
+
+  const requiredFiles = new Set();
+  const referencedFiles = new Set();
+  const jsQueue = [];
+  const cssQueue = [];
+  const visitedJs = new Set();
+  const visitedCss = new Set();
+
+  for (const slug of packSlugs) {
+    const htmlPath = `apps/${slug}/index.html`;
+    requiredFiles.add(htmlPath);
+    referencedFiles.add(htmlPath);
+    const htmlText = fs.readFileSync(new URL(htmlPath, root), 'utf8');
+    const {scripts, styles, assets, icons} = extractHtmlReferences(htmlText, htmlPath);
+    for (const scriptPath of scripts) {
+      requiredFiles.add(scriptPath);
+      referencedFiles.add(scriptPath);
+      jsQueue.push({path: scriptPath, appHtmlPath: htmlPath});
+    }
+    for (const stylePath of styles) {
+      requiredFiles.add(stylePath);
+      referencedFiles.add(stylePath);
+      cssQueue.push(stylePath);
+    }
+    for (const assetPath of assets) {
+      requiredFiles.add(assetPath);
+      referencedFiles.add(assetPath);
+    }
+    for (const iconPath of icons) {
+      referencedFiles.add(iconPath);
+      if (!SHELL_OPTIONAL_ASSETS.has(iconPath)) requiredFiles.add(iconPath);
+    }
+  }
+
+  while (cssQueue.length > 0) {
+    const cssPath = cssQueue.shift();
+    if (visitedCss.has(cssPath) || !existsOnDisk(cssPath)) continue;
+    visitedCss.add(cssPath);
+    const cssText = fs.readFileSync(new URL(cssPath, root), 'utf8');
+    for (const refPath of extractCssReferences(cssText, cssPath)) {
+      requiredFiles.add(refPath);
+      referencedFiles.add(refPath);
+      if (refPath.endsWith('.css')) cssQueue.push(refPath);
+    }
+  }
+
+  while (jsQueue.length > 0) {
+    const {path: jsPath, appHtmlPath} = jsQueue.shift();
+    if (visitedJs.has(jsPath) || !existsOnDisk(jsPath)) continue;
+    visitedJs.add(jsPath);
+    const jsText = fs.readFileSync(new URL(jsPath, root), 'utf8');
+    const {imports, assets} = extractJsReferences(jsText, jsPath, appHtmlPath);
+    for (const importPath of imports) {
+      requiredFiles.add(importPath);
+      referencedFiles.add(importPath);
+      jsQueue.push({path: importPath, appHtmlPath});
+    }
+    for (const assetPath of assets) {
+      requiredFiles.add(assetPath);
+      referencedFiles.add(assetPath);
+      if (assetPath.endsWith('.css')) cssQueue.push(assetPath);
+    }
+  }
+
+  for (const requiredPath of requiredFiles) {
+    assert.ok(seenFiles.has(requiredPath),
+      `${pack.id}: missing statically referenced file "${requiredPath}" in pack.files`);
+  }
+
+  const allowPatterns = DYNAMIC_ASSET_ALLOWLIST[pack.id] || [];
+  for (const relativePath of pack.files) {
+    if (referencedFiles.has(relativePath)) continue;
+    const allowed = allowPatterns.some(pattern => pattern.test(relativePath));
+    assert.ok(allowed,
+      `${pack.id}: unreferenced file "${relativePath}" in pack.files (prune it or document a dynamic allowlist pattern)`);
+  }
+
+  // 4. Verify every listed file exists and matches canonical LF byte total + 12-char SHA-256 version
   let total = 0;
   const hash = crypto.createHash('sha256');
   for (const relativePath of pack.files) {

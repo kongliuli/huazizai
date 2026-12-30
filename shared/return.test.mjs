@@ -16,8 +16,11 @@ function runReturn({
   holderTop=120,
 }={}){
   const listeners=new Map();
+  const listenerOpts=new Map();
   const docListeners=new Map();
   const classes=new Set();
+  const timers=new Map();
+  let nextTimerId=1;
   const span={textContent:'全部作品'};
   const anchor={
     href:'',
@@ -75,11 +78,18 @@ function runReturn({
     document,
     innerHeight,
     matchMedia:query=>({matches:isMobile&&query==='(max-width:700px)'}),
-    addEventListener(type,fn){
+    addEventListener(type,fn,opts){
       listeners.set(type,fn);
+      listenerOpts.set(type,opts);
     },
-    setTimeout,
-    clearTimeout,
+    setTimeout(fn,ms){
+      const id=nextTimerId++;
+      timers.set(id,{fn,ms});
+      return id;
+    },
+    clearTimeout(id){
+      timers.delete(id);
+    },
   };
   runInNewContext(script,context);
   return {
@@ -88,6 +98,8 @@ function runReturn({
     holder,
     appended,
     shadowHtml,
+    listenerOpts,
+    timers,
     setOnline(next){
       navigator.onLine=next;
       const fn=listeners.get(next?'online':'offline');
@@ -96,9 +108,24 @@ function runReturn({
     setInnerHeight(next){
       context.innerHeight=next;
     },
+    setMobile(next){
+      isMobile=next;
+    },
     dispatchResize(){
       const fn=listeners.get('resize');
       if(fn)fn();
+    },
+    dispatchScroll(){
+      const fn=listeners.get('scroll');
+      if(fn)fn();
+    },
+    flushTimers(maxMs=Infinity){
+      for(const [id,t] of [...timers.entries()]){
+        if(t.ms<=maxMs){
+          timers.delete(id);
+          t.fn();
+        }
+      }
     },
     dispatchDocPointerDown(target){
       const fn=docListeners.get('pointerdown');
@@ -243,11 +270,49 @@ test('falls back to ../../ when script element is unavailable and handles malfor
   assert.equal(badSrcAndLocation.span.textContent,'离线作品夹');
 });
 
-test('mobile CSS lifts return tab above fixed bottom bars while preserving desktop placement and touch target',()=>{
+test('mobile CSS renders slim 12px edge-peeking handle with 8px scroll recede and >=46x44px expanded pill while preserving desktop placement',()=>{
   const env=runReturn();
   assert.match(env.shadowHtml,/:host\{[^}]*z-index:9999;right:0;top:max\(96px,27vh\)/);
+  assert.match(env.shadowHtml,/a\{[^}]*min-width:32px;min-height:36px/);
   assert.match(env.shadowHtml,/@media\(max-width:700px\)\{:host\{top:auto;bottom:calc\(92px \+ env\(safe-area-inset-bottom,0px\)\)\}/);
-  assert.match(env.shadowHtml,/@media\(max-width:700px\)\{[^}]*\}a\{[^}]*min-width:30px;width:30px;[^}]*height:44px/);
+  assert.match(env.shadowHtml,/@media\(max-width:700px\)\{[^}]*\}a\{[^}]*width:24px;[^}]*height:44px;margin-right:-12px;padding:0 12px 0 0/);
+  assert.match(env.shadowHtml,/a::before\{[^}]*width:3px;height:18px/);
+  assert.match(env.shadowHtml,/a\.receding:not\(\.open\):not\(:focus-visible\)\{margin-right:-16px;padding:0 16px 0 0;opacity:\.45\}/);
+  assert.match(env.shadowHtml,/a:focus-visible,a\.open\{width:auto;min-width:46px;height:44px;margin-right:0;padding:0 12px;[^}]*background:#fffdf5f2/);
+  assert.match(env.shadowHtml,/a:focus-visible\{outline:2px solid #9e4b1f;outline-offset:2px\}/);
+});
+
+test('mobile scroll listener is passive, folds open pill, toggles receding state, and restores after idle debounce',()=>{
+  const env=runReturn({innerHeight:844,isMobile:true,holderTop:708});
+  assert.equal(env.listenerOpts.get('scroll')?.passive,true);
+
+  let prevented=false;
+  env.anchor.onclick({detail:1,preventDefault(){prevented=true}});
+  assert.equal(prevented,true);
+  assert.equal(env.anchor.classList.contains('open'),true);
+
+  env.dispatchScroll();
+  assert.equal(env.anchor.classList.contains('open'),false);
+  assert.equal(env.anchor.classList.contains('receding'),true);
+
+  env.flushTimers(250);
+  assert.equal(env.anchor.classList.contains('receding'),false);
+
+  env.dispatchScroll();
+  assert.equal(env.anchor.classList.contains('receding'),true);
+  let secondPrevented=false;
+  env.anchor.onclick({detail:1,preventDefault(){secondPrevented=true}});
+  assert.equal(secondPrevented,true);
+  assert.equal(env.anchor.classList.contains('open'),true);
+  assert.equal(env.anchor.classList.contains('receding'),false);
+
+  let navPrevented=false;
+  env.anchor.onclick({detail:1,preventDefault(){navPrevented=true}});
+  assert.equal(navPrevented,false);
+
+  const desktop=runReturn({innerHeight:800,isMobile:false});
+  desktop.dispatchScroll();
+  assert.equal(desktop.anchor.classList.contains('receding'),false);
 });
 
 test('mobile tap-to-expand, outside-tap collapse, vertical drag, and viewport resize clamping work as expected',()=>{

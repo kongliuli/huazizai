@@ -1,9 +1,16 @@
-// node pack-personality.cjs <new-file.html>
+// node pack-personality.cjs [--hosted] <new-file.html>
 const fs=require('node:fs')
 const path=require('node:path')
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8')
-const target=process.argv[2]
-if(!target||path.extname(target)!=='.html')throw Error('Specify a new .html output file')
+let hosted=false
+let target=''
+for(const arg of process.argv.slice(2)){
+ if(arg==='--hosted'){hosted=true;continue}
+ if(arg.startsWith('-'))throw Error(`Unknown flag: ${arg}. Usage: node pack-personality.cjs [--hosted] <new-file.html>`)
+ if(target)throw Error(`Unexpected argument: ${arg}. Usage: node pack-personality.cjs [--hosted] <new-file.html>`)
+ target=arg
+}
+if(!target||path.extname(target)!=='.html')throw Error('Specify a new .html output file. Usage: node pack-personality.cjs [--hosted] <new-file.html>')
 global.window=global
 global.petThemes=[]
 global.petCatalog={}
@@ -13,6 +20,7 @@ const names=petThemes.map(({name,id})=>({name,id}))
 const js=['album','personality-data','personality-scenes','personality-card','personality']
  .map(f=>read(f+'.js')).join('\n;\n')
 if(/<\/script/i.test(js))throw Error('Unexpected closing script tag')
+const returnScript=hosted?'<script src="../../../return.js" defer></script>':''
 const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
@@ -46,5 +54,5 @@ function render(){
 }
 window.onhashchange=()=>{render();scrollTo(0,0)}
 render()
-</script><script src="../../../return.js" defer></script></html>`
+</script>${returnScript}</html>`
 fs.writeFileSync(target,html,{flag:'wx'})

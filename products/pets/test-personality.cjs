@@ -140,11 +140,25 @@ for(const token of [
  assert.ok(packSrc.includes(token),'pack-personality.cjs missing: '+token)
  assert.ok(standaloneHtml.includes(token),'standalone index.html missing: '+token)
 }
-const tmpOut=path.join(os.tmpdir(),`personality-sync-check-${process.pid}-${Date.now()}.html`)
+const packScript=path.join(__dirname,'pack-personality.cjs')
+const tmpBase=path.join(os.tmpdir(),`personality-sync-check-${process.pid}-${Date.now()}`)
+const tmpHosted=`${tmpBase}-hosted.html`
+const tmpStandalone=`${tmpBase}-standalone.html`
 try{
- execFileSync(process.execPath,[path.join(__dirname,'pack-personality.cjs'),tmpOut],{stdio:'pipe'})
- assert.equal(standaloneHtml,fs.readFileSync(tmpOut,'utf8'),'products/pets/personality/index.html is out of sync with pack-personality.cjs')
+ execFileSync(process.execPath,[packScript,'--hosted',tmpHosted],{stdio:'pipe'})
+ assert.equal(standaloneHtml,fs.readFileSync(tmpHosted,'utf8'),'products/pets/personality/index.html is out of sync with pack-personality.cjs --hosted')
+ execFileSync(process.execPath,[packScript,tmpStandalone],{stdio:'pipe'})
+ const offlineHtml=fs.readFileSync(tmpStandalone,'utf8')
+ assert.doesNotMatch(offlineHtml,/<script\b[^>]*\bsrc\s*=/i,'default standalone output must not include external script tags')
+ assert.equal(offlineHtml,standaloneHtml.replace('<script src="../../../return.js" defer></script>',''),'standalone output should only omit the hosted return.js script')
+ assert.throws(()=>execFileSync(process.execPath,[packScript,'--unknown',`${tmpBase}-bad.html`],{stdio:'pipe'}),/Unknown flag/,'pack-personality.cjs must reject unknown flags')
+ assert.throws(()=>execFileSync(process.execPath,[packScript,'--hosted'],{stdio:'pipe'}),/Specify a new \.html output file/,'pack-personality.cjs must require an .html output path')
+ assert.throws(()=>execFileSync(process.execPath,[packScript,`${tmpBase}-bad.txt`],{stdio:'pipe'}),/Specify a new \.html output file/,'pack-personality.cjs must reject non-.html output paths')
+ assert.throws(()=>execFileSync(process.execPath,[packScript,tmpStandalone],{stdio:'pipe'}),/EEXIST/,'pack-personality.cjs must not overwrite existing files')
 }finally{
- fs.rmSync(tmpOut,{force:true})
+ fs.rmSync(tmpHosted,{force:true})
+ fs.rmSync(tmpStandalone,{force:true})
+ fs.rmSync(`${tmpBase}-bad.html`,{force:true})
+ fs.rmSync(`${tmpBase}-bad.txt`,{force:true})
 }
 console.log('32 role and scene prompts, both species, four-axis reserves, backtracking, starred evidence, unknowns, 1001, and layout/framing/bundle-sync regressions passed')

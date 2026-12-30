@@ -44,7 +44,7 @@ test('StarWhisper stylesheets remain render-blocking to avoid FOUC on step-quest
     .filter(attrs => /\brel="stylesheet"/i.test(attrs));
 
   const hrefs = links.map(attrs => attrs.match(/\bhref="([^"]+)"/i)?.[1]);
-  assert.deepEqual(hrefs, ['./styles.css', './letters.css', './inquiry.css']);
+  assert.deepEqual(hrefs, ['../../shared/contrast-tokens.css', './styles.css', './letters.css', './inquiry.css']);
   for (const attrs of links) {
     assert.doesNotMatch(attrs, /\bmedia="print"/i);
     assert.doesNotMatch(attrs, /\brel="preload"/i);

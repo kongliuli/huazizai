@@ -41,6 +41,8 @@ VIEWPORTS = [
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript"}
+
     def log_message(self, format, *args):
         pass
 
@@ -54,6 +56,7 @@ def start_server(root: Path):
 
 
 def check_return_widget(page, app: str, vp_name: str):
+    page.keyboard.press("Shift")
     info = page.evaluate("""() => {
       for (const div of document.querySelectorAll('body > div')) {
         if (div.shadowRoot && div.shadowRoot.querySelector('a')) {
@@ -63,8 +66,9 @@ def check_return_widget(page, app: str, vp_name: str):
           const span = a.querySelector('span');
           const svg = a.querySelector('svg');
           const r = a.getBoundingClientRect();
-          a.focus();
-          const csFocus = getComputedStyle(a);
+          a.focus({preventScroll: true});
+          const expanded = a.getBoundingClientRect();
+          const outlineStyle = getComputedStyle(a).outlineStyle;
           a.blur();
           return {
             hasNav: !!nav,
@@ -80,7 +84,10 @@ def check_return_widget(page, app: str, vp_name: str):
             right: r.right,
             viewportWidth: window.innerWidth,
             viewportHeight: window.innerHeight,
-            outlineStyle: csFocus.outlineStyle,
+            outlineStyle,
+            focusedWidth: expanded.width,
+            focusedHeight: expanded.height,
+            focusedRight: expanded.right,
           };
         }
       }
@@ -95,12 +102,16 @@ def check_return_widget(page, app: str, vp_name: str):
         f"[{app}/{vp_name}] return.js Label in Name mismatch: span={info['spanText']!r}, aria={info['ariaLabel']!r}"
     )
     assert info["svgAriaHidden"] == "true", f"[{app}/{vp_name}] return.js svg should be aria-hidden='true'"
-    assert abs(info["right"] - info["viewportWidth"]) <= 2, (
+    assert abs(info["focusedRight"] - info["viewportWidth"]) <= 2, (
         f"[{app}/{vp_name}] return.js should stay pinned to right edge: {info}"
     )
     if vp_name == "mobile":
-        assert info["w"] >= 30 and info["h"] >= 44, (
-            f"[{app}/{vp_name}] mobile return.js touch target below 30x44: {info['w']}x{info['h']}"
+        visible = info["viewportWidth"] - (info["right"] - info["w"])
+        assert abs(visible - 12) <= 1 and info["h"] >= 44, (
+            f"[{app}/{vp_name}] expected a 12px edge handle at rest: {info}"
+        )
+        assert info["focusedWidth"] >= 46 and info["focusedHeight"] >= 44 and info["outlineStyle"] != "none", (
+            f"[{app}/{vp_name}] keyboard focus should expand the return link with a visible outline: {info}"
         )
         bottom_gap = info["viewportHeight"] - info["bottom"]
         assert abs(bottom_gap - 92) <= 2, (
@@ -142,6 +153,7 @@ def check_return_widget(page, app: str, vp_name: str):
             f"[{app}/{vp_name}] dragged return.js not clamped inside viewport on resize: {clamped}"
         )
     else:
+        assert abs(info["right"] - info["viewportWidth"]) <= 2, info
         expected_top = max(96, 0.27 * info["viewportHeight"])
         assert abs(info["top"] - expected_top) <= 2, (
             f"[{app}/{vp_name}] desktop return.js top expected ~{expected_top:.1f}px, got {info['top']:.1f}px: {info}"
@@ -349,9 +361,14 @@ def check_contrast(page, app: str, vp_name: str):
 
 def check_interactive_flows(page, app: str, vp_name: str):
     if app == "boss-coming":
+        assert page.locator("#desk-surface").evaluate("el => el.inert")
+        assert page.locator("#alert-pill[role=status][aria-live=polite]").count() == 1
+        assert not page.locator("#timer-readout").evaluate("el => !!el.closest('[aria-live]')")
         page.click("#start-btn")
         page.wait_for_timeout(120)
         assert page.locator("#start-overlay").is_hidden()
+        assert not page.locator("#desk-surface").evaluate("el => el.inert")
+        assert page.evaluate("document.activeElement.id") == "main-content"
         page.click("#work-doc-icon")
         page.wait_for_timeout(120)
         assert not page.locator("#work-doc-window").is_hidden()

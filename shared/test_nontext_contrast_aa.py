@@ -19,7 +19,6 @@ from __future__ import annotations
 import functools
 import http.server
 import os
-import socketserver
 import sys
 import threading
 from pathlib import Path
@@ -268,9 +267,14 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class TestServer(http.server.ThreadingHTTPServer):
+    # Image grids can fill the default five-connection queue on Windows.
+    request_queue_size = 64
+
+
 def start_server(root: Path):
     handler = functools.partial(QuietHandler, directory=str(root))
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    httpd = TestServer(("127.0.0.1", 0), handler)
     port = httpd.server_address[1]
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -507,6 +511,7 @@ def run():
             browser.close()
     finally:
         httpd.shutdown()
+        httpd.server_close()
 
     print("ALL WCAG 2.2 AA SC 1.4.11 NON-TEXT BORDER CONTRAST CHECKS PASSED", flush=True)
 

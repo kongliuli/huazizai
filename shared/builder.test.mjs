@@ -41,6 +41,7 @@ test('全部 16 款产品均可生成独立单文件，具备 CSP、无外部脚
       `${id} 独立版应内嵌图标，避免依赖站点路径`);
     assert.doesNotMatch(stripped, /<script\b[^>]*\bsrc\s*=/i, `${id} 存在未内联的外部脚本`);
     assert.doesNotMatch(stripped, /<link[^>]+stylesheet/i, `${id} 存在未内联的外部样式表`);
+    assert.doesNotMatch(stripped, /@import\s+(?:url\(|["'])/i, `${id} 独立版不应从外部加载 CSS`);
     assert.doesNotMatch(
       stripped,
       /<img\b[^>]*\ssrc\s*=\s*(?:(["'])(?!data:|blob:)[^"']*\1|(?!["']|data:|blob:)[^\s>]+)/i,

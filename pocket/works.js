@@ -32,14 +32,44 @@
             if(settled)return;
             const c=cursor.result;
             if(!c)return;
-            const {id,name,time,preview}=c.value;
-            if(measure){
-              const {tiles,preview,...meta}=c.value;
-              const size=data=>data?.size??data?.byteLength??0;
-              const bytes=tiles.reduce((n,t)=>n+size(t.data),size(preview))+new TextEncoder().encode(JSON.stringify(meta)).length;
-              rows.push({bytes});
-            }else rows.push(full?c.value:{id,name,time,preview});
-            c.continue();
+            try{
+              const val=c.value;
+              if(measure){
+                if(!val||typeof val!=='object'){
+                  rows.push({bytes:0,malformed:true});
+                }else{
+                  const {tiles,preview,...meta}=val;
+                  const size=data=>Number.isFinite(data?.size)?data.size:Number.isFinite(data?.byteLength)?data.byteLength:0;
+                  let malformed=false,tileBytes=0;
+                  if(Array.isArray(tiles)){
+                    for(const t of tiles){
+                      if(!t||typeof t!=='object'||(!Number.isFinite(t?.data?.size)&&!Number.isFinite(t?.data?.byteLength))){
+                        malformed=true;
+                        continue;
+                      }
+                      tileBytes+=size(t.data);
+                    }
+                  }else{
+                    malformed=true;
+                  }
+                  let metaBytes=0;
+                  try{
+                    metaBytes=new TextEncoder().encode(JSON.stringify(meta)).length;
+                  }catch{
+                    malformed=true;
+                  }
+                  rows.push({bytes:tileBytes+size(preview)+metaBytes,malformed});
+                }
+              }else if(full){
+                rows.push(val);
+              }else{
+                rows.push(val&&typeof val==='object'?{id:val.id,name:val.name,time:val.time,preview:val.preview}:null);
+              }
+            }catch{
+              if(measure)rows.push({bytes:0,malformed:true});
+              else if(!full)rows.push(null);
+            }
+            try{c.continue()}catch(e){fail(e)}
           };
           cursor.onerror=()=>fail(cursor.error||tx.error);
           tx.oncomplete=()=>finish(rows);

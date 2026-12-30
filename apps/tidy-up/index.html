@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f1e5">
+  <meta name="referrer" content="no-referrer">
+  <title>随手归位 · 2D 治愈收纳小游戏</title>
+  <link rel="icon" href="../../icon.svg">
+  <script src="../../support.js" defer></script>
+  <script src="../../return.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="skip-nav" role="navigation" aria-label="快捷跳转">
+    <a class="skip-link" href="#main-content">跳到游戏主界面</a>
+  </div>
+
+  <div class="app-shell" id="app-shell" data-theme="desk">
+    <!-- 顶部状态栏 -->
+    <header class="hud-header" aria-label="游戏状态栏">
+      <div class="hud-title-group">
+        <h1 class="app-title">随手归位</h1>
+        <button type="button" id="level-picker-btn" class="level-chip" aria-haspopup="dialog" aria-controls="level-dialog">
+          <span class="level-num" id="hud-level-num">第 1 关</span>
+          <span class="level-name" id="hud-level-name">清晨书桌</span>
+          <span class="chip-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-pill" title="已归位 / 总物件">
+          <span class="metric-label">进度</span>
+          <strong id="hud-progress">0 / 8</strong>
+        </div>
+        <div class="metric-pill" title="当前操作步数">
+          <span class="metric-label">步数</span>
+          <strong id="hud-steps">0</strong>
+        </div>
+        <div class="metric-pill timer-pill" id="hud-timer-pill" hidden>
+          <span class="metric-label">限时</span>
+          <strong id="hud-timer">90s</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="mute-btn" class="icon-btn" aria-pressed="false" aria-label="切换音效开关">
+          <span id="mute-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label" id="mute-label">音效</span>
+        </button>
+        <button type="button" id="restart-btn" class="icon-btn" aria-label="重新开始当前关卡">
+          <span aria-hidden="true">↻</span>
+          <span class="btn-label">重来</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 存储安全提示横幅 -->
+    <div id="storage-banner" class="storage-banner" role="alert" hidden>
+      <p id="storage-banner-text"></p>
+      <button type="button" id="reset-storage-btn" class="banner-btn" hidden>重置损坏存档</button>
+    </div>
+
+    <!-- 关卡简介与机制标签 -->
+    <div class="level-brief" aria-label="当前关卡提示">
+      <p id="level-subtitle" class="level-subtitle"></p>
+      <div id="level-mechanics" class="mechanics-row"></div>
+    </div>
+
+    <!-- 主游戏区域 -->
+    <main id="main-content" class="playfield" tabindex="-1">
+      <!-- 上方：收纳架 / 剪影槽位区 -->
+      <section class="shelf-panel" aria-label="收纳架剪影槽位">
+        <div class="panel-head">
+          <h2 class="panel-title">收纳架 · 对应剪影归位</h2>
+          <span class="panel-hint" id="shelf-hint">先点桌面物件放入托盘，再点对应剪影槽</span>
+        </div>
+        <div id="shelf-grid" class="shelf-grid" role="list"></div>
+      </section>
+
+      <!-- 中部：2D 俯视平铺杂物桌面 -->
+      <section class="desk-panel" aria-label="杂物桌面">
+        <div class="panel-head">
+          <h2 class="panel-title">平铺桌面 · 先拿最上层</h2>
+          <span class="panel-hint" id="desk-layer-hint">被压住的物件呈暗色锁定状态</span>
+        </div>
+        <div id="desk-surface" class="desk-surface" role="region" aria-label="散落物品区"></div>
+      </section>
+
+      <!-- 底部：3 格暂存托盘 + 垃圾桶 + 辅助道具 -->
+      <section class="dock-panel" aria-label="暂存托盘与辅助操作">
+        <div class="tray-group">
+          <div class="tray-label">暂存托盘 <span id="tray-count">0/3</span></div>
+          <div id="tray-slots" class="tray-slots" role="group" aria-label="三格暂存托盘"></div>
+        </div>
+
+        <div class="dock-tools">
+          <button type="button" id="trash-btn" class="tool-btn trash-btn" hidden>
+            <span class="tool-icon" aria-hidden="true">🗑️</span>
+            <span class="tool-text">垃圾桶</span>
+            <span class="tool-badge" id="trash-count">0</span>
+          </button>
+
+          <button type="button" id="return-btn" class="tool-btn">
+            <span class="tool-icon" aria-hidden="true">↩️</span>
+            <span class="tool-text">放回桌面</span>
+            <span class="tool-badge" id="return-left">1</span>
+          </button>
+
+          <button type="button" id="hint-btn" class="tool-btn">
+            <span class="tool-icon" aria-hidden="true">💡</span>
+            <span class="tool-text" id="hint-label">提示</span>
+            <span class="tool-badge" id="hint-left">1</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 无障碍实时状态反馈 -->
+      <p id="status-bar" class="status-bar" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <!-- 关卡选择弹窗 -->
+  <dialog id="level-dialog" class="modal-dialog" aria-labelledby="level-dialog-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="level-dialog-title">选择收纳关卡（共 10 关）</h2>
+        <button type="button" class="close-btn" data-close-dialog="level-dialog" aria-label="关闭关卡列表">×</button>
+      </div>
+      <div class="level-dialog-bar">
+        <span id="overall-progress-text">已通关 0 / 10 关</span>
+        <button type="button" id="unlock-all-btn" class="ghost-btn">自由选关试玩</button>
+      </div>
+      <div id="level-list" class="level-grid"></div>
+    </div>
+  </dialog>
+
+  <!-- 过关 / 强迫症之神证书弹窗 -->
+  <dialog id="result-dialog" class="modal-dialog" aria-labelledby="result-dialog-title">
+    <div class="modal-card" id="result-card-box">
+      <div class="modal-head">
+        <span id="result-badge" class="result-badge">关卡完成</span>
+        <button type="button" class="close-btn" data-close-dialog="result-dialog" aria-label="关闭结算窗口">×</button>
+      </div>
+      <h2 id="result-dialog-title" class="result-title">清晨书桌 · 已归位</h2>
+      <p id="result-desc" class="result-desc"></p>
+
+      <div class="result-stats">
+        <div class="stat-box"><span>步数</span><strong id="res-steps">0</strong></div>
+        <div class="stat-box"><span>用时</span><strong id="res-time">0.0s</strong></div>
+        <div class="stat-box"><span>最佳步数</span><strong id="res-best">-</strong></div>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" id="next-level-btn" class="primary-btn">下一关 →</button>
+        <button type="button" id="replay-win-btn" class="secondary-btn">再玩一次</button>
+        <button type="button" id="export-card-btn" class="secondary-btn">导出结果卡 PNG</button>
+      </div>
+
+      <p id="export-status" class="export-status" role="status" aria-live="polite"></p>
+      <div id="export-preview-wrap" class="export-preview-wrap" hidden>
+        <p class="preview-tip">移动端可长按下方图片保存到相册：</p>
+        <img id="export-preview-img" class="export-preview-img" alt="随手归位通关结果卡预览">
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 死锁 / 超时失败弹窗 -->
+  <dialog id="fail-dialog" class="modal-dialog" aria-labelledby="fail-dialog-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="fail-badge" class="fail-badge">触发死锁</span>
+        <button type="button" class="close-btn" data-close-dialog="fail-dialog" aria-label="关闭提示窗口">×</button>
+      </div>
+      <h2 id="fail-dialog-title" class="result-title">托盘已满，动弹不得！</h2>
+      <p id="fail-desc" class="result-desc"></p>
+      <div class="result-actions">
+        <button type="button" id="fail-retry-btn" class="primary-btn">一键重开本关</button>
+        <button type="button" id="fail-rescue-btn" class="secondary-btn" hidden>使用「放回桌面」解围</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -71,6 +71,7 @@ def verify_node(site, out, run):
         raise RuntimeError("No Node tests found")
     run(node, "--test", "--test-concurrency=2", *tests)
     run(node, "pocket/manifest_test.mjs")
+    run(node, "scripts/verify_static_contracts.mjs")
     run(node, "games/chat-stories/validation/validate_scripts.mjs")
     cjs_tests = discover_cjs_tests(site)
     if not cjs_tests:

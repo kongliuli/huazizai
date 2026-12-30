@@ -6,6 +6,26 @@
 .search-scope{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 16px;margin:12px 0 18px;border-radius:16px;background:#e5f3ec;color:#164e40;font-size:14px}
 .search-scope button{min-height:44px;padding:9px 14px;font-size:14px}
 .notices p{margin:0 0 12px;padding:10px 16px;border-radius:12px;background:#fff2d6;color:#674415;font-size:14px}
+.storage-recovery{margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#fff6e8;border:1px solid #e6c596;color:#5c3a11;font-size:14px;overflow-wrap:anywhere}
+.storage-recovery .recovery-head{margin:0 0 10px}
+.storage-recovery .recovery-head strong{display:block;font-size:15px;color:#4a2b07;margin-bottom:2px}
+.storage-recovery .recovery-head span{display:block;color:#6b4719;font-size:13px}
+.storage-recovery .recovery-list{display:grid;gap:0}
+.storage-recovery .recovery-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:10px 0;border-top:1px solid #efd9b8}
+.storage-recovery .recovery-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0}
+.storage-recovery .recovery-info strong{font-size:15px;color:#3d2406}
+.storage-recovery .recovery-info code{background:#f5e6cc;color:#5c3a11;padding:2px 6px;border-radius:6px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.storage-recovery .recovery-reason{color:#7a4e16;font-size:13px}
+.storage-recovery .recovery-actions{display:flex;flex-wrap:wrap;gap:8px}
+.storage-recovery .recovery-actions button{min-height:44px;padding:8px 14px;font-size:14px}
+.storage-recovery .recovery-reset{background:#fff0ea;color:#8f2f21;border:1px solid #e3b2a6}
+.storage-recovery .recovery-reset.armed{background:#a53020;color:#ffffff;border-color:#a53020}
+@media(max-width:640px){
+ .storage-recovery{padding:12px}
+ .storage-recovery .recovery-row{flex-direction:column;align-items:stretch}
+ .storage-recovery .recovery-actions{width:100%}
+ .storage-recovery .recovery-actions button{flex:1 1 auto}
+}
 .eyebrow{margin:0 0 5px;color:#d4f889;letter-spacing:1px;font-size:14px}
 .summary,.offline,.detail-heading,#related a{display:flex;align-items:center;gap:14px}
 .summary,.offline{justify-content:space-between}

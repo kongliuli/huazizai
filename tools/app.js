@@ -10,7 +10,46 @@ for(const t of toolCatalog){
 }
 const features=new Map([...(toolCatalog.length===1?[]:[['pins','tools.pins'],['recent','tools.recent']]),
  ...Object.entries(recordKeys).map(([i,key])=>[key,'tools.'+i])]);
-const blocked=new Set();
+const keyTitles=new Map([['pins','置顶'],['recent','最近使用'],...toolCatalog.filter(t=>t.key).map(t=>[t.key,t.title])]);
+const blocked=new Map();
+const armedResets=new Set();
+const sessionStore=new Map();
+function keyTitle(key){
+ return keyTitles.get(key)||('hzz:'+key);
+}
+function isPermissionError(err){
+ return Boolean(err&&(err.name==='SecurityError'||err.code===18));
+}
+function isQuotaError(err){
+ return Boolean(err&&(err.name==='QuotaExceededError'||err.name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014));
+}
+function classifyStorageError(err){
+ if(isPermissionError(err))return 'permission';
+ if(isQuotaError(err))return 'quota';
+ if(err&&(err instanceof SyntaxError||err.name==='SyntaxError'||err.code==='HZZ_TYPE_MISMATCH'))return 'corrupt';
+ return 'unknown';
+}
+function expectedShape(fallback){
+ if(fallback===null)return 'any';
+ return Array.isArray(fallback)?'array':'object';
+}
+function matchesExpected(value,expected){
+ if(expected==='any')return true;
+ if(!value||typeof value!=='object')return false;
+ return expected==='array'?Array.isArray(value):!Array.isArray(value);
+}
+function validateRawJson(raw,expected){
+ const value=JSON.parse(raw);
+ if(!matchesExpected(value,expected)){
+  const err=new Error('记录数据结构不匹配');
+  err.code='HZZ_TYPE_MISMATCH';
+  throw err;
+ }
+ return value;
+}
+function corruptionReason(err){
+ return err&&err.code==='HZZ_TYPE_MISMATCH'?'数据结构类型不匹配':'JSON 格式损坏';
+}
 function backend(key){
  if(!features.has(key))throw Error('记录未注册');
  return HZZ.storage(features.get(key));
@@ -20,23 +59,284 @@ function storageLabel(key){
 }
 function notifyStorage(message){
  const el=$id('storageStatus');
+ if(!el)return;
  el.textContent=message;el.hidden=false;
 }
-function read(key,fallback){
- try {
-  const raw=backend(key).getItem('hzz:'+key);
-  if(raw===null)return fallback;
-  const value=JSON.parse(raw);
-  if(fallback!==null && (!value || typeof value!=='object' || Array.isArray(value)!==Array.isArray(fallback)))throw Error();
-  return value??fallback;
+function renderRecovery(){
+ const panel=$id('storageRecovery');
+ if(!panel)return;
+ if(!blocked.size){
+  panel.hidden=true;
+  if(typeof panel.replaceChildren==='function')panel.replaceChildren();
+  else panel.innerHTML='';
+  return;
+ }
+ panel.hidden=false;
+ const head=document.createElement('div');
+ head.className='recovery-head';
+ const title=document.createElement('strong');
+ title.textContent='以下记录读取异常，已暂停写入以保护原始数据';
+ const desc=document.createElement('span');
+ desc.textContent='其他正常工具不受影响。可先导出原始文本备份，再单独重置异常项。';
+ head.append(title,desc);
+ const list=document.createElement('div');
+ list.className='recovery-list';
+ for(const [key,entry] of blocked.entries()){
+  const row=document.createElement('div');
+  row.className='recovery-row';
+  row.dataset.key=key;
+  const info=document.createElement('div');
+  info.className='recovery-info';
+  const name=document.createElement('strong');
+  name.textContent=keyTitle(key);
+  const code=document.createElement('code');
+  code.textContent='hzz:'+key;
+  const reason=document.createElement('span');
+  reason.className='recovery-reason';
+  reason.textContent=entry.reason||'记录损坏';
+  info.append(name,code,reason);
+  const actions=document.createElement('div');
+  actions.className='recovery-actions';
+  const exportBtn=document.createElement('button');
+  exportBtn.type='button';
+  exportBtn.className='secondary';
+  exportBtn.dataset.action='export';
+  exportBtn.dataset.key=key;
+  exportBtn.textContent='导出原始文本';
+  exportBtn.onclick=()=>exportLockedKey(key);
+  actions.append(exportBtn);
+  if(armedResets.has(key)){
+   const confirmBtn=document.createElement('button');
+   confirmBtn.type='button';
+   confirmBtn.className='recovery-reset armed';
+   confirmBtn.dataset.action='confirm-reset';
+   confirmBtn.dataset.key=key;
+   confirmBtn.textContent='确认清除此项';
+   confirmBtn.onclick=()=>resetLockedKey(key);
+   const cancelBtn=document.createElement('button');
+   cancelBtn.type='button';
+   cancelBtn.className='secondary';
+   cancelBtn.dataset.action='cancel-reset';
+   cancelBtn.dataset.key=key;
+   cancelBtn.textContent='取消';
+   cancelBtn.onclick=()=>{armedResets.delete(key);renderRecovery()};
+   actions.append(confirmBtn,cancelBtn);
+  }else{
+   const resetBtn=document.createElement('button');
+   resetBtn.type='button';
+   resetBtn.className='recovery-reset';
+   resetBtn.dataset.action='reset';
+   resetBtn.dataset.key=key;
+   resetBtn.textContent='重置此项';
+   resetBtn.onclick=()=>{armedResets.add(key);renderRecovery()};
+   actions.append(resetBtn);
+  }
+  row.append(info,actions);
+  list.append(row);
+ }
+ if(typeof panel.replaceChildren==='function')panel.replaceChildren(head,list);
+ else{panel.innerHTML='';panel.append(head,list)}
+}
+function exportLockedKey(key){
+ const entry=blocked.get(key);
+ if(!entry)return false;
+ let raw=entry.raw;
+ try{
+  const live=backend(key).getItem('hzz:'+key);
+  if(live!==null)raw=live;
+ }catch(err){
+  if(isPermissionError(err)){
+   notifyStorage('当前浏览器存储权限受限，无法导出“'+keyTitle(key)+'”的原始文本。');
+   return false;
+  }
+ }
+ try{
+  const blob=new Blob([raw],{type:'text/plain;charset=utf-8'});
+  HZZ.download(blob,'hzz-'+key+'-backup.txt');
+  notifyStorage('已导出“'+keyTitle(key)+'”（hzz:'+key+'）的原始文本，本地记录未修改。');
+  return true;
  }catch{
-  blocked.add(key);notifyStorage('有记录无法读取，已暂停写入该项，原记录未覆盖。');return fallback
+  notifyStorage('导出“'+keyTitle(key)+'”原始文本失败，请检查设备是否允许下载。');
+  return false;
+ }
+}
+function resetLockedKey(key){
+ const entry=blocked.get(key);
+ if(!entry)return false;
+ if(!armedResets.has(key)){
+  armedResets.add(key);
+  renderRecovery();
+  return false;
+ }
+ let currentRaw;
+ try{
+  currentRaw=backend(key).getItem('hzz:'+key);
+ }catch(err){
+  armedResets.delete(key);
+  renderRecovery();
+  if(isPermissionError(err)){
+   notifyStorage('当前浏览器存储权限受限，无法校验或重置“'+keyTitle(key)+'”。');
+  }else{
+   notifyStorage('无法读取“'+keyTitle(key)+'”当前状态，已取消重置以保护数据。');
+  }
+  return false;
+ }
+ if(currentRaw!==entry.raw){
+  armedResets.delete(key);
+  if(currentRaw===null){
+   blocked.delete(key);
+   renderRecovery();
+   notifyStorage('检测到“'+keyTitle(key)+'”（hzz:'+key+'）已在其他页面清除，已取消重置并解除写入锁定。');
+   return false;
+  }
+  try{
+   validateRawJson(currentRaw,entry.expected);
+   blocked.delete(key);
+   renderRecovery();
+   notifyStorage('检测到“'+keyTitle(key)+'”（hzz:'+key+'）已在其他页面恢复正常，已取消重置并解除写入锁定。');
+  }catch(err){
+   blocked.set(key,{raw:currentRaw,reason:corruptionReason(err),expected:entry.expected});
+   renderRecovery();
+   notifyStorage('检测到“'+keyTitle(key)+'”（hzz:'+key+'）内容已变化，已中止重置并更新快照，请重新确认。');
+  }
+  return false;
+ }
+ try{
+  backend(key).removeItem('hzz:'+key);
+ }catch(err){
+  armedResets.delete(key);
+  renderRecovery();
+  if(isPermissionError(err)){
+   notifyStorage('当前浏览器存储权限受限，未能重置“'+keyTitle(key)+'”。');
+  }else{
+   notifyStorage('未能重置“'+keyTitle(key)+'”，请检查存储状态后重试。');
+  }
+  return false;
+ }
+ blocked.delete(key);
+ armedResets.delete(key);
+ sessionStore.delete(key);
+ renderRecovery();
+ notifyStorage('已重置“'+keyTitle(key)+'”（hzz:'+key+'），其他记录未受影响，现可继续保存。');
+ return true;
+}
+function resolveStorageEventKey(eventKey){
+ if(eventKey===null)return null;
+ if(typeof eventKey!=='string')return undefined;
+ const space=globalThis.HZZ_PROFILE?.namespace;
+ const prefix=space?'hzz-delivery:'+space+':hzz:':'hzz:';
+ if(!eventKey.startsWith(prefix))return undefined;
+ const key=eventKey.slice(prefix.length);
+ return features.has(key)?key:undefined;
+}
+function handleStorageEvent(e){
+ if(!blocked.size)return;
+ if(e&&e.key===null){
+  const unlocked=[];
+  for(const [key,entry] of [...blocked.entries()]){
+   let currentRaw=null;
+   try{currentRaw=backend(key).getItem('hzz:'+key)}catch{continue}
+   if(currentRaw===null){
+    blocked.delete(key);armedResets.delete(key);unlocked.push(keyTitle(key));
+   }else{
+    try{
+     validateRawJson(currentRaw,entry.expected);
+     blocked.delete(key);armedResets.delete(key);unlocked.push(keyTitle(key));
+    }catch{}
+   }
+  }
+  if(unlocked.length){
+   renderRecovery();
+   notifyStorage('“'+unlocked.join('、')+'”已在其他页面清除或恢复，已自动解除写入锁定。');
+  }
+  return;
+ }
+ const key=resolveStorageEventKey(e?.key);
+ if(!key||!blocked.has(key))return;
+ const entry=blocked.get(key);
+ let nextRaw=e.newValue;
+ if(nextRaw===undefined){
+  try{nextRaw=backend(key).getItem('hzz:'+key)}catch{return}
+ }
+ if(nextRaw===null){
+  blocked.delete(key);armedResets.delete(key);renderRecovery();
+  notifyStorage('“'+keyTitle(key)+'”（hzz:'+key+'）已在其他页面清除，已自动解除写入锁定。');
+  return;
+ }
+ try{
+  validateRawJson(nextRaw,entry.expected);
+  blocked.delete(key);armedResets.delete(key);renderRecovery();
+  notifyStorage('“'+keyTitle(key)+'”（hzz:'+key+'）已在其他页面恢复，已自动解除写入锁定。');
+ }catch(err){
+  if(nextRaw!==entry.raw){
+   blocked.set(key,{raw:nextRaw,reason:corruptionReason(err),expected:entry.expected});
+   armedResets.delete(key);
+   renderRecovery();
+  }
+ }
+}
+function readSessionFallback(key,fallback){
+ if(!sessionStore.has(key))return fallback;
+ try{return JSON.parse(sessionStore.get(key))??fallback}catch{return fallback}
+}
+function read(key,fallback){
+ const expected=expectedShape(fallback);
+ let raw;
+ try{
+  raw=backend(key).getItem('hzz:'+key);
+ }catch(err){
+  if(isPermissionError(err)){
+   notifyStorage('“'+keyTitle(key)+'”因浏览器存储权限受限，已切换为本页临时内存模式，刷新或关闭页面后记录不会保留。');
+   return readSessionFallback(key,fallback);
+  }
+  notifyStorage('“'+keyTitle(key)+'”当前无法读取存储，原记录未覆盖。');
+  return fallback;
+ }
+ if(raw===null)return readSessionFallback(key,fallback);
+ try{
+  const value=validateRawJson(raw,expected);
+  if(blocked.has(key)){
+   blocked.delete(key);
+   armedResets.delete(key);
+   renderRecovery();
+  }
+  return value??fallback;
+ }catch(err){
+  const prev=blocked.get(key);
+  const reason=corruptionReason(err);
+  if(!prev||prev.raw!==raw||prev.reason!==reason||prev.expected!==expected){
+   blocked.set(key,{raw,reason,expected});
+   if(prev&&prev.raw!==raw)armedResets.delete(key);
+   renderRecovery();
+  }
+  notifyStorage('“'+keyTitle(key)+'”（hzz:'+key+'）无法读取（'+reason+'），已暂停写入该项，原记录未覆盖。');
+  return fallback;
  }
 }
 function save(key,data){
- if(blocked.has(key)){notifyStorage('这项记录无法读取，未覆盖原内容。');return false}
- try{backend(key).setItem('hzz:'+key,JSON.stringify(data));return true}
- catch{notifyStorage(key==='recent'?'未能更新最近使用，仍可继续使用工具。':'记录未保存，请保留当前页面并另存结果。');return false}
+ if(blocked.has(key)){
+  notifyStorage('“'+keyTitle(key)+'”（hzz:'+key+'）存在读取异常，未覆盖原内容，请先导出或重置该项。');
+  return false;
+ }
+ const serialized=JSON.stringify(data);
+ try{
+  backend(key).setItem('hzz:'+key,serialized);
+  sessionStore.delete(key);
+  return true;
+ }catch(err){
+  const kind=classifyStorageError(err);
+  if(kind==='permission'){
+   sessionStore.set(key,serialized);
+   notifyStorage('“'+keyTitle(key)+'”因浏览器存储权限受限，已改用本页临时内存保存，刷新或关闭页面后不会保留。');
+   return true;
+  }
+  if(kind==='quota'){
+   notifyStorage('“'+keyTitle(key)+'”记录未保存：浏览器存储空间已满，原有数据未受影响。请先导出备份或清理旧记录后重试。');
+   return false;
+  }
+  notifyStorage(key==='recent'?'未能更新最近使用，仍可继续使用工具。':'“'+keyTitle(key)+'”记录未保存，请保留当前页面并另存结果。');
+  return false;
+ }
 }
 function showScope(active){
  const keys=toolCatalog.length===1?[recordKeys[active]].filter(Boolean):['pins','recent',recordKeys[active]].filter(Boolean);
@@ -540,6 +840,7 @@ function boot(){
  }
  }
  if(!single)addEventListener('hashchange',route);
+ window.addEventListener('storage',handleStorageEvent);
  route();
 }
 $id('clearData').onclick=()=>{
